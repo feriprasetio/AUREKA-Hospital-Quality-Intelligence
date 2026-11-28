@@ -7,6 +7,7 @@ import AsyncStatePanel from '@/components/AsyncStatePanel'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
+import SuperadminBulkValidation from '@/components/quality/SuperadminBulkValidation'
 import {summarizeReconciliationPreview} from '@/lib/aureka/reconciliation-preview'
 
 type Room = { id: number; name: string }
@@ -394,6 +395,7 @@ export default function QualityReconciliationWorkspace({
       </div>
     </header>
 
+    {role==='ADMIN'&&<SuperadminBulkValidation key={scope} year={year} roomId={roomId} disabled={!!savingKey} onCompleted={()=>void load()}/>}
     {loadError && <AsyncStatePanel state="error" title="Antrean rekonsiliasi belum dapat dimuat" description={loadError} onRetry={canManage ? () => void load() : undefined} compact/>}
     {error && <div className="qrcError" role="alert">{error}</div>}
     {success && <div className="qrcSuccess" role="status">{success}</div>}
