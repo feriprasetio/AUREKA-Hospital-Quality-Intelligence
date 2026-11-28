@@ -8,6 +8,7 @@ import {
   diagnoseIndicator,
   calculateIndicatorResultsForProfiles,
   calculatePathwayAuditMetrics,
+  indicatorResultLineage,
 } from '../lib/aureka/quality-results-engine.ts'
 
 function qualityRow(date, status, numerator, denominator, updatedAt) {
@@ -992,4 +993,34 @@ test('all five Timkordik activity profiles capture a dropdown and aggregate impo
     }], 2026, true)
     assert.deepEqual([result.annualNumerator, result.annualDenominator, result.readyRecords], [1, 1, 1], profile.code)
   }
+})
+
+test('S135 lineage mirrors the canonical annual and monthly results, preserving zero versus unavailable', () => {
+  const profile = { id:'p1', room_id:1, code:'1.1', version:3, profile_year:2026, measurement_grain:'daily_metric', numerator_definition:'N', denominator_definition:'D' }
+  const rows = [qualityRow('2026-01-01','ready',1,2), qualityRow('2026-02-01','validated',0,4)]
+  const official = calculateIndicatorResult(profile, rows, 2026)
+  const annual = indicatorResultLineage(official,null,false)
+  assert.equal(annual.version,3)
+  assert.equal(annual.profileYear,2026)
+  assert.equal(annual.numerator,0)
+  assert.equal(annual.denominator,4)
+  assert.equal(annual.rate,0)
+  assert.equal(annual.readyRecords,1)
+  assert.equal(indicatorResultLineage(official,1,false).rate,null)
+  assert.equal(indicatorResultLineage(official,13,false),null)
+  const preview = indicatorResultLineage(calculateIndicatorResult(profile, rows, 2026,true),null,true)
+  assert.equal(preview.rate,16.67)
+  assert.equal(preview.includeReady,true)
+  assert.equal(indicatorResultLineage(calculateIndicatorResult({...profile,version:undefined},[],2026),null,false).version,null)
+})
+test('S135 continuous lineage does not present the placeholder numerator as target compliance', () => {
+  const base = calculateIndicatorResult({id:'p',room_id:1,code:'x'},[],2026)
+  const continuous = {...base,continuous:true,kind:'numeric',annualNumerator:0,annualDenominator:2,annualMean:4.5,annualRate:50,annualTargetAttainment:50}
+  const lineage = indicatorResultLineage(continuous,null,false)
+  assert.equal(lineage.numerator,null)
+  assert.equal(lineage.denominator,null)
+  assert.equal(lineage.measurementCount,2)
+  assert.equal(lineage.mean,4.5)
+  assert.equal(lineage.rate,null)
+  assert.equal(lineage.targetAttainment,50)
 })
