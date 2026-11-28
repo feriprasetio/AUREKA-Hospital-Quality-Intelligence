@@ -375,7 +375,7 @@ function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onCl
                     {e.masuk && <span>Masuk {fmt(e.masuk)}</span>}
                     {e.keluar && <span>Keluar {fmt(e.keluar)}</span>}
                     {e.los && <span>LOS {e.los}{/hari/i.test(e.los) ? '' : ' hari'}</span>}
-                    {e.dpjp && <span>DPJP {e.dpjp}</span>}
+                    {e.dpjp && <span>DPJP / petugas pada sumber: {e.dpjp}</span>}
                   </div>
                 </div>
               </li>
