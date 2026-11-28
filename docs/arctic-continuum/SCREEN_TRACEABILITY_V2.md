@@ -1,6 +1,6 @@
 # Peta penelusuran 145 layar Arctic Continuum v2.0
 
-Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry point mengikuti Bab 11. Kolom sumber menunjuk kode terkait. Entry point spesifikasi dapat berupa konteks atau alias referensi. Status pilot menandai irisan migrasi yang teramati. Seluruh baris masih memerlukan penerimaan fungsi, akses, dan kondisi target.
+Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry point mengikuti Bab 11. Kolom sumber menunjuk kode terkait. Entry point spesifikasi dapat berupa konteks atau alias referensi. Status pilot menandai irisan migrasi yang teramati. Seluruh baris masih memerlukan penerimaan fungsi, akses, dan kondisi target. Pemetaan irisan S098–S143 diperbarui berdasarkan file sumber pada baseline 0e619d75ff6d43aba4ab4ec2d83bfa4bb1f1cbd9 dan perubahan S110 pada PR ini; status pilot tidak membuktikan runtime produksi.
 
 | Layar | Arketipe | Entry point spesifikasi | Sumber terkait | Status baseline |
 | --- | --- | --- | --- | --- |
@@ -101,19 +101,19 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S095 · Legal & publikasi | CONFIGURATION | #pengaturan/legal | [LegalAssetsWorkspace](../../components/governance/LegalAssetsWorkspace.tsx), [PublicPublicationDesk](../../components/governance/PublicPublicationDesk.tsx) | Terpetakan di kode |
 | S096 · Quick actions | OVERLAY | Usulan AUREKA Next / quick | [ArcticQuickNavigation](../../components/navigation/ArcticQuickNavigation.tsx) | Usulan dengan dasar existing |
 | S097 · Profil pengguna & peran | OVERLAY | Usulan AUREKA Next / profile | [HomeClient](../../components/HomeClient.tsx) | Usulan dengan dasar existing |
-| S098 · Workspace tabs & session restore | OVERLAY | Usulan AUREKA Next / tabs | Belum terpetakan | Usulan · padanan belum dipetakan |
-| S099 · Dynamic Inspector | INSPECTOR | Usulan AUREKA Next / inspector | [StaffCrossModuleProfilePanel](../../components/StaffCrossModuleProfilePanel.tsx) | Usulan dengan dasar existing |
+| S098 · Workspace tabs & session restore | OVERLAY | Usulan AUREKA Next / tabs | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx), [continuum-session](../../lib/aureka/continuum-session.ts) | Pilot sematan sesi; [batas](SESSION_FOCUS_S098_S102_S143.md) |
+| S099 · Dynamic Inspector | INSPECTOR | Usulan AUREKA Next / inspector | [ContinuumInspector](../../components/workspace/ContinuumInspector.tsx), [StaffCrossModuleProfilePanel](../../components/StaffCrossModuleProfilePanel.tsx) | Pilot risiko/SDM; [batas](RISK_INSPECTOR_S099_S101_S103.md) |
 | S100 · Context menu & toolbar | OVERLAY | Usulan AUREKA Next / context | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Usulan dengan dasar existing |
-| S101 · Split View | SPLIT VIEW | Usulan AUREKA Next / split | Belum terpetakan | Usulan · padanan belum dipetakan |
-| S102 · Focus Mode | FOCUS MODE | Usulan AUREKA Next / focus | [HomeClient](../../components/HomeClient.tsx) | Usulan dengan dasar existing |
-| S103 · Universal Preview | DOCUMENT | Usulan AUREKA Next / preview | [AurekaModal](../../components/ui/AurekaModal.tsx) | Usulan dengan dasar existing |
-| S104 · Background Jobs Center | DATA GRID | Usulan AUREKA Next / jobs | Belum terpetakan | Usulan · padanan belum dipetakan |
-| S105 · Skills Library | SKILLS | Usulan AUREKA Next / skills | Belum terpetakan | Usulan · padanan belum dipetakan |
-| S106 · Skill run — validasi & review | WORKFLOW | Usulan AUREKA Next / run | [ValidatedIndicatorBriefing](../../components/quality/ValidatedIndicatorBriefing.tsx) | Usulan dengan dasar existing |
-| S107 · Document Studio & Report Composer | DOCUMENT | Usulan AUREKA Next / studio | Belum terpetakan | Usulan · padanan belum dipetakan |
-| S108 · Presentation Mode | EXECUTIVE | Usulan AUREKA Next / presentation | [InfographicsDashboard](../../components/governance/InfographicsDashboard.tsx) | Usulan dengan dasar existing |
-| S109 · Activity Timeline | DATA GRID | Usulan AUREKA Next / activity | [AuditLogWorkspace](../../components/governance/AuditLogWorkspace.tsx) | Usulan dengan dasar existing |
-| S110 · Undo / redo & global clipboard | OVERLAY | Usulan AUREKA Next / undo | Belum terpetakan | Usulan · padanan belum dipetakan |
+| S101 · Split View | SPLIT VIEW | Usulan AUREKA Next / split | [ContinuumInspector](../../components/workspace/ContinuumInspector.tsx) | Pilot split register risiko; [batas](RISK_INSPECTOR_S099_S101_S103.md) |
+| S102 · Focus Mode | FOCUS MODE | Usulan AUREKA Next / focus | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Pilot focus mode; [batas](SESSION_FOCUS_S098_S102_S143.md) |
+| S103 · Universal Preview | DOCUMENT | Usulan AUREKA Next / preview | [ContinuumInspector](../../components/workspace/ContinuumInspector.tsx) | Pilot quick look risiko; [batas](RISK_INSPECTOR_S099_S101_S103.md) |
+| S104 · Background Jobs Center | DATA GRID | Usulan AUREKA Next / jobs | [AggregateReportStudio](../../components/workspace/AggregateReportStudio.tsx) | Riwayat operasi lokal saja; server jobs belum ada; [batas](AGGREGATE_REPORT_STUDIO_S107.md) |
+| S105 · Skills Library | SKILLS | Usulan AUREKA Next / skills | [continuum-skill-library](../../lib/aureka/continuum-skill-library.ts), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Pilot skill baca-saja; belum seluruh domain |
+| S106 · Skill run — validasi & review | WORKFLOW | Usulan AUREKA Next / run | [RiskReviewSkill](../../components/workspace/RiskReviewSkill.tsx), [AggregateReportStudio](../../components/workspace/AggregateReportStudio.tsx) | Pilot preflight, review, ekspor draf; bukan mutasi |
+| S107 · Document Studio & Report Composer | DOCUMENT | Usulan AUREKA Next / studio | [AggregateReportStudio](../../components/workspace/AggregateReportStudio.tsx) | Pilot laporan agregat; [batas](AGGREGATE_REPORT_STUDIO_S107.md) |
+| S108 · Presentation Mode | EXECUTIVE | Usulan AUREKA Next / presentation | [AggregateReportStudio](../../components/workspace/AggregateReportStudio.tsx), [InfographicsDashboard](../../components/governance/InfographicsDashboard.tsx) | Pilot presentasi laporan; penerimaan visual terbuka |
+| S109 · Activity Timeline | DATA GRID | Usulan AUREKA Next / activity | [risk-status-history](../../lib/aureka/risk-status-history.ts), [AuditLogWorkspace](../../components/governance/AuditLogWorkspace.tsx) | Pilot riwayat mitigasi; bukan timeline universal |
+| S110 · Undo / redo & global clipboard | OVERLAY | Usulan AUREKA Next / undo | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx), [continuum-session](../../lib/aureka/continuum-session.ts) | Pilot undo/redo sematan dan salin tautan; CI/review diperlukan; bukan undo klinis |
 | S111 · Empty state & validasi | STATES | Usulan AUREKA Next / states | [AsyncStatePanel](../../components/AsyncStatePanel.tsx) | Usulan dengan dasar existing |
 | S112 · Responsive desktop, tablet & mobile | RESPONSIVE | Usulan AUREKA Next / responsive | [AdaptiveWorkspaceShell](../../components/workspace/AdaptiveWorkspaceShell.tsx), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Usulan dengan dasar existing |
 | S113 · Motion storyboard | MOTION | Usulan AUREKA Next / motion | [AdaptiveWorkspaceShell](../../components/workspace/AdaptiveWorkspaceShell.tsx), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Usulan dengan dasar existing |
@@ -121,10 +121,10 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S115 · Workspace Komite PMKP | EXECUTIVE | Usulan / Workspace Komite PMKP | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
 | S116 · Workspace Direktur | EXECUTIVE | Usulan / Workspace Direktur | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
 | S117 · Workspace Administrator | EXECUTIVE | Usulan / Workspace Administrator | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
-| S118 · Workflow Studio | WORKFLOW | Usulan / Workflow Studio | Belum terpetakan | Usulan · padanan belum dipetakan |
-| S119 · Category-owned Skills — PMKP | SKILLS | Usulan / Category-owned Skills — PMKP | Belum terpetakan | Usulan · padanan belum dipetakan |
+| S118 · Workflow Studio | WORKFLOW | Usulan / Workflow Studio | [AggregateReportStudio](../../components/workspace/AggregateReportStudio.tsx) | Pilot template review baca-saja; studio workflow umum belum ada |
+| S119 · Category-owned Skills — PMKP | SKILLS | Usulan / Category-owned Skills — PMKP | [continuum-skill-library](../../lib/aureka/continuum-skill-library.ts), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Pilot katalog kategori; akses berdasarkan guard existing |
 | S120 · Smart Data Grid — bulk review | DATA GRID | Usulan / Smart Data Grid — bulk review | [RiskManagementWorkspace](../../components/RiskManagementWorkspace.tsx) | Usulan dengan dasar existing |
-| S121 · Time Machine — perbandingan versi | RECONCILIATION | Usulan / Time Machine — perbandingan versi | Belum terpetakan | Usulan · padanan belum dipetakan |
+| S121 · Time Machine — perbandingan versi | RECONCILIATION | Usulan / Time Machine — perbandingan versi | [ProfileVersionReview](../../components/quality/ProfileVersionReview.tsx) | Pilot perbandingan versi profil; [batas](PROFILE_RECONCILIATION_VIEW_HISTORY.md) |
 | S122 · Arctic Polar Night | DATA GRID | Usulan / Arctic Polar Night | [AdaptiveWorkspaceShell](../../components/workspace/AdaptiveWorkspaceShell.tsx) | Usulan dengan dasar existing |
 | S123 · OPPE — ekspor dokumen | DOCUMENT | Usulan / OPPE — ekspor dokumen | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Usulan dengan dasar existing |
 | S124 · Mobile — category navigation | RESPONSIVE | Usulan / Mobile — category navigation | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Pilot sebagian |
@@ -146,6 +146,6 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S140 · Mobile — register dan detail | RESPONSIVE | Mobile / register | [PatientIndexTab](../../components/patient-registry/PatientIndexTab.tsx) | Usulan dengan dasar existing |
 | S141 · Evidence review — berkas terkait | DOCUMENT | Evidence / preview | [SecretariatWorkspace](../../components/governance/SecretariatWorkspace.tsx) | Usulan dengan dasar existing |
 | S142 · Perjalanan perbaikan mutu | WORKFLOW | Workflow / improvement | [GovernanceProgramWorkspace](../../components/governance/GovernanceProgramWorkspace.tsx) | Usulan dengan dasar existing |
-| S143 · Session restore — perubahan scope | OVERLAY | Workspace / restore | Belum terpetakan | Usulan · padanan belum dipetakan |
+| S143 · Session restore — perubahan scope | OVERLAY | Workspace / restore | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx), [continuum-session](../../lib/aureka/continuum-session.ts) | Pilot restore sematan; [batas](SESSION_FOCUS_S098_S102_S143.md) |
 | S144 · Smart Data Grid — filter & saved views | OVERLAY | Grid / filters | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Pilot sebagian |
 | S145 · Bulk actions — review perubahan | DATA GRID | Grid / bulk | [RiskManagementWorkspace](../../components/RiskManagementWorkspace.tsx) | Pilot Register Risiko · [cakupan dan batas verifikasi](RISK_BULK_S145.md) |
