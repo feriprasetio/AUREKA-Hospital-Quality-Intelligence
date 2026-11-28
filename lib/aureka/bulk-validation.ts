@@ -12,3 +12,13 @@ export function parseBulkValidationBatch(v:unknown,year:number,roomId:number|nul
  if(!obj(v)||v.year!==year||v.room_id!==roomId||!count(v.validated_now)||v.validated_now>limit||!count(v.remaining_eligible))throw new Error('Hasil batch validasi tidak dapat diverifikasi.')
  return {validatedNow:v.validated_now,remainingEligible:v.remaining_eligible}
 }
+
+export type ExactPreview={year:number;room_id:number|null;eligible_responses:number;eligible_records:number}
+export function parseExactPreview(v:unknown,year:number,roomId:number|null):ExactPreview{
+ if(!obj(v)||v.year!==year||v.room_id!==roomId||!count(v.eligible_responses)||!count(v.eligible_records)||v.eligible_records>v.eligible_responses)throw new Error('Pratinjau rekonsiliasi otomatis tidak sesuai sumber.')
+ return v as ExactPreview
+}
+export function parseExactBatch(v:unknown,year:number,roomId:number|null,limit:number){
+ if(!obj(v)||v.year!==year||v.room_id!==roomId||!count(v.responses_changed)||!count(v.records_changed)||v.records_changed>limit||v.records_changed>v.responses_changed||!count(v.remaining_responses)||!count(v.remaining_records)||v.remaining_records>v.remaining_responses)throw new Error('Hasil rekonsiliasi otomatis tidak konsisten.')
+ return {responses_changed:v.responses_changed,records_changed:v.records_changed,remaining_responses:v.remaining_responses,remaining_records:v.remaining_records}
+}

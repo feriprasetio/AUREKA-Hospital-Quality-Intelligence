@@ -395,7 +395,7 @@ export default function QualityReconciliationWorkspace({
       </div>
     </header>
 
-    {role==='ADMIN'&&<SuperadminBulkValidation key={scope} year={year} roomId={roomId} disabled={!!savingKey} onCompleted={()=>void load()}/>}
+    {role==='ADMIN'&&<SuperadminBulkValidation key={scope} year={year} roomId={roomId} disabled={!!savingKey} onBusyChange={busy=>setSavingKey(busy?'superadmin-bulk':'')} onCompleted={()=>void load()}/>}
     {loadError && <AsyncStatePanel state="error" title="Antrean rekonsiliasi belum dapat dimuat" description={loadError} onRetry={canManage ? () => void load() : undefined} compact/>}
     {error && <div className="qrcError" role="alert">{error}</div>}
     {success && <div className="qrcSuccess" role="status">{success}</div>}
