@@ -29,6 +29,7 @@ import {
   diagnoseIndicator,
   isResultStatusIncluded,
   indicatorProfileIssue,
+  indicatorResultLineage,
   type ClinicalDeathAuditResultRow,
   type ClinicalPathwayRow,
   type IndicatorProfileForResults,
@@ -251,6 +252,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   const [reload, setReload] = useState(0)
   const scope = JSON.stringify([mode, roomId, year, canViewAllRooms, reload])
   const [finishedScope, setFinishedScope] = useState('')
+  const [indicatorLoadedAt, setIndicatorLoadedAt] = useState<string | null>(null)
   const loading = reading || finishedScope !== scope
 
   useEffect(() => {
@@ -259,6 +261,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     setLoading(true)
     setError('')
     setIndicatorData({ profiles: [], rows: [] })
+    setIndicatorLoadedAt(null)
     setPathwayData([])
     setClinicalData([])
     setWhyFor(null)
@@ -282,6 +285,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
         const indicatorDataset = await readIndicatorResultDataset(sb,year,selectedRoom,controller.signal)
         if (cancelled) return
         setIndicatorData(indicatorDataset)
+        setIndicatorLoadedAt(new Date().toISOString())
       } else if (mode === 'pathway') {
         const start = String(year) + '-01-01'
         const end = String(year + 1) + '-01-01'
@@ -357,6 +361,8 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     setSourceWorkbookUrl('')
     setSourceWorkbookError('')
   }
+  const sourceResult = !loading && !error && sourceFor ? indicatorResults.find(result => result.profile === sourceFor) : undefined
+  const sourceLineage = sourceResult ? indicatorResultLineage(sourceResult, sourceMonth, includeReady) : null
   const [sourceWorkbookBusy, setSourceWorkbookBusy] = useState(false)
   const [sourceWorkbookUrl, setSourceWorkbookUrl] = useState('')
   const [sourceWorkbookError, setSourceWorkbookError] = useState('')
@@ -741,9 +747,30 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                 open={!!sourceFor}
                 size="lg"
                 onClose={() => setSourceFor(null)}
-                title={sourceFor ? 'Sumber Excel · ' + (sourceFor.code ? sourceFor.code + ' · ' : '') + (sourceFor.title ?? 'Indikator') : ''}
+                title={sourceFor ? 'Lineage indikator & Sumber Excel · ' + (sourceFor.code ? sourceFor.code + ' · ' : '') + (sourceFor.title ?? 'Indikator') : ''}
                 subtitle={sourceFor ? 'Jejak data sumber untuk unit ' + roomNameOf(Number(sourceFor.room_id)) + ' · ' + year + (sourceMonth == null ? ' · seluruh bulan' : ' · ' + MONTHS[sourceMonth - 1]) : ''}
               >
+                {sourceFor && sourceLineage && <section className="qraInfo" data-indicator-lineage aria-label="Lineage perhitungan indikator" style={{ margin: 14, display: 'grid', gap: 6 }}>
+                  <strong>Lineage perhitungan · {sourceLineage.includeReady ? 'Pratinjau sementara' : 'Tervalidasi'}</strong>
+                  <div>Sumber: profil aktif terbit, logbook mutu dan hasil rekonsiliasi respons pada cakupan yang dimuat.</div>
+                  <div>Profil: <b>{sourceFor.code || 'Belum tercatat'}</b> · Versi: <b>{sourceLineage.version ?? 'Belum tercatat'}</b> · Tahun profil: <b>{sourceLineage.profileYear ?? 'Belum tercatat'}</b></div>
+                  <div>Unit: <b>{roomNameOf(Number(sourceFor.room_id))}</b> · Periode: <b>{year}{sourceMonth == null ? ' · tahunan' : ' · ' + MONTHS[sourceMonth - 1]}</b></div>
+                  <div>Snapshot dimuat: <b>{formatDateTime(indicatorLoadedAt)}</b></div>
+                  <div>Grain: <b>{sourceLineage.grain ?? 'Belum tercatat'}</b> · Jenis pengukuran: <b>{sourceLineage.kind}</b> · Target: <b>{targetLabel(sourceFor)}</b></div>
+                  <div>Definisi pembilang: {sourceLineage.numeratorDefinition ?? 'Belum tercatat'}</div>
+                  <div>Definisi penyebut: {sourceLineage.denominatorDefinition ?? 'Belum tercatat'}</div>
+                  {sourceLineage.profileIssue && <div role="status">Profil memerlukan koreksi. Capaian belum dapat dinilai.</div>}
+                  {sourceLineage.continuous ? <>
+                    <div>Rumus: rerata nilai observasi yang disertakan; capaian target dihitung dari observasi dengan target yang dapat dinilai.</div>
+                    <div>Jumlah pengukuran: <b>{formatCount(sourceLineage.measurementCount)}</b> · Rerata: <b>{sourceLineage.mean == null ? 'Belum ada hasil' : sourceLineage.mean.toLocaleString('id-ID') + (sourceResult?.unit ? ' ' + sourceResult.unit : '')}</b> · Capaian target: <b>{sourceLineage.targetAttainment == null ? 'Belum ada hasil' : formatPct(sourceLineage.targetAttainment)}</b></div>
+                    <div>Dasar penilaian target: {sourceLineage.assessedMetric === 'target-attainment' ? 'Persentase capaian target observasi' : 'Rerata pengukuran'}. Pembilang/penyebut rasio tidak berlaku.</div>
+                  </> : <>
+                    <div>Rumus: jumlah pembilang ÷ jumlah penyebut × 100%; penyebut kosong atau nol tidak menghasilkan persentase.</div>
+                    <div>Pembilang: <b>{sourceLineage.numerator?.toLocaleString('id-ID') ?? 'Tidak berlaku'}</b> · Penyebut: <b>{sourceLineage.denominator?.toLocaleString('id-ID') ?? 'Tidak berlaku'}</b> · Capaian: <b>{sourceLineage.rate == null ? 'Belum ada hasil' : formatPct(sourceLineage.rate)}</b></div>
+                  </>}
+                  <div>Observasi teridentifikasi: {formatCount(sourceLineage.observations)} · Tervalidasi: {formatCount(sourceLineage.validatedRecords)} · Siap ditinjau: {formatCount(sourceLineage.readyRecords)}.</div>
+                  <small>Angka mengikuti engine Hasil Capaian; catatan siap ditinjau hanya masuk hitungan dalam mode pratinjau. Profil adalah versi aktif yang dipakai saat menghitung, bukan klaim versi historis tiap episode. Jejak Excel di bawah merupakan provenance sumber, bukan daftar pasti seluruh kontributor perhitungan.</small>
+                </section>}
                 {sourceFor && sourceProvenance && <div style={{ display: 'grid', gap: 12, padding: 14 }}>
                   <div className="qraInfo">
                     <strong>Hubungan profil → kolom sumber</strong>
