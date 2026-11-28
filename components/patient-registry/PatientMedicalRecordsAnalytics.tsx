@@ -7,6 +7,7 @@ import { toUserFacingError } from '@/lib/ui/error-feedback'
 import PatientReadmissionPanel from '@/components/patient-registry/PatientReadmissionPanel'
 import PatientCarePatternPanel from '@/components/patient-registry/PatientCarePatternPanel'
 import OperationalSignalsPanel from '@/components/governance/OperationalSignalsPanel'
+import HistoricalClinicalIntelligence from '@/components/patient-registry/HistoricalClinicalIntelligence'
 
 type Room = { id: number; name: string }
 type AnalyticsRead =
@@ -21,7 +22,7 @@ export default function PatientMedicalRecordsAnalytics({
   rooms, initialRoomId, canViewAllRooms, lockRoomScope = false, view, onOpenPatterns, onBack, onAskNara,
 }: {
   rooms: Room[]; initialRoomId: number | null; canViewAllRooms: boolean; lockRoomScope?: boolean
-  view: 'overview' | 'icd' | 'los' | 'readmisi' | 'visite' | 'pemulangan'
+  view: 'overview' | 'icd' | 'los' | 'readmisi' | 'visite' | 'pemulangan' | 'case-mix'
   onOpenPatterns: () => void
   onBack: () => void
   onAskNara?: (prompt:string,pageContext:string)=>void
@@ -37,7 +38,7 @@ export default function PatientMedicalRecordsAnalytics({
   const data = result?.request === request ? result.data : undefined
   const error = result?.request === request ? result.error : undefined
   const loading = scopeAvailable && result?.request !== request
-  const showSummary = view !== 'readmisi' && view !== 'visite' && view !== 'pemulangan'
+  const showSummary = view !== 'readmisi' && view !== 'visite' && view !== 'pemulangan' && view !== 'case-mix' && view !== 'icd'
 
   useEffect(() => {
     if (!showSummary || !scopeAvailable) return
@@ -67,7 +68,7 @@ export default function PatientMedicalRecordsAnalytics({
   const coverageRows = data ? [
     { label: 'No. RM valid', count: data.valid_mrn },
     { label: 'Diagnosis tercatat', count: data.diagnosis_available },
-    { label: 'Kode ICD-10 dikenali', count: data.icd10_coded },
+    { label: 'Kandidat kode ICD-10', count: data.icd10_coded },
   ] : []
 
   return (
@@ -115,7 +116,7 @@ export default function PatientMedicalRecordsAnalytics({
       `}</style>
       <header>
 
-        <h2>{view === 'visite' ? 'Pola Visite Dokter' : view === 'pemulangan' ? 'Pola Pemulangan' : view === 'readmisi' ? 'Readmisi' : view === 'los' ? 'Lama Rawat (LOS)' : view === 'icd' ? 'Diagnosis ICD-10' : 'Pola Perawatan'}</h2>
+        <h2>{view === 'case-mix' ? 'Case Mix Klinis' : view === 'visite' ? 'Pola Visite Dokter' : view === 'pemulangan' ? 'Pola Pemulangan' : view === 'readmisi' ? 'Readmisi' : view === 'los' ? 'Lama Rawat (LOS)' : view === 'icd' ? 'Diagnosis ICD-10' : 'Pola Perawatan'}</h2>
         <p>Analisis longitudinal dari episode yang sudah tercatat: LOS, diagnosis/ICD-10, kelengkapan identitas rekam medis, tren episode, dan pemanfaatan layanan. Halaman ini hanya membaca data agregat, bukan tempat input atau validasi logbook.</p>
       </header>
 
@@ -150,6 +151,7 @@ export default function PatientMedicalRecordsAnalytics({
       {!scopeAvailable && <p className="prEmpty" role="status">Cakupan unit belum tersedia.</p>}
       {(view === 'visite' || view === 'pemulangan') && scopeAvailable && <PatientCarePatternPanel key={JSON.stringify([room,year,view])} room={room} year={year} mode={view}/>}
       {view === 'readmisi' && scopeAvailable && <PatientReadmissionPanel key={JSON.stringify([room, year])} room={room} year={year} />}
+      {(view === 'icd' || view === 'case-mix' || view === 'overview') && scopeAvailable && <HistoricalClinicalIntelligence key={JSON.stringify([room,year,view])} roomId={room?Number(room):null} year={Number(year)} mode={view==='overview'?'reconciliation':view==='icd'?'icd':'case-mix'}/>}
       {view === 'overview' && scopeAvailable && <OperationalSignalsPanel key={JSON.stringify([room,year,revision])} client={aurekaSupabase} roomId={room?Number(room):null} year={Number(year)} mode="episode" onAskNara={onAskNara}/>}
       {showSummary && error && <div className="prAlert" role="alert">{error}</div>}
       {showSummary && loading && !data ? <div className="prPanel prEmpty">Memuat ringkasan rekam medis…</div> : null}
@@ -159,7 +161,7 @@ export default function PatientMedicalRecordsAnalytics({
           <article><span>Pasien unik</span><strong>{fmt(data.unique_patients)}</strong><small>Berdasarkan No. RM valid</small></article>
           <article><span>Rata-rata LOS</span><strong>{data.average_los == null ? '—' : fmt(data.average_los, 2)}</strong><small>Hari · {fmt(data.los_count)}/{fmt(data.discharged_inpatients)} catatan rawat inap dengan tanggal keluar</small></article>
           <article><span>Masih dirawat</span><strong>{fmt(data.active_inpatients)}</strong><small>Tanggal keluar belum terisi</small></article>
-          <article><span>Episode berkode ICD-10</span><strong>{fmt(data.icd10_coded)}</strong><small>{fmtCoverage(patientRecordCoverage(data.icd10_coded, total))}</small></article>
+          <article><span>Record dengan kandidat ICD-10</span><strong>{fmt(data.icd10_coded)}</strong><small>{fmtCoverage(patientRecordCoverage(data.icd10_coded, total))}</small></article>
           <article><span>No. RM kosong / tidak valid</span><strong>{fmt(data.invalid_mrn)}</strong><small>{fmtCoverage(patientRecordCoverage(data.valid_mrn, total))} · No. RM valid</small></article>
         </div>
 
@@ -176,9 +178,9 @@ export default function PatientMedicalRecordsAnalytics({
           </section>
           <section className="prPanel">
             <h3>Sepuluh diagnosis dengan kode ICD-10 terbanyak</h3>
-            <p>Pengelompokan berdasarkan kode yang dikenali dari kolom kode/diagnosis; bukan validasi coding oleh coder.</p>
+            <p>Pengelompokan diagnosis individual; status kandidat dan validasi coder dibedakan.</p>
             {data.top_icd10?.length
-              ? <div className="prTableWrap"><table className="prTable"><thead><tr><th>Kode ICD-10</th><th>Diagnosis pada catatan</th><th>Catatan</th></tr></thead>
+              ? <div className="prTableWrap"><table className="prTable"><thead><tr><th>Kode ICD-10</th><th>Judul kode</th><th>Catatan</th></tr></thead>
                 <tbody>{data.top_icd10.map(d => <tr key={d.code}><td><b>{d.code}</b></td><td>{d.diagnosis}</td><td>{fmt(d.count)}</td></tr>)}</tbody></table></div>
               : <p className="prEmpty">Belum ditemukan kode ICD-10 yang dapat dikenali.</p>}
           </section>

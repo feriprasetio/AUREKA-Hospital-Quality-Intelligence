@@ -1,0 +1,47 @@
+'use client'
+import {useEffect,useState} from 'react'
+import {aurekaSupabase} from '@/lib/aureka/supabase'
+import {toUserFacingError} from '@/lib/ui/error-feedback'
+import {parseClinicalCaseMix,parseHistoricalReconciliation,type CaseMix,type Reconciliation} from '@/lib/aureka/historical-clinical-intelligence'
+type Mode='reconciliation'|'icd'|'case-mix'
+const fmt=(n:number|null)=>n===null?'—':n.toLocaleString('id-ID',{maximumFractionDigits:2})
+const labels:Record<string,string>={source_unique:'Kunci pasien dan tanggal tunggal',identity_unverified:'Identitas belum cocok',conflicting_dates:'Tanggal sumber bertentangan',incomplete_dates:'Tanggal masuk/keluar belum lengkap',invalid_sequence:'Tanggal keluar mendahului masuk',repeated_key:'Kunci berulang; belum digabung',source_exact:'DPJP cocok eksplisit dengan master',missing:'DPJP tidak tercatat',conflicting_source:'Nama DPJP antar sumber bertentangan',master_unmatched_or_ambiguous:'Belum cocok atau ambigu pada master',existing_conflict:'Bertentangan dengan atribusi sebelumnya'}
+export default function HistoricalClinicalIntelligence({roomId,year,mode}:{roomId:number|null;year:number;mode:Mode}){
+ const [open,setOpen]=useState(mode!=='reconciliation')
+ const [revision,setRevision]=useState(0)
+ const [state,setState]=useState<{key:string;data?:CaseMix|Reconciliation;error?:string}|null>(null)
+ const key=JSON.stringify([roomId,year,mode,revision])
+ const current=state?.key===key?state:undefined
+ useEffect(()=>{
+  if(!open)return
+  const c=new AbortController()
+  void(async()=>{try{
+   const {data,error}=await aurekaSupabase.rpc(mode==='reconciliation'?'aureka_historical_reconciliation':'aureka_multidiagnosis_case_mix',{p_year:year,p_room:roomId}).abortSignal(c.signal)
+   if(error)throw error
+   const parsed=mode==='reconciliation'?parseHistoricalReconciliation(data,year,roomId):parseClinicalCaseMix(data,year,roomId)
+   if(!c.signal.aborted)setState({key,data:parsed})
+  }catch(e){if(!c.signal.aborted)setState({key,error:toUserFacingError(e,{fallback:'Analitik historis belum dapat dimuat.'})})}})()
+  return()=>c.abort()
+ },[open,roomId,year,mode,key])
+ const rec=current?.data&&'episode_verified' in current.data?current.data:null
+ const mix=current?.data&&'top_codes' in current.data?current.data:null
+ return <section className="prPanel" style={{display:'grid',gap:12,padding:14}}>
+ <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><h3>{mode==='reconciliation'?'Rekonsiliasi episode dan DPJP':mode==='icd'?'Diagnosis individual dan ICD-10':'Case Mix · diagnosis, unit dan LOS'}</h3>{mode==='reconciliation'&&<button type="button" className="prButton" onClick={()=>setOpen(v=>!v)}>{open?'Tutup':'Lihat hasil rekonsiliasi'}</button>}</div>
+ {open&&<>{current?.error?<p role="alert">{current.error}</p>:!current?.data?<p role="status">Memuat analisis sumber…</p>:null}
+ {rec&&<>
+ <div className="pmaKpis pmaKpis3">{[['Record historis',rec.records],['Episode ID lokal terverifikasi sumber',rec.episode_verified],['DPJP cocok dengan master',rec.dpjp_verified]].map(([label,n])=><article key={String(label)}><span>{label}</span><strong>{fmt(n as number|null)}</strong></article>)}</div>
+ <p>Record siap validasi {fmt(rec.ready)} · tervalidasi {fmt(rec.validated)}. Pencocokan sumber tidak mengubah status logbook. Episode ID lokal bukan identitas Encounter SIMRS.</p>
+ <div className="pmaGrid">{[rec.episode_states,rec.dpjp_states].map((rows,i)=><div key={i} className="prPanel"><h4>{i===0?'Status kunci episode':'Status DPJP'}</h4>{rows?rows.map(r=><div className="pmaQualityRow" key={r.state}><span>{labels[r.state]||r.state}</span><b>{fmt(r.count)}</b>{rec.records>0&&<progress max={rec.records} value={r.count}/>}</div>):<p>Hak akses kinerja SDM diperlukan.</p>}</div>)}</div>
+ </>}
+ {mix&&<>
+ <div className="pmaNote"><b>Analisis deskriptif sementara.</b> Seluruh record nonarsip termasuk draft dan siap validasi. Satu record dapat memiliki beberapa diagnosis. Kode usulan belum menjadi coding resmi. LOS dihitung sebagai selisih hari kalender pada episode dengan kunci sumber tunggal; bukan skor keparahan atau penyesuaian risiko.</div>
+ <div className="pmaKpis pmaKpis3">{[['Record',mix.records],['Record dengan diagnosis individual',mix.records_with_terms],['Istilah diagnosis',mix.terms],['Record multi-diagnosis',mix.records_multi_diagnosis],['Record dengan kandidat ICD-10',mix.coded_records],['Record dengan >1 kode',mix.multi_code_records]].map(([label,n])=><article key={String(label)}><span>{label}</span><strong>{fmt(Number(n))}</strong></article>)}</div>
+ <div className="pmaGrid"><section className="prPanel"><h4>Status pemetaan per istilah</h4>{[['Tervalidasi coder',mix.validated_terms],['Usulan kode',mix.proposed_terms],['Perlu review konteks',mix.context_review_terms],['Belum dipetakan',mix.unmapped_terms]].map(([label,n])=><div className="pmaQualityRow" key={String(label)}><span>{label}</span><b>{fmt(Number(n))}</b>{mix.terms>0&&<progress max={mix.terms} value={Number(n)}/>}</div>)}</section><section className="prPanel"><h4>Cakupan episode</h4><p>{fmt(mix.closed_source_verified)} record dengan Episode ID lokal dan tanggal lengkap. {fmt(mix.records-mix.records_with_terms)} record tidak menghasilkan istilah yang dapat dianalisis, termasuk diagnosis kosong atau dokumen yang perlu review.</p><p>Kelompok ICD-10 n≥5; statistik LOS hanya apabila minimal lima episode sumber terverifikasi. Tidak ada inferensi diagnosis utama dari urutan teks.</p></section></div>
+ <h4>{mode==='icd'?'Diagnosis menurut kandidat kode ICD-10':'Profil case mix menurut ICD-10'}</h4>
+ {mix.top_codes.length?<div className="prTableWrap"><table className="prTable"><thead><tr><th>Kode</th><th>Judul kode</th><th>Record</th><th>Tervalidasi</th><th>Usulan</th>{mode==='case-mix'&&<><th>n LOS</th><th>Rerata LOS</th><th>Median (P25–P75)</th></>}</tr></thead><tbody>{mix.top_codes.map(r=><tr key={r.code}><td><b>{r.code}</b></td><td>{r.title||'—'}</td><td>{fmt(r.n)}</td><td>{fmt(r.validated_n)}</td><td>{fmt(r.proposed_n)}</td>{mode==='case-mix'&&<><td>{fmt(r.closed_n)}</td><td>{fmt(r.mean_los)}</td><td>{r.median_los===null?'—':fmt(r.median_los)+' ('+fmt(r.p25_los)+'–'+fmt(r.p75_los)+')'}</td></>}</tr>)}</tbody></table></div>:<p>Belum ada kelompok yang memenuhi ambang observasi.</p>}
+ {mode==='case-mix'&&<><h4>Strata unit pelayanan dan diagnosis</h4>{mix.unit_groups.length?<div className="prTableWrap"><table className="prTable"><thead><tr><th>Unit</th><th>Kode</th><th>Record</th><th>n LOS</th><th>Rerata LOS (hari)</th></tr></thead><tbody>{mix.unit_groups.map(r=><tr key={r.unit+'|'+r.code}><td>{r.unit}</td><td>{r.code}</td><td>{fmt(r.n)}</td><td>{fmt(r.closed_n)}</td><td>{fmt(r.mean_los)}</td></tr>)}</tbody></table></div>:<p>Belum ada strata yang memenuhi ambang.</p>}<small>Perbandingan deskriptif antarunit dengan kode yang sama bukan model risk adjustment. Diagnosis sekunder dapat tumpang tindih; jangan menjumlahkan baris menjadi jumlah pasien.</small></>}
+ </>}
+ <button type="button" className="prButton" disabled={!current} onClick={()=>setRevision(v=>v+1)}>Muat ulang</button>
+ </>}
+ </section>
+}

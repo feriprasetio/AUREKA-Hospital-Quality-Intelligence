@@ -16,7 +16,7 @@ type Props = {
   lockRoomScope?: boolean
   registryTab?: PatientRegistryTab
   dataFirst?: boolean
-  patternTab?: 'icd' | 'los' | 'readmisi' | 'visite' | 'pemulangan'
+  patternTab?: 'icd' | 'los' | 'readmisi' | 'visite' | 'pemulangan' | 'case-mix'
   onRegistryTabChange?: (tab: PatientRegistryTab) => void
   onAskNara?: (prompt: string, pageContext: string) => void
 }
