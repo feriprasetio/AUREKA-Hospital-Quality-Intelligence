@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { continuumScopeDigest, allowedContinuumPins, encodeContinuumSession, decodeContinuumSession, moveContinuumPin } from '../lib/aureka/continuum-session.ts'
+import { continuumScopeDigest, allowedContinuumPins, encodeContinuumSession, decodeContinuumSession, moveContinuumPin, createPinHistory, stepPinHistory, shareContinuumHash } from '../lib/aureka/continuum-session.ts'
 const scope='a'.repeat(64),other='b'.repeat(64)
 const canOpen=d=>d.module==='home'||d.module==='safety'
 test('restore persists only allowed static route ids and scope fingerprint',()=>{
@@ -24,4 +24,29 @@ test('pin reordering is bounded and preserves original list',()=>{
  assert.deepEqual(moveContinuumPin(pins,'safety:incidents',-1),['safety:incidents','home:'])
  assert.deepEqual(moveContinuumPin(pins,'home:',-1),pins)
  assert.deepEqual(allowedContinuumPins(['invalid',...pins],canOpen),pins)
+})
+
+test('navigation undo and redo are bounded, reversible and authorization-sensitive',()=>{
+ let h=createPinHistory([],canOpen)
+ h=stepPinHistory(h,['home:'],canOpen)
+ h=stepPinHistory(h,['home:','safety:incidents'],canOpen)
+ h=stepPinHistory(h,'undo',canOpen)
+ assert.deepEqual(h.present,['home:'])
+ h=stepPinHistory(h,'redo',canOpen)
+ assert.deepEqual(h.present,['home:','safety:incidents'])
+ const restricted=stepPinHistory(h,'undo',d=>d.module==='home')
+ assert.deepEqual(restricted,{past:[],present:['home:'],future:[]})
+ h=stepPinHistory(h,'undo',canOpen)
+ h=stepPinHistory(h,['safety:incidents'],canOpen)
+ assert.deepEqual(h.future,[])
+ for(let i=0;i<40;i++)h=stepPinHistory(h,i%2?['home:']:[],canOpen)
+ assert.equal(h.past.length,12)
+})
+test('clipboard links expose only known authorized canonical destinations',()=>{
+ assert.equal(shareContinuumHash('safety:incidents',canOpen),'#keselamatan-pasien/incidents')
+ assert.equal(shareContinuumHash('home:',canOpen),'#beranda')
+ assert.equal(shareContinuumHash('staff:directory',canOpen),null)
+ assert.equal(shareContinuumHash('safety:incidents/patient-123',canOpen),null)
+ assert.equal(shareContinuumHash('home:?token=secret',canOpen),null)
+ assert.equal(shareContinuumHash('insights:',()=>true),null)
 })
