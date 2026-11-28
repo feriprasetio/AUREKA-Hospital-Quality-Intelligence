@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { NavigateFn } from '@/lib/aureka/focus'
 import HomeKpis from '@/components/HomeKpis'
+import OperationalSignalsPanel from '@/components/governance/OperationalSignalsPanel'
 
 type Room = { id: number; name: string }
 type Props = {
@@ -244,6 +245,7 @@ export default function HomeLandingWorkspace({
       <div className="ccPanel"><HomeKpis key={refreshKey} supabase={supabase} rooms={rooms} isAdmin={isAdmin||manager} roomId={roomId} showSafety={isAdmin||manager} onNavigate={onNavigate}/></div>
     </section>
 
+      <OperationalSignalsPanel key={JSON.stringify([userId,roomId,refreshKey])} client={supabase} roomId={roomId} year={Number(new Intl.DateTimeFormat("en-US",{year:"numeric",timeZone:"Asia/Pontianak"}).format(new Date()))} availableModules={availableModules} onNavigate={onNavigate} onAskNara={onAskNara}/>
       <section className="ccSection" aria-label="Antrean pekerjaan">
         <div className="ccSectionHead"><h2>Perlu tindak lanjut</h2><span className="ccSectionMeta">{activity.pending.reduce((sum,item)=>sum+item.count,0)} item</span></div>
         <div className="ccPanel">
