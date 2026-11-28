@@ -37,6 +37,7 @@ export default function PatientRegistryWorkspace({
   dataFirst = false,
   onRegistryTabChange,
   patternTab = 'icd',
+  onAskNara,
 }: Props) {
   const openDirectory = () => onRegistryTabChange?.('directory')
 
@@ -55,6 +56,7 @@ export default function PatientRegistryWorkspace({
           view={registryTab === 'patterns' ? 'overview' : patternTab}
           onOpenPatterns={() => onRegistryTabChange?.('analysis')}
           onBack={() => onRegistryTabChange?.('patterns')}
+          onAskNara={onAskNara}
           initialRoomId={initialRoomId}
           canViewAllRooms={canViewAllRooms}
           lockRoomScope={lockRoomScope}

@@ -111,6 +111,7 @@ test('quality results always read every service-date source so single-unit views
   assert.match(dataset, /if \(inmOnly\) request = request\.ilike\('indicator_type', 'INM%'\)/)
   assert.match(dataset, /if \(inmOnly\) request = request\.eq\('status','validated'\)\.in\('room_id', roomIds \?\? \[\]\)/)
   assert.ok(!results.includes('selectedRoom === 5 || selectedRoom === 11'))
+  assert.ok(!read('lib/aureka/quality-result-dataset.ts').includes('selectedRoom === 5 || selectedRoom === 11'))
   assert.ok(results.includes('calculateIndicatorResultsForProfiles'))
 })
 

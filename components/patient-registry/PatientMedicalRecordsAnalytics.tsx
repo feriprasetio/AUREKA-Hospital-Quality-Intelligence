@@ -6,6 +6,7 @@ import { parsePatientRecordAnalytics, patientRecordCoverage, type PatientRecordA
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import PatientReadmissionPanel from '@/components/patient-registry/PatientReadmissionPanel'
 import PatientCarePatternPanel from '@/components/patient-registry/PatientCarePatternPanel'
+import OperationalSignalsPanel from '@/components/governance/OperationalSignalsPanel'
 
 type Room = { id: number; name: string }
 type AnalyticsRead =
@@ -17,12 +18,13 @@ const fmt = (value: number, digits = 0) => value.toLocaleString('id-ID', { maxim
 const fmtCoverage = (value: number | null) => value === null ? 'Belum dapat dihitung' : fmt(value, 1) + '%'
 
 export default function PatientMedicalRecordsAnalytics({
-  rooms, initialRoomId, canViewAllRooms, lockRoomScope = false, view, onOpenPatterns, onBack,
+  rooms, initialRoomId, canViewAllRooms, lockRoomScope = false, view, onOpenPatterns, onBack, onAskNara,
 }: {
   rooms: Room[]; initialRoomId: number | null; canViewAllRooms: boolean; lockRoomScope?: boolean
   view: 'overview' | 'icd' | 'los' | 'readmisi' | 'visite' | 'pemulangan'
   onOpenPatterns: () => void
   onBack: () => void
+  onAskNara?: (prompt:string,pageContext:string)=>void
 }) {
   const fixedRoom = lockRoomScope || !canViewAllRooms
   const [selectedRoom, setRoom] = useState('')
@@ -148,6 +150,7 @@ export default function PatientMedicalRecordsAnalytics({
       {!scopeAvailable && <p className="prEmpty" role="status">Cakupan unit belum tersedia.</p>}
       {(view === 'visite' || view === 'pemulangan') && scopeAvailable && <PatientCarePatternPanel key={JSON.stringify([room,year,view])} room={room} year={year} mode={view}/>}
       {view === 'readmisi' && scopeAvailable && <PatientReadmissionPanel key={JSON.stringify([room, year])} room={room} year={year} />}
+      {view === 'overview' && scopeAvailable && <OperationalSignalsPanel key={JSON.stringify([room,year,revision])} client={aurekaSupabase} roomId={room?Number(room):null} year={Number(year)} mode="episode" onAskNara={onAskNara}/>}
       {showSummary && error && <div className="prAlert" role="alert">{error}</div>}
       {showSummary && loading && !data ? <div className="prPanel prEmpty">Memuat ringkasan rekam medis…</div> : null}
       {showSummary && data && <>

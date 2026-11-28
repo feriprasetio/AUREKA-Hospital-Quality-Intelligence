@@ -1,0 +1,9 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {parsePatientCrossModuleHistory} from '../lib/aureka/patient-cross-module-history.ts'
+const base={episodes:[],incidents:[],pathways:[],clinical_reviews:[],realcost_candidates:[],incidents_visible:false,clinical_visible:true,realcost_visible:false,room_id:14,limit:100}
+test('patient 360 rejects wrong unit and unauthorized sources',()=>{assert.deepEqual(parsePatientCrossModuleHistory(base,14),base);assert.throws(()=>parsePatientCrossModuleHistory(base,15));assert.throws(()=>parsePatientCrossModuleHistory({...base,realcost_visible:true},14));assert.throws(()=>parsePatientCrossModuleHistory({...base,incidents:[{id:'x',incident_code:'x',incident_date:'2026-11-28',unit_name:'unit',incident_type:'x',status:'draft',summary:null}]},14))})
+test('realcost candidates are not verified episode matches',()=>{const c={id:'x',admission_date:null,discharge_date:'2026-11-28',inacbg_code:'A',class_code:'1',los:1,tarif_rs:1,tariff_inacbg:2,link_state:'mrn_candidate'};const v={...base,room_id:null,realcost_visible:true,realcost_candidates:[c]};assert.equal(parsePatientCrossModuleHistory(v,null).realcost_candidates[0].link_state,'mrn_candidate');assert.throws(()=>parsePatientCrossModuleHistory({...v,realcost_candidates:[{...c,link_state:'verified'}]},null))})
+
+test('legacy episode listing checks identity, clinical and profile permissions in the database',()=>{const s=readFileSync(new URL('../supabase/migrations/20261128171450_aureka_patient_episode_page_permission_guard.sql',import.meta.url),'utf8');for(const permission of ['patient.read.identifiable','patient.read.clinical_detail','patient.read.quality_profile'])assert.ok(s.includes("aureka_has_permission('"+permission+"')"));assert.match(s,/password_rotation_complete/);assert.match(s,/has_quality_room_access/);assert.match(s,/revoke all on function public\.aureka_patient_episodes_page/);});
