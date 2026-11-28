@@ -6,7 +6,7 @@ import ArcticQuickNavigation from './ArcticQuickNavigation'
 import {visibleContinuumSkills} from '@/lib/aureka/continuum-skill-library'
 import { pinContinuumWorkspace, resolveContinuumPin, WORKSPACE_PIN_LIMIT, type ContinuumWorkspace } from '@/lib/aureka/continuum-workspace'
 
-import { CONTINUUM_SESSION_KEY, continuumScopeDigest, allowedContinuumPins, encodeContinuumSession, decodeContinuumSession, clearContinuumSession, moveContinuumPin } from '@/lib/aureka/continuum-session'
+import { CONTINUUM_SESSION_KEY, continuumScopeDigest, allowedContinuumPins, encodeContinuumSession, decodeContinuumSession, clearContinuumSession, moveContinuumPin, createPinHistory, stepPinHistory, shareContinuumHash, type PinHistory } from '@/lib/aureka/continuum-session'
 
 type Destination = AurekaNavigationGroup['items'][number]
 // Display abbreviations only; canonical names, IDs, order and role filtering
@@ -42,7 +42,8 @@ export default function ArcticCategoryNavigation({groups,activeCategoryId,isActi
   const trigger=useRef<HTMLButtonElement|null>(null)
   const [open,setOpen]=useState<string|null>(null)
   // Explicit opt-in; the component key isolates account, role, scope and permissions.
-  const [pins,setPins]=useState<string[]>([])
+  const [pinHistory,setPinHistory]=useState<PinHistory>(()=>createPinHistory([],canOpenWorkspace))
+  const pins=pinHistory.present
   const [pinNotice,setPinNotice]=useState('')
   const [scopeDigest,setScopeDigest]=useState<string|null>(null)
   const [restoreCandidate,setRestoreCandidate]=useState<string[]|null>(null)
@@ -53,7 +54,7 @@ export default function ArcticCategoryNavigation({groups,activeCategoryId,isActi
   const focusExit=useRef<HTMLButtonElement>(null)
   const focusReturn=useRef(false)
   useEffect(()=>{
-    if(!previewEnabled){setPins([]);setPinNotice('');setFocusMode(false);setRemember(false);setRestoreCandidate(null);setScopeDigest(null);return}
+    if(!previewEnabled){setPinHistory(createPinHistory([],canOpenWorkspace));setPinNotice('');setFocusMode(false);setRemember(false);setRestoreCandidate(null);setScopeDigest(null);return}
     if(!storageScope)return
     let cancelled=false
     void continuumScopeDigest(storageScope).then(digest=>{
@@ -68,9 +69,10 @@ export default function ArcticCategoryNavigation({groups,activeCategoryId,isActi
     })
     return()=>{cancelled=true}
   },[previewEnabled,storageScope])
-  const savePins=(next:string[])=>{
-    const safe=allowedContinuumPins(next,canOpenWorkspace)
-    setPins(safe)
+  const savePins=(next:string[]|'undo'|'redo')=>{
+    const history=stepPinHistory(pinHistory,next,canOpenWorkspace)
+    const safe=history.present
+    setPinHistory(history)
     if(remember&&scopeDigest){
       try{
         const encoded=encodeContinuumSession(scopeDigest,safe,canOpenWorkspace)
@@ -85,7 +87,7 @@ export default function ArcticCategoryNavigation({groups,activeCategoryId,isActi
       const encoded=encodeContinuumSession(scopeDigest,safe,canOpenWorkspace)
       if(!encoded)return
       sessionStorage.setItem(CONTINUUM_SESSION_KEY,encoded)
-      setPins(safe);setRemember(true);setRestoreCandidate(null);setPinNotice('Sematan sesi dapat dipulihkan setelah memuat ulang.')
+      setPinHistory(createPinHistory(safe,canOpenWorkspace));setRemember(true);setRestoreCandidate(null);setPinNotice('Sematan sesi dapat dipulihkan setelah memuat ulang.')
     }catch{setPinNotice('Penyimpanan sesi tidak tersedia.')}
   }
   useEffect(()=>{
@@ -94,6 +96,18 @@ export default function ArcticCategoryNavigation({groups,activeCategoryId,isActi
     if(focusMode)focusExit.current?.focus()
     else root.current?.querySelector<HTMLButtonElement>('.arcticActionsTrigger')?.focus()
   },[focusMode])
+  const shareHash=previewEnabled&&currentWorkspace?shareContinuumHash(currentWorkspace.id,canOpenWorkspace):null
+  const copyPage=async()=>{
+    if(!currentWorkspace)return
+    const hash=shareContinuumHash(currentWorkspace.id,authRef.current)
+    if(!hash)return
+    try{
+      const url=new URL(window.location.origin+window.location.pathname)
+      url.hash=hash
+      await navigator.clipboard.writeText(url.href)
+      setPinNotice('Tautan halaman disalin. Akses tetap diperiksa saat dibuka.')
+    }catch{setPinNotice('Clipboard tidak tersedia. Tautan belum disalin.')}
+  }
   const visiblePins=previewEnabled&&currentWorkspace?allowedContinuumPins(pins,canOpenWorkspace).map(resolveContinuumPin).filter((item):item is ContinuumWorkspace=>item!==null):[]
   const available=groups.filter(group=>group.items.length>0)
   const category=available.find(group=>group.id===open)
@@ -139,7 +153,7 @@ export default function ArcticCategoryNavigation({groups,activeCategoryId,isActi
     {pinNotice&&<p role="status" className="arcticPinNotice">{pinNotice}</p>}
     {open!==null&&<section id={id} className="arcticMegaMenu" data-actions={actionsOpen||skillsOpen||undefined} aria-label={skillsOpen?'Skills Library':actionsOpen?'Opsi navigasi dan akun':category?.label||'Pilih kategori'}>
       <div className="arcticMegaHead"><strong tabIndex={-1}>{skillsOpen?'Skills Library':actionsOpen?'Opsi navigasi dan akun':category?.label||'Pilih kategori'}</strong><button type="button" onClick={()=>close(true)} aria-label="Tutup menu kategori">×</button></div>
-      {skillsOpen?<><button type="button" className="arcticBackCategories" onClick={()=>setOpen(skillCategory?.id||'actions')}>{skillCategory?'← Kembali ke kategori':'← Opsi navigasi'}</button><p className="arcticSkillsIntro">Kemampuan baca-saja yang tersedia saat ini. Jalankan dan tinjau hasilnya di halaman sumber; tidak ada eksekusi otomatis.</p><div className="arcticModuleGrid">{shownSkills.map(({skill,destination})=><button key={skill.id} type="button" data-arctic-skill={skill.id} onClick={()=>{if(onOpenWorkspace(destination)){close(true);setPinNotice(skill.entry)}else{close(true);setPinNotice('Halaman skill tidak tersedia pada akses saat ini.')}}}><strong>{skill.title} · v{skill.version}</strong><small>{available.find(group=>group.id===skill.ownerCategory)?.label}</small><small>{skill.source}</small><small>Input: {skill.input}</small><small>Hasil: {skill.output}</small><small>{skill.entry}</small></button>)}</div>{!shownSkills.length&&<p>Tidak ada skill yang tersedia untuk akses saat ini.</p>}</>:actionsOpen?<div className="arcticModuleGrid">{availableSkills.length>0&&<button type="button" data-arctic-skills-open onClick={()=>setOpen('skills')}><strong>Skills Library</strong><small>{availableSkills.length} kemampuan yang dapat dijalankan pada halaman sumber.</small></button>}{previewEnabled&&currentWorkspace&&<button type="button" data-arctic-pin-current disabled={pins.includes(currentWorkspace.id)||pins.length>=WORKSPACE_PIN_LIMIT} onClick={()=>{savePins(pinContinuumWorkspace(pins,currentWorkspace.id));setPinNotice('');close(true)}}><strong>{pins.includes(currentWorkspace.id)?'Halaman sudah disematkan':pins.length>=WORKSPACE_PIN_LIMIT?'Batas enam halaman tercapai':'Sematkan halaman aktif'}</strong><small>Shortcut sesi ini; formulir dan filter tidak disimpan.</small></button>}{previewEnabled&&<><button type="button" data-arctic-focus-enter onClick={()=>{close(false);focusReturn.current=true;setFocusMode(true)}}><strong>Mode fokus</strong><small>Sembunyikan kategori dan sematan. Kontrol akun dan halaman tetap tersedia.</small></button>{scopeDigest&&<button type="button" data-arctic-remember aria-pressed={remember} onClick={()=>{if(remember){clearContinuumSession();setRemember(false);setRestoreCandidate(null);setPinNotice('Penyimpanan sematan dinonaktifkan.')}else enableRemember(pins)}}><strong>{remember?'Hentikan pemulihan sematan':'Ingat sematan saat muat ulang'}</strong><small>Hanya ID halaman pada tab browser dan cakupan akses ini.</small></button>}{restoreCandidate&&<button type="button" data-arctic-restore onClick={()=>{enableRemember(restoreCandidate);close(true)}}><strong>Pulihkan {restoreCandidate.length} sematan</strong><small>Disaring ulang menurut kewenangan. Draft tidak dipulihkan.</small></button>}{currentWorkspace&&pins.includes(currentWorkspace.id)&&pins.length>1&&<><button type="button" data-arctic-pin-left disabled={pins.indexOf(currentWorkspace.id)===0} onClick={()=>savePins(moveContinuumPin(pins,currentWorkspace.id,-1))}><strong>Geser sematan aktif ke kiri</strong></button><button type="button" data-arctic-pin-right disabled={pins.indexOf(currentWorkspace.id)===pins.length-1} onClick={()=>savePins(moveContinuumPin(pins,currentWorkspace.id,1))}><strong>Geser sematan aktif ke kanan</strong></button></>}</>}<button type="button" data-arctic-data-preview aria-pressed={previewEnabled} onClick={()=>{close(true);onTogglePreview(!previewEnabled)}}><strong>{previewEnabled?'Nonaktifkan uji coba data-first':'Coba workspace data-first'}</strong><small>{previewEnabled?'Kembali ke tata letak data stabil':'Pilot Arctic Continuum; dapat dikembalikan kapan saja'}</small></button><button type="button" onClick={()=>{close(false);onExit()}}><strong>Layout lama</strong><small>Kembali ke navigasi sidebar</small></button><button type="button" onClick={()=>{close(false);onLogout()}}><strong>Keluar</strong><small>Keluar dari akun AUREKA</small></button></div>:category?<><button type="button" className="arcticBackCategories" onClick={()=>setOpen('all')}>← Semua kategori</button>
+      {skillsOpen?<><button type="button" className="arcticBackCategories" onClick={()=>setOpen(skillCategory?.id||'actions')}>{skillCategory?'← Kembali ke kategori':'← Opsi navigasi'}</button><p className="arcticSkillsIntro">Kemampuan baca-saja yang tersedia saat ini. Jalankan dan tinjau hasilnya di halaman sumber; tidak ada eksekusi otomatis.</p><div className="arcticModuleGrid">{shownSkills.map(({skill,destination})=><button key={skill.id} type="button" data-arctic-skill={skill.id} onClick={()=>{if(onOpenWorkspace(destination)){close(true);setPinNotice(skill.entry)}else{close(true);setPinNotice('Halaman skill tidak tersedia pada akses saat ini.')}}}><strong>{skill.title} · v{skill.version}</strong><small>{available.find(group=>group.id===skill.ownerCategory)?.label}</small><small>{skill.source}</small><small>Input: {skill.input}</small><small>Hasil: {skill.output}</small><small>{skill.entry}</small></button>)}</div>{!shownSkills.length&&<p>Tidak ada skill yang tersedia untuk akses saat ini.</p>}</>:actionsOpen?<div className="arcticModuleGrid">{availableSkills.length>0&&<button type="button" data-arctic-skills-open onClick={()=>setOpen('skills')}><strong>Skills Library</strong><small>{availableSkills.length} kemampuan yang dapat dijalankan pada halaman sumber.</small></button>}{previewEnabled&&currentWorkspace&&<button type="button" data-arctic-pin-current disabled={pins.includes(currentWorkspace.id)||pins.length>=WORKSPACE_PIN_LIMIT} onClick={()=>{savePins(pinContinuumWorkspace(pins,currentWorkspace.id));setPinNotice('');close(true)}}><strong>{pins.includes(currentWorkspace.id)?'Halaman sudah disematkan':pins.length>=WORKSPACE_PIN_LIMIT?'Batas enam halaman tercapai':'Sematkan halaman aktif'}</strong><small>Shortcut sesi ini; formulir dan filter tidak disimpan.</small></button>}{previewEnabled&&<>{shareHash&&<button type="button" data-arctic-copy-page onClick={()=>{close(true);void copyPage()}}><strong>Salin tautan halaman</strong><small>Tanpa data pasien, filter, unit atau token. Penerima tetap harus berwenang.</small></button>}<button type="button" data-arctic-pin-undo disabled={!pinHistory.past.length} onClick={()=>savePins('undo')}><strong>Urungkan perubahan sematan</strong><small>Hanya pengaturan navigasi sesi.</small></button><button type="button" data-arctic-pin-redo disabled={!pinHistory.future.length} onClick={()=>savePins('redo')}><strong>Ulangi perubahan sematan</strong><small>Tidak mengubah record atau audit.</small></button><button type="button" data-arctic-focus-enter onClick={()=>{close(false);focusReturn.current=true;setFocusMode(true)}}><strong>Mode fokus</strong><small>Sembunyikan kategori dan sematan. Kontrol akun dan halaman tetap tersedia.</small></button>{scopeDigest&&<button type="button" data-arctic-remember aria-pressed={remember} onClick={()=>{if(remember){clearContinuumSession();setRemember(false);setRestoreCandidate(null);setPinNotice('Penyimpanan sematan dinonaktifkan.')}else enableRemember(pins)}}><strong>{remember?'Hentikan pemulihan sematan':'Ingat sematan saat muat ulang'}</strong><small>Hanya ID halaman pada tab browser dan cakupan akses ini.</small></button>}{restoreCandidate&&<button type="button" data-arctic-restore onClick={()=>{enableRemember(restoreCandidate);close(true)}}><strong>Pulihkan {restoreCandidate.length} sematan</strong><small>Disaring ulang menurut kewenangan. Draft tidak dipulihkan.</small></button>}{currentWorkspace&&pins.includes(currentWorkspace.id)&&pins.length>1&&<><button type="button" data-arctic-pin-left disabled={pins.indexOf(currentWorkspace.id)===0} onClick={()=>savePins(moveContinuumPin(pins,currentWorkspace.id,-1))}><strong>Geser sematan aktif ke kiri</strong></button><button type="button" data-arctic-pin-right disabled={pins.indexOf(currentWorkspace.id)===pins.length-1} onClick={()=>savePins(moveContinuumPin(pins,currentWorkspace.id,1))}><strong>Geser sematan aktif ke kanan</strong></button></>}</>}<button type="button" data-arctic-data-preview aria-pressed={previewEnabled} onClick={()=>{close(true);onTogglePreview(!previewEnabled)}}><strong>{previewEnabled?'Nonaktifkan uji coba data-first':'Coba workspace data-first'}</strong><small>{previewEnabled?'Kembali ke tata letak data stabil':'Pilot Arctic Continuum; dapat dikembalikan kapan saja'}</small></button><button type="button" onClick={()=>{close(false);onExit()}}><strong>Layout lama</strong><small>Kembali ke navigasi sidebar</small></button><button type="button" onClick={()=>{close(false);onLogout()}}><strong>Keluar</strong><small>Keluar dari akun AUREKA</small></button></div>:category?<><button type="button" className="arcticBackCategories" onClick={()=>setOpen('all')}>← Semua kategori</button>
         <div className="arcticModuleGrid">{availableSkills.some(({skill})=>skill.ownerCategory===category.id)&&<button type="button" data-arctic-category-skills onClick={()=>setOpen('skills:'+category.id)}><strong>Skills kategori</strong><small>Kemampuan baca-saja yang tersedia.</small></button>}{category.items.map(item=><button key={item.id} type="button" data-arctic-destination={item.id} aria-current={isActive(item)?'page':undefined} disabled={item.status==='planned'} onClick={()=>{close(true);onSelect(category.id,item)}}><strong>{item.label}</strong>{item.note&&<small>{item.note}</small>}{item.status==='planned'&&<small>Belum aktif</small>}</button>)}</div></>
       :<div className="arcticModuleGrid">{available.map(group=><button key={group.id} type="button" onClick={()=>setOpen(group.id)}><strong>{group.label}</strong><small>{group.items.length} modul{group.id===activeCategoryId?' · Kategori aktif':''}</small></button>)}</div>}
     </section>}
