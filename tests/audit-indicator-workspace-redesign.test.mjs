@@ -98,7 +98,8 @@ test('Operational pharmacy and outpatient calculations live in Hasil Capaian, no
   assert.match(results, /outpatientWaitingThreshold/)
   assert.match(results, /Rekap capaian indikator Farmasi/)
   assert.match(results, /Rekap waktu tunggu Rawat Jalan per klinik/)
-  assert.match(results, /form_fields:core_data->form_fields/)
+  assert.match(results, /readIndicatorResultDataset\(/)
+  assert.match(read('lib/aureka/quality-result-dataset.ts'), /form_fields:core_data->form_fields/)
   assert.match(results, /String\(row\.status \?\? ''\)\.toLowerCase\(\) === 'validated'/)
 })
 
