@@ -8,6 +8,7 @@ import { aurekaSupabase } from '@/lib/aureka/supabase'
 import AsyncStatePanel from '@/components/AsyncStatePanel'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { requestSensitiveAccess } from '@/lib/aureka/sensitive-access'
+import { parsePatientCrossModuleHistory,type PatientCrossModuleHistory } from '@/lib/aureka/patient-cross-module-history'
 
 /**
  * Direktori Pasien (Master Patient Index).
@@ -235,7 +236,7 @@ export default function PatientIndexTab({ isAdmin, rooms = [], dataFirst = false
       </footer>
     </div>
 
-    {detail && <PatientTimeline key={detail.no_rm} patient={detail} showIdentity={showIdentity} onToggleIdentity={() => void toggleIdentity()} onClose={() => setDetail(null)} />}
+    {detail && <PatientTimeline key={detail.no_rm} roomId={roomId} patient={detail} showIdentity={showIdentity} onToggleIdentity={() => void toggleIdentity()} onClose={() => setDetail(null)} />}
 
     <style>{`
       .piWrap{display:grid;gap:16px}.piHead{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
@@ -274,11 +275,10 @@ export default function PatientIndexTab({ isAdmin, rooms = [], dataFirst = false
 }
 
 /** Panel samping: garis waktu seluruh episode pasien (dari Logbook semua unit yang boleh diakses). */
-function PatientTimeline({ patient, showIdentity, onToggleIdentity, onClose }: { patient: PatientRow; showIdentity: boolean; onToggleIdentity: () => void; onClose: () => void }) {
+function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onClose }: { patient: PatientRow; roomId:number|null; showIdentity: boolean; onToggleIdentity: () => void; onClose: () => void }) {
   const [episodes, setEpisodes] = useState<Episode[] | null>(null)
   const [error, setError] = useState('')
-  type LinkedHistory = { episodes: Array<{ id:string; record_date:string; profile_year:number; unit:string|null; status:string; review_required:boolean; validated_at:string|null; validation_note:string|null; indicators:Array<{ code:string; title:string; category:string|null; answer:string|null; review_required:boolean }> }>; incidents: Array<{ id:string; incident_code:string; incident_date:string; unit_name:string; incident_type:string; status:string; summary:string }>; incidents_visible:boolean }
-  const [linkedHistory, setLinkedHistory] = useState<LinkedHistory | null>(null)
+  const [linkedHistory, setLinkedHistory] = useState<PatientCrossModuleHistory | null>(null)
   const [linkedHistoryError, setLinkedHistoryError] = useState('')
   const [partialHistory,setPartialHistory]=useState(false)
   const drawerRef = useAccessibleDialog<HTMLElement>({ open: true, onClose })
@@ -287,17 +287,17 @@ function PatientTimeline({ patient, showIdentity, onToggleIdentity, onClose }: {
     let cancelled = false
     setLinkedHistory(null)
     setLinkedHistoryError('')
-    void aurekaSupabase.rpc('aureka_patient_linked_history', { p_no_rm: patient.no_rm }).then(({ data, error: linkedError }) => {
+    void aurekaSupabase.rpc('aureka_patient_cross_module_history', { p_no_rm: patient.no_rm, p_room:roomId }).then(({ data, error: linkedError }) => {
       if (cancelled) return
       if (linkedError) {
         setLinkedHistoryError(toUserFacingError(linkedError, { fallback: 'Keterkaitan indikator mutu dan keselamatan pasien belum dapat dimuat.' }))
         setLinkedHistory(null)
         return
       }
-      setLinkedHistory(data as LinkedHistory)
+      try{setLinkedHistory(parsePatientCrossModuleHistory(data,roomId))}catch(cause){setLinkedHistoryError(toUserFacingError(cause,{fallback:'Kontrak riwayat pasien tidak lengkap.'}));setLinkedHistory(null)}
     })
     return () => { cancelled = true }
-  }, [patient.no_rm])
+  }, [patient.no_rm,roomId])
 
   useEffect(() => {
     let cancelled = false
@@ -306,7 +306,7 @@ function PatientTimeline({ patient, showIdentity, onToggleIdentity, onClose }: {
     const years: number[] = []
     for (let y = Math.max(firstYear, lastYear - 5); y <= lastYear; y++) years.push(y)
     void (async () => {
-      const results = await Promise.all(years.map((y) => aurekaSupabase.rpc('aureka_patient_episodes_page', { p_room: null, p_year: y, p_query: patient.no_rm, p_limit: 200, p_offset: 0 })))
+      const results = await Promise.all(years.map((y) => aurekaSupabase.rpc('aureka_patient_episodes_page', { p_room: roomId, p_year: y, p_query: patient.no_rm, p_limit: 200, p_offset: 0 })))
       if (cancelled) return
       const failed = results.find((r) => r.error)
       setPartialHistory(!!failed||results.some(r=>(r.data??[]).length>=200)||firstYear<lastYear-5)
@@ -316,7 +316,7 @@ function PatientTimeline({ patient, showIdentity, onToggleIdentity, onClose }: {
       setEpisodes(all)
     })()
     return () => { cancelled = true }
-  }, [patient])
+  }, [patient,roomId])
 
   const units = useMemo(() => new Set((episodes ?? []).map((e) => e.unit).filter(Boolean)).size, [episodes])
 
@@ -341,6 +341,19 @@ function PatientTimeline({ patient, showIdentity, onToggleIdentity, onClose }: {
             <div className="ptLinkedSection">
               <b>Pengukuran indikator mutu terkait episode pasien</b>
               {linkedHistory.episodes.length === 0 ? <p className="ptEmpty">Belum ada episode logbook pasien yang dapat ditampilkan pada unit dalam kewenangan Anda.</p> : linkedHistory.episodes.map((item) => <div className="ptLinkedRow" key={item.id}><strong>{fmt(item.record_date)} · {item.unit || 'Unit tidak tercatat'}</strong><em>{item.status === 'validated' ? 'Tervalidasi' : item.review_required ? 'Perlu review' : 'Tercatat'}</em>{item.validation_note && <small>{item.validation_note}</small>}{item.indicators?.length > 0 && <div className="ptLinkedIndicators">{item.indicators.map((indicator) => <div className="ptLinkedIndicator" key={indicator.code}><span>{indicator.code} · {indicator.title}</span><b>{indicator.answer || 'Belum ada jawaban'}</b>{indicator.review_required && <small>Perlu verifikasi</small>}</div>)}</div>}</div>)}
+            </div>
+            <div className="ptLinkedSection">
+              <b>Clinical Pathway</b>
+              {!linkedHistory.clinical_visible?<p className="ptEmpty">Akses rincian klinis tidak tersedia.</p>:!linkedHistory.pathways.length?<p className="ptEmpty">Belum ada audit dengan Patient ID yang sama pada cakupan ini.</p>:linkedHistory.pathways.map(a=><div className="ptLinkedRow" key={a.id}><strong>{a.template_name} · versi {a.template_version}</strong><span>{a.unit||'Unit belum tercatat'} · {fmt(a.admission_date)} – {fmt(a.discharge_date)}</span><em>{a.status}</em><small>{a.source_quality_record_id?'Referensi logbook tersimpan':'Referensi logbook belum terhubung'}</small></div>)}
+            </div>
+            <div className="ptLinkedSection">
+              <b>Telaah klinis dan kematian</b>
+              {!linkedHistory.clinical_visible?<p className="ptEmpty">Akses rincian klinis tidak tersedia.</p>:!linkedHistory.clinical_reviews.length?<p className="ptEmpty">Belum ada telaah dengan Patient ID yang sama pada cakupan ini.</p>:linkedHistory.clinical_reviews.map(a=><div className="ptLinkedRow" key={a.id}><strong>{a.audit_type==='death'?'Telaah kematian':'Telaah klinis'} · {a.review_period}</strong><span>{a.unit||'Unit belum tercatat'} · {fmt(a.created_at)}</span><em>{a.status}</em><small>{a.source_record_id?'Referensi episode sumber tersimpan':'Referensi episode sumber belum terhubung'}</small></div>)}
+            </div>
+            <div className="ptLinkedSection">
+              <b>Audit Realcost · kandidat berdasarkan No. RM</b>
+              {!linkedHistory.realcost_visible?<p className="ptEmpty">Hanya tersedia untuk pengguna berwenang dengan cakupan seluruh unit karena Realcost belum memiliki ID unit terverifikasi.</p>:!linkedHistory.realcost_candidates.length?<p className="ptEmpty">Belum ada kandidat dari impor selesai.</p>:linkedHistory.realcost_candidates.map(a=><div className="ptLinkedRow" key={a.id}><strong>{fmt(a.admission_date)} – {fmt(a.discharge_date)}</strong><span>INA-CBG {a.inacbg_code||'—'} · Kelas {a.class_code||'—'}</span><small>Tarif RS {a.tarif_rs.toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0})} · INA-CBG {a.tariff_inacbg.toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0})} · LOS {a.los} hari</small><em>Kandidat, belum terverifikasi sebagai episode yang sama</em></div>)}
+              <small>Maksimal 100 record terbaru per domain. Impor berbeda dapat memuat kandidat kunjungan yang sama. Nilai tarif tidak otomatis merupakan laba/rugi.</small>
             </div>
             <div className="ptLinkedSection">
               <b>Insiden keselamatan pasien</b>

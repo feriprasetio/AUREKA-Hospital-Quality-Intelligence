@@ -8,7 +8,7 @@ test('patient directory displays room-scoped indicator answers and role-protecte
   const page = read('components/patient-registry/PatientIndexTab.tsx')
   const migration = read('supabase/migrations/20261121140000_patient_linked_history.sql')
 
-  assert.match(page, /aureka_patient_linked_history/)
+  assert.match(page, /aureka_patient_cross_module_history/)
   assert.match(page, /Jejak layanan lintas modul/)
   assert.match(page, /item\.indicators\?\.length/)
   assert.match(page, /indicator\.answer/)
