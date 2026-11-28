@@ -14,7 +14,6 @@ type AnalyticsRead =
   | { request: string; data: PatientRecordAnalytics; error?: never }
   | { request: string; data?: never; error: string }
 
-const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']
 const fmt = (value: number, digits = 0) => value.toLocaleString('id-ID', { maximumFractionDigits: digits })
 const fmtCoverage = (value: number | null) => value === null ? 'Belum dapat dihitung' : fmt(value, 1) + '%'
 
@@ -62,14 +61,6 @@ export default function PatientMedicalRecordsAnalytics({
     return () => controller.abort()
   }, [showSummary, scopeAvailable, request, room, year])
 
-  const total = data?.episodes ?? 0
-  const monthly = (data?.monthly ?? []).slice().sort((a, b) => a.month - b.month)
-  const monthlyMax = Math.max(1, ...monthly.map(row => row.count))
-  const coverageRows = data ? [
-    { label: 'No. RM valid', count: data.valid_mrn },
-    { label: 'Diagnosis tercatat', count: data.diagnosis_available },
-    { label: 'Kandidat kode ICD-10', count: data.icd10_coded },
-  ] : []
 
   return (
     <section className="patientRecordAnalytics">
@@ -161,30 +152,9 @@ export default function PatientMedicalRecordsAnalytics({
           <article><span>Pasien unik</span><strong>{fmt(data.unique_patients)}</strong><small>Berdasarkan No. RM valid</small></article>
           <article><span>Rata-rata LOS</span><strong>{data.average_los == null ? '—' : fmt(data.average_los, 2)}</strong><small>Hari · {fmt(data.los_count)}/{fmt(data.discharged_inpatients)} catatan rawat inap dengan tanggal keluar</small></article>
           <article><span>Masih dirawat</span><strong>{fmt(data.active_inpatients)}</strong><small>Tanggal keluar belum terisi</small></article>
-          <article><span>Record dengan kandidat ICD-10</span><strong>{fmt(data.icd10_coded)}</strong><small>{fmtCoverage(patientRecordCoverage(data.icd10_coded, total))}</small></article>
-          <article><span>No. RM kosong / tidak valid</span><strong>{fmt(data.invalid_mrn)}</strong><small>{fmtCoverage(patientRecordCoverage(data.valid_mrn, total))} · No. RM valid</small></article>
+          <article><span>Record dengan kandidat ICD-10</span><strong>{fmt(data.icd10_coded)}</strong><small>{fmtCoverage(patientRecordCoverage(data.icd10_coded, data.episodes))}</small></article>
+          <article><span>No. RM kosong / tidak valid</span><strong>{fmt(data.invalid_mrn)}</strong><small>{fmtCoverage(patientRecordCoverage(data.valid_mrn, data.episodes))} · No. RM valid</small></article>
         </div>
-
-        {view === 'icd' && <div className="pmaGrid">
-          <section className="prPanel">
-            <h3>Tren catatan episode per bulan</h3>
-            <p>Jumlah record patient_episode berdasarkan tanggal pelayanan dalam tahun profil terpilih.</p>
-            {total > 0 ? <div className="pmaTrend" aria-label="Tren catatan episode per bulan">
-              {monthly.map(m => <div className="pmaMonth" key={m.month}>
-                <div className="pmaTrack"><div className="pmaBar" style={{ height: (m.count / monthlyMax * 100) + '%', minHeight: m.count === 0 ? 0 : undefined }} title={fmt(m.count) + ' catatan'} /></div>
-                <b>{MONTHS[m.month - 1]}</b><small>{fmt(m.count)}</small>
-              </div>)}
-            </div> : <p className="prEmpty">Belum ada catatan episode pada periode ini.</p>}
-          </section>
-          <section className="prPanel">
-            <h3>Sepuluh diagnosis dengan kode ICD-10 terbanyak</h3>
-            <p>Pengelompokan diagnosis individual; status kandidat dan validasi coder dibedakan.</p>
-            {data.top_icd10?.length
-              ? <div className="prTableWrap"><table className="prTable"><thead><tr><th>Kode ICD-10</th><th>Judul kode</th><th>Catatan</th></tr></thead>
-                <tbody>{data.top_icd10.map(d => <tr key={d.code}><td><b>{d.code}</b></td><td>{d.diagnosis}</td><td>{fmt(d.count)}</td></tr>)}</tbody></table></div>
-              : <p className="prEmpty">Belum ditemukan kode ICD-10 yang dapat dikenali.</p>}
-          </section>
-        </div>}
 
         {view === 'los' && <div className="pmaGrid">
           <section className="prPanel">
@@ -206,20 +176,6 @@ export default function PatientMedicalRecordsAnalytics({
           </section>
         </div>}
 
-        {view === 'icd' && <div className="pmaGrid">
-          <section className="prPanel">
-            <h3>Kelengkapan dokumentasi rekam medis</h3>
-            <p>Proporsi terhadap seluruh catatan episode pada filter aktif. Ini bukan pengganti audit kelengkapan rekam medis.</p>
-            {coverageRows.map(({ label, count }) => {
-              const coverage = patientRecordCoverage(count, total)
-              return <div className="pmaQualityRow" key={label}>
-                <span>{label}</span><b>{fmtCoverage(coverage)} · {fmt(count)}/{fmt(total)}</b>
-                {coverage !== null && <progress max={100} value={coverage} aria-label={label} />}
-              </div>
-            })}
-            <p>Diagnosis tanpa kode: {fmt(data.diagnosis_uncoded)} · Diagnosis kosong: {fmt(data.diagnosis_missing)}</p>
-          </section>
-        </div>}
       </>}
 
       {showSummary && <div className="pmaNote">
