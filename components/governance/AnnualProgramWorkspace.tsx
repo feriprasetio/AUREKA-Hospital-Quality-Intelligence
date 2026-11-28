@@ -1,4 +1,5 @@
 'use client'
+import ClinicalJourneyPanel from '@/components/patient-registry/ClinicalJourneyPanel'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
@@ -204,6 +205,7 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
     </div>}
 
     {screen==='priorities'&&<div className="annualPriorityContent">
+      <ClinicalJourneyPanel key={JSON.stringify([year,currentRoomId])} year={year} roomId={currentRoomId}/>
       <div className="govHeadTools annualPriorityToolbar">
         <span className="rmCellSmall">Area prioritas tahun {year} · {loading?'Memuat':error?'Belum tersedia':rows.length+' entri'}</span>
         {canManage&&<button type="button" className="rmButton primary" onClick={startNew}>+ Tambah Area Prioritas</button>}
