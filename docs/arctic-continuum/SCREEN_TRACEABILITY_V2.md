@@ -138,7 +138,7 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S132 · OPPE — pratinjau ekspor | DOCUMENT | OPPE / export | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Usulan dengan dasar existing |
 | S133 · Impor — validasi konflik | RECONCILIATION | Reconciliation / preview | [QualityReconciliationWorkspace](../../components/QualityReconciliationWorkspace.tsx), [IncidentExcelImport](../../components/patient-safety/IncidentExcelImport.tsx) | Usulan dengan dasar existing |
 | S134 · Impor — hasil dan pemulihan | RECONCILIATION | Operations / results | [QualityReconciliationWorkspace](../../components/QualityReconciliationWorkspace.tsx), [IncidentExcelImport](../../components/patient-safety/IncidentExcelImport.tsx) | Usulan dengan dasar existing |
-| S135 · Indikator — data lineage | INSPECTOR | Quality / inspector | [QualityResultsWorkspace](../../components/QualityResultsWorkspace.tsx) | Usulan dengan dasar existing |
+| S135 · Indikator — data lineage | INSPECTOR | Quality / inspector | [QualityResultsWorkspace](../../components/QualityResultsWorkspace.tsx) | Pilot lineage profil aktif, rumus, snapshot dan provenance Excel; penerimaan lintas role terbuka |
 | S136 · Akses ditolak / sesi berakhir | STATES | Global / authorization | [HomeClient](../../components/HomeClient.tsx) | Usulan dengan dasar existing |
 | S137 · Loading, empty, error dan retry | STATES | Global / state | [AsyncStatePanel](../../components/AsyncStatePanel.tsx) | Usulan dengan dasar existing |
 | S138 · Konflik perubahan simultan | RECONCILIATION | Global / version conflict | [ClinicalDeathAuditWorkspace](../../components/ClinicalDeathAuditWorkspace.tsx) | Usulan dengan dasar existing |
