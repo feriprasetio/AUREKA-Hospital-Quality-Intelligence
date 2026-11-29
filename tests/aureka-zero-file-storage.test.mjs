@@ -46,9 +46,11 @@ test('local reader never transfers File, Blob or binary to Supabase', () => {
 
 test('issued IHT certificates remain downloadable when no Storage path exists', () => {
   const code = read('components/InHouseTrainingWorkspace.tsx')
-  assert.match(code, /c\?\.certificate_number\?<button type="button" onClick=\{\(\)=>void download\(c\)\}/)
+  assert.match(code, /c\?\.certificate_number\?<button type="button" disabled=\{[^}]+\} onClick=\{\(\)=>void download\(c\)\}/)
   assert.doesNotMatch(code, /c\?\.object_path\?<button/)
   assert.match(code, /c\.render_snapshot/)
+  assert.match(code, /!detailReady\|\|c\.event_id!==active\.id/)
+  assert.match(code, /matchesTrainingSnapshot\(frozen,active\.id,participant\.id\)/)
 })
 test('browser-local parsers preserve PDF row boundaries and do not upload file bytes', () => {
   const code = read('lib/aureka/local-documents.ts')
