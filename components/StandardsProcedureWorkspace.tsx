@@ -215,7 +215,7 @@ export default function StandardsProcedureWorkspace({role,userId,dataFirst=false
     {id:'source',label:'Sumber',cell:r=>r.source_file_name?'Hasil ekstraksi dokumen':'Input manual'}
   ]
   const columns:readonly ReadGridColumn<Row>[]=[
-    {id:'title',label:'Judul',value:r=>r.title},{id:'number',label:'Nomor dokumen',value:r=>r.document_number},{id:'revision',label:'Revisi',value:r=>r.revision_number},{id:'date',label:'Tanggal terbit',value:r=>r.issue_date},{id:'units',label:'Unit terkait',value:r=>(r.related_units||[]).join(' · ')},{id:'status',label:'Status',value:r=>labels[r.status]}
+    {id:'title',label:'Judul',value:r=>r.title},{id:'number',label:'Nomor dokumen',value:r=>r.document_number},{id:'revision',label:'Revisi',value:r=>r.revision_number},{id:'date',label:'Tanggal terbit',value:r=>r.issue_date,filter:{kind:'date'}},{id:'units',label:'Unit terkait',value:r=>(r.related_units||[]).join(' · ')},{id:'status',label:'Status',value:r=>labels[r.status],filter:{kind:'enum',options:Object.values(labels)}}
   ]
   return <main className="spoWorkspace" aria-label="Standar Prosedur Operasional">
     <header className="spoHeader">
