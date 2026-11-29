@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { readPkrsWorkbookGroups, readPkrsEducation } from '@/lib/aureka/pkrs-workbook'
 import auditLayouts from '@/data/quality-audit-layout-2026.json'
 import QualityWorkbookStagedPreview from '@/components/quality/QualityWorkbookStagedPreview'
+import QualityImportHistory from '@/components/quality/QualityImportHistory'
 import unitAliases from '@/data/quality-audit-profile-aliases-2026.json'
 import { inspectQualityWorkbookRouting, isStandardUnitWorkbook } from '@/lib/aureka/quality-workbook-source-audit'
 import { exactWorkbookColumn, getStandardMappedRoomDate, getStandardMappedIndicatorHeader, getIncidentReportElapsedMinutes, readCodedWorkbookChoice } from '@/lib/aureka/standard-mapped-quality-workbook'
@@ -1010,6 +1011,7 @@ export default function QualityWorkbookImportPanel({
       </label>
     </div>
     {busy && <p className="qwiHint" role="status">Memproses workbook…</p>}
+    <QualityImportHistory key={JSON.stringify([roomId,year,role])} roomId={roomId} year={year} role={role} busy={busy}/>
     {fileName && <div style={{ fontSize: 11, color: 'var(--aureka-color-foreground-secondary)' }}>File: <strong>{fileName}</strong> · {sheets.length} worksheet terdeteksi · SHA-256 aktif</div>}
     {preview?.heldRows.length ? <details role="status">
       <summary>{new Set(preview.heldRows.map(issue => issue.row)).size} baris sumber memerlukan koreksi sebelum bisa diimpor</summary>
