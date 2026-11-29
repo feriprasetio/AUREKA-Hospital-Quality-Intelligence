@@ -1,0 +1,3 @@
+# Publication source contract guard
+
+Safety/risk drafts and approvals are compared server-side to current canonical portfolio aggregates. Suppression of small counts is applied to whole partitions. INM catalog, active profile metadata, period and ratio arithmetic are validated server-side; observation-level recomputation remains open. The UI rereads the source before staging and approval, including INM. A stale draft must be regenerated; existing published snapshots and withdrawal history are preserved. No automatic publication. Full authorized-account UAT and migration branch reconciliation remain required.

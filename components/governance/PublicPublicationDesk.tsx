@@ -4,6 +4,7 @@ import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
 import { useCallback, useEffect, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { loadPublicInm, loadPublicAggregate } from '@/lib/aureka/public-publication-source'
+import { publicationPayloadMatches } from '@/lib/aureka/public-publication-engine'
 
 type Domain = 'inm' | 'safety' | 'risk'
 type Snapshot = {
@@ -11,6 +12,13 @@ type Snapshot = {
   created_by:string;approved_by:string|null;published_at:string|null
   payload:Record<string,unknown>
 }
+
+async function readCurrentPayload(domain:Domain,period:string):Promise<Record<string,unknown>>{
+  const match=domain==='inm'?/^(20\d{2})-(0[1-9]|1[0-2])$/.exec(period):/^(20\d{2})$/.exec(period)
+  if(!match)throw new Error('Periode publikasi tidak valid.')
+  return domain==='inm'?loadPublicInm(Number(match[1]),Number(match[2]),new AbortController().signal):loadPublicAggregate(domain,Number(match[1]))
+}
+
 const TYPES:Record<Domain,string>={inm:'Indikator Nasional Mutu',safety:'Keselamatan Pasien',risk:'Manajemen Risiko'}
 const currentPeriod=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Pontianak',year:'numeric',month:'2-digit'}).format(new Date())
 const dateLabel=(value:string|null|undefined)=>value?new Date(value).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Pontianak'}):'-'
@@ -50,7 +58,7 @@ export default function PublicPublicationDesk({role,userId}:{role:string|null;us
     if(!match){setError(domain==='inm'?'Pilih periode YYYY-MM.':'Pilih tahun YYYY.');return}
     setBusy(true)
     try{
-      const payload=domain==='inm'?await loadPublicInm(Number(match[1]),Number(match[2]),new AbortController().signal):await loadPublicAggregate(domain,Number(match[1]))
+      const payload=await readCurrentPayload(domain,period)
       setPreview({domain,period,payload})
     }catch(e){setError(e instanceof Error?e.message:'Sumber belum dapat dibaca.')}
     finally{setBusy(false)}
@@ -62,10 +70,14 @@ export default function PublicPublicationDesk({role,userId}:{role:string|null;us
     const payload=currentPreview.payload
     setBusy(true)
     try{
-      const {error}=await aurekaSupabase.rpc('aureka_stage_public_portal_snapshot',{
+      const fresh=await readCurrentPayload(domain,period)
+      if(!publicationPayloadMatches(payload,fresh)){setPreview({domain,period,payload:fresh});throw new Error('Data sumber berubah. Tinjau ulang pratinjau sebelum mengajukan.')}
+      const {data,error}=await aurekaSupabase.rpc('aureka_stage_public_portal_snapshot',{
         p_domain:domain,p_period_label:period.trim(),p_payload:payload
       })
       if(error)throw error
+      if(typeof data!=='string'||!data.trim())throw new Error('Penyimpanan draf belum dikonfirmasi.')
+      setPreview(null)
       await refresh()
       setNotice('Draf berhasil diajukan. Data belum tayang dan membutuhkan persetujuan pejabat berbeda.')
     }catch(e){setError(e instanceof Error?e.message:'Gagal menyimpan draf publikasi.')}
@@ -79,6 +91,10 @@ export default function PublicPublicationDesk({role,userId}:{role:string|null;us
     ))) return
     setNotice('');setError('');setBusy(true)
     try{
+      if(action==='approve'){
+        const fresh=await readCurrentPayload(item.domain,item.period)
+        if(!publicationPayloadMatches(item.payload,fresh))throw new Error('Draf berbeda dari data sumber terkini. Buat draf baru dan tinjau kembali sebelum publikasi.')
+      }
       const name=action==='approve'?'aureka_approve_public_portal_snapshot':'aureka_withdraw_public_portal_snapshot'
       const {data,error}=await aurekaSupabase.rpc(name,{p_snapshot_id:item.id})
       if(error)throw error
