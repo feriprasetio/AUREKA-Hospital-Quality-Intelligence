@@ -1,0 +1,3878 @@
+{
+  "baselineCommit": "b41b0b343cabb3421b1faf30ed14be3df3e26b1b",
+  "method": "git-blob sha1 of exact reconstructed statements, not semantic equivalence or authorization to repair ledger",
+  "repository": [
+    {
+      "version": "20260911060211",
+      "name": "foundation_clean_rebuild",
+      "blob": "971af65f12136ec860726d4b4c6e702edbcd1ff7"
+    },
+    {
+      "version": "20260911060225",
+      "name": "foundation_rls",
+      "blob": "491f51be4347f6616792062aef337de719610d87"
+    },
+    {
+      "version": "20260911060342",
+      "name": "foundation_indexes",
+      "blob": "aa3abda1d3c3cb6bb505fd2f623dc932474e5086"
+    },
+    {
+      "version": "20260911061700",
+      "name": "public_user_profile_compatibility",
+      "blob": "b4d85fa7cb63d9717b77e9ffc9280d8917322abf"
+    },
+    {
+      "version": "20260911070000",
+      "name": "storage_baseline",
+      "blob": "96c904aa695f11be07f2fa88764e344f59a924ca"
+    },
+    {
+      "version": "20260911151600",
+      "name": "user_profile_bootstrap_and_signup_rooms",
+      "blob": "823debd69119b8eb0da49c6e0810f3a2605b7aec"
+    },
+    {
+      "version": "20261004080000",
+      "name": "global_settings_admin",
+      "blob": "4dd0499ab85480387af0c3ed4b0819e0af700872"
+    },
+    {
+      "version": "20261007060907",
+      "name": "quality_backend_2026_enablement",
+      "blob": "1332bcfefa6a4c0a20db1670ea9c72b0537544c6"
+    },
+    {
+      "version": "20261007060948",
+      "name": "quality_indicator_grain_reconciliation_2026",
+      "blob": "6a38963df31dcc29f2f421be4e49d2c5d3764892"
+    },
+    {
+      "version": "20261012045336",
+      "name": "patient_safety_domain",
+      "blob": "169961df35dfae90ff60f3153b2933b5873c8306"
+    },
+    {
+      "version": "20261012045431",
+      "name": "patient_safety_security_performance_hardening",
+      "blob": "b2a46970ac9e11709c885d2507cd63ea4f33192c"
+    },
+    {
+      "version": "20261013100000",
+      "name": "risk_management_domain",
+      "blob": "4797b36ba48705877593b75471ca8f6541454835"
+    },
+    {
+      "version": "20261013105000",
+      "name": "risk_import_provenance_api_exposure",
+      "blob": "cfa367649ef8514459becabd574fcdc2bc4c5abd"
+    },
+    {
+      "version": "20261013140000",
+      "name": "enforce_very_high_risk_connector_source",
+      "blob": "c3e3c7f9ab3f3c86d182792f3ecdb5741cf0d276"
+    },
+    {
+      "version": "20261014090000",
+      "name": "risk_unit_scoped_read",
+      "blob": "f5c99b3e817eb8251921bf9b07b03140031c03f2"
+    },
+    {
+      "version": "20261014091000",
+      "name": "user_profile_privilege_guard",
+      "blob": "958bca16bb3c3699f4bc9ece2d9a10066172e85b"
+    },
+    {
+      "version": "20261014092000",
+      "name": "admin_delete_user",
+      "blob": "a2c15ccf3ddd5c937468e74cb254b99156b943ff"
+    },
+    {
+      "version": "20261014093000",
+      "name": "user_lifecycle_and_room_admin",
+      "blob": "2957d1a2fc91ad820ccb132ec45af3f694a16835"
+    },
+    {
+      "version": "20261014094000",
+      "name": "admin_password_reset",
+      "blob": "25f93019d12b20cf31d4bf0a03ddac81678813c3"
+    },
+    {
+      "version": "20261014095000",
+      "name": "username_login",
+      "blob": "2248187e61b7ef35d8beb14c76b8d0433f033fc0"
+    },
+    {
+      "version": "20261020083915",
+      "name": "clinical_pathway_domain",
+      "blob": "435dc004599c682b457d37b03863ad72a6a4c252"
+    },
+    {
+      "version": "20261021015642",
+      "name": "clinical_pathway_shared_ppa_updates",
+      "blob": "4e5a3d8776827e1098b486351fce25622946f17f"
+    },
+    {
+      "version": "20261021020028",
+      "name": "clinical_pathway_validation_guard",
+      "blob": "a1ca7bd4beb78b63d779ef524501fd859125f0a0"
+    },
+    {
+      "version": "20261021023233",
+      "name": "clinical_pathway_choice_selection_and_ppa_names",
+      "blob": "87e6b277c43b18e9b027f91b73faf9dc07559ed6"
+    },
+    {
+      "version": "20261021030134",
+      "name": "clinical_pathway_complete_master_editor",
+      "blob": "07e0179b13f4bc2ad04260116641a3438efb68d1"
+    },
+    {
+      "version": "20261021034758",
+      "name": "clinical_pathway_optional_phase_columns",
+      "blob": "6a42c9b2b5dd06f3a64cfa9c46d4aee4ba2d872d"
+    },
+    {
+      "version": "20261021043634",
+      "name": "quality_audit_header_master_sync",
+      "blob": "1d655558163074c372bcfc14502c3b6f19c28645"
+    },
+    {
+      "version": "20261021050000",
+      "name": "quality_audit_header_mapping_correction",
+      "blob": "631dcf2c77bfcb847893327b5e99ce0b4af6f79f"
+    },
+    {
+      "version": "20261022080000",
+      "name": "unit_accounts_username_validator_first_password",
+      "blob": "f1c7ac708e545ec5e1e287fd476a59f6aa3638a8"
+    },
+    {
+      "version": "20261022081500",
+      "name": "admin_password_reset_force_rotation",
+      "blob": "73885f125a732435d57369dba20551a2b4f7509f"
+    },
+    {
+      "version": "20261022083000",
+      "name": "private_unit_account_provisioning_gate",
+      "blob": "11008236e96d0f735ecf54476e9be467f23df4e5"
+    },
+    {
+      "version": "20261022084000",
+      "name": "admin_mint_unit_provisioning_token",
+      "blob": "f83c87ec5b09204049cee7398717b74477bbcab6"
+    },
+    {
+      "version": "20261022090000",
+      "name": "enforce_password_rotation_before_sensitive_data_access",
+      "blob": "4c402588df30c869b5c7ea2143c5ce84d7b9c668"
+    },
+    {
+      "version": "20261022091000",
+      "name": "hide_roles_pending_password_rotation",
+      "blob": "894a35dee6a3cde8e777efd7fcf6158eb8beb7d7"
+    },
+    {
+      "version": "20261023083000",
+      "name": "provisioning_service_role_grants",
+      "blob": "9abdb57fc2383b741f1b1949e14177c7152cc001"
+    },
+    {
+      "version": "20261023100000",
+      "name": "clinical_death_audit_workspace",
+      "blob": "118c37269684dfd24ec1826984846755e9018405"
+    },
+    {
+      "version": "20261023103000",
+      "name": "clinical_death_audit_shared_review",
+      "blob": "7941a6e209963cff564335b41f4c9a57b53a41ca"
+    },
+    {
+      "version": "20261026120000",
+      "name": "oppe_audit_engine",
+      "blob": "658d500e993ea963f3008502bc70ce0a9f566b4b"
+    },
+    {
+      "version": "20261027023830",
+      "name": "oppe_validation_integrity",
+      "blob": "5dc900799e9a76d1003337723daa81b5b6e637fb"
+    },
+    {
+      "version": "20261027120000",
+      "name": "staff_directory_team_locking",
+      "blob": "cfcfdaefa3005f066f7f31388a791c0ab67520f0"
+    },
+    {
+      "version": "20261027130000",
+      "name": "staff_team_updated_at",
+      "blob": "e4d677fd56fbf1d5eedf1a10759ebd0fb761a4ff"
+    },
+    {
+      "version": "20261027140000",
+      "name": "staff_entity_attributions",
+      "blob": "12c3f595770b7624049f6173560719d2c899fff0"
+    },
+    {
+      "version": "20261027150000",
+      "name": "staff_identity_clinical_modules",
+      "blob": "f7d0bd4cdc47b04cce5777f278d86e4195fb2069"
+    },
+    {
+      "version": "20261027160000",
+      "name": "staff_assignment_picker_rpc",
+      "blob": "80137bcaf14bd835af2be80050638567c7e18b54"
+    },
+    {
+      "version": "20261027170000",
+      "name": "staff_identity_review_resolution",
+      "blob": "b9de1ffb1227b6ae0c0749b7b2eb614f36d046e5"
+    },
+    {
+      "version": "20261028020000",
+      "name": "oppe_fppe_evaluation_workspace",
+      "blob": "7c1d605b230edd53ac47cd16eb52f875c2027523"
+    },
+    {
+      "version": "20261028030000",
+      "name": "oppe_fppe_metadata_identity_guard",
+      "blob": "4d7bc3d782b516535c13390fe82ffbe86003af82"
+    },
+    {
+      "version": "20261028040000",
+      "name": "oppe_fppe_submission_guard",
+      "blob": "bc36a60465f20789cef3a3b1d26481539f17e8b5"
+    },
+    {
+      "version": "20261029013512",
+      "name": "quality_logbook_atomic_save",
+      "blob": "74392423f1c52495867d9925bc60cb6769d848d1"
+    },
+    {
+      "version": "20261029014335",
+      "name": "quality_logbook_require_valid_role",
+      "blob": "b30b6542211a290106226ddd7dfee4024826cae2"
+    },
+    {
+      "version": "20261029051355",
+      "name": "public_landing_aggregate_metrics",
+      "blob": "e2627d02bd39433277336453935087308a6f51c5"
+    },
+    {
+      "version": "20261029062947",
+      "name": "workspace_compact_support_and_quality_archive",
+      "blob": "b37e2cc890985cb69fc7f6b7055e09eecc23a6e1"
+    },
+    {
+      "version": "20261029071736",
+      "name": "secure_quality_logbook_archive_rpc",
+      "blob": "0476a8b6e5d296b3b3cb34143b66013ecd847009"
+    },
+    {
+      "version": "20261029170000",
+      "name": "secure_complaint_logbook_excel_import",
+      "blob": "66a194f7987bb374b9fd95a05061348d45f027f9"
+    },
+    {
+      "version": "20261029173000",
+      "name": "secure_complaint_logbook_excel_import_hardening",
+      "blob": "80d06b7c559479b0fc23c79d143ab8159ed87525"
+    },
+    {
+      "version": "20261029180000",
+      "name": "secure_ambulance_logbook_excel_import",
+      "blob": "f490b6ea7902e7784089b4853c0c5437ac66d7d5"
+    },
+    {
+      "version": "20261029190000",
+      "name": "secure_ibs_logbook_excel_import",
+      "blob": "c5a7f418c03b1f2833fe3e9352eb90b85240c954"
+    },
+    {
+      "version": "20261030020445",
+      "name": "unified_workbook_imports",
+      "blob": "3b80fbeef261b920e4a9168fd8255d6eecd84e20"
+    },
+    {
+      "version": "20261030024316",
+      "name": "fix_pharmacy_jsonb_object_key_count",
+      "blob": "1375ac474f8e7f5b7852fd6dcaa479808f6c9b72"
+    },
+    {
+      "version": "20261030081000",
+      "name": "pharmacy_dual_stream_daily_logbook",
+      "blob": "83cdadf3340dde122caf23e1170c6cdde326b9dc"
+    },
+    {
+      "version": "20261030114000",
+      "name": "secure_gizi_logbook_excel_import",
+      "blob": "f99a553b047a7b8e1a82fd267c84e5fc1b17b185"
+    },
+    {
+      "version": "20261030125000",
+      "name": "secure_laboratorium_logbook_excel_import",
+      "blob": "cfe0db57b97edf9a7858394460232601e9730260"
+    },
+    {
+      "version": "20261102011500",
+      "name": "secure_rehab_medik_workbook_import",
+      "blob": "5f2b14a85a70cdd81beb22bbbdead6c5509e9693"
+    },
+    {
+      "version": "20261102035953",
+      "name": "secure_icu_logbook_excel_import",
+      "blob": "f20fe6a4966ca4d71fda6d548c7c1a8b9ef456de"
+    },
+    {
+      "version": "20261102042025",
+      "name": "secure_perinatology_logbook_excel_import",
+      "blob": "fa0b8c495ddbcc0cc4eaa2f7ecbd5dbef54af121"
+    },
+    {
+      "version": "20261102080416",
+      "name": "secure_nicu_logbook_excel_import",
+      "blob": "4c297f078b733fb28d9d6176d547d5818e13f864"
+    },
+    {
+      "version": "20261102083600",
+      "name": "allow_perinatology_combined_bhp_linen_source_header_alias",
+      "blob": "a235f963c4c390d752db2b17030cce1bd4458bca"
+    },
+    {
+      "version": "20261102091226",
+      "name": "secure_nifas_logbook_excel_import",
+      "blob": "acc81ff80b5c0294dbc4396c1c6bf0a81ce34c4d"
+    },
+    {
+      "version": "20261102091308",
+      "name": "fix_nifas_logbook_source_cell_key_count",
+      "blob": "b62fdaf3c79642ad45e55a33fe223b29df19826e"
+    },
+    {
+      "version": "20261102091330",
+      "name": "harden_nifas_import_source_cell_and_review_validation",
+      "blob": "3ffa12d364016793488e56c8d4284b72389f4943"
+    },
+    {
+      "version": "20261102100417",
+      "name": "secure_ponek_logbook_excel_import",
+      "blob": "5036224a6d1ae6f63ef66c38c0cd574c8989221a"
+    },
+    {
+      "version": "20261103083249",
+      "name": "align_pediatric_inpatient_indicator_source_options",
+      "blob": "388dbfeec511de5bded1c617b61f8a4eec7942d8"
+    },
+    {
+      "version": "20261103083455",
+      "name": "secure_pediatric_inpatient_logbook_excel_import",
+      "blob": "e0d7f7f19455c6f3b1732e50d7d4c66a4a066af5"
+    },
+    {
+      "version": "20261103085405",
+      "name": "align_surgical_inpatient_indicator_source_options",
+      "blob": "ddea03b99dffa7e86da0044640877ae1954e859f"
+    },
+    {
+      "version": "20261103085502",
+      "name": "secure_surgical_inpatient_logbook_excel_import",
+      "blob": "2535a631b79c67f6e024558b9fcf0680be0df344"
+    },
+    {
+      "version": "20261103093738",
+      "name": "align_penyakit_dalam_indicator_source_options",
+      "blob": "c39da844063d804674847b27fd25c58e38189717"
+    },
+    {
+      "version": "20261103094212",
+      "name": "secure_penyakit_dalam_inpatient_logbook_excel_import",
+      "blob": "f1a9c5e9cdc46fcf89eec3f6523ae82a5cd6c47d"
+    },
+    {
+      "version": "20261105043348",
+      "name": "ponek_universal_code_mapping",
+      "blob": "c3bedea0742a2005786c8c48d0b76ab08ac33d12"
+    },
+    {
+      "version": "20261105043429",
+      "name": "atomic_indicator_profile_versioning",
+      "blob": "a1a4fb55784a78c18cfdcaf3b188eeee3ad52f4a"
+    },
+    {
+      "version": "20261105044848",
+      "name": "correct_indicator_targets_and_ponek_33_2",
+      "blob": "949fafd76f4bbd91c6bd141626d2f6b75e96b0e0"
+    },
+    {
+      "version": "20261105045753",
+      "name": "quality_indicator_metadata_audit_2026",
+      "blob": "9ef2e7e6c9fca87e710741d4ac9527e0d7473a17"
+    },
+    {
+      "version": "20261105045924",
+      "name": "fix_static_indicator_directions_2026",
+      "blob": "32e169ff045a974cf3ec586174deeda71aa8a461"
+    },
+    {
+      "version": "20261105050129",
+      "name": "reconcile_indicator_numerator_denominator_2026",
+      "blob": "d774b19e82c823a7e9c66951d70ac9e26b0e557c"
+    },
+    {
+      "version": "20261105050353",
+      "name": "assign_clear_coded_indicator_directions_2026",
+      "blob": "1cf349575c9a685db858ade27664c97534f3a0d8"
+    },
+    {
+      "version": "20261105051137",
+      "name": "fix_quality_measurement_engine_profiles_2026",
+      "blob": "a6c17340478df98f19991b50db6123488f1e9385"
+    },
+    {
+      "version": "20261105051331",
+      "name": "correct_remaining_indicator_polarity_2026",
+      "blob": "8bf48e1c465a7216f2d42c4b29cbec733c2df3f2"
+    },
+    {
+      "version": "20261105062949",
+      "name": "finalize_quality_metadata_audit_2026",
+      "blob": "2977ae774d21a36df622a3b80f75efbb7e2ea22f"
+    },
+    {
+      "version": "20261105063147",
+      "name": "resolve_hemostasis_indicator_25_16",
+      "blob": "0edbc08102d20c2db7e42f5f9e5779434c260aac"
+    },
+    {
+      "version": "20261105063332",
+      "name": "reconcile_maternal_neonatal_eligibility",
+      "blob": "08467963564ec418d6d72b7da558b04aad5fcaf7"
+    },
+    {
+      "version": "20261105063437",
+      "name": "clear_unapproved_targets_and_complete_definitions",
+      "blob": "926bd88e8458d2df239fa486589a9b4e4a2083c8"
+    },
+    {
+      "version": "20261105063700",
+      "name": "separate_clinical_eligibility_from_nd_flags",
+      "blob": "31aafb4d2a4a69dd7bdb99653a9727237bf1befc"
+    },
+    {
+      "version": "20261105063856",
+      "name": "complete_safe_clinical_nd_definitions",
+      "blob": "c75dea427a7b3b999bf2a9653a64eae5216d287e"
+    },
+    {
+      "version": "20261105064423",
+      "name": "flag_all_unapproved_indicator_targets",
+      "blob": "5f3c36f8db1ff1efe9bd7b3bdd7d8852f52d716f"
+    },
+    {
+      "version": "20261105073416",
+      "name": "repair_quality_master_55_workbook_readiness",
+      "blob": "4996b55ee2d3c63b4d9196a4a6451631e631eace"
+    },
+    {
+      "version": "20261106024459",
+      "name": "standardize_indicator_codes_stockout_and_pediatric_import_2026_11_06",
+      "blob": "fc413bea4519d3f4ad4cb53c977c4f597c2d9d2e"
+    },
+    {
+      "version": "20261106024700",
+      "name": "standardize_indicator_codes_stockout_and_pediatric_import_2026_11_06_v3",
+      "blob": "f22c65d0af763bcefd32f2bc01e2d1ff46e641f7"
+    },
+    {
+      "version": "20261106080000",
+      "name": "secure_isolasi_inpatient_logbook_excel_import",
+      "blob": "b1172d966a91cdcf7c83ca46dd3163d2fce82943"
+    },
+    {
+      "version": "20261106090000",
+      "name": "secure_saraf_inpatient_logbook_excel_import",
+      "blob": "f5d12c3d58167ef99b257d5e82e32cf9961b7d97"
+    },
+    {
+      "version": "20261110123954",
+      "name": "support_room_mass_announcements_visibility",
+      "blob": "47a8bd6c3a4e45421e995f3d485aa71a654d16d0"
+    },
+    {
+      "version": "20261110124016",
+      "name": "atomic_mass_room_announcement_rpc",
+      "blob": "15e31bf69fb9e739910a65b1c13cbd00b83c60e6"
+    },
+    {
+      "version": "20261110130000",
+      "name": "secure_igd_workbook_import",
+      "blob": "4dcc241fdac360dd7540a1d83fa9c10628bded93"
+    },
+    {
+      "version": "20261110170000",
+      "name": "expand_igd_consultation_period_months",
+      "blob": "6d2c657913f57a4d1dbd5efded16e8acf07cb76e"
+    },
+    {
+      "version": "20261111032420",
+      "name": "admin_cleanup_pic_validator_accounts",
+      "blob": "7563ce696ad9499fa1e9276a431cb5e0530c8ace"
+    },
+    {
+      "version": "20261111033219",
+      "name": "index_aureka_auth_user_foreign_keys",
+      "blob": "992025c73b28b6b3a2ec795e1dad7c39b409e248"
+    },
+    {
+      "version": "20261111033407",
+      "name": "decommission_pic_validator_bulk_provisioning",
+      "blob": "28fec9571965f51bf13662ef17e0d68511cc06c5"
+    },
+    {
+      "version": "20261111033642",
+      "name": "remove_unused_bulk_account_cleanup_rpc",
+      "blob": "752f5a56389ec60d487d9f3bd4ef178ed4f0bda8"
+    },
+    {
+      "version": "20261111050000",
+      "name": "secure_it_logbook_excel_import",
+      "blob": "dc4062013a48a56c6148c240e42f139b086791c1"
+    },
+    {
+      "version": "20261111100000",
+      "name": "quality_room_month_counts",
+      "blob": "144f50d36559930c0ce612be46a88268b3f5918d"
+    },
+    {
+      "version": "20261111120000",
+      "name": "quality_room_month_counts_fast",
+      "blob": "818aefd74ec51bcfd61fcf36eb1b9a8305ae3b39"
+    },
+    {
+      "version": "20261111123000",
+      "name": "patient_episode_stats",
+      "blob": "dacdf3fec3a5250c601d92cce1c2fda1ec78cdf9"
+    },
+    {
+      "version": "20261111140000",
+      "name": "patient_index",
+      "blob": "c608e55beb6a7bb8456d8d18c23bd12d8c47fcc8"
+    },
+    {
+      "version": "20261111150000",
+      "name": "patient_episodes_page",
+      "blob": "a2689d33ecc45fd909e4c706e26b02e032909190"
+    },
+    {
+      "version": "20261112010000",
+      "name": "named_safety_culture_survey",
+      "blob": "f00665d55a40be6024ddb19908c9576ef059abf0"
+    },
+    {
+      "version": "20261112044800",
+      "name": "infographics_permission_guard",
+      "blob": "bb7e97ad4795fe64aa5f939b165fd5a85ee095d8"
+    },
+    {
+      "version": "20261112074628",
+      "name": "support_reminder_read_history",
+      "blob": "a5b6d0d366fb2419fb8d7bc28be6269c1ae43206"
+    },
+    {
+      "version": "20261112100000",
+      "name": "blueprint_program_regulation_audit",
+      "blob": "cab0ddb83a710e06524700b2282f528ee1e73cdf"
+    },
+    {
+      "version": "20261112110000",
+      "name": "blueprint_settings_permissions",
+      "blob": "b5ac8c1d98496fb08c604b4a46f0fb2b911dd7e8"
+    },
+    {
+      "version": "20261112120000",
+      "name": "blueprint_permission_policies",
+      "blob": "d89dc4b028a26d7af23bdf42a7048baf20969679"
+    },
+    {
+      "version": "20261112131846",
+      "name": "pic_performance_and_indicator_proposals",
+      "blob": "074ad26ec4efb1fafb3b0bd6957709cd5519a977"
+    },
+    {
+      "version": "20261112131952",
+      "name": "fix_pic_performance_dashboard_alias",
+      "blob": "ad98be593437820da873f00c6fda0a48525819c5"
+    },
+    {
+      "version": "20261112132415",
+      "name": "fix_indicator_proposal_trigger_search_path",
+      "blob": "d28aad74184ecb3df61d514ecfdc0f9ba8716fac"
+    },
+    {
+      "version": "20261112132736",
+      "name": "scope_pic_dashboard_for_kabid_and_director",
+      "blob": "6dedf28acf4282ad0380ebcaa486ee6269880e73"
+    },
+    {
+      "version": "20261112133038",
+      "name": "index_indicator_proposal_audit_foreign_keys",
+      "blob": "b4021fabd8eba4e35b9e49f70ac7a1eb0316a5b3"
+    },
+    {
+      "version": "20261112140000",
+      "name": "aureka_infographics_aggregate",
+      "blob": "3d097d40d944a60aafb07206139fb9e8a8be6bb7"
+    },
+    {
+      "version": "20261112215016",
+      "name": "remove_regulation_feature_and_schema",
+      "blob": "9852e6330d69c20507bcb8543685ab3d5b0d1a95"
+    },
+    {
+      "version": "20261112235016",
+      "name": "infographics_patient_episode_aggregate",
+      "blob": "7133bf8e2ee39b23ba3b3b1872e74351ce69e4ce"
+    },
+    {
+      "version": "20261113024916",
+      "name": "secure_rekam_medis_logbook_import",
+      "blob": "4684a73678023c07dd94abf45dc712ea0704bf46"
+    },
+    {
+      "version": "20261113030741",
+      "name": "secure_timkordik_logbook_excel_import",
+      "blob": "e2e6dcf1ec27d287ac40fb7f3948737ea201bcc0"
+    },
+    {
+      "version": "20261113060000",
+      "name": "program_priority_and_pdsa_pdca",
+      "blob": "298b649bff671255f17e4372878432fff80859f5"
+    },
+    {
+      "version": "20261113061000",
+      "name": "program_indicator_proposal_read_roles",
+      "blob": "60f5758cd9ab9cc4204cf8410c55f34eed83f5d4"
+    },
+    {
+      "version": "20261113062000",
+      "name": "backfill_recommendation_issuer",
+      "blob": "ff85ae7ee4ce038edc1f6eb04fcb31fd6522ba1c"
+    },
+    {
+      "version": "20261113063000",
+      "name": "fix_governance_action_edit_fields",
+      "blob": "c8678081b9587d18f228be7806831c0662b556de"
+    },
+    {
+      "version": "20261113064000",
+      "name": "enforce_pdsa_pdca_cycle_completeness",
+      "blob": "e5947c53f9e1e6ca5205d5dfde62d5229de2b21b"
+    },
+    {
+      "version": "20261113074223",
+      "name": "infographics_remove_decommissioned_regulation_dependencies",
+      "blob": "ecc2cce13aefaf5c2f930e2fd60fbcade0a011a2"
+    },
+    {
+      "version": "20261113190000",
+      "name": "quality_room_reporting_status",
+      "blob": "3e7ff97609a9c0961b9981f83c134b850e8e66fb"
+    },
+    {
+      "version": "20261114080000",
+      "name": "indicator_profile_set_transfer",
+      "blob": "07cdc598cac125fe8838abe6a53ce34f40d1e125"
+    },
+    {
+      "version": "20261115090000",
+      "name": "patient_index_v2_filters_readmission",
+      "blob": "6373c3594c847072bf28613410ceac66cfc49fd0"
+    },
+    {
+      "version": "20261115090200",
+      "name": "list_active_roles_all_governance",
+      "blob": "065b03eaef9f3d4ba50ac18beaa0d194b568cc90"
+    },
+    {
+      "version": "20261115090300",
+      "name": "advisor_hardening_search_path_duplicate_index",
+      "blob": "229827bf3aaa342ee059f3510365d2f05e9a20a0"
+    },
+    {
+      "version": "20261115162942",
+      "name": "aureka_advisor_search_path_hardening",
+      "blob": "e33f2eff9c605e4884879658fdfcf166ff965efa"
+    },
+    {
+      "version": "20261115162956",
+      "name": "aureka_governance_quality_search_path_hardening",
+      "blob": "4e2485d9a3521628e76d9c8be7a66a81f42fc8dd"
+    },
+    {
+      "version": "20261116090000",
+      "name": "client_error_log",
+      "blob": "206a0b73de86dc9ee40aba92209162701716acb2"
+    },
+    {
+      "version": "20261116120000",
+      "name": "public_incident_qr",
+      "blob": "6974283bef3f57ad0efbd54b334e4ade5a38d256"
+    },
+    {
+      "version": "20261116180000",
+      "name": "nara_clinical_intelligence",
+      "blob": "a1b01b1335ad39c8518ce902d55f5aaf0ad41346"
+    },
+    {
+      "version": "20261117180000",
+      "name": "indicator_profile_unit_batch_edit_and_safe_delete",
+      "blob": "2492a7fdd16714465966f05c4f7eb329c3fd920c"
+    },
+    {
+      "version": "20261117193000",
+      "name": "fix_indicator_profile_delete_access",
+      "blob": "18608c2e21a5759164c0a34a7f78323983ceaad7"
+    },
+    {
+      "version": "20261118021000",
+      "name": "fix_icu_bhp_linen_backfill_response_selector",
+      "blob": "a6d5a8fd0f712f9d525938031f60d169834310aa"
+    },
+    {
+      "version": "20261118030000",
+      "name": "patient_record_analytics",
+      "blob": "9af14e27ca30946a6faf2bccefc6743998592aa2"
+    },
+    {
+      "version": "20261118040000",
+      "name": "patient_index_reconciliation",
+      "blob": "2acc7ef0fdd9c03fb7518e731444194e2afe09a4"
+    },
+    {
+      "version": "20261118050000",
+      "name": "quality_reconciliation_center",
+      "blob": "b6a919d960b698922c1692b400b38a828295356b"
+    },
+    {
+      "version": "20261118053000",
+      "name": "quality_reconciliation_verified_source_warning",
+      "blob": "071ef81421ea3d090cc5f23dfdebcac55f0283f0"
+    },
+    {
+      "version": "20261118100000",
+      "name": "icu_categorical_form_and_bhp_linen_backfill",
+      "blob": "229f0df0d0361d4e55f70f5b57ab4db736e037ac"
+    },
+    {
+      "version": "20261118103000",
+      "name": "icu_backfill_all_source_headers",
+      "blob": "919fe93ac11e2b80ef752cbe47fd26a7b1f6b296"
+    },
+    {
+      "version": "20261118115000",
+      "name": "icu_source_workbook_provenance_storage",
+      "blob": "f9dfdb9dd83303dca918a59c0b889c4a337e4df4"
+    },
+    {
+      "version": "20261118120000",
+      "name": "nara_patient_diagnosis_intelligence",
+      "blob": "ae1208f929ad2f96d661c90acee346a325f204d0"
+    },
+    {
+      "version": "20261118130000",
+      "name": "nara_diagnosis_completeness_and_patient_index_sync",
+      "blob": "0210aae5102099a334715d7a40563b65d668b352"
+    },
+    {
+      "version": "20261118160000",
+      "name": "quality_excel_unit_mapping_center",
+      "blob": "b9aead10d7f0e583e14ce4a8e4a1de03269bf0da"
+    },
+    {
+      "version": "20261118210527",
+      "name": "add_missing_aureka_fk_indexes",
+      "blob": "096128095af85e085e38655c852d8289961c5071"
+    },
+    {
+      "version": "20261118210529",
+      "name": "restrict_account_rpc_anon_access",
+      "blob": "c0353bc9a7b292206d250c72f7811d6fcd927b9d"
+    },
+    {
+      "version": "20261118210531",
+      "name": "consolidate_equivalent_rls_policies",
+      "blob": "13be02bb1c4059e6955e0629d5e179573712b790"
+    },
+    {
+      "version": "20261118210533",
+      "name": "optimize_rls_auth_initplan",
+      "blob": "7f2897aea0d2f9db870941528d4b57cffe9ae0be"
+    },
+    {
+      "version": "20261118211321",
+      "name": "explicit_default_deny_rls_policies",
+      "blob": "9ddd8178ee6dfef12fd033ed7b94d2864521cbf1"
+    },
+    {
+      "version": "20261119033452",
+      "name": "spm_standalone_workspace_2026",
+      "blob": "4a0be72725a7a6977db20ca5393876db3f67169d"
+    },
+    {
+      "version": "20261119033500",
+      "name": "spm_access_and_measurement_policy",
+      "blob": "fef39f7014eb60514f815fd7d5b952ae85cdda72"
+    },
+    {
+      "version": "20261119033802",
+      "name": "spm_fk_index_coverage",
+      "blob": "d633d0685b1963e3fa8cc5da2f5a088cc1b75ca7"
+    },
+    {
+      "version": "20261119045225",
+      "name": "spm_any_year_and_excel_import",
+      "blob": "3d14be5d885f524f14829ffdd32679899782a986"
+    },
+    {
+      "version": "20261119105824",
+      "name": "patient_index_update_no_double_count",
+      "blob": "4cb9ae85b26f5c9dbfc92723a490deba3e8c0d65"
+    },
+    {
+      "version": "20261119222028",
+      "name": "spm_room_scoped_annual_entry",
+      "blob": "d978776b0b113cf8945fe25b0236224b9384cfc0"
+    },
+    {
+      "version": "20261120142226",
+      "name": "anonymous_safety_culture_survey",
+      "blob": "c751c98b7a729604d1bf7d0a0b29707636a37246"
+    },
+    {
+      "version": "20261120155000",
+      "name": "add_public_incident_room_indexes",
+      "blob": "b3e98a22368c5adfc35994d6c891ad5a14ac62e2"
+    },
+    {
+      "version": "20261120164200",
+      "name": "fix_patient_index_sync_null_role_guard",
+      "blob": "b90ab0494c2cf32439808147953a7b5b7515ba2b"
+    },
+    {
+      "version": "20261120233000",
+      "name": "aureka_backend_completion",
+      "blob": "9ff709a09d361cc8fb8708cc5fc1f1addb58d749"
+    },
+    {
+      "version": "20261120234500",
+      "name": "aureka_spo_storage_policy_alignment",
+      "blob": "aa0912c496dccf6271e31a8212c518da39ac0f5e"
+    },
+    {
+      "version": "20261120235500",
+      "name": "aureka_document_governance_hardening",
+      "blob": "936b32311650176f3eb043acea56f54070a8fe00"
+    },
+    {
+      "version": "20261121000500",
+      "name": "aureka_document_ingestion_worker_policies",
+      "blob": "6e2103c458458eaaaa3661a9135eb4c6a7327836"
+    },
+    {
+      "version": "20261121001000",
+      "name": "aureka_crossdomain_rls_guards",
+      "blob": "7d6b0a5854dd21f5eec5529fd74d259b75883b34"
+    },
+    {
+      "version": "20261121001500",
+      "name": "aureka_document_ingestion_atomic_claim",
+      "blob": "3f01a2c689b33c565f1176ffea34c5576732c553"
+    },
+    {
+      "version": "20261121002000",
+      "name": "aureka_realcost_signature_lifecycle",
+      "blob": "96044edf743c226ddf36fb0cb2dc35dfc46cae10"
+    },
+    {
+      "version": "20261121070000",
+      "name": "standard_operating_procedures",
+      "blob": "05242680b4eea9dc1bd8549e90b6e12cdb53778d"
+    },
+    {
+      "version": "20261121073000",
+      "name": "standard_operating_procedures_fk_indexes",
+      "blob": "be5ab6b6b6e8d4d78d426a95d0531e20eda2c6c8"
+    },
+    {
+      "version": "20261121080000",
+      "name": "realcost_audit_domain",
+      "blob": "e8f0e9dff8de8a205b6221c1d62e02608e6ca013"
+    },
+    {
+      "version": "20261121083000",
+      "name": "secretariat_document_register_reader",
+      "blob": "2f341e9f4217be5ba078e4f745ff4dcf86d5b995"
+    },
+    {
+      "version": "20261121083500",
+      "name": "secretariat_global_storage_scope",
+      "blob": "79c092ac5b0c147e440ee88816c61d7efa4e6f07"
+    },
+    {
+      "version": "20261121090000",
+      "name": "legal_signature_assets_and_qr",
+      "blob": "1ec6d4461c0e9500d1a9c25d7e7aa50bfe6640b8"
+    },
+    {
+      "version": "20261121090500",
+      "name": "legal_signature_asset_visual_quality",
+      "blob": "07e7cabca0bf064819c90d7639bd018caefd8412"
+    },
+    {
+      "version": "20261121091000",
+      "name": "legal_signature_asset_eva_fix",
+      "blob": "07e7cabca0bf064819c90d7639bd018caefd8412"
+    },
+    {
+      "version": "20261121091500",
+      "name": "legal_verification_authenticated_access",
+      "blob": "8cfdd4915bbf6564f00f8b90d3fcc5e397faf392"
+    },
+    {
+      "version": "20261121120000",
+      "name": "student_orientation_workspace",
+      "blob": "acbf3fff72803ca418df599bac91809fc4541ac1"
+    },
+    {
+      "version": "20261121123000",
+      "name": "quality_workbook_import_v2_and_safe_reset",
+      "blob": "a245acf1fccb9c0b27c7b917e579a4d83870ab58"
+    },
+    {
+      "version": "20261121130000",
+      "name": "student_orientation_constraint_scope",
+      "blob": "1129e5c6480666c85d7d8e2132278bf2469c5d2e"
+    },
+    {
+      "version": "20261121140000",
+      "name": "patient_linked_history",
+      "blob": "874086dc013cb8082c44b81f6a6980925c1f82ba"
+    },
+    {
+      "version": "20261121143000",
+      "name": "quality_import_restore_and_validation_hardening",
+      "blob": "9c94be0b1d52d02293510b09a403a4b0682861ab"
+    },
+    {
+      "version": "20261121150000",
+      "name": "in_house_training_certificates",
+      "blob": "93b9da74e6396cfe0dcd982b4321c0edcfe6b661"
+    },
+    {
+      "version": "20261121150100",
+      "name": "quality_import_staging_payload_retention",
+      "blob": "e939d600d3b41a7f96b540d79b3b3c3392c99bf7"
+    },
+    {
+      "version": "20261121153000",
+      "name": "quality_reset_restore_long_running",
+      "blob": "963320934cdff02abbf65b687c571b32760f5b2f"
+    },
+    {
+      "version": "20261121160000",
+      "name": "quality_reset_restore_fk_optimized",
+      "blob": "e1ad406510f2a6481c44d453ed40c06260fbbc86"
+    },
+    {
+      "version": "20261121163000",
+      "name": "quality_reset_restore_fk_compatible",
+      "blob": "526adc63dcc354e918d268512019db8c08738b18"
+    },
+    {
+      "version": "20261121163332",
+      "name": "worksheet_profile_autofill_missing_only",
+      "blob": "d4f77ea67df358f4aaf1264cc2c7ad29c912b4b3"
+    },
+    {
+      "version": "20261121170000",
+      "name": "certificate_template_layout_editor",
+      "blob": "ffa2f86d677886eebff94acf5b8c479ce7ec12e1"
+    },
+    {
+      "version": "20261121171000",
+      "name": "quality_domain_restore_exact_snapshot",
+      "blob": "1138ca50cbdf3e98e97e1bed574970f837f5ee18"
+    },
+    {
+      "version": "20261121173000",
+      "name": "quality_restore_verification_scan_optimization",
+      "blob": "9bfcf5649a54a825a0546d5b45c8c745eee47f1b"
+    },
+    {
+      "version": "20261122001000",
+      "name": "aureka_public_intelligence_portal",
+      "blob": "3c0fb6aeab95be1baeec16a5e10787874fc46756"
+    },
+    {
+      "version": "20261122002000",
+      "name": "aureka_public_portal_strict_grants",
+      "blob": "1fb99974ed89a4356f255d5e985ce292a5513218"
+    },
+    {
+      "version": "20261122023253",
+      "name": "quality_records_rls_password_rotation_initplan",
+      "blob": "95b011fcb6ee5f268fcec07ac3ee3be26750b92c"
+    },
+    {
+      "version": "20261122100000",
+      "name": "complete_blueprint_workflows",
+      "blob": "cbb8f87bad85036673bca5e5930927fd09f9394c"
+    },
+    {
+      "version": "20261122130000",
+      "name": "complete_workflow_write_guard",
+      "blob": "68eec81268a4e6d783a8bc97081751c49510152f"
+    },
+    {
+      "version": "20261122140000",
+      "name": "recommendation_code_sequence_integrity",
+      "blob": "1109e74ff610725bfbf4d1b65611426b52a809c2"
+    },
+    {
+      "version": "20261122150000",
+      "name": "signup_active_rooms_column_rls",
+      "blob": "a96f10f75da60b8b4bccfc3570368eb983997c0c"
+    },
+    {
+      "version": "20261122160000",
+      "name": "admin_password_reset_server_rate_limit",
+      "blob": "9642833d53eb3800714f0bd4e0668a804f3e6c60"
+    },
+    {
+      "version": "20261122170000",
+      "name": "quality_records_room_year_sort_performance",
+      "blob": "67e2834640cdb85f21a5cc632fc63460dfc62af3"
+    },
+    {
+      "version": "20261122180000",
+      "name": "zero_file_archive_schema",
+      "blob": "440ecd1375f6dbe5a6ae6f8c51706684287f5110"
+    },
+    {
+      "version": "20261122180500",
+      "name": "zero_file_certificate_snapshots",
+      "blob": "f94f2b8923c6e6aee902a54fef2ad4fbf918bc63"
+    },
+    {
+      "version": "20261122181000",
+      "name": "zero_file_storage_policies",
+      "blob": "2fcdbdbe2a9102ee22790e1cf83ee5c4e19099f7"
+    },
+    {
+      "version": "20261122183000",
+      "name": "icu_data_only_provenance_and_backfill",
+      "blob": "f4ed2d5a67fdc202b67a0ce65d06e134160d529a"
+    },
+    {
+      "version": "20261122184500",
+      "name": "zero_file_storage_legacy_quarantine",
+      "blob": "e6d7bfaa1201a0fc15a901297ec259cfb77cfdfc"
+    },
+    {
+      "version": "20261126110000",
+      "name": "repair_pediatric_workbook_indicators",
+      "blob": "c71802b933d9613ba1d28885a67222f7599251d3"
+    },
+    {
+      "version": "20261126113000",
+      "name": "reconcile_isolasi_workbook_choices",
+      "blob": "860062d0decc680775833b93006c853103f2c900"
+    },
+    {
+      "version": "20261126130000",
+      "name": "repair_room_workbook_imports",
+      "blob": "71cfad70f32c35071fa3f521cc42f73746bb1a4c"
+    },
+    {
+      "version": "20261126131000",
+      "name": "align_nifas_workbook_provenance_guard",
+      "blob": "f21769a26adfc149fd7011a605f312036e814eee"
+    },
+    {
+      "version": "20261127090057",
+      "name": "save_clinical_audits_atomically",
+      "blob": "7a059ce5d682524c8f346bec97701ad87256acc1"
+    },
+    {
+      "version": "20261127090337",
+      "name": "stage_realcost_batches_atomically",
+      "blob": "75224e83b39b9ae1a1b969aa7126f3eb8938bc4e"
+    },
+    {
+      "version": "20261128131615",
+      "name": "restrict_internal_trigger_execute_grants",
+      "blob": "4e076b553123e109b44463e0b68291934656b6ff"
+    },
+    {
+      "version": "20261128132534",
+      "name": "public_auth_gateway_rate_limit",
+      "blob": "56f6f8cdb8f747e9c30ae471bebfd5a23d4addb8"
+    },
+    {
+      "version": "20261128132942",
+      "name": "close_anonymous_username_email_lookup",
+      "blob": "383f15b6a6988725d2384db17adb7e65ebee0626"
+    },
+    {
+      "version": "20261128133109",
+      "name": "fail_closed_authorization_predicates",
+      "blob": "d65e7a9b1b2d98c3d12e9986fdc0c98e1fc06628"
+    },
+    {
+      "version": "20261128133235",
+      "name": "fail_closed_sensitive_rpc_guards",
+      "blob": "945cfb48679c499e133506b7a8bec52039740b28"
+    },
+    {
+      "version": "20261128133628",
+      "name": "quarantine_exposed_signature_assets_and_private_replacement",
+      "blob": "ce16549386e145fbc1f3e135428883d2a6712db3"
+    },
+    {
+      "version": "20261128164426",
+      "name": "aureka_care_pattern_summary",
+      "blob": "7e46a9a23cc79cff4f65f8370505ae4f1cd6298a"
+    },
+    {
+      "version": "20261128165056",
+      "name": "aureka_unified_improvement_sources_and_staff_education",
+      "blob": "9ad810a571ad6f6aa5e928f7d19ccb192da063a2"
+    },
+    {
+      "version": "20261128165149",
+      "name": "aureka_staff_education_attendance_status",
+      "blob": "e0afdec5489400c2deaaa491192e54cf8f7ff733"
+    },
+    {
+      "version": "20261128165447",
+      "name": "aureka_realcost_clinical_linkage",
+      "blob": "aa8b43d6acf1ef7ed16f27487f1a8a71fe5db9fd"
+    },
+    {
+      "version": "20261128165911",
+      "name": "aureka_reverse_improvement_source_links",
+      "blob": "214510127102a7942c4e7112cf46fbdfcc6afef0"
+    },
+    {
+      "version": "20261128170603",
+      "name": "aureka_operational_signals_episode_integrity",
+      "blob": "30a4dc9bf67cba69336a66f8a0a12ebbd479a093"
+    },
+    {
+      "version": "20261128171231",
+      "name": "aureka_patient_cross_module_history_scoped",
+      "blob": "473edfb2a2d80709d015a92602c1cc5d02c11d16"
+    },
+    {
+      "version": "20261128171450",
+      "name": "aureka_patient_episode_page_permission_guard",
+      "blob": "bc9d5895172e600a6f3a6d6722f1e15850f9860c"
+    },
+    {
+      "version": "20261128172529",
+      "name": "aureka_historical_episode_dpjp_evidence",
+      "blob": "d86ab42d166de2e9680623b3d1a48134e9984e44"
+    },
+    {
+      "version": "20261128172837",
+      "name": "aureka_multidiagnosis_case_mix_historical_evidence",
+      "blob": "b93c5849c49a28d7f6156031720f7aa999c7d5cd"
+    },
+    {
+      "version": "20261128173121",
+      "name": "aureka_diagnosis_dictionary_expanded_context_guards",
+      "blob": "c76e5339691ebb9de00b29412c53b2c454fe027c"
+    },
+    {
+      "version": "20261128173246",
+      "name": "aureka_connect_historical_care_and_split_icd_consumers",
+      "blob": "5ccb259dbfd30d6b47dd859a39f845c52827dac9"
+    },
+    {
+      "version": "20261128173330",
+      "name": "aureka_nara_individual_diagnosis_ranking",
+      "blob": "b9d0a9841be3796a3f44790edec7319be45fe3f2"
+    },
+    {
+      "version": "20261128173628",
+      "name": "aureka_diagnosis_segmentation_cache",
+      "blob": "c9301dbee662b88e9d720a4ddee6e9c658b48c42"
+    },
+    {
+      "version": "20261128174351",
+      "name": "aureka_patient_diagnosis_detail_and_age_case_mix",
+      "blob": "46423112ad1e3b566c5f2506c9f48427be55883b"
+    },
+    {
+      "version": "20261128221230",
+      "name": "aureka_superadmin_guarded_bulk_record_validation",
+      "blob": "4f4a10abc7e4adfb251a848ac83b5166a80baadd"
+    },
+    {
+      "version": "20261128221826",
+      "name": "aureka_clinical_journey_and_risk_control_effectiveness",
+      "blob": "0d574265021f7ee2bc3555748410d94028f40a78"
+    },
+    {
+      "version": "20261128222425",
+      "name": "aureka_superadmin_exact_response_reconciliation",
+      "blob": "4d8f8cfb534b34954ef8012451659b4e7c7e1c71"
+    },
+    {
+      "version": "20261129020223",
+      "name": "aureka_publication_source_contract_guard",
+      "blob": "2f8c9c6440d2553ff7d963b5bfe72636095e9af6"
+    },
+    {
+      "version": "20261129020822",
+      "name": "aureka_canonical_encounter_review",
+      "blob": "ebbc021a40f2abccb260ca5a8105741f455094bf"
+    },
+    {
+      "version": "20261129020908",
+      "name": "aureka_canonical_encounter_review_state_controls",
+      "blob": "37cdb5d7b84ff141b735b1585f4b3096ad9c0edd"
+    },
+    {
+      "version": "20261129021148",
+      "name": "aureka_canonical_encounter_coverage",
+      "blob": "a232b48c06b86c1da3be8c24b8095e9f25516dc3"
+    },
+    {
+      "version": "20261129021401",
+      "name": "aureka_action_closure_evidence",
+      "blob": "e77f9095abd62b4941cc2726f1afdd265d735691"
+    },
+    {
+      "version": "20261129023208",
+      "name": "aureka_inm_server_attestation_contract",
+      "blob": "75ccb80c733c690913d49f382a124ed52948ab86"
+    },
+    {
+      "version": "20261129023220",
+      "name": "aureka_quality_import_operation_history",
+      "blob": "8572e575551fa474634b600428b07181c8881b67"
+    },
+    {
+      "version": "20261129024016",
+      "name": "aureka_activate_inm_server_attestation",
+      "blob": "66f85b8e0ae66837aad1ba14f9a79786212b7eb5"
+    },
+    {
+      "version": "20261129024705",
+      "name": "aureka_spm_shared_metric_source_contract",
+      "blob": "bca68489a4337064fee168c92fbf0c062cc079c5"
+    }
+  ],
+  "production": [
+    {
+      "version": "20260911060211",
+      "name": "foundation_clean_rebuild",
+      "parts": 1,
+      "blobs": {
+        "joined": "151306831d21d38eb54b90b2cf521141bb574d0b",
+        "joined_newline": "07c35503c83b344eccfcb0b03dc513dc6ffeb826",
+        "joined_terminator": "d9a7042f3bf77dc61bbcb87d161ae58e67c27b56"
+      }
+    },
+    {
+      "version": "20260911060225",
+      "name": "foundation_rls",
+      "parts": 1,
+      "blobs": {
+        "joined": "5e84d71bb01dcd6d407bace0669103c783b0c6ad",
+        "joined_newline": "d79318e49e2c31cb2debfc524b0bf65825ea66cc",
+        "joined_terminator": "0915075dea8e5ef1755d15df7bb9ae13a9ff1414"
+      }
+    },
+    {
+      "version": "20260911060342",
+      "name": "foundation_indexes",
+      "parts": 1,
+      "blobs": {
+        "joined": "6902d2ca93c2a297aa8f863ee529fe08c5ec947b",
+        "joined_newline": "aa3abda1d3c3cb6bb505fd2f623dc932474e5086",
+        "joined_terminator": "38caae594def528890149de48b63adea3465c8b5"
+      }
+    },
+    {
+      "version": "20260911070000",
+      "name": "storage_baseline",
+      "parts": 1,
+      "blobs": {
+        "joined": "d3cc8e630b986da4ff303bc4a2e21bd7165d36c3",
+        "joined_newline": "96c904aa695f11be07f2fa88764e344f59a924ca",
+        "joined_terminator": "cac7c06f5b7ee30cd05d4591250ff4a3c687c2d0"
+      }
+    },
+    {
+      "version": "20260911081745",
+      "name": "user_profile_bootstrap_and_signup_rooms",
+      "parts": 1,
+      "blobs": {
+        "joined": "53cb072313e869a96cbab475e8ffcf71629e0f21",
+        "joined_newline": "fe542e325f2e090beacfcf2976b3768728aea7c9",
+        "joined_terminator": "0ef5b305c4d6ccd3a661a1377ecd403176856495"
+      }
+    },
+    {
+      "version": "20260911083109",
+      "name": "compatibility_public_user_profile",
+      "parts": 1,
+      "blobs": {
+        "joined": "5ef1a70db55cb7f483ba97ca7dc36b0916edd3cd",
+        "joined_newline": "9786070c52dbbf58605d75f4015a4f70898066b4",
+        "joined_terminator": "fcdb928aaa3b4c6d395f08dc8b8e2a108c30b786"
+      }
+    },
+    {
+      "version": "20260915084828",
+      "name": "quality_universal_measurement_engine",
+      "parts": 1,
+      "blobs": {
+        "joined": "089f98235556114bf92f0c92beb358b50af6b546",
+        "joined_newline": "b3bbb97cf55d5021c52616c2b275facdf6bfa0ca",
+        "joined_terminator": "877c078a56bc109b5e7d94b0fdc42a9b840044f1"
+      }
+    },
+    {
+      "version": "20260915085148",
+      "name": "enable_http_extension_for_seed_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "273a3045fbf9d6b6a007807b5de1050fc58254ed",
+        "joined_newline": "7f73715ea4fd4bf68e2d93d683a8eb2d18098bed",
+        "joined_terminator": "577e788e2651ac3fe33853eacf2697d567079ebd"
+      }
+    },
+    {
+      "version": "20260915085447",
+      "name": "quality_profile_active_version_constraint",
+      "parts": 1,
+      "blobs": {
+        "joined": "d51edacd1df04908d68123f5fdc6b85a4a4087ac",
+        "joined_newline": "f79341c1d38c5977f4448afd97f4397472c940c7",
+        "joined_terminator": "7f4f35c6dc743131454e6ea2069f0b9109e43a34"
+      }
+    },
+    {
+      "version": "20260915085816",
+      "name": "restrict_quality_classification_to_superadmin",
+      "parts": 1,
+      "blobs": {
+        "joined": "34078fa415b1130d82d5e45904bfc209ffa549fb",
+        "joined_newline": "833aa4194ef8bacc969b91dd7c7bc5fa89bd1d59",
+        "joined_terminator": "f6042752afc6591e83c8bc371fe154f439dbb9a0"
+      }
+    },
+    {
+      "version": "20260915090249",
+      "name": "import_published_quality_profile_chunks",
+      "parts": 1,
+      "blobs": {
+        "joined": "3dc6362efa242db321eed6deb6b440b1a8d0ef37",
+        "joined_newline": "f270a306d4305cf0adf206c59e66913cf82ddb84",
+        "joined_terminator": "e0acd3adafc1d9e4f7a2f40359ae35af177b91bd"
+      }
+    },
+    {
+      "version": "20260915090421",
+      "name": "scope_quality_profile_reads_by_unit",
+      "parts": 1,
+      "blobs": {
+        "joined": "597c8037454ef8bdcf986d81177811e59dc02c4a",
+        "joined_newline": "7d0a07fa0ac234b1664349830cff9efc9fe8172b",
+        "joined_terminator": "8c9b70c1d12eff55afed4e7f122b1ced40b02cf7"
+      }
+    },
+    {
+      "version": "20260915090816",
+      "name": "secure_quality_profile_import_and_schema_usage",
+      "parts": 1,
+      "blobs": {
+        "joined": "314e71d5a359b140fcfe05e63a03605f95d8c1fb",
+        "joined_newline": "5cf558a69a573d81765069b7c78c708a3bccf0a8",
+        "joined_terminator": "2870708e1c294a786a58da404cf803c65eba939d"
+      }
+    },
+    {
+      "version": "20261005071856",
+      "name": "expose_aureka_settings_api_v2",
+      "parts": 1,
+      "blobs": {
+        "joined": "b278a357dd03482183694a8409d6bbaad42cf52d",
+        "joined_newline": "a3818b60d41a445f2d613be294cb0e70d00977bc",
+        "joined_terminator": "1a12a1b041a1c33bc4efe5ea7118ba8ed1f4f591"
+      }
+    },
+    {
+      "version": "20261007060907",
+      "name": "quality_backend_2026_enablement",
+      "parts": 1,
+      "blobs": {
+        "joined": "31447ebb939313e00abc019243e75ec3a808d428",
+        "joined_newline": "45777ef78a25f6ce6b33c4314f41bb74838a42cd",
+        "joined_terminator": "3836d7e251fae00b1e1a852d23799efb2e75781a"
+      }
+    },
+    {
+      "version": "20261007060948",
+      "name": "quality_indicator_grain_reconciliation_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "e4afe6d493e49f343413339749b6ea4dd0270ce0",
+        "joined_newline": "8a752a98b9442eb86d7d416ddb8bb7690c282f8b",
+        "joined_terminator": "cda8701ee5a6ac75292ead1b2c7029e2c3943ddd"
+      }
+    },
+    {
+      "version": "20261012045336",
+      "name": "patient_safety_domain",
+      "parts": 1,
+      "blobs": {
+        "joined": "169961df35dfae90ff60f3153b2933b5873c8306",
+        "joined_newline": "bf5c347e1ccc9befabb84b3b4c41c9d3d8068351",
+        "joined_terminator": "d1461dd99923de1a696370f4cd709ccfee4717dd"
+      }
+    },
+    {
+      "version": "20261012045431",
+      "name": "patient_safety_security_performance_hardening",
+      "parts": 1,
+      "blobs": {
+        "joined": "b2a46970ac9e11709c885d2507cd63ea4f33192c",
+        "joined_newline": "ab60ffd15c31bc8e3983ce8fad4369c239de1cdf",
+        "joined_terminator": "7af0f2a411b28127ab784f8406228f3d1aa961cd"
+      }
+    },
+    {
+      "version": "20261013030217",
+      "name": "komite_pmkp_core_schema",
+      "parts": 1,
+      "blobs": {
+        "joined": "4afc752ff7c348032b6b9dfe8f65f0deb0a43bcd",
+        "joined_newline": "e440cf45e73e3638dfd417f13012aa297461b3f5",
+        "joined_terminator": "9c6801befd78797a660b5925e700c49a7846b424"
+      }
+    },
+    {
+      "version": "20261013030257",
+      "name": "komite_pmkp_rls_deny_and_indexes",
+      "parts": 1,
+      "blobs": {
+        "joined": "5d1943562b889389159ba7b3e872c69d3ab41890",
+        "joined_newline": "c8ab1df21f6ea068ca0eab0318ecb4a2fb14b3d5",
+        "joined_terminator": "f5c74139b9fd276d949ed25b51e1a54fbb12a15f"
+      }
+    },
+    {
+      "version": "20261013032351",
+      "name": "remove_unintended_pmkp_objects_from_aureka",
+      "parts": 1,
+      "blobs": {
+        "joined": "23a3a51b374bdc7374566508892409b33266d291",
+        "joined_newline": "6a8e840482c7963159ce4de5a86d13551b0901fd",
+        "joined_terminator": "4506c72f9a38753b832d8516c422825151e072af"
+      }
+    },
+    {
+      "version": "20261013035152",
+      "name": "risk_management_domain",
+      "parts": 1,
+      "blobs": {
+        "joined": "4797b36ba48705877593b75471ca8f6541454835",
+        "joined_newline": "22c7ff766ae96ba18648cee19bb73d0c1b1537f9",
+        "joined_terminator": "934d182b9eb9eb08e812a13a4ef6855227bbfa67"
+      }
+    },
+    {
+      "version": "20261013040805",
+      "name": "risk_import_provenance_api_exposure",
+      "parts": 1,
+      "blobs": {
+        "joined": "ae7b6d518630aa93a5a6d5419bdf9a14eadf1ade",
+        "joined_newline": "2fa82ff1a493f317010c3132a142d025ee5301f4",
+        "joined_terminator": "f1c93c418639ac2a90368a01d8f4c1e90f84f181"
+      }
+    },
+    {
+      "version": "20261013071746",
+      "name": "enforce_very_high_risk_connector_source",
+      "parts": 1,
+      "blobs": {
+        "joined": "cbea92c97a3ca593261598ca18fae2c536263cdf",
+        "joined_newline": "6d736ce6a905bf3f97844994d42c9a8828f71072",
+        "joined_terminator": "9d0ea0abae604e02a4219502aff2afb200d60867"
+      }
+    },
+    {
+      "version": "20261020083915",
+      "name": "clinical_pathway_domain",
+      "parts": 1,
+      "blobs": {
+        "joined": "fcfa1271d8c7d4d0dec7f11866d2827eb6d4e15f",
+        "joined_newline": "b97af68877a579a0f60274eb1c90f3ca171a00a8",
+        "joined_terminator": "b72139561d633a4755a88ffbbe15426eab360a5d"
+      }
+    },
+    {
+      "version": "20261021015642",
+      "name": "clinical_pathway_shared_ppa_updates",
+      "parts": 1,
+      "blobs": {
+        "joined": "57eb450fde8e04270d2c7a426df1e6542866ef06",
+        "joined_newline": "da057a95b4e4684baadfec005d946764ed54d7b6",
+        "joined_terminator": "7ce9c4d7bd50fd131be21c9315a6d2582c332b4c"
+      }
+    },
+    {
+      "version": "20261021020028",
+      "name": "clinical_pathway_validation_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "14bec757cc69cb8d17ce951c41f5fa59fec1eb5f",
+        "joined_newline": "d92b438b22b097a0c740e093fed9a94b100bf439",
+        "joined_terminator": "c519179b07f371e2e58edf74ce42748347f0545b"
+      }
+    },
+    {
+      "version": "20261021023233",
+      "name": "clinical_pathway_choice_selection_and_ppa_names",
+      "parts": 1,
+      "blobs": {
+        "joined": "87e6b277c43b18e9b027f91b73faf9dc07559ed6",
+        "joined_newline": "0c0a9e2cfa4905711a251133c28d8ed1a5a0572c",
+        "joined_terminator": "0588ef54d407e28bd7b7d64b1a7a802a1d67a243"
+      }
+    },
+    {
+      "version": "20261021030134",
+      "name": "clinical_pathway_complete_master_editor",
+      "parts": 1,
+      "blobs": {
+        "joined": "01eb2b86f94150d4b6c1ecacebb9065ef932494c",
+        "joined_newline": "ab2aed696174dde490b2d07021c9b75886709b7b",
+        "joined_terminator": "94a1caf2d6b534168158570bc80ace670ae4994c"
+      }
+    },
+    {
+      "version": "20261021034758",
+      "name": "clinical_pathway_optional_phase_columns",
+      "parts": 1,
+      "blobs": {
+        "joined": "6a42c9b2b5dd06f3a64cfa9c46d4aee4ba2d872d",
+        "joined_newline": "500dc0777bf43ae05d34c5831f9c174938fcbe3d",
+        "joined_terminator": "28bc7cefc98f029c5d061a1cbd230953a0e18df9"
+      }
+    },
+    {
+      "version": "20261021043634",
+      "name": "quality_audit_header_master_sync",
+      "parts": 1,
+      "blobs": {
+        "joined": "9edbd0baf8069e575ca98a8fef4e520d592a07af",
+        "joined_newline": "82853ed59c648bb3d4073413e712bcf62380a481",
+        "joined_terminator": "d74f15b95c421e199adbfb81155194894cf89799"
+      }
+    },
+    {
+      "version": "20261022085239",
+      "name": "unit_accounts_username_validator_first_password",
+      "parts": 1,
+      "blobs": {
+        "joined": "f9216f7be1fe9d374184f2cc37d42ceb50a1675c",
+        "joined_newline": "4c5e48343f10a10d65c2a0ef75a257c098bb7b34",
+        "joined_terminator": "1f8374aad03a8c99402670f021bb26c0cc839318"
+      }
+    },
+    {
+      "version": "20261022085945",
+      "name": "private_unit_account_provisioning_gate",
+      "parts": 1,
+      "blobs": {
+        "joined": "11008236e96d0f735ecf54476e9be467f23df4e5",
+        "joined_newline": "f0589ecbef8aad1999028f858d1217b72d181842",
+        "joined_terminator": "4c15ce3887fe3f2c831e3d3265a34842b3ac0ee8"
+      }
+    },
+    {
+      "version": "20261022090352",
+      "name": "admin_mint_unit_provisioning_token",
+      "parts": 1,
+      "blobs": {
+        "joined": "f83c87ec5b09204049cee7398717b74477bbcab6",
+        "joined_newline": "b237dd9eb9fd1c098dd2ccade201af01404dd7b0",
+        "joined_terminator": "c562010cc9a3293c08def5d3ca34cad79ab22c5c"
+      }
+    },
+    {
+      "version": "20261022091157",
+      "name": "enforce_password_rotation_before_sensitive_data_access",
+      "parts": 1,
+      "blobs": {
+        "joined": "4c402588df30c869b5c7ea2143c5ce84d7b9c668",
+        "joined_newline": "b6105fdea6b8cd6fd6caa5581e31033e5ab40002",
+        "joined_terminator": "d31244387a383dc4dd08e1784c14d109f4ce5500"
+      }
+    },
+    {
+      "version": "20261022091316",
+      "name": "hide_roles_pending_password_rotation",
+      "parts": 1,
+      "blobs": {
+        "joined": "894a35dee6a3cde8e777efd7fcf6158eb8beb7d7",
+        "joined_newline": "0ee737f15486ee0cc9ade2fa813b8004be16db72",
+        "joined_terminator": "65537cc59bfc03ac30f6d378b3060bac805a9f2d"
+      }
+    },
+    {
+      "version": "20261023075839",
+      "name": "admin_delete_user",
+      "parts": 1,
+      "blobs": {
+        "joined": "06ed67a7d94b5ddd01550b038ced485f1d327079",
+        "joined_newline": "b0353c2125e7ffee9188e2787ed35d6b1ff239ba",
+        "joined_terminator": "40851e221ecf7acaba9374146d9824d0d4f02e00"
+      }
+    },
+    {
+      "version": "20261023081657",
+      "name": "provisioning_service_role_grants",
+      "parts": 1,
+      "blobs": {
+        "joined": "9abdb57fc2383b741f1b1949e14177c7152cc001",
+        "joined_newline": "07abbed3f571cb5838df7f523d52c805c104fa85",
+        "joined_terminator": "97a1cf3c57a874acda67da5ffc116d57c34ac83a"
+      }
+    },
+    {
+      "version": "20261023083157",
+      "name": "user_lifecycle_and_room_admin",
+      "parts": 1,
+      "blobs": {
+        "joined": "2957d1a2fc91ad820ccb132ec45af3f694a16835",
+        "joined_newline": "4eead364d3c8dd9b9a64ae6aa263d7f3ba253693",
+        "joined_terminator": "da59cd07ce513ab279905027a35925e8b0062463"
+      }
+    },
+    {
+      "version": "20261023091045",
+      "name": "clinical_death_audit_workspace",
+      "parts": 1,
+      "blobs": {
+        "joined": "118c37269684dfd24ec1826984846755e9018405",
+        "joined_newline": "bec988e202dcb388bc2ce6398c140deff82f8616",
+        "joined_terminator": "61d8f0f843135841052a8237fbb30ccd391d5cc2"
+      }
+    },
+    {
+      "version": "20261023092223",
+      "name": "clinical_death_audit_shared_review",
+      "parts": 1,
+      "blobs": {
+        "joined": "7941a6e209963cff564335b41f4c9a57b53a41ca",
+        "joined_newline": "4bebc0d26fb20830ddd5f0c02c1e85f936703a86",
+        "joined_terminator": "5aa762c6e54dbf638ace2c051f9a3dbeb2349ec5"
+      }
+    },
+    {
+      "version": "20261027013535",
+      "name": "oppe_audit_engine",
+      "parts": 1,
+      "blobs": {
+        "joined": "24bf0f27edb6b2fb3ab5cf5ba389654857a9a1e2",
+        "joined_newline": "112e5baa89c1f34ba30c3a02af3379a70d2f0ebf",
+        "joined_terminator": "87b6e03d5749ac3ca75ae2c469b0420dd133c839"
+      }
+    },
+    {
+      "version": "20261027023830",
+      "name": "oppe_validation_integrity",
+      "parts": 1,
+      "blobs": {
+        "joined": "5dc900799e9a76d1003337723daa81b5b6e637fb",
+        "joined_newline": "5e165f3028ac9ac1e01c1b83bfca7849fb64b40d",
+        "joined_terminator": "e39128bd2374beee801060de38cfdee7a4dd8d5d"
+      }
+    },
+    {
+      "version": "20261027032656",
+      "name": "staff_directory_team_locking",
+      "parts": 1,
+      "blobs": {
+        "joined": "cfcfdaefa3005f066f7f31388a791c0ab67520f0",
+        "joined_newline": "bb081e2655f6fe209654168c5e236b6973fa04f1",
+        "joined_terminator": "6cfdcaadb5753e00c78cff8469b544d10d855719"
+      }
+    },
+    {
+      "version": "20261027034511",
+      "name": "staff_team_updated_at",
+      "parts": 1,
+      "blobs": {
+        "joined": "e4d677fd56fbf1d5eedf1a10759ebd0fb761a4ff",
+        "joined_newline": "67e59a72b4b8078b164082d3076dd654924c331b",
+        "joined_terminator": "005ec489d477146f40e8c9b64bfab13db02ca28e"
+      }
+    },
+    {
+      "version": "20261027035228",
+      "name": "staff_entity_attributions",
+      "parts": 1,
+      "blobs": {
+        "joined": "12c3f595770b7624049f6173560719d2c899fff0",
+        "joined_newline": "3a34781312c78fcad041cd045b2b9ba66cef1435",
+        "joined_terminator": "23092a97527425b046136076adf912bd0a57ef47"
+      }
+    },
+    {
+      "version": "20261027040504",
+      "name": "staff_identity_clinical_modules",
+      "parts": 1,
+      "blobs": {
+        "joined": "f7d0bd4cdc47b04cce5777f278d86e4195fb2069",
+        "joined_newline": "480e5c802347e958fd01fe3dd10d9cde320928be",
+        "joined_terminator": "d6ba2a7803accec503dde9de91aa8fec3b192c98"
+      }
+    },
+    {
+      "version": "20261027043730",
+      "name": "staff_assignment_picker_rpc",
+      "parts": 1,
+      "blobs": {
+        "joined": "80137bcaf14bd835af2be80050638567c7e18b54",
+        "joined_newline": "22fc8a1e528f35737bcd5b3c1138399348d3f710",
+        "joined_terminator": "4a9eb346ccdf460779d46ee22f424a9a62da3a79"
+      }
+    },
+    {
+      "version": "20261027050417",
+      "name": "staff_identity_review_resolution",
+      "parts": 1,
+      "blobs": {
+        "joined": "190a4d6bd7694374131b897671fff01996617712",
+        "joined_newline": "bd94143ed12e544aa0f306b1a6307890a4583d64",
+        "joined_terminator": "d06da6207ccba4902109bbfe74b5f23b359a6e77"
+      }
+    },
+    {
+      "version": "20261028015331",
+      "name": "oppe_fppe_evaluation_workspace",
+      "parts": 1,
+      "blobs": {
+        "joined": "df6b08af42025061686289a17eda2a4ed8633c3b",
+        "joined_newline": "32c89870c6914fed328cef74392b971241a39188",
+        "joined_terminator": "9e5c22764a10c170a9a5e91fed924b0d53c3060b"
+      }
+    },
+    {
+      "version": "20261028020902",
+      "name": "oppe_fppe_metadata_identity_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "4d7bc3d782b516535c13390fe82ffbe86003af82",
+        "joined_newline": "ad1f4c98de10c3b1bb27c699ccccd2d4680016d0",
+        "joined_terminator": "fefc769d3d3d07f75645f5c1c6a54fbf009395da"
+      }
+    },
+    {
+      "version": "20261028021034",
+      "name": "oppe_fppe_submission_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "bc36a60465f20789cef3a3b1d26481539f17e8b5",
+        "joined_newline": "0f9c65adc8508ca53d4cfbda6e01590928a25e06",
+        "joined_terminator": "a75165a81522e716c7856d5719a48726bc8ac5e7"
+      }
+    },
+    {
+      "version": "20261029013512",
+      "name": "quality_logbook_atomic_save",
+      "parts": 1,
+      "blobs": {
+        "joined": "808722a7a2019aa87b971f3ec1eae403ceedca2d",
+        "joined_newline": "86c4e96c9857bfd0cfd374c4e586e8497e9c121d",
+        "joined_terminator": "0d585ba5cda143944cf83a99e61c00b4c5eaf4a1"
+      }
+    },
+    {
+      "version": "20261029014335",
+      "name": "quality_logbook_require_valid_role",
+      "parts": 1,
+      "blobs": {
+        "joined": "60b8175f09329703470b19946e73802c6a27745b",
+        "joined_newline": "1654054e8391c07a298a7f5e2b3f26115f2d5835",
+        "joined_terminator": "dce75da2d93b0f1bb266a98dfd628ebccac10fc4"
+      }
+    },
+    {
+      "version": "20261029051355",
+      "name": "public_landing_aggregate_metrics",
+      "parts": 1,
+      "blobs": {
+        "joined": "a3532d2ca0343f897940d47bc929b6d7acca28d4",
+        "joined_newline": "e2627d02bd39433277336453935087308a6f51c5",
+        "joined_terminator": "c0836cd86b651b9e07020a9bb5e5ebb63c847159"
+      }
+    },
+    {
+      "version": "20261029062947",
+      "name": "workspace_compact_support_and_quality_archive",
+      "parts": 1,
+      "blobs": {
+        "joined": "b32fc7e305c03a070f663b2644f96d24265b2d37",
+        "joined_newline": "ec1ff136bf219d258431d82d1ee504000bce3aad",
+        "joined_terminator": "92d0fd84ccbf1b7a587f3ac532a5766f9cd41817"
+      }
+    },
+    {
+      "version": "20261029071736",
+      "name": "secure_quality_logbook_archive_rpc",
+      "parts": 1,
+      "blobs": {
+        "joined": "efb8e18c964cc05f0558326c759e6b75c1de0524",
+        "joined_newline": "3b62b365f21957ee63b48d56a209f5fd7aefaca8",
+        "joined_terminator": "968a63656ffb78594e78d2104c8412ce8d54e30b"
+      }
+    },
+    {
+      "version": "20261029081818",
+      "name": "secure_complaint_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "0e82a839cbddd87bb4b03f3e27f51a28a8fab4ec",
+        "joined_newline": "5ed3aa59970322e7ad6f418aea05e4ba14c16cd3",
+        "joined_terminator": "839f34dd1f30babd6bef7453a6af72621ca2b72f"
+      }
+    },
+    {
+      "version": "20261029082107",
+      "name": "secure_complaint_logbook_excel_import_hardening",
+      "parts": 1,
+      "blobs": {
+        "joined": "80d06b7c559479b0fc23c79d143ab8159ed87525",
+        "joined_newline": "f63ff8397b0103823ddd837350985b184b061050",
+        "joined_terminator": "7b47d4e13b4e5e95c2faa66c61b49d8e8cfad660"
+      }
+    },
+    {
+      "version": "20261029083116",
+      "name": "secure_complaint_logbook_excel_import_20261029170000",
+      "parts": 1,
+      "blobs": {
+        "joined": "b8ccb4cbae8864e078fd9c156ab760416e0e2b71",
+        "joined_newline": "4a6b8a4389cdb0b6fca1567a4d44774fd7a52e7d",
+        "joined_terminator": "6bdb8571dbadd59a756147bb27494b689a1e2ce2"
+      }
+    },
+    {
+      "version": "20261029085349",
+      "name": "secure_ambulance_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "f490b6ea7902e7784089b4853c0c5437ac66d7d5",
+        "joined_newline": "ba03158c8562921fce0a4282c569527994011768",
+        "joined_terminator": "cc84db54d3babde01fcfe510ee75c78f66766678"
+      }
+    },
+    {
+      "version": "20261029092946",
+      "name": "secure_ibs_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "c5a7f418c03b1f2833fe3e9352eb90b85240c954",
+        "joined_newline": "4f782b85cf76a174aaeda70e37b5623609bf1db7",
+        "joined_terminator": "bba9b085096e29befacc45288dbbdc27ef897f5b"
+      }
+    },
+    {
+      "version": "20261030012315",
+      "name": "pharmacy_dual_stream_daily_logbook",
+      "parts": 1,
+      "blobs": {
+        "joined": "83cdadf3340dde122caf23e1170c6cdde326b9dc",
+        "joined_newline": "9ab93dbeeb5a621f64f87b646bbca93b89701e64",
+        "joined_terminator": "2d523fcfe89ff32f0905b0f90b69d59c4969be58"
+      }
+    },
+    {
+      "version": "20261030020445",
+      "name": "unified_workbook_imports",
+      "parts": 1,
+      "blobs": {
+        "joined": "3b80fbeef261b920e4a9168fd8255d6eecd84e20",
+        "joined_newline": "4866c981de75dd54a5669b915670c126b0f8d18a",
+        "joined_terminator": "bf6ca57bfddb1d6f91d9eaa6e98e7587c879e2a6"
+      }
+    },
+    {
+      "version": "20261030024316",
+      "name": "fix_pharmacy_jsonb_object_key_count",
+      "parts": 1,
+      "blobs": {
+        "joined": "1375ac474f8e7f5b7852fd6dcaa479808f6c9b72",
+        "joined_newline": "574218fd77c225764c788b6dc1cb63d381728b89",
+        "joined_terminator": "43c23f3d3a477efd05932f3fe48298eeb544a3de"
+      }
+    },
+    {
+      "version": "20261030052604",
+      "name": "secure_gizi_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "f99a553b047a7b8e1a82fd267c84e5fc1b17b185",
+        "joined_newline": "fd63825b23ed7c7179b72782cb2b73f2be9f5131",
+        "joined_terminator": "974fa281f9f40db3552cd8291f4f216b47aea930"
+      }
+    },
+    {
+      "version": "20261030054105",
+      "name": "secure_laboratorium_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "cfe0db57b97edf9a7858394460232601e9730260",
+        "joined_newline": "89d04d5b633c8ed875060151b5344813c08d1c66",
+        "joined_terminator": "7c33015db44925d552e7afa5cc27bdb705f75feb"
+      }
+    },
+    {
+      "version": "20261030134437",
+      "name": "monthly_quality_validation_and_outpatient_xlsx_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "ba04b750fb8ae726c577f7069fcf9ff7c148af0b",
+        "joined_newline": "05dec7a1094ced6558228ea73fe85c3ce44dd37d",
+        "joined_terminator": "01b851fe64a2c137b42eb2028c40270796ecb9e8"
+      }
+    },
+    {
+      "version": "20261030140243",
+      "name": "fix_monthly_clinical_death_period_and_allow_owner_edits",
+      "parts": 1,
+      "blobs": {
+        "joined": "d15efcd6756f750a1f1fabcfb815d34e9a32eb5d",
+        "joined_newline": "37bd53e8686c8208b1be9da91cdb25ca69131997",
+        "joined_terminator": "31b8d4f9fb7b67e1ec2b5d22b607cddea2c6bf12"
+      }
+    },
+    {
+      "version": "20261030141417",
+      "name": "redefine_outpatient_indicator_11_1_clinic_level",
+      "parts": 1,
+      "blobs": {
+        "joined": "1df7d9429c3e80047deabf80bdf7dd92f027359b",
+        "joined_newline": "506742ddba389a8d89cc376844ce8296a5c1fc42",
+        "joined_terminator": "9dbb0109a0e4a3f783a1a0521e7dd09a7b67ab75"
+      }
+    },
+    {
+      "version": "20261030141532",
+      "name": "server_validate_outpatient_waiting_minutes",
+      "parts": 1,
+      "blobs": {
+        "joined": "0462567039669b125c19e29f055ae0479bddd1c5",
+        "joined_newline": "d61cf9ba1d1782f41863e4388f107eb000df05fb",
+        "joined_terminator": "383114a919e0bf0bb699e3dc855a19f6426c037a"
+      }
+    },
+    {
+      "version": "20261030204654",
+      "name": "quality_monthly_validator_signoff",
+      "parts": 1,
+      "blobs": {
+        "joined": "166b6783b994c9b4e52b44e8b1a5aa6046ceb7dc",
+        "joined_newline": "9acdd38c2d28b693a7ad0eb6ad04b97c13f487f7",
+        "joined_terminator": "859de3dcd377990038b97015ea64ccd1070e17ec"
+      }
+    },
+    {
+      "version": "20261102010533",
+      "name": "align_rehab_medik_workbook_indicator_options",
+      "parts": 1,
+      "blobs": {
+        "joined": "2e8c9a0cf5c83fab7f61452b49ef07b36873ffba",
+        "joined_newline": "b02e793a21c2e470f89d02d95fc77d722df45bc2",
+        "joined_terminator": "babc48cf88f0ef80d2b3ec820aa99a326e861f21"
+      }
+    },
+    {
+      "version": "20261102010852",
+      "name": "secure_rehab_medik_workbook_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "5f2b14a85a70cdd81beb22bbbdead6c5509e9693",
+        "joined_newline": "ff155624e25bbdad6b98f42ba8eea33d606acb8f",
+        "joined_terminator": "3b221c8b63ed577733dd48ef2de25db10b53d250"
+      }
+    },
+    {
+      "version": "20261102035953",
+      "name": "secure_icu_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "f20fe6a4966ca4d71fda6d548c7c1a8b9ef456de",
+        "joined_newline": "7ea7b62681acf2d29f28d7d21da00324c0cd41e5",
+        "joined_terminator": "13c8c3cc609825191972a9aa0816916ffbac9773"
+      }
+    },
+    {
+      "version": "20261102042025",
+      "name": "secure_perinatology_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "fa0b8c495ddbcc0cc4eaa2f7ecbd5dbef54af121",
+        "joined_newline": "06e1393ba8b0cae5637d593c9f6e3f2d839c7e9c",
+        "joined_terminator": "4847378b4891fdc7a7d6d64de5f426aa588523ae"
+      }
+    },
+    {
+      "version": "20261102080416",
+      "name": "secure_nicu_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "4c297f078b733fb28d9d6176d547d5818e13f864",
+        "joined_newline": "72c3fc8419db87e2305bf4bf54d1cb37105cfadb",
+        "joined_terminator": "2590bd9c349319c74343e23d07dae3e6368cf28f"
+      }
+    },
+    {
+      "version": "20261102083600",
+      "name": "allow_perinatology_combined_bhp_linen_source_header_alias",
+      "parts": 1,
+      "blobs": {
+        "joined": "a235f963c4c390d752db2b17030cce1bd4458bca",
+        "joined_newline": "43d2cbf478ee5840c18f97447180d571f87f1427",
+        "joined_terminator": "8c885503a754abe9eb42385f9a7b6822f237c062"
+      }
+    },
+    {
+      "version": "20261102091226",
+      "name": "secure_nifas_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "c9875e74008491879ae310b4f60b20569dc471c5",
+        "joined_newline": "110d5ca3c4ddae89d9f012ad883415468d373ae4",
+        "joined_terminator": "c684b5398feb41364e25c7ee260e347040c4d533"
+      }
+    },
+    {
+      "version": "20261102091308",
+      "name": "fix_nifas_logbook_source_cell_key_count",
+      "parts": 1,
+      "blobs": {
+        "joined": "2ee6e750b36eb2729a946431c89a494dc1850d0c",
+        "joined_newline": "a1251f7168bf777f83672e770b00cfff3807ea73",
+        "joined_terminator": "c52a2c4430e165a231c649a7fd739e149b4f61d3"
+      }
+    },
+    {
+      "version": "20261102091518",
+      "name": "harden_nifas_import_source_cell_and_review_validation",
+      "parts": 1,
+      "blobs": {
+        "joined": "acdd1852fb0a6da91796068e8131786b27725b80",
+        "joined_newline": "a6bcb3252d2b984c543344c8f72fc5e4d90c5315",
+        "joined_terminator": "575d574b0a31719c537dbc677cc5399d45c5664c"
+      }
+    },
+    {
+      "version": "20261102100417",
+      "name": "secure_ponek_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "963be919a6840801b63354aee49d34b64337a152",
+        "joined_newline": "8b922fdac87ac18f4c5d95cc434ee245bd212f06",
+        "joined_terminator": "fb514ca14f81599f9668bcfead5b3b8dbdc32442"
+      }
+    },
+    {
+      "version": "20261103083249",
+      "name": "align_pediatric_inpatient_indicator_source_options",
+      "parts": 1,
+      "blobs": {
+        "joined": "cba61512ec13d0217a610b1930bf1b8c529c5c17",
+        "joined_newline": "32d71a83530b620bc9e233440f8197224f48ab20",
+        "joined_terminator": "2ff8c128a87ed07f49e099006bb9aec7bb0069a9"
+      }
+    },
+    {
+      "version": "20261103083455",
+      "name": "secure_pediatric_inpatient_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "f874098e179aca24e19745f91db141040225da47",
+        "joined_newline": "7d25c2255e0d69e69cde72b5b2490eea1b433625",
+        "joined_terminator": "b3ead4d928b652503363a5dd62e7af227c8f14c5"
+      }
+    },
+    {
+      "version": "20261103085405",
+      "name": "align_surgical_inpatient_indicator_source_options",
+      "parts": 1,
+      "blobs": {
+        "joined": "f168cfdad0d60321a4ef985dfbb33db833c2d0a3",
+        "joined_newline": "090cae1da28d8a7ca487db240e271d9d18893d1b",
+        "joined_terminator": "dc874dfb8ef5edffa2851a86755b6c7d13f0c99c"
+      }
+    },
+    {
+      "version": "20261103085502",
+      "name": "secure_surgical_inpatient_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "5243065edf6f4a8f4eb6260976897e56201428f1",
+        "joined_newline": "893a97604fcde80a399dab5912877b13bbbaec08",
+        "joined_terminator": "5945113dca90ba0700fde4e411cf4e667adb3d95"
+      }
+    },
+    {
+      "version": "20261103093738",
+      "name": "align_penyakit_dalam_indicator_source_options",
+      "parts": 1,
+      "blobs": {
+        "joined": "2bda4afee4a572799134e42a9aa69edd51a77c85",
+        "joined_newline": "cc94027c8db470f214b72b86abe1d3dbbb6baab8",
+        "joined_terminator": "5ba7279b054bcbdbcfd5d3fe771ba6b5e4395234"
+      }
+    },
+    {
+      "version": "20261103094212",
+      "name": "secure_penyakit_dalam_inpatient_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "fc4f76415a2deadfdadc39a9286dd2ef81f1e957",
+        "joined_newline": "c66b48653206775aa4d599313376a6c87cc02ba2",
+        "joined_terminator": "bc25eadc2e92bdd3fbf278c6f21e7bc912122f21"
+      }
+    },
+    {
+      "version": "20261105043348",
+      "name": "ponek_universal_code_mapping",
+      "parts": 1,
+      "blobs": {
+        "joined": "c3bedea0742a2005786c8c48d0b76ab08ac33d12",
+        "joined_newline": "dce39c90b1a62a41acddf9adc996fb3842727607",
+        "joined_terminator": "be9221873965c7e6be7ee5bfa28c686187d303f8"
+      }
+    },
+    {
+      "version": "20261105043429",
+      "name": "atomic_indicator_profile_versioning",
+      "parts": 1,
+      "blobs": {
+        "joined": "a1a4fb55784a78c18cfdcaf3b188eeee3ad52f4a",
+        "joined_newline": "96ace17eb4fee6c1b1b50d67b757247e60a6b588",
+        "joined_terminator": "5b0cac44c5bddd58be4b46139571ee177b076cee"
+      }
+    },
+    {
+      "version": "20261105044848",
+      "name": "correct_indicator_targets_and_ponek_33_2",
+      "parts": 1,
+      "blobs": {
+        "joined": "4fc5812a37f4b120c03a95ad8645e163ea7ecfa9",
+        "joined_newline": "9a523e0234597688e39595a2238d638554a5d4aa",
+        "joined_terminator": "f0424c8519117a7b33f3cd4b1ae8fb7c0ecef25d"
+      }
+    },
+    {
+      "version": "20261105045753",
+      "name": "quality_indicator_metadata_audit_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "9ef2e7e6c9fca87e710741d4ac9527e0d7473a17",
+        "joined_newline": "b25f37c9dbadf83556f2d267b386d21ed16aa699",
+        "joined_terminator": "43916f9e9cda20edc7d2cfdcd5ed5f5b9f90fd94"
+      }
+    },
+    {
+      "version": "20261105045924",
+      "name": "fix_static_indicator_directions_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "32e169ff045a974cf3ec586174deeda71aa8a461",
+        "joined_newline": "b067c8476aceba5b6775773142674c30a9136160",
+        "joined_terminator": "d0fb81d9e1d255e42b0274c4a0e624a235cf8f98"
+      }
+    },
+    {
+      "version": "20261105050129",
+      "name": "reconcile_indicator_numerator_denominator_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "d774b19e82c823a7e9c66951d70ac9e26b0e557c",
+        "joined_newline": "32870305a40d98dbcba04181ca4f8f15d573eeb6",
+        "joined_terminator": "05a2843100c4a1ea15e41e2c43900476bff92252"
+      }
+    },
+    {
+      "version": "20261105050353",
+      "name": "assign_clear_coded_indicator_directions_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "1cf349575c9a685db858ade27664c97534f3a0d8",
+        "joined_newline": "32b13a0446b2707375edbdc460c88f489f32651d",
+        "joined_terminator": "dc582c020aa29d0812f30c6ab2fd9d5d56d206df"
+      }
+    },
+    {
+      "version": "20261105051137",
+      "name": "fix_quality_measurement_engine_profiles_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "a6c17340478df98f19991b50db6123488f1e9385",
+        "joined_newline": "8ae375bce8cea45886d9d1a0c1b91ee7523856e1",
+        "joined_terminator": "d677b1e70b879aa7d4e0d701fbb90772c1e8b832"
+      }
+    },
+    {
+      "version": "20261105051331",
+      "name": "correct_remaining_indicator_polarity_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "8bf48e1c465a7216f2d42c4b29cbec733c2df3f2",
+        "joined_newline": "ef74e11af3cbd4f5cf6fbfb0d46cc6a1a1f4437c",
+        "joined_terminator": "ba22c23c509d13e7f93c52cd3c4df5f25df21ee6"
+      }
+    },
+    {
+      "version": "20261105062949",
+      "name": "finalize_quality_metadata_audit_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "2977ae774d21a36df622a3b80f75efbb7e2ea22f",
+        "joined_newline": "8cc27681474bc9f5e4d5781a56990deed19ae99d",
+        "joined_terminator": "71cf1d29b1971cdabc62f635f6ef200e482fc960"
+      }
+    },
+    {
+      "version": "20261105063147",
+      "name": "resolve_hemostasis_indicator_25_16",
+      "parts": 1,
+      "blobs": {
+        "joined": "0edbc08102d20c2db7e42f5f9e5779434c260aac",
+        "joined_newline": "c15ad83c7f70c1136b58c277d295c3a001580d02",
+        "joined_terminator": "26707a5460a5c72687a974dff4ec6dc679de7225"
+      }
+    },
+    {
+      "version": "20261105063332",
+      "name": "reconcile_maternal_neonatal_eligibility",
+      "parts": 1,
+      "blobs": {
+        "joined": "08467963564ec418d6d72b7da558b04aad5fcaf7",
+        "joined_newline": "68d9482e5da2723c613be004e6a3dd70b61e9b90",
+        "joined_terminator": "a115de9fc58ff45cbdac7419bcce4cc4040fcafc"
+      }
+    },
+    {
+      "version": "20261105063437",
+      "name": "clear_unapproved_targets_and_complete_definitions",
+      "parts": 1,
+      "blobs": {
+        "joined": "926bd88e8458d2df239fa486589a9b4e4a2083c8",
+        "joined_newline": "dce59bee27cc79684e436157565dfd815c50c0bb",
+        "joined_terminator": "7af316db3c201c90f0545c69ab183c167549053e"
+      }
+    },
+    {
+      "version": "20261105063700",
+      "name": "separate_clinical_eligibility_from_nd_flags",
+      "parts": 1,
+      "blobs": {
+        "joined": "31aafb4d2a4a69dd7bdb99653a9727237bf1befc",
+        "joined_newline": "91654221e9fd154dc329310413a738769eaeb7eb",
+        "joined_terminator": "0016a65c3b9289fbcd7e9551cf5f38b9e92e9e27"
+      }
+    },
+    {
+      "version": "20261105063856",
+      "name": "complete_safe_clinical_nd_definitions",
+      "parts": 1,
+      "blobs": {
+        "joined": "c75dea427a7b3b999bf2a9653a64eae5216d287e",
+        "joined_newline": "2e24e2c7cab6ac3f69766255562649b887c5e76c",
+        "joined_terminator": "434917115e8b4be7df466cd84b4ad7927fba0163"
+      }
+    },
+    {
+      "version": "20261105064423",
+      "name": "flag_all_unapproved_indicator_targets",
+      "parts": 1,
+      "blobs": {
+        "joined": "5f3c36f8db1ff1efe9bd7b3bdd7d8852f52d716f",
+        "joined_newline": "1679d7069abad3c1f591637030d4adfa9104e912",
+        "joined_terminator": "0fc7932afe74548a9c6a9e30405c38046d4a43e8"
+      }
+    },
+    {
+      "version": "20261105073416",
+      "name": "repair_quality_master_55_workbook_readiness",
+      "parts": 1,
+      "blobs": {
+        "joined": "27dbf54f47bec13c834edc3a820afc41f63a661b",
+        "joined_newline": "edf182ca38378a8c3a67c749699b9285adc652e5",
+        "joined_terminator": "e614ac08706d59f468a9309184d7ca1408db51d9"
+      }
+    },
+    {
+      "version": "20261106020503",
+      "name": "secure_isolasi_inpatient_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "b1172d966a91cdcf7c83ca46dd3163d2fce82943",
+        "joined_newline": "dbbf04eb5050a6996c62f2ae97c4126b2f6a175a",
+        "joined_terminator": "4c73d6d132f7e33f355f0632773c64467694eec1"
+      }
+    },
+    {
+      "version": "20261106022721",
+      "name": "secure_saraf_inpatient_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "f5d12c3d58167ef99b257d5e82e32cf9961b7d97",
+        "joined_newline": "b02915e037f4c7ecfadfcbccf5ff147bcf19e327",
+        "joined_terminator": "39e6717eb153118cdb838e361bfbb71fe71784d5"
+      }
+    },
+    {
+      "version": "20261106024459",
+      "name": "standardize_indicator_codes_stockout_and_pediatric_import_20261106",
+      "parts": 1,
+      "blobs": {
+        "joined": "23a9be195a9e9877b02821aeb74da9a3ad9306ab",
+        "joined_newline": "7d32845fd4a9bfd1a589980245ec5220f61a1d39",
+        "joined_terminator": "d5593c8e34011dbf49eb63877a3d9b2d9f81275f"
+      }
+    },
+    {
+      "version": "20261106024700",
+      "name": "standardize_indicator_codes_stockout_and_pediatric_import_20261106_v3",
+      "parts": 1,
+      "blobs": {
+        "joined": "f22c65d0af763bcefd32f2bc01e2d1ff46e641f7",
+        "joined_newline": "fe27d285dedcaae0434ba32e926e34675fb63383",
+        "joined_terminator": "bd55aeb40677b44282f5771fb8d0a20395908583"
+      }
+    },
+    {
+      "version": "20261110074054",
+      "name": "secure_igd_workbook_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "4dcc241fdac360dd7540a1d83fa9c10628bded93",
+        "joined_newline": "503497c77f4675aa11716350c6e718cd0132f503",
+        "joined_terminator": "f91c9a33294ca16f5a5e85e31d0efbdfa4804106"
+      }
+    },
+    {
+      "version": "20261110081831",
+      "name": "expand_igd_consultation_period_months",
+      "parts": 1,
+      "blobs": {
+        "joined": "6d2c657913f57a4d1dbd5efded16e8acf07cb76e",
+        "joined_newline": "081b5f03de239cfad999e5ae1d7dd2b4869ad775",
+        "joined_terminator": "3ea059bccdc6ca9c6507b6a9cab46f506eab4a8f"
+      }
+    },
+    {
+      "version": "20261110123954",
+      "name": "support_room_mass_announcements_visibility",
+      "parts": 1,
+      "blobs": {
+        "joined": "2b18c80a3af7faac5e2e953d9191e122aed693de",
+        "joined_newline": "f99129c7671527c5eb4d398af41f8bddb29991f2",
+        "joined_terminator": "a31be87976b342c70074db249e18f5f0c8db5fab"
+      }
+    },
+    {
+      "version": "20261110124016",
+      "name": "atomic_mass_room_announcement_rpc",
+      "parts": 1,
+      "blobs": {
+        "joined": "2697f8385361e30da5e41f73f708460fc0b5ada5",
+        "joined_newline": "e8078290929fe352d6e0c1622ae229e7bc03c420",
+        "joined_terminator": "4b8d5d57245c677c5dbaab88c09de7019bfff9b8"
+      }
+    },
+    {
+      "version": "20261111032420",
+      "name": "admin_cleanup_pic_validator_accounts",
+      "parts": 1,
+      "blobs": {
+        "joined": "b52be20d19760dde515d6b6904a3649b0d5b2d08",
+        "joined_newline": "7563ce696ad9499fa1e9276a431cb5e0530c8ace",
+        "joined_terminator": "d9f0e1b2501eb5a20e19f89ec79d731f1cf3ff2d"
+      }
+    },
+    {
+      "version": "20261111033219",
+      "name": "index_aureka_auth_user_foreign_keys",
+      "parts": 1,
+      "blobs": {
+        "joined": "eed8dc7fd29e7d07b13883428fde4e2c032a339a",
+        "joined_newline": "992025c73b28b6b3a2ec795e1dad7c39b409e248",
+        "joined_terminator": "838c6275b9d759f44d94775d8fd18a4a720f6454"
+      }
+    },
+    {
+      "version": "20261111033407",
+      "name": "decommission_pic_validator_bulk_provisioning",
+      "parts": 1,
+      "blobs": {
+        "joined": "6c8ff5c84982414212ad10048a5446fc32d4fb3c",
+        "joined_newline": "28fec9571965f51bf13662ef17e0d68511cc06c5",
+        "joined_terminator": "58d6ab387d96f3553f304d34c897889370e4e924"
+      }
+    },
+    {
+      "version": "20261111033642",
+      "name": "remove_unused_bulk_account_cleanup_rpc",
+      "parts": 1,
+      "blobs": {
+        "joined": "059a761e7ae130a4054e90812da8314db449251e",
+        "joined_newline": "752f5a56389ec60d487d9f3bd4ef178ed4f0bda8",
+        "joined_terminator": "7fecb91ed3bd10a53735cfb01bc121697cd73e41"
+      }
+    },
+    {
+      "version": "20261111061404",
+      "name": "secure_it_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "dc4062013a48a56c6148c240e42f139b086791c1",
+        "joined_newline": "a3fc9452ef14cafd04aa18ded807a8d5a7c44e3d",
+        "joined_terminator": "01c31a8ea0ec334b82383517f6edd1393d504bd3"
+      }
+    },
+    {
+      "version": "20261111223849",
+      "name": "named_safety_culture_survey",
+      "parts": 1,
+      "blobs": {
+        "joined": "fa990f948374be4e7f54b99c05d9d33862a4fea8",
+        "joined_newline": "27b55f003bbf8a7d85d6911664ec13a37e602439",
+        "joined_terminator": "2a2555f6f8e95a7ed6f6ed9743d619e29b6dbf4e"
+      }
+    },
+    {
+      "version": "20261112033515",
+      "name": "aureka_infographics_aggregate",
+      "parts": 1,
+      "blobs": {
+        "joined": "3d097d40d944a60aafb07206139fb9e8a8be6bb7",
+        "joined_newline": "5fdcf92b51389799bdb1adcd1f51ce84d4b4a2ac",
+        "joined_terminator": "152df569a8abdf1a95078e9532c28e7b4c7aea87"
+      }
+    },
+    {
+      "version": "20261112044800",
+      "name": "infographics_permission_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "bb7e97ad4795fe64aa5f939b165fd5a85ee095d8",
+        "joined_newline": "d27c47a9cf6ef5e6199e1beda12027036e2f7c90",
+        "joined_terminator": "fbdb13692913d85437f73df54580b3c5198da965"
+      }
+    },
+    {
+      "version": "20261112074628",
+      "name": "support_reminder_read_history",
+      "parts": 1,
+      "blobs": {
+        "joined": "aa8c7a1e8c84d3fae32a2b301f9256ee79799b00",
+        "joined_newline": "5a1644b631c19e6c45687928f33e68a97cffa9b3",
+        "joined_terminator": "3ad83206f8c8a3dff9ee34140f5e46fb22f51de9"
+      }
+    },
+    {
+      "version": "20261112100000",
+      "name": "blueprint_program_regulation_audit",
+      "parts": 0,
+      "blobs": {
+        "joined": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "joined_newline": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+        "joined_terminator": "092bc2b04126100878530888e6b1b30602dce213"
+      }
+    },
+    {
+      "version": "20261112110000",
+      "name": "blueprint_settings_permissions",
+      "parts": 0,
+      "blobs": {
+        "joined": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "joined_newline": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+        "joined_terminator": "092bc2b04126100878530888e6b1b30602dce213"
+      }
+    },
+    {
+      "version": "20261112120000",
+      "name": "blueprint_permission_policies",
+      "parts": 0,
+      "blobs": {
+        "joined": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "joined_newline": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+        "joined_terminator": "092bc2b04126100878530888e6b1b30602dce213"
+      }
+    },
+    {
+      "version": "20261112131846",
+      "name": "pic_performance_and_indicator_proposals",
+      "parts": 1,
+      "blobs": {
+        "joined": "074ad26ec4efb1fafb3b0bd6957709cd5519a977",
+        "joined_newline": "3f24b18f09eb1467c06ff384abfed9eeb86d02a0",
+        "joined_terminator": "9e85d0f82085fed8726664e7e69cf8fceb319f43"
+      }
+    },
+    {
+      "version": "20261112131952",
+      "name": "fix_pic_performance_dashboard_alias",
+      "parts": 1,
+      "blobs": {
+        "joined": "7c3b1dc9dee6e754da438f47598a78d83ce9261b",
+        "joined_newline": "1d08d55355a48e3acd7f6d258a81dcecfeedc1f7",
+        "joined_terminator": "6ea2d0cb9274212a3dabe551a7909d64ee084958"
+      }
+    },
+    {
+      "version": "20261112132415",
+      "name": "fix_indicator_proposal_trigger_search_path",
+      "parts": 1,
+      "blobs": {
+        "joined": "5dab566768936903a07933432bb9d74c03436cfc",
+        "joined_newline": "d28aad74184ecb3df61d514ecfdc0f9ba8716fac",
+        "joined_terminator": "416f712a349bd729e3f1d3704fd7f4ca592e9a59"
+      }
+    },
+    {
+      "version": "20261112132736",
+      "name": "scope_pic_dashboard_for_kabid_and_director",
+      "parts": 1,
+      "blobs": {
+        "joined": "b08969b328e2642f1b3c9856c3196438958cb52c",
+        "joined_newline": "6dedf28acf4282ad0380ebcaa486ee6269880e73",
+        "joined_terminator": "ec5ab0c298738c42252c93cb3fe58e5872bc2891"
+      }
+    },
+    {
+      "version": "20261112133038",
+      "name": "index_indicator_proposal_audit_foreign_keys",
+      "parts": 1,
+      "blobs": {
+        "joined": "173693f23cb2e716b41e58733f892cd6c918245d",
+        "joined_newline": "b4021fabd8eba4e35b9e49f70ac7a1eb0316a5b3",
+        "joined_terminator": "a2cb5870fbb9b741a4a904307f65aceb9ca3d7c8"
+      }
+    },
+    {
+      "version": "20261112215016",
+      "name": "remove_regulation_feature_and_schema",
+      "parts": 1,
+      "blobs": {
+        "joined": "032b204c08eb7904e606a33c1f31ce2333a1107e",
+        "joined_newline": "e18d1dbd3cc175b097cf73bdfa1270af909284c3",
+        "joined_terminator": "237dd3dca5e97b6a45541a6805d1f90cf6155eaa"
+      }
+    },
+    {
+      "version": "20261112220316",
+      "name": "program_priority_and_pdsa_pdca",
+      "parts": 1,
+      "blobs": {
+        "joined": "298b649bff671255f17e4372878432fff80859f5",
+        "joined_newline": "ebc75d44d91b3f0a4c6066aa778e0cc2b6205403",
+        "joined_terminator": "66a59861d390402a6ae2901b0d93b3d0ad674a3f"
+      }
+    },
+    {
+      "version": "20261112220525",
+      "name": "program_indicator_proposal_read_roles",
+      "parts": 1,
+      "blobs": {
+        "joined": "60f5758cd9ab9cc4204cf8410c55f34eed83f5d4",
+        "joined_newline": "bfc835c99204db0db876e95322f5a59bef5531f0",
+        "joined_terminator": "389168223b12c38ba186807e3d8e80d36a2e047e"
+      }
+    },
+    {
+      "version": "20261112220548",
+      "name": "backfill_recommendation_issuer",
+      "parts": 1,
+      "blobs": {
+        "joined": "ff85ae7ee4ce038edc1f6eb04fcb31fd6522ba1c",
+        "joined_newline": "7d036748ca5d63fc4c992c0d0094db21339f1796",
+        "joined_terminator": "0272100f3889b7843c8bd7f5a61b751a3f9a75ac"
+      }
+    },
+    {
+      "version": "20261112220621",
+      "name": "fix_governance_action_edit_fields",
+      "parts": 1,
+      "blobs": {
+        "joined": "c8678081b9587d18f228be7806831c0662b556de",
+        "joined_newline": "bd3015c34ede36a827e8cb3f7d1d548c5da2dd3a",
+        "joined_terminator": "d059e6a478f95dde311ec02c10ea1e04b42a1bfc"
+      }
+    },
+    {
+      "version": "20261112221028",
+      "name": "enforce_pdsa_pdca_cycle_completeness",
+      "parts": 1,
+      "blobs": {
+        "joined": "e5947c53f9e1e6ca5205d5dfde62d5229de2b21b",
+        "joined_newline": "e6a010a68b86d632f3f3fed267310259a8d1ac2b",
+        "joined_terminator": "f7dcf4760d923ac0b100e03d7050bb97192a4c8e"
+      }
+    },
+    {
+      "version": "20261112230825",
+      "name": "enforce_pdsa_pdca_cycle_completeness",
+      "parts": 1,
+      "blobs": {
+        "joined": "e5947c53f9e1e6ca5205d5dfde62d5229de2b21b",
+        "joined_newline": "e6a010a68b86d632f3f3fed267310259a8d1ac2b",
+        "joined_terminator": "f7dcf4760d923ac0b100e03d7050bb97192a4c8e"
+      }
+    },
+    {
+      "version": "20261112235016",
+      "name": "infographics_patient_episode_aggregate",
+      "parts": 1,
+      "blobs": {
+        "joined": "7133bf8e2ee39b23ba3b3b1872e74351ce69e4ce",
+        "joined_newline": "1d1a72c4a8e44908a153be6e013a88eef557837e",
+        "joined_terminator": "266e06ef184140cd116fdc09ce451e8785f3cd5f"
+      }
+    },
+    {
+      "version": "20261113024916",
+      "name": "secure_rekam_medis_logbook_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "4684a73678023c07dd94abf45dc712ea0704bf46",
+        "joined_newline": "37c4ef49ef423cb7642565fb91d71b005d09d896",
+        "joined_terminator": "b2f0eebf3ceb1802ebd8903d5f12f6083c634aec"
+      }
+    },
+    {
+      "version": "20261113030741",
+      "name": "secure_timkordik_logbook_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "e2e6dcf1ec27d287ac40fb7f3948737ea201bcc0",
+        "joined_newline": "458244f7679f73ea98ea06a322b802ee1d3ba9df",
+        "joined_terminator": "989b39b3d56ae05518e337888b6a3c61bc5f9ed8"
+      }
+    },
+    {
+      "version": "20261113074223",
+      "name": "infographics_remove_decommissioned_regulation_dependencies",
+      "parts": 1,
+      "blobs": {
+        "joined": "e8e8d2b1e55b955ccbd116926fa3b066de2ee2f6",
+        "joined_newline": "ecc2cce13aefaf5c2f930e2fd60fbcade0a011a2",
+        "joined_terminator": "ce7e76c9117a9c12b03d480b8f447b80e7992a29"
+      }
+    },
+    {
+      "version": "20261113132911",
+      "name": "quality_room_reporting_status",
+      "parts": 1,
+      "blobs": {
+        "joined": "70b91ede664af850798195e7c8d0c5f0e249993b",
+        "joined_newline": "3e7ff97609a9c0961b9981f83c134b850e8e66fb",
+        "joined_terminator": "9f56948c5aa8d04c8e0f46061378f386f4bb8859"
+      }
+    },
+    {
+      "version": "20261114092535",
+      "name": "indicator_profile_set_transfer_20261114",
+      "parts": 1,
+      "blobs": {
+        "joined": "07cdc598cac125fe8838abe6a53ce34f40d1e125",
+        "joined_newline": "4780094d222f2a6edb5a75357b4fe17bb491cb5c",
+        "joined_terminator": "4a8e76c2f01a7bb49d6cbe48dd01dd19cf789184"
+      }
+    },
+    {
+      "version": "20261115162942",
+      "name": "aureka_advisor_search_path_hardening",
+      "parts": 1,
+      "blobs": {
+        "joined": "e8a12f8464ddf9cb3f3b26ee07c9a78fcaefa933",
+        "joined_newline": "e96f8b8a339d2e99ad98491e78b640b387bfd751",
+        "joined_terminator": "55ea665bd4a462f277a83a4a1534632f8e2785c9"
+      }
+    },
+    {
+      "version": "20261115162956",
+      "name": "aureka_governance_quality_search_path_hardening",
+      "parts": 1,
+      "blobs": {
+        "joined": "9b4389aa88ecc214d5098c604f02999982c7be61",
+        "joined_newline": "e431e5695689bbcb66f5d52e42dce5e33a43c683",
+        "joined_terminator": "1d100ca866284ca3791f1e78e889bb1054d05bb0"
+      }
+    },
+    {
+      "version": "20261116101116",
+      "name": "nara_clinical_intelligence",
+      "parts": 1,
+      "blobs": {
+        "joined": "a1b01b1335ad39c8518ce902d55f5aaf0ad41346",
+        "joined_newline": "dd43cd78659f5c47b9d0398199ee160d3e47a52e",
+        "joined_terminator": "081285cab6094f9677c0fc46cea9eef4c89cd5a1"
+      }
+    },
+    {
+      "version": "20261117113432",
+      "name": "indicator_profile_unit_batch_edit_and_safe_delete",
+      "parts": 1,
+      "blobs": {
+        "joined": "2492a7fdd16714465966f05c4f7eb329c3fd920c",
+        "joined_newline": "c436bcd2837febb536c1be110d134c78e2ea1235",
+        "joined_terminator": "30d0f2c580d6e9f96f40396c6a63dd207c0c5eee"
+      }
+    },
+    {
+      "version": "20261117120421",
+      "name": "fix_indicator_profile_delete_access",
+      "parts": 1,
+      "blobs": {
+        "joined": "18608c2e21a5759164c0a34a7f78323983ceaad7",
+        "joined_newline": "6c18b01441b3ed575e2ed86e2f8dc1278a176cf2",
+        "joined_terminator": "0de54dca3d770cbc96079e93cf297b1ee7eb9035"
+      }
+    },
+    {
+      "version": "20261117185827",
+      "name": "icu_categorical_form_and_bhp_linen_backfill",
+      "parts": 1,
+      "blobs": {
+        "joined": "229f0df0d0361d4e55f70f5b57ab4db736e037ac",
+        "joined_newline": "9812a3d0ebf127e4f3aead9a821d2663781923f2",
+        "joined_terminator": "62c1a19da5b4f154bde86b1d58219e39a49bfbf1"
+      }
+    },
+    {
+      "version": "20261117190555",
+      "name": "icu_backfill_all_source_headers",
+      "parts": 1,
+      "blobs": {
+        "joined": "919fe93ac11e2b80ef752cbe47fd26a7b1f6b296",
+        "joined_newline": "79f006ffa494e5303158c5be2e49d134feffedb7",
+        "joined_terminator": "795b3372683a53a572ad072553088132dab28746"
+      }
+    },
+    {
+      "version": "20261117191840",
+      "name": "fix_icu_bhp_linen_mapping_and_safe_reimport",
+      "parts": 1,
+      "blobs": {
+        "joined": "033f6a04aa703cbc29ca918a1bed57ce75f52118",
+        "joined_newline": "bbc80316b72367cbb4889bd306c12b2040475e8b",
+        "joined_terminator": "4e7ca08774636fe912d124426e5ddf19259ebdf6"
+      }
+    },
+    {
+      "version": "20261117192040",
+      "name": "fix_icu_bhp_linen_backfill_selector_v2",
+      "parts": 1,
+      "blobs": {
+        "joined": "589d36deccde152efd132418f8bb25f99430a373",
+        "joined_newline": "ca6971bf587eaec4de74ffb71a73ee7270c53c20",
+        "joined_terminator": "aefc22d15b6ea7fd9b672dc7eb956a4bd7546bab"
+      }
+    },
+    {
+      "version": "20261117225605",
+      "name": "nara_patient_diagnosis_intelligence_20261118",
+      "parts": 1,
+      "blobs": {
+        "joined": "ae1208f929ad2f96d661c90acee346a325f204d0",
+        "joined_newline": "f7c7a92a39ddde27daf7a666a625d7c7ac2d9d02",
+        "joined_terminator": "083bdce7ea6fa64ed66239770ca596e51c5c59fd"
+      }
+    },
+    {
+      "version": "20261117231453",
+      "name": "icu_exact_master_responses_pending_review",
+      "parts": 1,
+      "blobs": {
+        "joined": "38bf64472f70331e99de3812ff04332db11d6bd7",
+        "joined_newline": "ec5990514555cbdce3c7115c6ad30fa183670db6",
+        "joined_terminator": "bd95de465984966bc4117e72ef4a7c6194a1ac1d"
+      }
+    },
+    {
+      "version": "20261117232329",
+      "name": "nara_diagnosis_completeness_and_patient_index_sync_20261118",
+      "parts": 1,
+      "blobs": {
+        "joined": "cd89a35a6c7550ed8aa757963a54b25337307c0a",
+        "joined_newline": "5cbb729396d985eec1c238bd2737bddce806b08f",
+        "joined_terminator": "f26cc5ba9c61d8f2d02857bbb5936dcee8b14553"
+      }
+    },
+    {
+      "version": "20261118020529",
+      "name": "quality_reconciliation_center",
+      "parts": 1,
+      "blobs": {
+        "joined": "b6a919d960b698922c1692b400b38a828295356b",
+        "joined_newline": "98efa4174798b49a1f2588f50da06f1d95fd20f0",
+        "joined_terminator": "a6fc7e18bb7362246f4ce6f8e13748d1cdacf735"
+      }
+    },
+    {
+      "version": "20261118021628",
+      "name": "quality_reconciliation_verified_source_warning",
+      "parts": 1,
+      "blobs": {
+        "joined": "071ef81421ea3d090cc5f23dfdebcac55f0283f0",
+        "joined_newline": "422ce6e12506d9cfaffba6e103c4f1d9628dafae",
+        "joined_terminator": "eb3d73bf7dd8ce4ef8020121758c7d8407327050"
+      }
+    },
+    {
+      "version": "20261118043755",
+      "name": "quality_excel_unit_mapping_center",
+      "parts": 1,
+      "blobs": {
+        "joined": "b9aead10d7f0e583e14ce4a8e4a1de03269bf0da",
+        "joined_newline": "b53ee539a71d6a026285bcbcace25d13e61d5b14",
+        "joined_terminator": "31170a6dee0daab2db48e170134418b49c0db31f"
+      }
+    },
+    {
+      "version": "20261118044920",
+      "name": "quality_import_mapping_configuration",
+      "parts": 1,
+      "blobs": {
+        "joined": "99a5793b63118140e2bfe7e82adaeb5efd52168f",
+        "joined_newline": "104d586a356a40006523de2f5091aeeeb1caa063",
+        "joined_terminator": "edcda5ae673ce61bd781fbcff4f5b8a9e886cd2f"
+      }
+    },
+    {
+      "version": "20261118050835",
+      "name": "quality_excel_mapping_import_access_and_delete",
+      "parts": 1,
+      "blobs": {
+        "joined": "310ee6f981d8b316d3ef1eaf555c9758f9ad2098",
+        "joined_newline": "a643bdb810e3bf5b292bf54e026a5cdc956861ac",
+        "joined_terminator": "88c370a117f2feb9bd75810cb7fe58063f64d57f"
+      }
+    },
+    {
+      "version": "20261118210527",
+      "name": "add_missing_aureka_fk_indexes",
+      "parts": 1,
+      "blobs": {
+        "joined": "096128095af85e085e38655c852d8289961c5071",
+        "joined_newline": "82297a1162eedc1da45a940b11bbf5bc8f791cba",
+        "joined_terminator": "2234947d7aca257b6a1998d29a4840ed2f2b8b58"
+      }
+    },
+    {
+      "version": "20261118210529",
+      "name": "restrict_account_rpc_anon_access",
+      "parts": 1,
+      "blobs": {
+        "joined": "c0353bc9a7b292206d250c72f7811d6fcd927b9d",
+        "joined_newline": "386cc3b2ad962b19c22eebb081f21303b7e132a5",
+        "joined_terminator": "df60d43f29a505166dfc38c791adbb2440fec11c"
+      }
+    },
+    {
+      "version": "20261118210531",
+      "name": "consolidate_equivalent_rls_policies",
+      "parts": 1,
+      "blobs": {
+        "joined": "13be02bb1c4059e6955e0629d5e179573712b790",
+        "joined_newline": "41412ad142f25d7b4b2368be9657e3ee1bac4744",
+        "joined_terminator": "f117dcfa3beb2086c5862e1e69dae0abae372926"
+      }
+    },
+    {
+      "version": "20261118210533",
+      "name": "optimize_rls_auth_initplan",
+      "parts": 1,
+      "blobs": {
+        "joined": "7f2897aea0d2f9db870941528d4b57cffe9ae0be",
+        "joined_newline": "87aa4098c99621fd24fbe985657a081a953e41fd",
+        "joined_terminator": "c15c518bc5abf26081772ab2234b6538b8e0cf6e"
+      }
+    },
+    {
+      "version": "20261118211321",
+      "name": "explicit_default_deny_rls_policies",
+      "parts": 1,
+      "blobs": {
+        "joined": "9ddd8178ee6dfef12fd033ed7b94d2864521cbf1",
+        "joined_newline": "8f3c413a5ccc726a4913cb684dfaf2496bf98c55",
+        "joined_terminator": "e102581e2be3793a22c246b66f43ff7046cbb60b"
+      }
+    },
+    {
+      "version": "20261119033452",
+      "name": "spm_standalone_workspace_2026",
+      "parts": 1,
+      "blobs": {
+        "joined": "4a0be72725a7a6977db20ca5393876db3f67169d",
+        "joined_newline": "8b2617f5a55ded712fbf38d36975450316378e47",
+        "joined_terminator": "4db38b9cff67b9c08c59092c8fb33d6d8d80b5f7"
+      }
+    },
+    {
+      "version": "20261119033500",
+      "name": "spm_access_and_measurement_policy",
+      "parts": 1,
+      "blobs": {
+        "joined": "fef39f7014eb60514f815fd7d5b952ae85cdda72",
+        "joined_newline": "00696dd3bbe8a7aa01f78b5da710f7acde462e7c",
+        "joined_terminator": "375ee82ac7a7060d8755a725e0692b078fbe3d09"
+      }
+    },
+    {
+      "version": "20261119033802",
+      "name": "spm_fk_index_coverage",
+      "parts": 1,
+      "blobs": {
+        "joined": "bfa084b2589f85210c79ebca26e2e94781889b31",
+        "joined_newline": "d633d0685b1963e3fa8cc5da2f5a088cc1b75ca7",
+        "joined_terminator": "7d81799e22980f6c4bd66e3fedf6d93251a94de6"
+      }
+    },
+    {
+      "version": "20261119045225",
+      "name": "spm_any_year_and_excel_import",
+      "parts": 1,
+      "blobs": {
+        "joined": "864d2c2e455afe3f7f7c7f9af761475ad70303b0",
+        "joined_newline": "eb496a7b29e4c672ca451195d26bf328503b9519",
+        "joined_terminator": "960f7b45de5cc39ff601028189e9e6bc8c6e97bc"
+      }
+    },
+    {
+      "version": "20261119105824",
+      "name": "patient_index_update_no_double_count",
+      "parts": 1,
+      "blobs": {
+        "joined": "4cb9ae85b26f5c9dbfc92723a490deba3e8c0d65",
+        "joined_newline": "efbc59daecaba850f7baa8fac4bfeef5c6f1f54a",
+        "joined_terminator": "bc5c7cc8549b3c91cf92546ed518d34af24fee34"
+      }
+    },
+    {
+      "version": "20261119222028",
+      "name": "spm_room_scoped_annual_entry",
+      "parts": 1,
+      "blobs": {
+        "joined": "e546988e2f5225a6175aa33b55ca74dc30c3ae4d",
+        "joined_newline": "a19e0b6b44654132c88fe38f581a7cead71bb34f",
+        "joined_terminator": "4fa6a464e99464e5ab406e1815991f7ff62714a4"
+      }
+    },
+    {
+      "version": "20261120090924",
+      "name": "public_incident_qr",
+      "parts": 1,
+      "blobs": {
+        "joined": "6974283bef3f57ad0efbd54b334e4ade5a38d256",
+        "joined_newline": "318dc3486ba9fd0da237bd8f4a82ba5a8089b051",
+        "joined_terminator": "7d5a71a5d0d7de98c3775794650f0ac798eb60de"
+      }
+    },
+    {
+      "version": "20261120094204",
+      "name": "add_public_incident_room_indexes",
+      "parts": 1,
+      "blobs": {
+        "joined": "06156e4e59ed18fd35ec2b42f895dd25ec2b1590",
+        "joined_newline": "77d6129d1087328789dd7437c5d24331c0ac260a",
+        "joined_terminator": "35f49657a31a12ac88e746539ad2b29b2b99ea73"
+      }
+    },
+    {
+      "version": "20261120094457",
+      "name": "fix_patient_index_sync_null_role_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "27be83efed4432ecc0d177aeb3fb247850888335",
+        "joined_newline": "2fbd8c3820f527b0180ee7938676c8be3536f90a",
+        "joined_terminator": "8a9a7a8984205d1f638bb1c9dba99f66c5979d0d"
+      }
+    },
+    {
+      "version": "20261120142226",
+      "name": "anonymous_safety_culture_survey",
+      "parts": 1,
+      "blobs": {
+        "joined": "c751c98b7a729604d1bf7d0a0b29707636a37246",
+        "joined_newline": "9161c860a21727adbfcd6d333d5339c902c9d6fa",
+        "joined_terminator": "d645b59f4083f20e0534f92b04277642849b28ef"
+      }
+    },
+    {
+      "version": "20261120232414",
+      "name": "standard_operating_procedures",
+      "parts": 1,
+      "blobs": {
+        "joined": "05242680b4eea9dc1bd8549e90b6e12cdb53778d",
+        "joined_newline": "6ffdf9a1ec313ef5c35cc4a790977329cc1611b4",
+        "joined_terminator": "68a8070c1e99a84cd25f88aa623c9ee4b9b3ff91"
+      }
+    },
+    {
+      "version": "20261120232835",
+      "name": "standard_operating_procedures_fk_indexes",
+      "parts": 1,
+      "blobs": {
+        "joined": "be5ab6b6b6e8d4d78d426a95d0531e20eda2c6c8",
+        "joined_newline": "de2dde66ef00eda94666193cf8df267f2e363936",
+        "joined_terminator": "835777c0915832e118ce3b769d456a4b8d791a1c"
+      }
+    },
+    {
+      "version": "20261120233002",
+      "name": "aureka_backend_completion_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "9ff709a09d361cc8fb8708cc5fc1f1addb58d749",
+        "joined_newline": "a89ca5fa4836e8ae5e5de74a72a4ff56627a9104",
+        "joined_terminator": "36f7b0e0047a89cf7128fdd83fa83bd89899e8b6"
+      }
+    },
+    {
+      "version": "20261120233145",
+      "name": "aureka_spo_storage_policy_alignment_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "aa0912c496dccf6271e31a8212c518da39ac0f5e",
+        "joined_newline": "7348481ed19f36f4d07466e8da957d0af0182768",
+        "joined_terminator": "0d228d39cc4b783f29718b233534905233efd5b1"
+      }
+    },
+    {
+      "version": "20261120233426",
+      "name": "aureka_document_governance_hardening_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "936b32311650176f3eb043acea56f54070a8fe00",
+        "joined_newline": "1e3875936f0b24d382f45c6bcb7677588e0693ca",
+        "joined_terminator": "61c8f1320217ab148f904b521dc6c61a37953769"
+      }
+    },
+    {
+      "version": "20261120233503",
+      "name": "aureka_document_ingestion_worker_policies_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "6e2103c458458eaaaa3661a9135eb4c6a7327836",
+        "joined_newline": "1e7cea5a3cb4f8f21d6705ef6aadc937377e9125",
+        "joined_terminator": "f83f41c0cf4a8ebe4502996820fb9a11cef85619"
+      }
+    },
+    {
+      "version": "20261120233628",
+      "name": "aureka_crossdomain_rls_guards_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "7d6b0a5854dd21f5eec5529fd74d259b75883b34",
+        "joined_newline": "5076764c29ca9b11ab5ab9e42ce09a944d0ade17",
+        "joined_terminator": "1b46b3a1017b7b86a82b89e1eb5edf0dd5e94ae9"
+      }
+    },
+    {
+      "version": "20261120233753",
+      "name": "aureka_document_ingestion_atomic_claim_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "3f01a2c689b33c565f1176ffea34c5576732c553",
+        "joined_newline": "467d2982efc11335d9a5902e62fe2417076497c4",
+        "joined_terminator": "2ea64f1e84b58c311697b0476c90de7b04c5e24e"
+      }
+    },
+    {
+      "version": "20261120233949",
+      "name": "aureka_realcost_signature_lifecycle_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "96044edf743c226ddf36fb0cb2dc35dfc46cae10",
+        "joined_newline": "b183751e4c98118ebefb09af36acc84c98af132f",
+        "joined_terminator": "179f1d44c96408ce47cae0d38c86e260cf07d26b"
+      }
+    },
+    {
+      "version": "20261120235323",
+      "name": "secretariat_document_register_reader_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "2f341e9f4217be5ba078e4f745ff4dcf86d5b995",
+        "joined_newline": "21924732c863982a326bf4f054cdb3ec87c3e9ce",
+        "joined_terminator": "c816df692b3c646b1b9debea490cc6881af9bd2d"
+      }
+    },
+    {
+      "version": "20261120235705",
+      "name": "secretariat_global_storage_scope_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "79c092ac5b0c147e440ee88816c61d7efa4e6f07",
+        "joined_newline": "26984e4f2527cb4f577ca4f9599c13b0666b5d15",
+        "joined_terminator": "8c17b315a3727f754d937bb2e08ec05b065694f5"
+      }
+    },
+    {
+      "version": "20261121001807",
+      "name": "legal_signature_assets_and_qr_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "9d68e5964e88ddff011a3512ee2465117959aae1",
+        "joined_newline": "38ac8df041955f48f59a1ad26cf39ceec99f2aa7",
+        "joined_terminator": "fcb5432d01160943f615bd0217a64fca9058d9cc"
+      }
+    },
+    {
+      "version": "20261121002013",
+      "name": "legal_signature_asset_visual_quality",
+      "parts": 1,
+      "blobs": {
+        "joined": "d47249faef8b91e138a352487106ca32f56fed88",
+        "joined_newline": "a629a59a02978b041e9610850c389a0fec0d7316",
+        "joined_terminator": "467b76fa99913f4d765f45085009ecd95531faa9"
+      }
+    },
+    {
+      "version": "20261121002159",
+      "name": "legal_signature_asset_eva_fix",
+      "parts": 1,
+      "blobs": {
+        "joined": "6b21e81080445bdf73c426cff48fa28d317f837a",
+        "joined_newline": "cfc3d0671aa0e525221662b8f3130556f6763266",
+        "joined_terminator": "2a140ecd04857c88b7a6c73de1b993190aee2c92"
+      }
+    },
+    {
+      "version": "20261121002750",
+      "name": "legal_verification_authenticated_access",
+      "parts": 1,
+      "blobs": {
+        "joined": "8cfdd4915bbf6564f00f8b90d3fcc5e397faf392",
+        "joined_newline": "547ba6aadae229d45deeb2d0fa34333ad69026a8",
+        "joined_terminator": "429b2bd3042aa253f74994979f2ca8593d876b21"
+      }
+    },
+    {
+      "version": "20261121004053",
+      "name": "student_orientation_workspace",
+      "parts": 1,
+      "blobs": {
+        "joined": "acbf3fff72803ca418df599bac91809fc4541ac1",
+        "joined_newline": "4548fc89fa4f4d104ddf8c3a87e1d0b21b9441b6",
+        "joined_terminator": "10e06bf8d74b6dc8d269e3690d126fb979adb14d"
+      }
+    },
+    {
+      "version": "20261121004256",
+      "name": "student_orientation_constraint_scope",
+      "parts": 1,
+      "blobs": {
+        "joined": "1129e5c6480666c85d7d8e2132278bf2469c5d2e",
+        "joined_newline": "087930c0b01506e0baff48b24cd0ee9ede44378c",
+        "joined_terminator": "8b74767db87b19df36e1bdf0fe4e454e8810631e"
+      }
+    },
+    {
+      "version": "20261121010828",
+      "name": "patient_linked_history",
+      "parts": 1,
+      "blobs": {
+        "joined": "874086dc013cb8082c44b81f6a6980925c1f82ba",
+        "joined_newline": "4c0858beacb5e4729136c17442c57f80bbf75b9e",
+        "joined_terminator": "72ef6a792d6f8187b4e0548d829c697b6fda7877"
+      }
+    },
+    {
+      "version": "20261121010830",
+      "name": "in_house_training_certificates",
+      "parts": 1,
+      "blobs": {
+        "joined": "93b9da74e6396cfe0dcd982b4321c0edcfe6b661",
+        "joined_newline": "33a1e8b04c56cb39687aec83e81aed63770184f4",
+        "joined_terminator": "0b6e7abe1eefc866675e5452040f4e832ed4d125"
+      }
+    },
+    {
+      "version": "20261121013925",
+      "name": "complete_blueprint_workflows",
+      "parts": 1,
+      "blobs": {
+        "joined": "cbb8f87bad85036673bca5e5930927fd09f9394c",
+        "joined_newline": "f6fbea132ceaf0370ba192173f12f3242401e80c",
+        "joined_terminator": "c08ea50cf31a1b3259941bfe1c85cdd8cadf70b0"
+      }
+    },
+    {
+      "version": "20261121021242",
+      "name": "complete_workflow_write_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "68eec81268a4e6d783a8bc97081751c49510152f",
+        "joined_newline": "649328ee02b952fac6719d07fdb2a1450121631c",
+        "joined_terminator": "6c7676223facf649331978edb06ec7213a99817b"
+      }
+    },
+    {
+      "version": "20261121093657",
+      "name": "certificate_template_layout_editor_aureka_audit_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "130ee4617d446155189636b96f748a71255a3dbf",
+        "joined_newline": "26441734375cf0348f5844d21b0228db47de5c17",
+        "joined_terminator": "ffb01bba7a05f67b03940a2b1d9699efddd07c5a"
+      }
+    },
+    {
+      "version": "20261121114706",
+      "name": "quality_workbook_import_v2_and_safe_reset",
+      "parts": 1,
+      "blobs": {
+        "joined": "a245acf1fccb9c0b27c7b917e579a4d83870ab58",
+        "joined_newline": "ca9d84718c2cad4f14b149e7bd0554665846a987",
+        "joined_terminator": "dd1e32e76d9adce5719c612844497fc6546a95c1"
+      }
+    },
+    {
+      "version": "20261121115408",
+      "name": "quality_import_restore_and_validation_hardening",
+      "parts": 1,
+      "blobs": {
+        "joined": "9c94be0b1d52d02293510b09a403a4b0682861ab",
+        "joined_newline": "5f87a00e3efc93e9e6b0e6380640d4e079f4f422",
+        "joined_terminator": "a59ed8232752b647c1f8db9e3bb19192c6bdeafc"
+      }
+    },
+    {
+      "version": "20261121115752",
+      "name": "quality_import_staging_payload_retention",
+      "parts": 1,
+      "blobs": {
+        "joined": "e939d600d3b41a7f96b540d79b3b3c3392c99bf7",
+        "joined_newline": "198dfd2e71145e6281ebe75cc9706da0efceb6ee",
+        "joined_terminator": "13139ecf15f1f7abda47890a513c6f1a10138809"
+      }
+    },
+    {
+      "version": "20261121120028",
+      "name": "quality_reset_restore_long_running",
+      "parts": 1,
+      "blobs": {
+        "joined": "963320934cdff02abbf65b687c571b32760f5b2f",
+        "joined_newline": "576525f46f58cee8da0b293b96c517705f3372aa",
+        "joined_terminator": "704e7f839f05767dbd43625549ad0d30380726fc"
+      }
+    },
+    {
+      "version": "20261121120837",
+      "name": "quality_reset_restore_fk_optimized",
+      "parts": 1,
+      "blobs": {
+        "joined": "e1ad406510f2a6481c44d453ed40c06260fbbc86",
+        "joined_newline": "edcc1b0ee4810a96ca59e164bc103caf6ca61beb",
+        "joined_terminator": "2a9a004eb0d480492816e26eb4a059a1f3bd6b25"
+      }
+    },
+    {
+      "version": "20261121121101",
+      "name": "quality_reset_restore_fk_compatible",
+      "parts": 1,
+      "blobs": {
+        "joined": "526adc63dcc354e918d268512019db8c08738b18",
+        "joined_newline": "0f76d86f6ab713a0493a61e27c0b4b29883b3dbd",
+        "joined_terminator": "e9316bebb3c8066cc3009fb0e7034b680ba9c1b3"
+      }
+    },
+    {
+      "version": "20261121123832",
+      "name": "quality_domain_restore_exact_snapshot",
+      "parts": 1,
+      "blobs": {
+        "joined": "1138ca50cbdf3e98e97e1bed574970f837f5ee18",
+        "joined_newline": "641b3a38a7a15d0ee057fde2787dce9a02a1b067",
+        "joined_terminator": "0a2d412e4c688f4d417b2d6b65264a64317bb49e"
+      }
+    },
+    {
+      "version": "20261121124249",
+      "name": "quality_restore_verification_scan_optimization",
+      "parts": 1,
+      "blobs": {
+        "joined": "9bfcf5649a54a825a0546d5b45c8c745eee47f1b",
+        "joined_newline": "71f084b15f60f6984015ab77762023ebbb481dd8",
+        "joined_terminator": "974d22a52298d6f93591b885ce6dda49909e70bd"
+      }
+    },
+    {
+      "version": "20261121132728",
+      "name": "aureka_fresh_start_cleanup_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "7df7a2ef2b9b8d364f29e660d08c81440c23bebd",
+        "joined_newline": "b65993c217531eab7484594b6bacab66be897e69",
+        "joined_terminator": "2ba1115d3b36c683b4e81b7f3a7b6bbd89ebcaed"
+      }
+    },
+    {
+      "version": "20261121132923",
+      "name": "aureka_security_hardening_and_integrity_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "b4e031a8213bc9bcd25daded41efa87f8dd29569",
+        "joined_newline": "55efd737b0db7c352e8fbcab438be5347c6b95f6",
+        "joined_terminator": "b06f442089f30189534d1455b7d1e24588d511eb"
+      }
+    },
+    {
+      "version": "20261121133229",
+      "name": "aureka_centralized_edge_rate_limits_20261121",
+      "parts": 1,
+      "blobs": {
+        "joined": "5c8ffb6bd3ec6090df79e3adee090ee307c02a71",
+        "joined_newline": "419537077047587795adf6c8a7dea936fcfa612c",
+        "joined_terminator": "26cd7e2d414826a213f693a5f32cb133da6ede60"
+      }
+    },
+    {
+      "version": "20261121142925",
+      "name": "signup_active_rooms_column_rls",
+      "parts": 1,
+      "blobs": {
+        "joined": "a96f10f75da60b8b4bccfc3570368eb983997c0c",
+        "joined_newline": "2ad1aacaf6591377de9fdd7b02cb3c169e46a1c7",
+        "joined_terminator": "2237f30ab23f3221aac953e647eab609010a5f0c"
+      }
+    },
+    {
+      "version": "20261121142958",
+      "name": "recommendation_code_sequence_integrity",
+      "parts": 1,
+      "blobs": {
+        "joined": "1109e74ff610725bfbf4d1b65611426b52a809c2",
+        "joined_newline": "6a43a321bbf3289e31712c7690ff83e9bfb842a7",
+        "joined_terminator": "400ef68fd376f0152fffcca779fb083c6c25ac28"
+      }
+    },
+    {
+      "version": "20261121143335",
+      "name": "admin_password_reset_server_rate_limit",
+      "parts": 1,
+      "blobs": {
+        "joined": "9642833d53eb3800714f0bd4e0668a804f3e6c60",
+        "joined_newline": "cfafbc33ff04e4cb484f8a3f99ca0b875c3564a5",
+        "joined_terminator": "d9d416f0bc6b5a094b23da345962c6e65d86d2ee"
+      }
+    },
+    {
+      "version": "20261121145428",
+      "name": "quality_records_room_year_sort_performance",
+      "parts": 1,
+      "blobs": {
+        "joined": "67e2834640cdb85f21a5cc632fc63460dfc62af3",
+        "joined_newline": "e4803184cfb54270aa53948d2ac669a4bbfc4441",
+        "joined_terminator": "4791d2ee8f9293279ebd4bb05bb8968aa437e015"
+      }
+    },
+    {
+      "version": "20261121163332",
+      "name": "worksheet_profile_autofill_missing_only",
+      "parts": 1,
+      "blobs": {
+        "joined": "d4f77ea67df358f4aaf1264cc2c7ad29c912b4b3",
+        "joined_newline": "60a88968d7d1701b89aeb4f49048ac276cb855e4",
+        "joined_terminator": "c031490147d8df55d9e2a1bb8d464fe6c9b9a72d"
+      }
+    },
+    {
+      "version": "20261121165733",
+      "name": "zero_file_archive_schema",
+      "parts": 1,
+      "blobs": {
+        "joined": "440ecd1375f6dbe5a6ae6f8c51706684287f5110",
+        "joined_newline": "860353c7c035ec1ec1367542097a0f96d3fd814b",
+        "joined_terminator": "298aa8287f54cfd3e84e543ce80fb86584385c6a"
+      }
+    },
+    {
+      "version": "20261121165735",
+      "name": "zero_file_certificate_snapshots",
+      "parts": 1,
+      "blobs": {
+        "joined": "f94f2b8923c6e6aee902a54fef2ad4fbf918bc63",
+        "joined_newline": "17ab744a4892ea48ac99ad21181da2e56511002c",
+        "joined_terminator": "0cc02d2b43a60351698c05624fe3fb3b956d5e78"
+      }
+    },
+    {
+      "version": "20261121170310",
+      "name": "zero_file_storage_policies",
+      "parts": 1,
+      "blobs": {
+        "joined": "2fcdbdbe2a9102ee22790e1cf83ee5c4e19099f7",
+        "joined_newline": "a619d4941b0aaf77345291ad30bdb47b9e29324e",
+        "joined_terminator": "7f26fca1d6e58a5cbda44816f5e66a59e085d7ff"
+      }
+    },
+    {
+      "version": "20261121171921",
+      "name": "aureka_public_intelligence_portal",
+      "parts": 1,
+      "blobs": {
+        "joined": "3c0fb6aeab95be1baeec16a5e10787874fc46756",
+        "joined_newline": "40b673e93fe0235e1c6372d2460a98bab1f0bb8e",
+        "joined_terminator": "20aced68db628df24a119c5694c07dd53a6f49b4"
+      }
+    },
+    {
+      "version": "20261121172024",
+      "name": "aureka_public_portal_strict_grants",
+      "parts": 1,
+      "blobs": {
+        "joined": "1fb99974ed89a4356f255d5e985ce292a5513218",
+        "joined_newline": "36f2114ccf6b4f53651fee36ae29e76c73da3e26",
+        "joined_terminator": "2f1910a6ade59f5be9ff2271c645e59aa5697cfa"
+      }
+    },
+    {
+      "version": "20261121183119",
+      "name": "icu_data_only_provenance_and_backfill",
+      "parts": 1,
+      "blobs": {
+        "joined": "f4ed2d5a67fdc202b67a0ce65d06e134160d529a",
+        "joined_newline": "b466bf3de10c87f000337f696b7d460caebd1442",
+        "joined_terminator": "e6676de65cd327e8cb8ffa33763037e78842df42"
+      }
+    },
+    {
+      "version": "20261121183513",
+      "name": "zero_file_storage_legacy_quarantine",
+      "parts": 1,
+      "blobs": {
+        "joined": "e6d7bfaa1201a0fc15a901297ec259cfb77cfdfc",
+        "joined_newline": "5fcd7b2fc263266b26248ef6b2e97e70cd72284c",
+        "joined_terminator": "71c9b0328180ce342a625c0606b94b2a93c0e1da"
+      }
+    },
+    {
+      "version": "20261122010956",
+      "name": "one_time_icu_workbook_removal_approval",
+      "parts": 1,
+      "blobs": {
+        "joined": "d85b91dbce7455795d69c106d6021f8f2acd16de",
+        "joined_newline": "83f00ebb472238bd3eafcd0c484fd261021cc5ac",
+        "joined_terminator": "e40543728fbcc73822201368525f0b45353a2e64"
+      }
+    },
+    {
+      "version": "20261122011025",
+      "name": "drop_unused_one_time_icu_workbook_removal_approval",
+      "parts": 1,
+      "blobs": {
+        "joined": "ffd7e167a32a19482e867416e04c475334f3aff0",
+        "joined_newline": "c97982adcee3e73efca5b1d54e6064f643f48e57",
+        "joined_terminator": "105b7acee6e8a99a5b548855e9a43398e1bfee0f"
+      }
+    },
+    {
+      "version": "20261122023253",
+      "name": "quality_records_rls_password_rotation_initplan",
+      "parts": 1,
+      "blobs": {
+        "joined": "0c347a081c2dfe08d4ebdec8f8bf0ae348280b4c",
+        "joined_newline": "beec569816bcebccc90e1cd2ffc7f8531af2e3f4",
+        "joined_terminator": "6467c6f68b3fbbb44a77b3cbbaeb34517af0f7cf"
+      }
+    },
+    {
+      "version": "20261126092923",
+      "name": "repair_pediatric_workbook_indicators",
+      "parts": 1,
+      "blobs": {
+        "joined": "c71802b933d9613ba1d28885a67222f7599251d3",
+        "joined_newline": "ee8fa2227da911497940767eb3c606b0e7a3bcd0",
+        "joined_terminator": "30ae67bfe8c1294c241ddf961c0914c422444074"
+      }
+    },
+    {
+      "version": "20261126094434",
+      "name": "reconcile_isolasi_workbook_choices",
+      "parts": 1,
+      "blobs": {
+        "joined": "860062d0decc680775833b93006c853103f2c900",
+        "joined_newline": "a94afd834f408cbf8334af685270d5483f3595d8",
+        "joined_terminator": "e9379f5f247249a5b733d28aaf63e71496f09081"
+      }
+    },
+    {
+      "version": "20261126121925",
+      "name": "repair_room_workbook_imports",
+      "parts": 1,
+      "blobs": {
+        "joined": "71cfad70f32c35071fa3f521cc42f73746bb1a4c",
+        "joined_newline": "e859cff18093eefb99255723aa426536ddbd5b87",
+        "joined_terminator": "7ee64da38392ce9d56f2b68e9aec33f469527e15"
+      }
+    },
+    {
+      "version": "20261126122245",
+      "name": "align_nifas_workbook_provenance_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "f21769a26adfc149fd7011a605f312036e814eee",
+        "joined_newline": "1db8759740fd6834f5f95caf712e5dbaf0f64c4f",
+        "joined_terminator": "64eb3103fce92c5d4b33fd9068e3fd9b535c20ad"
+      }
+    },
+    {
+      "version": "20261128131615",
+      "name": "restrict_internal_trigger_execute_grants",
+      "parts": 1,
+      "blobs": {
+        "joined": "4e076b553123e109b44463e0b68291934656b6ff",
+        "joined_newline": "758495e31e23311d586af58be994cabb352da67d",
+        "joined_terminator": "3d1792c0a174156ff821fd8677107ed34d45b3c0"
+      }
+    },
+    {
+      "version": "20261128132534",
+      "name": "public_auth_gateway_rate_limit",
+      "parts": 1,
+      "blobs": {
+        "joined": "56f6f8cdb8f747e9c30ae471bebfd5a23d4addb8",
+        "joined_newline": "8db7a2d7ec850a6d4d078736e5f9baa6d4574268",
+        "joined_terminator": "54e1de40031299c28e700c44200fff05689986cd"
+      }
+    },
+    {
+      "version": "20261128132942",
+      "name": "close_anonymous_username_email_lookup",
+      "parts": 1,
+      "blobs": {
+        "joined": "383f15b6a6988725d2384db17adb7e65ebee0626",
+        "joined_newline": "593f8c3e4a7ab880056dc4f8d6a433c994a469d2",
+        "joined_terminator": "6a3967b5a1b7c5b7abaec4f1897cb92be76e5a2b"
+      }
+    },
+    {
+      "version": "20261128133109",
+      "name": "fail_closed_authorization_predicates",
+      "parts": 1,
+      "blobs": {
+        "joined": "d65e7a9b1b2d98c3d12e9986fdc0c98e1fc06628",
+        "joined_newline": "e16ccbce6385bbf36ce778497fd7b3cee198d2f2",
+        "joined_terminator": "4ffa9d9682223d1b34b2d285fe5b9c6522a08c07"
+      }
+    },
+    {
+      "version": "20261128133235",
+      "name": "fail_closed_sensitive_rpc_guards",
+      "parts": 1,
+      "blobs": {
+        "joined": "0660e5e5f8491cf3e4b32bda92406bbdd4c15c29",
+        "joined_newline": "2af489300e04f58487564efd212bc291115edd57",
+        "joined_terminator": "a81988f504f28c34dfd596d764a7071d88be331d"
+      }
+    },
+    {
+      "version": "20261128133628",
+      "name": "quarantine_exposed_signature_assets_and_private_replacement",
+      "parts": 1,
+      "blobs": {
+        "joined": "6d6b407596c562d6081e47bff149f82f5a68df00",
+        "joined_newline": "320c60c88899631342fa63485c079973b3f2adf3",
+        "joined_terminator": "bacb49371f40fea32b68d3645c9b9a503d9734a7"
+      }
+    },
+    {
+      "version": "20261128164426",
+      "name": "aureka_care_pattern_summary",
+      "parts": 1,
+      "blobs": {
+        "joined": "7e46a9a23cc79cff4f65f8370505ae4f1cd6298a",
+        "joined_newline": "a907571fd10ecaf2c3dd06611a8f38fa9a57a99d",
+        "joined_terminator": "c101c4884eb8f5178d98cbbd0adee92e2dca7872"
+      }
+    },
+    {
+      "version": "20261128165056",
+      "name": "aureka_unified_improvement_sources_and_staff_education",
+      "parts": 1,
+      "blobs": {
+        "joined": "9ad810a571ad6f6aa5e928f7d19ccb192da063a2",
+        "joined_newline": "7a511f9ddd3e13855173e2574fe63f7c19f0c382",
+        "joined_terminator": "0925968faff574d2eb6ab3761616ad49d8bb96e8"
+      }
+    },
+    {
+      "version": "20261128165149",
+      "name": "aureka_staff_education_attendance_status",
+      "parts": 1,
+      "blobs": {
+        "joined": "e0afdec5489400c2deaaa491192e54cf8f7ff733",
+        "joined_newline": "5c3cda37b047719e344875e08bf20f075f149961",
+        "joined_terminator": "2b214a4f3e4eb84bc032697224a7022f2b40aa2f"
+      }
+    },
+    {
+      "version": "20261128165447",
+      "name": "aureka_realcost_clinical_linkage",
+      "parts": 1,
+      "blobs": {
+        "joined": "aa8b43d6acf1ef7ed16f27487f1a8a71fe5db9fd",
+        "joined_newline": "7e363769ad1417f33917e59abeaae43f9c793cbc",
+        "joined_terminator": "40ffadaf8ebf24882bbff720a2815436ff7577f7"
+      }
+    },
+    {
+      "version": "20261128165911",
+      "name": "aureka_reverse_improvement_source_links",
+      "parts": 1,
+      "blobs": {
+        "joined": "214510127102a7942c4e7112cf46fbdfcc6afef0",
+        "joined_newline": "3faa53478f4f3b79c342d333fcb642f33303a039",
+        "joined_terminator": "6cad54210aa14cd477a05ac85c85189fdc352e67"
+      }
+    },
+    {
+      "version": "20261128170603",
+      "name": "aureka_operational_signals_episode_integrity",
+      "parts": 1,
+      "blobs": {
+        "joined": "30a4dc9bf67cba69336a66f8a0a12ebbd479a093",
+        "joined_newline": "468800d3bbc34df270e8413032953e825768eff5",
+        "joined_terminator": "172d3fb2080513f84edfcadf3a45b72d380929e2"
+      }
+    },
+    {
+      "version": "20261128171231",
+      "name": "aureka_patient_cross_module_history_scoped",
+      "parts": 1,
+      "blobs": {
+        "joined": "473edfb2a2d80709d015a92602c1cc5d02c11d16",
+        "joined_newline": "7075eea69a4fe974c67ec40b65ea5a110cb2cc97",
+        "joined_terminator": "53cbe7e44cd6ba0c799e757001049001ffb79aa3"
+      }
+    },
+    {
+      "version": "20261128171450",
+      "name": "aureka_patient_episode_page_permission_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "bc9d5895172e600a6f3a6d6722f1e15850f9860c",
+        "joined_newline": "3f9c95b794df2b94b16053407fa9dd9b5aad9d38",
+        "joined_terminator": "16ffe82cb6988d40e0bd9ed67efaa9cc62bba3d2"
+      }
+    },
+    {
+      "version": "20261128172529",
+      "name": "aureka_historical_episode_dpjp_evidence",
+      "parts": 1,
+      "blobs": {
+        "joined": "d86ab42d166de2e9680623b3d1a48134e9984e44",
+        "joined_newline": "1160046e6703da0113c40aa85def46c77ed75e72",
+        "joined_terminator": "cec5ac78ec5b881491f526ed1bcaa18715614995"
+      }
+    },
+    {
+      "version": "20261128172837",
+      "name": "aureka_multidiagnosis_case_mix_historical_evidence",
+      "parts": 1,
+      "blobs": {
+        "joined": "b93c5849c49a28d7f6156031720f7aa999c7d5cd",
+        "joined_newline": "972252521cc4afcb020a2faa1caf991af81ad5e0",
+        "joined_terminator": "bf425aab228701468b86e0496a53fd7e696fa51d"
+      }
+    },
+    {
+      "version": "20261128173121",
+      "name": "aureka_diagnosis_dictionary_expanded_context_guards",
+      "parts": 1,
+      "blobs": {
+        "joined": "c76e5339691ebb9de00b29412c53b2c454fe027c",
+        "joined_newline": "696c71cb8cf688e99dba0ad64a85e35d2888ebb5",
+        "joined_terminator": "989d9283197cfe2cdbeedc769d0fdf0fad7fbfb6"
+      }
+    },
+    {
+      "version": "20261128173246",
+      "name": "aureka_connect_historical_care_and_split_icd_consumers",
+      "parts": 1,
+      "blobs": {
+        "joined": "5ccb259dbfd30d6b47dd859a39f845c52827dac9",
+        "joined_newline": "274f405a1410e233e2abef7d5223f49d3f2179d6",
+        "joined_terminator": "b66c587f9ecddbd3ced84c5c3bd5376d4dbe5b84"
+      }
+    },
+    {
+      "version": "20261128173330",
+      "name": "aureka_nara_individual_diagnosis_ranking",
+      "parts": 1,
+      "blobs": {
+        "joined": "b9d0a9841be3796a3f44790edec7319be45fe3f2",
+        "joined_newline": "f69a844832c122d7f2567369dccf77709fd87249",
+        "joined_terminator": "b7c6a24a98fedc8c752eedc25c109bc76a3f9ae7"
+      }
+    },
+    {
+      "version": "20261128173628",
+      "name": "aureka_diagnosis_segmentation_cache",
+      "parts": 1,
+      "blobs": {
+        "joined": "c9301dbee662b88e9d720a4ddee6e9c658b48c42",
+        "joined_newline": "3341241333d3c5bc46c7916b3ebe611a6d92c620",
+        "joined_terminator": "ce3e150f28fcca13e7207864bca78868705c28fc"
+      }
+    },
+    {
+      "version": "20261128174351",
+      "name": "aureka_patient_diagnosis_detail_and_age_case_mix",
+      "parts": 1,
+      "blobs": {
+        "joined": "46423112ad1e3b566c5f2506c9f48427be55883b",
+        "joined_newline": "448631c5624e96dde6244406156b5bd239ee8a7e",
+        "joined_terminator": "7a0fb0dfceee12c3a79341b0b0da2b012faa5c27"
+      }
+    },
+    {
+      "version": "20261128221230",
+      "name": "aureka_superadmin_guarded_bulk_record_validation",
+      "parts": 1,
+      "blobs": {
+        "joined": "4f4a10abc7e4adfb251a848ac83b5166a80baadd",
+        "joined_newline": "afaf9e1cf805825122f6d41083f7efe071b1c685",
+        "joined_terminator": "6c35a520e9f973277dfb83c58e94bd91773ddfd5"
+      }
+    },
+    {
+      "version": "20261128221826",
+      "name": "aureka_clinical_journey_and_risk_control_effectiveness",
+      "parts": 1,
+      "blobs": {
+        "joined": "0d574265021f7ee2bc3555748410d94028f40a78",
+        "joined_newline": "0758b2c098dd4e68af7c6a8476fef9e624512baa",
+        "joined_terminator": "72af2271c8e353edf89b7d435760625b826d72e7"
+      }
+    },
+    {
+      "version": "20261128222425",
+      "name": "aureka_superadmin_exact_response_reconciliation",
+      "parts": 1,
+      "blobs": {
+        "joined": "4d8f8cfb534b34954ef8012451659b4e7c7e1c71",
+        "joined_newline": "fd0bea5705e980b29f0497ed2f0c47be148ecf5b",
+        "joined_terminator": "6cd254db958e328a89bbb0e99b10a1bb7d429015"
+      }
+    },
+    {
+      "version": "20261129020223",
+      "name": "aureka_publication_source_contract_guard",
+      "parts": 1,
+      "blobs": {
+        "joined": "53f62c64262cdfa27065e4ccf714c53fd2e56d6e",
+        "joined_newline": "2f8c9c6440d2553ff7d963b5bfe72636095e9af6",
+        "joined_terminator": "588d04569d8e94fd496214067ea0ca9e1ccd6223"
+      }
+    },
+    {
+      "version": "20261129020822",
+      "name": "aureka_canonical_encounter_review",
+      "parts": 1,
+      "blobs": {
+        "joined": "35d1f0958663e818379f8d7996b11755a0e43e40",
+        "joined_newline": "ebbc021a40f2abccb260ca5a8105741f455094bf",
+        "joined_terminator": "dc9d9ce05323f78cafdb51ba4f6154206bbee6d1"
+      }
+    },
+    {
+      "version": "20261129020908",
+      "name": "aureka_canonical_encounter_review_state_controls",
+      "parts": 1,
+      "blobs": {
+        "joined": "136cdfdb045d1f9534e91653fc6392d420cc9544",
+        "joined_newline": "37cdb5d7b84ff141b735b1585f4b3096ad9c0edd",
+        "joined_terminator": "8a6896bce1188710db9fda326f89a5fbad2ad6fe"
+      }
+    },
+    {
+      "version": "20261129021148",
+      "name": "aureka_canonical_encounter_coverage",
+      "parts": 1,
+      "blobs": {
+        "joined": "849b35da4a51afbdb651344527a4795e61d0229b",
+        "joined_newline": "a232b48c06b86c1da3be8c24b8095e9f25516dc3",
+        "joined_terminator": "b6ac55632e9d2fd0c142f78d4305bc62f2041de3"
+      }
+    },
+    {
+      "version": "20261129021401",
+      "name": "aureka_action_closure_evidence",
+      "parts": 1,
+      "blobs": {
+        "joined": "bd916b75aa043c4f827380bba0fbfb7c8dc9e428",
+        "joined_newline": "e77f9095abd62b4941cc2726f1afdd265d735691",
+        "joined_terminator": "995725fd12400943bd4974c93eef33d5bbdf9340"
+      }
+    },
+    {
+      "version": "20261129023208",
+      "name": "aureka_inm_server_attestation_contract",
+      "parts": 1,
+      "blobs": {
+        "joined": "03959487883e21c8ec67e8bba137327b37c903bc",
+        "joined_newline": "75ccb80c733c690913d49f382a124ed52948ab86",
+        "joined_terminator": "50dda29e36e994104501ff380150ab4750be3c9e"
+      }
+    },
+    {
+      "version": "20261129023220",
+      "name": "aureka_quality_import_operation_history",
+      "parts": 1,
+      "blobs": {
+        "joined": "edac09f66bf5da2d59172578c4c8b78d287dddb3",
+        "joined_newline": "8572e575551fa474634b600428b07181c8881b67",
+        "joined_terminator": "0134260fc7cf1f7db6845c8b69f8711b70febe73"
+      }
+    },
+    {
+      "version": "20261129024016",
+      "name": "aureka_activate_inm_server_attestation",
+      "parts": 1,
+      "blobs": {
+        "joined": "39ac074a59214c932c7b1245b29fc632c47b1621",
+        "joined_newline": "66f85b8e0ae66837aad1ba14f9a79786212b7eb5",
+        "joined_terminator": "e36651c09effcb4c6f89ec65cfeb326336f354b9"
+      }
+    },
+    {
+      "version": "20261129024705",
+      "name": "aureka_spm_shared_metric_source_contract",
+      "parts": 1,
+      "blobs": {
+        "joined": "3b2bb41aa1235a2d3720f00eaa4e8a1ee53669bd",
+        "joined_newline": "bca68489a4337064fee168c92fbf0c062cc079c5",
+        "joined_terminator": "aa87935d7fff23a0f15c32050fbee2a1f35cd10c"
+      }
+    }
+  ]
+}
