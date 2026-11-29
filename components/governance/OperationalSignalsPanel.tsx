@@ -1,5 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
+import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
+
 import type {SupabaseClient} from '@supabase/supabase-js'
 import type {NavigateFn} from '@/lib/aureka/focus'
 import {parseOperationalSignals,operationalRows,episodeRows,signalBrief,type OperationalSignals} from '@/lib/aureka/operational-signals'
@@ -25,6 +27,8 @@ export default function OperationalSignalsPanel({client,roomId,year,mode='operat
  },[client,open,year,roomId,key])
  const title=mode==='episode'?'Integritas Episode & DPJP':'Early Warning · Pemantauan Operasional'
  const rows=data?(mode==='episode'?episodeRows(data):operationalRows(data)):[]
+ const reportMetrics=rows.flatMap(r=>r.count===null?[]:[[r.label,r.count] as const])
+ const reportLimit='Hanya hasil berizin yang tersedia. '+(rows.length-reportMetrics.length)+' metrik tidak tersedia dan tidak dianggap nol. Kategori dapat tumpang tindih. '+(mode==='episode'?'Kandidat kunci bukan Episode ID terverifikasi; atribusi bukan penilaian dokter.':'Sinyal administratif bukan alarm klinis; tenggat mengikuti tanggal pemeriksaan.')
  return <section className="ccSection" aria-label={title} style={{display:'grid',gap:10}}>
   <div className="ccSectionHead" style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}><h2 style={{fontSize:15,margin:0}}>{title}</h2><button className="rmButton" type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Tutup':'Tampilkan pemantauan'}</button></div>
   {open&&<div className="rmPanel" style={{padding:14,display:'grid',gap:10}}>
@@ -33,6 +37,7 @@ export default function OperationalSignalsPanel({client,roomId,year,mode='operat
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:8}}>
      {rows.map((r,i)=><div key={r.label} style={{padding:12,border:'1px solid var(--line,#dbe4ec)',borderRadius:10,display:'grid',gap:6}}><small>{r.label}</small><strong style={{fontSize:22,fontVariantNumeric:'tabular-nums'}}>{r.count===null?'—':r.count.toLocaleString('id-ID')}</strong>{r.count===null?<small>Tidak tersedia / tidak berizin</small>:mode==='operational'&&'module' in r&&onNavigate&&availableModules.includes(String(r.module))?<button className="rmIconButton" type="button" onClick={()=>onNavigate(r.module==='analytics'?'rtl':String(r.module))}>Buka modul</button>:null}</div>)}
     </div>
+    {reportMetrics.length>0&&<AggregateReportStudio key={key+':'+mode} report={{title:'Draf '+title,source:'aureka_operational_signals',scope:'Tahun '+year+' · '+(roomId===null?'cakupan record berizin':'unit terpilih'),snapshot:data.as_of,method:'Hitungan agregat dari RPC yang sama dengan pemantauan.',limitation:reportLimit,metrics:reportMetrics}}/>}
     <p style={{margin:0,fontSize:12}}>Tanggal pemeriksaan {data.as_of} · Cakupan record berizin. Kategori dapat tumpang tindih. Data kosong tidak membuktikan pelayanan aman atau tidak ada masalah. {mode==='episode'?'Tanggal yang tidak lengkap termasuk episode aktif; atribusi tunggal bukan bukti tanggung jawab klinis.':''}</p>
    </>}
    <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="rmButton" type="button" disabled={!data&&!error} onClick={()=>setRevision(x=>x+1)}>Muat ulang</button>{data&&onAskNara&&<button className="rmButton primary" type="button" onClick={()=>onAskNara(signalBrief(data,mode),title+' · '+year)}>Analisis agregat dengan NARA</button>}</div>
