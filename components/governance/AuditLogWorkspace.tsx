@@ -52,7 +52,7 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
  {id:'actor',label:'Pengguna',required:true,cell:r=>r.actor_name||'-'},
  {id:'role',label:'Role',cell:r=>r.actor_role||'-'},
  {id:'action',label:'Tindakan',required:true,cell:r=><span title={r.action}>{actionLabel(r.action)}</span>},
- {id:'object',label:'Objek',cell:r=><>{OBJECT_LABEL[r.object_type]||r.object_type}<small className="rmCellSmall">{r.object_id?.slice(0,8)}</small>{auditObjectRef(r)&&<button className="rmButton" type="button" onClick={()=>setSelectedObject(auditObjectRef(r))}>Linimasa</button>}</>},
+ {id:'object',label:'Objek',cell:r=><>{OBJECT_LABEL[r.object_type]||r.object_type}<small className="rmCellSmall">{r.object_id?.slice(0,8)}</small>{auditObjectRef(r)&&<button className="rmButton" type="button" data-audit-event={r.id} onClick={()=>setSelectedObject(auditObjectRef(r))}>Linimasa</button>}</>},
  {id:'detail',label:'Rincian',cell:r=><small className="rmCellSmall govDetail">{Object.entries(r.detail||{}).filter(([,v])=>v!=null&&v!=='').slice(0,4).map(([k,v])=>k+': '+(typeof v==='string'?v:JSON.stringify(v))).join(' · ').slice(0,220)}</small>}
  ]
  const table=(page:readonly Row[],filtered=false,keys?:readonly string[])=><WorkspaceTableViewport dataFirst={dataFirst} label="Audit log" className="rmTableWrap"><ContinuumReadTable rows={page} columns={display} keys={keys} rowKey={r=>r.id} className="rmTable" disableDomSort={dataFirst} empty={<div className="rmEmptySmall">{filtered?'Tidak ada catatan sesuai pencarian.':'Belum ada catatan.'}</div>}/></WorkspaceTableViewport>
