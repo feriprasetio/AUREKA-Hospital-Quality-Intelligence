@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readGridRows,readGridPage,normalizeReadGridView,moveReadGridColumn} from '../lib/aureka/read-grid.ts'
+import {readGridRows,readGridPage,normalizeReadGridView,moveReadGridColumn,normalizeReadGridFilters} from '../lib/aureka/read-grid.ts'
 const cols=[{id:'name',label:'Nama',value:r=>r.name},{id:'count',label:'Jumlah',value:r=>r.count}]
 test('all loaded rows are searched and sorted before paging; null last in either direction',()=>{
  const rows=Array.from({length:61},(_,i)=>({id:i,name:'Unit '+i,count:i===60?null:i}))
@@ -25,4 +25,15 @@ test('shared view pins first identity, keeps required columns, strips hidden sor
  assert.deepEqual(moveReadGridColumn(view.order,'id',1),view.order)
  assert.deepEqual(moveReadGridColumn(view.order,'name',-1),['id','name','count','detail'])
  assert.deepEqual(view.order,['id','count','name','detail'])
+})
+
+test('typed grid filters use explicit enums and inclusive numeric/date bounds before pagination',()=>{
+ const columns=[{id:'status',label:'Status',value:r=>r.status,filter:{kind:'enum',options:['Aktif','Selesai']}},{id:'count',label:'Jumlah',value:r=>r.count,filter:{kind:'number'}},{id:'date',label:'Tanggal',value:r=>r.date,filter:{kind:'date'}}]
+ const rows=[{status:'Aktif',count:0,date:'2026-01-01'},{status:'Aktif',count:5,date:'2026-02-01'},{status:'Selesai',count:5,date:'2026-02-01'},{status:'Aktif',count:null,date:'2026-02-01'},{status:'Aktif',count:5,date:'2026-02-30'}]
+ const filters=[{key:'status',value:'Aktif'},{key:'count',value:'0',end:'5'},{key:'date',value:'2026-01-01',end:'2026-02-01'}]
+ assert.deepEqual(readGridPage(rows,columns,'',[],1,15,filters).rows,rows.slice(0,2))
+ assert.deepEqual(normalizeReadGridFilters([{key:'unknown',value:'x'},{key:'status',value:'private'},{key:'count',value:'10',end:'2'},{key:'date',value:'2026-02-30'}],columns),[])
+ assert.deepEqual(normalizeReadGridFilters(filters,columns.filter(c=>c.id!=='status')).map(f=>f.key),['count','date'])
+ assert.deepEqual(readGridRows(rows,columns,'',[],[{key:'count',value:'',end:'0'}]),[rows[0]])
+ assert.equal(readGridRows(rows,columns,'',[],[{key:'status',value:'Selesai'}]).length,1)
 })
