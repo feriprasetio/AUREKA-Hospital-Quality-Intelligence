@@ -255,7 +255,7 @@ const handlePausedRequest = async ({ request, requestId }) => {
       risk_register: risks, incidents, staff_directory: staff, oppe_fppe_evaluations: fppeRecords,
       clinical_pathway_templates: pathwayTemplates,
       staff_team_assignments: [{ id:'assignment-fixture',staff_id: staff[0].id, room_id: 1, assignment_status: 'active', is_locked: true,assigned_at:'2026-11-01T00:00:00Z' }],
-      standard_operating_procedures:[{id:'spo-fixture',title:'SPO Sintetis',document_number:'UI-SPO-01',revision_number:'01',issue_date:'2026-11-01',status:'approved',related_units:['Unit Uji'],procedure_steps:[{step_number:1,content:'Langkah sintetis'}],updated_at:'2026-11-01T00:00:00Z'}],
+      standard_operating_procedures:[{id:'spo-fixture',title:'SPO Sintetis',document_number:'UI-SPO-01',revision_number:'01',issue_date:'2026-11-01',status:'approved',related_units:['Unit Uji'],procedure_steps:[{step_number:1,content:'Langkah sintetis terbaru'}],updated_at:'2026-11-01T00:00:00Z'},{id:'spo-fixture-old',title:'SPO Sintetis terdahulu',document_number:'UI-SPO-01',revision_number:'00',issue_date:'2026-10-01',status:'archived',related_units:['Unit Uji'],procedure_steps:[{step_number:1,content:'Langkah sintetis lama'}],updated_at:'2026-10-01T00:00:00Z'},{id:'spo-fixture-other',title:'SPO berbeda',document_number:'UI-SPO-02',revision_number:'02',issue_date:'2026-10-01',status:'approved',related_units:['Unit Uji'],procedure_steps:[{step_number:1,content:'Bukan revisi dokumen ini'}],updated_at:'2026-10-01T00:00:00Z'}],
     }
     let rows = sources[resource] || []
     for (const [key, value] of url.searchParams) {
@@ -849,6 +849,18 @@ try {
         await click('[data-governance-review] [data-arctic-report-studio] summary')
         await wait("document.querySelector('[data-governance-review] [data-report-preview]').textContent.includes('RTL dalam cakupan')")
         assert.equal(await evaluate("document.querySelector('[data-governance-review] [data-report-csv]').disabled"),true)
+      }
+      if(hash==='#indikator-mutu/spo'){
+        await clickText('.spoWorkspace .rmTable button','SPO Sintetis')
+        await wait("document.querySelector('.spoEditor')")
+        await clickText('.spoEditor button','Bandingkan revisi tersimpan')
+        await wait("document.querySelector('[data-spo-revision-comparison] .rmTable')?.textContent.includes('Langkah sintetis lama')")
+        assert.ok(await evaluate("document.querySelector('[data-spo-revision-comparison] .rmTable').textContent.includes('Langkah sintetis terbaru')"))
+        assert.equal(await evaluate("Array.from(document.querySelectorAll('[data-spo-revision-comparison] select option')).some(o=>o.textContent.includes('Revisi 02'))"),false)
+        await key('Escape')
+        await wait("!document.querySelector('[data-spo-revision-comparison]')")
+        await clickText('.spoEditorTop button','Kembali ke Register')
+        await wait("document.querySelector('.spoRegister .rmTable')")
       }
       if(hash==='#indikator-mutu/monitoring'){
         await wait("document.querySelector('.hlReportingPanel [data-read-grid-search]')")
