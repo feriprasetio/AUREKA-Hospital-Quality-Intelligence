@@ -584,6 +584,27 @@ try {
     await wait("document.querySelector('[data-arctic-pin-left]')")
     await click('[data-arctic-pin-left]')
     await wait("document.querySelector('[data-arctic-pin]')?.dataset.arcticPin==='safety:incidents'")
+    // Reorder, undo and redo through the real navigation controls.
+    await click('[data-arctic-pin-undo]')
+    await wait("document.querySelector('[data-arctic-pin]')?.dataset.arcticPin==='home:'")
+    await click('[data-arctic-pin-redo]')
+    await wait("document.querySelector('[data-arctic-pin]')?.dataset.arcticPin==='safety:incidents'")
+    // Stub only the host clipboard, keeping the real URL construction and click handler.
+    const originalLocation=await evaluate("location.href")
+    await evaluate("(()=>{const u=new URL(location.href);u.searchParams.set('synthetic_private_filter','do-not-copy');history.replaceState(history.state,'',u);window.__arcticClipboard=[];window.__arcticClipboardDescriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__arcticClipboard.push(value)}}});return true})()")
+    try{
+      await click('[data-arctic-copy-page]')
+      await wait("window.__arcticClipboard?.length===1")
+      const copied=await evaluate("window.__arcticClipboard[0]")
+      const expected=new URL(originalLocation)
+      expected.search=''
+      expected.hash='#keselamatan-pasien/incidents'
+      assert.equal(copied,expected.href,'Clipboard must use only the authorized canonical page, not query parameters')
+      await wait("document.querySelector('.arcticPinNotice')?.textContent.includes('Tautan halaman disalin')")
+    }finally{
+      await evaluate("(()=>{const d=window.__arcticClipboardDescriptor;if(d)Object.defineProperty(navigator,'clipboard',d);else delete navigator.clipboard;delete window.__arcticClipboard;delete window.__arcticClipboardDescriptor;history.replaceState(history.state,'',"+JSON.stringify(originalLocation)+");return true})()")
+    }
+    await click('.arcticActionsTrigger')
     await click('[data-arctic-focus-enter]')
     await wait("document.querySelector('[data-arctic-focus=true]') && !document.querySelector('.arcticCategoryStrip') && document.querySelector('.arcticGridFooter')")
     await click('[data-arctic-focus-exit]')
@@ -604,8 +625,17 @@ try {
     await click('[data-arctic-restore]')
     await wait("document.querySelectorAll('[data-arctic-pin]').length===2")
     await screenshot('arctic-session-pins')
+    await click('.arcticActionsTrigger')
+    assert.equal(await evaluate("document.querySelector('[data-arctic-pin-undo]')?.disabled"),true,'Restored session must not restore undo history')
+    await key('Escape')
     await click('.arcticPinClose')
     await wait("document.querySelectorAll('[data-arctic-pin]').length===1")
+    await click('.arcticActionsTrigger')
+    await click('[data-arctic-pin-undo]')
+    await wait("document.querySelectorAll('[data-arctic-pin]').length===2")
+    await click('[data-arctic-pin-redo]')
+    await wait("document.querySelectorAll('[data-arctic-pin]').length===1")
+    await key('Escape')
     await leaveArctic()
     assert.equal(await evaluate("sessionStorage.getItem('aureka:continuum:session:v1')"),null)
     await enterArctic()
