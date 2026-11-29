@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
+import CanonicalEncounterCoverage from '@/components/patient-registry/CanonicalEncounterCoverage'
 import {toUserFacingError} from '@/lib/ui/error-feedback'
 import {parseClinicalCaseMix,parseHistoricalReconciliation,type CaseMix,type Reconciliation} from '@/lib/aureka/historical-clinical-intelligence'
 type Mode='reconciliation'|'icd'|'case-mix'
@@ -29,6 +30,7 @@ export default function HistoricalClinicalIntelligence({roomId,year,mode}:{roomI
  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><h3>{mode==='reconciliation'?'Rekonsiliasi episode dan DPJP':mode==='icd'?'Diagnosis individual dan ICD-10':'Case Mix · diagnosis, unit dan LOS'}</h3>{mode==='reconciliation'&&<button type="button" className="prButton" onClick={()=>setOpen(v=>!v)}>{open?'Tutup':'Lihat hasil rekonsiliasi'}</button>}</div>
  {open&&<>{current?.error?<p role="alert">{current.error}</p>:!current?.data?<p role="status">Memuat analisis sumber…</p>:null}
  {rec&&<>
+ <CanonicalEncounterCoverage roomId={roomId} year={year}/>
  <div className="pmaKpis pmaKpis3">{[['Record historis',rec.records],['Episode ID lokal terverifikasi sumber',rec.episode_verified],['DPJP cocok dengan master',rec.dpjp_verified]].map(([label,n])=><article key={String(label)}><span>{label}</span><strong>{fmt(n as number|null)}</strong></article>)}</div>
  <p>Record siap validasi {fmt(rec.ready)} · tervalidasi {fmt(rec.validated)}. Pencocokan sumber tidak mengubah status logbook. Episode ID lokal bukan identitas Encounter SIMRS.</p>
  <div className="pmaGrid">{[rec.episode_states,rec.dpjp_states].map((rows,i)=><div key={i} className="prPanel"><h4>{i===0?'Status kunci episode':'Status DPJP'}</h4>{rows?rows.map(r=><div className="pmaQualityRow" key={r.state}><span>{labels[r.state]||r.state}</span><b>{fmt(r.count)}</b>{rec.records>0&&<progress max={rec.records} value={r.count}/>}</div>):<p>Hak akses kinerja SDM diperlukan.</p>}</div>)}</div>

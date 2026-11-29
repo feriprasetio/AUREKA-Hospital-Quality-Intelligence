@@ -14,3 +14,13 @@ export function parseEncounterReview(v:unknown,recordId:string):EncounterReviewS
 export function assertEncounterMutation(v:unknown,recordId:string,status:string):void{
  if(!object(v)||v.record_id!==recordId||v.status!==status)throw new Error('Perubahan encounter belum dikonfirmasi.')
 }
+
+const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0
+export type EncounterCoverage={year:number;room_id:number|null;basis:'source_records_and_approved_links_v1';records:number;ready_technical:number;validated_technical:number;pending_live:number;approved_records:number;canonical_encounters:number;stale_links:number;pathway_links:number;clinical_review_links:number;consultation_links:number}
+export function parseEncounterCoverage(v:unknown,year:number,room:number|null):EncounterCoverage{
+ const keys=['records','ready_technical','validated_technical','pending_live','approved_records','canonical_encounters','stale_links','pathway_links','clinical_review_links','consultation_links']
+ if(!object(v)||v.year!==year||v.room_id!==room||v.basis!=='source_records_and_approved_links_v1'||!keys.every(k=>count(v[k])))throw new Error('Cakupan encounter tidak sesuai kontrak.')
+ const d=v as EncounterCoverage
+ if(d.ready_technical+d.validated_technical>d.records||d.pending_live+d.approved_records>d.validated_technical||d.stale_links+d.pending_live+d.approved_records>d.records||d.canonical_encounters>d.approved_records||(d.approved_records===0&&(d.pathway_links+d.clinical_review_links+d.consultation_links>0)))throw new Error('Jumlah cakupan encounter tidak konsisten.')
+ return d
+}
