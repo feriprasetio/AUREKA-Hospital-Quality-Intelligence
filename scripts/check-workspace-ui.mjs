@@ -863,6 +863,12 @@ try {
         await wait("document.querySelector('.spoRegister .rmTable')")
       }
       if(hash==='#indikator-mutu/monitoring'){
+        await click('.hlReportingPanel [data-read-grid-typed-filters] summary')
+        await fill('.hlReportingPanel [data-read-grid-filter=months]','13','HTMLInputElement')
+        await wait("document.querySelector('.hlReportingPanel [data-read-grid-count]').textContent.includes('0 hasil')")
+        await fill('.hlReportingPanel [data-read-grid-filter=months]','','HTMLInputElement')
+        await wait("document.querySelector('.hlReportingTable').textContent.includes('Informasi dan Pengaduan')")
+        await click('.hlReportingPanel [data-read-grid-typed-filters] summary')
         await wait("document.querySelector('.hlReportingPanel [data-read-grid-search]')")
         await fill('.hlReportingPanel [data-read-grid-search]','NOT-FOUND-ROOM','HTMLInputElement')
         await wait("document.querySelector('.hlReportingTable').textContent.includes('Tidak ada ruangan sesuai pencarian')")

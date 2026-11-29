@@ -139,7 +139,7 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
    {id:'actions',label:'Aksi',required:true,cell:r=>canManage?<button type="button" className="rmIconButton" disabled={busy} onClick={()=>setDraft({...r})}>Edit</button>:'Baca-saja'}
   ]
   const priorityColumns:readonly ReadGridColumn<PriorityArea>[]=[
-   {id:'title',label:'Area prioritas',value:r=>r.title},{id:'priority',label:'Prioritas',value:r=>r.priority==='tinggi'?1:r.priority==='sedang'?2:3},{id:'owner',label:'Unit / penanggung jawab',value:r=>roomLabel(r.owner_room_id)+' · '+(r.responsible_person||'')},{id:'due',label:'Tenggat',value:r=>r.due_date},{id:'status',label:'Status',value:r=>STATUS[r.status]||r.status}
+   {id:'title',label:'Area prioritas',value:r=>r.title},{id:'priority',label:'Prioritas',value:r=>r.priority==='tinggi'?1:r.priority==='sedang'?2:3},{id:'owner',label:'Unit / penanggung jawab',value:r=>roomLabel(r.owner_room_id)+' · '+(r.responsible_person||'')},{id:'due',label:'Tenggat',value:r=>r.due_date,filter:{kind:'date'}},{id:'status',label:'Status',value:r=>STATUS[r.status]||r.status,filter:{kind:'enum',options:Object.values(STATUS)}}
   ]
   const activityStatus:Record<ProgramActivity['status'],string>={planned:'Direncanakan',in_progress:'Berjalan',completed:'Selesai',on_hold:'Ditunda',cancelled:'Dibatalkan'}
   const activityDisplay:readonly ReadTableColumn<ProgramActivity>[]=[
@@ -152,7 +152,7 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
    {id:'actions',label:'Aksi',required:true,cell:r=>canManage?<button type="button" className="rmIconButton" disabled={activityBusy} onClick={()=>editActivity(r)}>Edit</button>:'Baca-saja'}
   ]
   const activityColumns:readonly ReadGridColumn<ProgramActivity>[]=[
-   {id:'title',label:'Kegiatan',value:r=>r.title},{id:'owner',label:'Unit / penanggung jawab',value:r=>roomLabel(r.owner_room_id)+' · '+(r.responsible_person||'')},{id:'start',label:'Mulai',value:r=>r.start_date},{id:'end',label:'Selesai',value:r=>r.end_date},{id:'status',label:'Status',value:r=>activityStatus[r.status]||r.status},{id:'progress',label:'Progres',value:r=>r.progress_percent}
+   {id:'title',label:'Kegiatan',value:r=>r.title},{id:'owner',label:'Unit / penanggung jawab',value:r=>roomLabel(r.owner_room_id)+' · '+(r.responsible_person||'')},{id:'start',label:'Mulai',value:r=>r.start_date,filter:{kind:'date'}},{id:'end',label:'Selesai',value:r=>r.end_date,filter:{kind:'date'}},{id:'status',label:'Status',value:r=>activityStatus[r.status]||r.status,filter:{kind:'enum',options:Object.values(activityStatus)}},{id:'progress',label:'Progres',value:r=>r.progress_percent,filter:{kind:'number'}}
   ]
   return <section className="rmPanel govWorkspace annualProgramWorkspace" aria-label="Program kerja tahunan">
     <div className="rmSectionHead">

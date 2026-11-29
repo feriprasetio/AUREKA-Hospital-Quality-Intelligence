@@ -128,7 +128,7 @@ export default function GovernanceProgramWorkspace({rooms,dataFirst=false}:{room
       </div>}
   ]
   const columns:readonly ReadGridColumn<Action>[]=[
-    {id:'title',label:'Tindak lanjut',value:a=>a.title},{id:'method',label:'Metode',value:a=>a.improvement_method},{id:'owner',label:'Penanggung jawab',value:a=>[LEVEL_LABEL[a.responsible_level],a.assigned_to_name,a.room_name].filter(Boolean).join(' · ')},{id:'due',label:'Tenggat',value:a=>a.due_date},{id:'status',label:'Status',value:a=>STATUS_LABEL[a.status]||a.status}
+    {id:'title',label:'Tindak lanjut',value:a=>a.title},{id:'method',label:'Metode',value:a=>a.improvement_method},{id:'owner',label:'Penanggung jawab',value:a=>[LEVEL_LABEL[a.responsible_level],a.assigned_to_name,a.room_name].filter(Boolean).join(' · ')},{id:'due',label:'Tenggat',value:a=>a.due_date,filter:{kind:'date'}},{id:'status',label:'Status',value:a=>STATUS_LABEL[a.status]||a.status,filter:{kind:'enum',options:Object.values(STATUS_LABEL)}}
   ]
   const selectedLabel=issuerFilter==='ALL'?'Semua pemberi rekomendasi':ISSUER_LABEL[issuerFilter]
   return <section className="rmPanel govWorkspace" aria-label="Rekomendasi dan rencana tindak lanjut">

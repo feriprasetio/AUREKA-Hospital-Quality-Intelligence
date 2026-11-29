@@ -21,7 +21,7 @@ const OBJECT_LABEL: Record<string, string> = { recommendation: 'Rekomendasi', ac
 const ACTION_LABEL: Record<string, string> = { view_sensitive: 'Melihat data sensitif', create: 'Membuat', update: 'Mengubah', submit: 'Mengajukan', publish: 'Menerbitkan', save_draft: 'Menyimpan draf', evaluate: 'Mengevaluasi', setting_update: 'Mengubah pengaturan', client_error: 'Error tampilan' }
 const actionLabel = (a: string) => ACTION_LABEL[a] || (a?.startsWith('decision_') ? 'Keputusan: ' + a.slice(9).replace(/_/g, ' ') : a?.startsWith('permission_') ? 'Hak akses: ' + a.slice(11).replace(/_/g, ' ') : (a || '-').replace(/_/g, ' '))
 
-const AUDIT_COLUMNS:readonly ReadGridColumn<Row>[]=[{id:'time',label:'Waktu',value:r=>r.created_at},{id:'actor',label:'Pengguna',value:r=>r.actor_name},{id:'role',label:'Role',value:r=>r.actor_role},{id:'action',label:'Tindakan',value:r=>actionLabel(r.action)},{id:'object',label:'Objek',value:r=>OBJECT_LABEL[r.object_type]||r.object_type}]
+const AUDIT_COLUMNS:readonly ReadGridColumn<Row>[]=[{id:'time',label:'Waktu',value:r=>r.created_at},{id:'actor',label:'Pengguna',value:r=>r.actor_name},{id:'role',label:'Role',value:r=>r.actor_role},{id:'action',label:'Tindakan',value:r=>actionLabel(r.action)},{id:'object',label:'Objek',value:r=>OBJECT_LABEL[r.object_type]||r.object_type,filter:{kind:'enum',options:Object.values(OBJECT_LABEL)}}]
 export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}={}) {
   const [rows, setRows] = useState<Row[]>([])
   const [type, setType] = useState('')

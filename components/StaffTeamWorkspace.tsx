@@ -212,7 +212,7 @@ export default function StaffTeamWorkspace({
     {id:'action',label:'Aksi',required:true,cell:r=>canRelease?<button type="button" className="stRelease" disabled={busy||loading} onClick={()=>void releaseStaff(r.assignment,r.staff)}>Lepaskan</button>:'Baca-saja'}
   ]
   const columns:readonly ReadGridColumn<RosterRow>[]=[
-    {id:'name',label:'Nama',value:r=>r.staff?.display_name},{id:'profession',label:'Profesi',value:r=>r.staff?.profession_group},{id:'position',label:'Jabatan',value:r=>r.staff?.position_title},{id:'date',label:'Tanggal penugasan',value:r=>r.assignment.assigned_at},{id:'status',label:'Status',value:r=>r.assignment.is_locked?'Terkunci':'Aktif'}
+    {id:'name',label:'Nama',value:r=>r.staff?.display_name},{id:'profession',label:'Profesi',value:r=>r.staff?.profession_group},{id:'position',label:'Jabatan',value:r=>r.staff?.position_title},{id:'date',label:'Tanggal penugasan',value:r=>r.assignment.assigned_at},{id:'status',label:'Status',value:r=>r.assignment.is_locked?'Terkunci':'Aktif',filter:{kind:'enum',options:['Terkunci','Aktif']}}
   ]
   return (
     <section className="staffTeam">

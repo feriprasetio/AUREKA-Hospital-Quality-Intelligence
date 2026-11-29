@@ -58,7 +58,7 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S052 · Kinerja PIC | DATA GRID | #indikator-mutu/monitoring/kinerja-pic | [PicPerformanceWorkspace](../../components/PicPerformanceWorkspace.tsx) | Terpetakan di kode |
 | S053 · Rekonsiliasi indikator | RECONCILIATION | #indikator-mutu/rekonsiliasi | [QualityReconciliationWorkspace](../../components/QualityReconciliationWorkspace.tsx) | Terpetakan di kode |
 | S054 · Keselamatan pasien — overview | ANALYTICS | #keselamatan-pasien | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Terpetakan di kode |
-| S055 · Register insiden | DATA GRID | #keselamatan-pasien/incidents | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Pilot sebagian |
+| S055 · Register insiden | DATA GRID | #keselamatan-pasien/incidents | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx), [ContinuumReadGrid](../../components/workspace/ContinuumReadGrid.tsx) | Pilot filter enum/angka/tanggal pada delapan tampilan register, saved view presentasi lokal; bukan filter universal server |
 | S056 · Form pelaporan insiden | FORM | Register / tambah insiden | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Terpetakan di kode |
 | S057 · Impor Excel register insiden | RECONCILIATION | Register / impor Excel | [IncidentExcelImport](../../components/patient-safety/IncidentExcelImport.tsx) | Terpetakan di kode |
 | S058 · Investigasi / RCA | WORKFLOW | #keselamatan-pasien/investigation | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Terpetakan di kode |

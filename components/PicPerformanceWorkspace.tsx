@@ -33,7 +33,7 @@ type Dashboard = { role: string; window_days: number; generated_at: string; rows
 const fmtDate = (value?: string | null) => value ? new Date(value).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Pontianak' }) : 'Belum ada input'
 const number = (value: number) => Number(value || 0).toLocaleString('id-ID')
 
-const PIC_COLUMNS:readonly ReadGridColumn<PicRow>[]=[{id:'name',label:'PIC',value:r=>r.pic_name},{id:'room',label:'Unit',value:r=>r.room_name},{id:'total',label:'Total logbook',value:r=>r.records_total},{id:'window',label:'Logbook periode',value:r=>r.records_window},{id:'validated',label:'Tervalidasi',value:r=>r.records_validated},{id:'last',label:'Data terakhir dibuat',value:r=>r.last_created_at}]
+const PIC_COLUMNS:readonly ReadGridColumn<PicRow>[]=[{id:'name',label:'PIC',value:r=>r.pic_name},{id:'room',label:'Unit',value:r=>r.room_name},{id:'total',label:'Total logbook',value:r=>r.records_total,filter:{kind:'number'}},{id:'window',label:'Logbook periode',value:r=>r.records_window,filter:{kind:'number'}},{id:'validated',label:'Tervalidasi',value:r=>r.records_validated,filter:{kind:'number'}},{id:'last',label:'Data terakhir dibuat',value:r=>r.last_created_at}]
 export default function PicPerformanceWorkspace({dataFirst=false}:{dataFirst?:boolean}={}) {
   const [days, setDays] = useState(30)
   const [data, setData] = useState<Dashboard | null>(null)
