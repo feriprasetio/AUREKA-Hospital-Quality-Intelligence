@@ -1,5 +1,6 @@
 'use client'
 import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
+import AuditObjectActivity from '@/components/governance/AuditObjectActivity'
 
 
 import { WorkspaceIntelligenceMetrics } from '@/components/workspace/WorkspaceIntelligence'
@@ -24,6 +25,7 @@ const AUDIT_COLUMNS:readonly ReadGridColumn<Row>[]=[{id:'time',label:'Waktu',val
 export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}={}) {
   const [rows, setRows] = useState<Row[]>([])
   const [type, setType] = useState('')
+  const [activityId,setActivityId]=useState<number|null>(null)
   const [loading, setLoading] = useState(true)
   const [reportSnapshot,setReportSnapshot]=useState('')
   const [error, setError] = useState('')
@@ -33,7 +35,7 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
   const load = useCallback(async () => {
     const isCurrent=beginLoad()
     if(!isCurrent)return
-    setLoading(true); setError('');setRows([]);setReportSnapshot('')
+    setLoading(true); setError('');setRows([]);setReportSnapshot('');setActivityId(null)
     try{
       const { data, error: e } = await aurekaSupabase.rpc('aureka_gov_audit_log', { p_limit: 500, p_object_type: type || null })
       if(!isCurrent())return
@@ -44,12 +46,13 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
     finally{if(isCurrent()){setLoadedType(type);setLoading(false)}}
   }, [type,beginLoad])
   useEffect(() => { void load() }, [load])
+  const activityAnchor=activityId===null?null:rows.find(row=>row.id===activityId)
   const display:readonly ReadTableColumn<Row>[]=[
  {id:'time',label:'Waktu',required:true,cell:r=>new Date(r.created_at).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})},
  {id:'actor',label:'Pengguna',required:true,cell:r=>r.actor_name||'-'},
  {id:'role',label:'Role',cell:r=>r.actor_role||'-'},
  {id:'action',label:'Tindakan',required:true,cell:r=><span title={r.action}>{actionLabel(r.action)}</span>},
- {id:'object',label:'Objek',cell:r=><>{OBJECT_LABEL[r.object_type]||r.object_type}<small className="rmCellSmall">{r.object_id?.slice(0,8)}</small></>},
+ {id:'object',label:'Objek',cell:r=><>{OBJECT_LABEL[r.object_type]||r.object_type}<small className="rmCellSmall">{r.object_id?.slice(0,8)}</small>{r.object_id&&<button type="button" className="rmButton" onClick={()=>setActivityId(r.id)}>Riwayat objek</button>}</>},
  {id:'detail',label:'Rincian',cell:r=><small className="rmCellSmall govDetail">{Object.entries(r.detail||{}).filter(([,v])=>v!=null&&v!=='').slice(0,4).map(([k,v])=>k+': '+(typeof v==='string'?v:JSON.stringify(v))).join(' · ').slice(0,220)}</small>}
  ]
  const table=(page:readonly Row[],filtered=false,keys?:readonly string[])=><WorkspaceTableViewport dataFirst={dataFirst} label="Audit log" className="rmTableWrap"><ContinuumReadTable rows={page} columns={display} keys={keys} rowKey={r=>r.id} className="rmTable" disableDomSort={dataFirst} empty={<div className="rmEmptySmall">{filtered?'Tidak ada catatan sesuai pencarian.':'Belum ada catatan.'}</div>}/></WorkspaceTableViewport>
@@ -67,6 +70,7 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
         { label: 'Jenis objek dalam hasil', value: new Set(rows.map(row => row.object_type)).size },
       ]} /></ContinuumSummary>
       {dataFirst&&!pending&&!error&&reportSnapshot&&<AggregateReportStudio key={reportSnapshot+type} report={{title:'Draf cakupan Audit Log',source:'aureka_gov_audit_log',scope:type?OBJECT_LABEL[type]||'Jenis objek dipilih':'Semua jenis objek yang dimuat',snapshot:reportSnapshot,method:'Hitungan peristiwa dan jumlah jenis objek dari hasil RPC existing.',limitation:'Maksimal 500 catatan. Bukan audit trail lengkap, pengesahan kepatuhan atau bukti nihil pelanggaran. Tidak memuat aktor, ID objek atau rincian peristiwa.',metrics:[['Catatan dimuat',rows.length],['Jenis objek dalam hasil',new Set(rows.map(r=>r.object_type)).size]]}}/>}
+      {activityAnchor&&!pending&&!error&&reportSnapshot&&<AuditObjectActivity key={reportSnapshot+activityAnchor.id} rows={rows} anchorId={activityAnchor.id} objectLabel={OBJECT_LABEL[activityAnchor.object_type]||activityAnchor.object_type} snapshot={reportSnapshot} labelAction={actionLabel} onClose={()=>setActivityId(null)}/>}
       {error && <div className="rmNotice error" role="alert"><span>Perlu perhatian</span><p>{error}</p></div>}
       {pending ? <div className="rmLoading"><span className="rmSpinner" />Memuat…</div> : !error && (
         dataFirst?<><p>Menampilkan maksimal 500 catatan dari RPC existing. Pencarian tidak mencakup rincian sensitif atau data di luar hasil yang dimuat.</p><ContinuumReadGrid key={type} rows={rows} columns={AUDIT_COLUMNS} display={display} label="Kontrol audit log">{table}</ContinuumReadGrid></>:table(rows)
