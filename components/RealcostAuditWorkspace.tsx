@@ -5,6 +5,7 @@ import type { ChangeEvent, CSSProperties } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requestSensitiveAccess } from '@/lib/aureka/sensitive-access'
 import RealcostClinicalLinkagePanel from '@/components/RealcostClinicalLinkagePanel'
+import RealcostImportMonitor from '@/components/RealcostImportMonitor'
 import {
   REALCOST_COST_COMPONENTS,
   type RealcostDashboard,
@@ -701,6 +702,7 @@ export default function RealcostAuditWorkspace({ sb }: Props) {
         <div style={mutedStyle()}>Selesai diimpor: {dateTimeLabel(latestImport.completed_at)}</div>
       </section>}
       {canImport && renderImportPanel()}
+      {canImport && !loading && !accessError && <RealcostImportMonitor sb={sb} refreshKey={busy ? 'import-active' : 'idle'}/>}
       {!canImport && <div style={mutedStyle()}>Unggah workbook hanya tersedia bagi pengguna dengan hak realcost.import.</div>}
       {latestImport && summary && <section style={{ display: 'grid', gap: 12 }}>
         <nav style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} aria-label="Navigasi Audit Realcost">
