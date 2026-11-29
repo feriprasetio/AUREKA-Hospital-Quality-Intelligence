@@ -1,4 +1,5 @@
 'use client'
+import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
 import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
 
 import { useCallback,useEffect,useMemo,useState } from 'react'
@@ -248,6 +249,7 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
   {view==='detail'&&active&&<>
    <div className="ihtActions"><button type="button" onClick={()=>setView('list')}>← Kembali ke Register</button><button type="button" disabled={working} onClick={()=>void openEvent(active)}>Muat Ulang</button></div>
    <div className="ihtCard"><b>{active.event_code} · {active.status}</b><h3>{active.title}</h3><p>{active.topic} · {dateLabel(active.start_at)} · {active.venue}</p><p>Penyelenggara: {active.organizer} · Narasumber: {(active.instructor_json||[]).join(', ')||'-'}</p></div>
+   {(role==='ADMIN'||role==='PMKP')&&<SourceLinkedActionsPanel sourceKind="education" sourceId={active.id}/>}
    {canManage&&<div className="ihtCard"><h4>Tambah Peserta Tenaga Kerja</h4><div className="ihtActions"><select value={selectedStaff} onChange={e=>setSelectedStaff(e.target.value)}><option value="">Pilih dari Direktori Tenaga Kerja</option>{staff.map(p=><option key={p.id} value={p.id}>{p.display_name} · {p.profession_group||p.position_title}</option>)}</select><button type="button" disabled={!selectedStaff||working} onClick={()=>void addStaff()}>Tambah Peserta</button></div></div>}
    <div className="ihtCard"><h4>Daftar Peserta · {participants.length}</h4>{working?<p>Memuat peserta…</p>:participants.length===0?<p>Belum ada peserta.</p>:<div className="ihtTableWrap"><table><thead><tr><th>Nama</th><th>Profesi / Unit</th><th>Status</th><th>Sertifikat</th><th>Aksi</th></tr></thead><tbody>{participants.map(p=>{const c=certFor(p.id);return <tr key={p.id}><td>{p.full_name}</td><td>{p.profession_or_program||'-'} · {rooms.find(x=>x.id===p.room_id)?.name||'-'}</td><td>{p.status}</td><td>{c?.certificate_number||'Belum diterbitkan'}</td><td><div className="ihtActions">{canManage&&p.status!=='completed'&&<button type="button" disabled={busyId===p.id} onClick={()=>void markPresent(p)}>Konfirmasi Hadir</button>}{c?.certificate_number?<button type="button" onClick={()=>void download(c)}>Unduh PDF</button>:canManage&&p.status==='completed'?<button type="button" disabled={busyId===p.id} onClick={()=>void issueCertificate(p)}>Terbitkan Sertifikat PDF</button>:null}</div></td></tr>})}</tbody></table></div>}</div>
   </>}

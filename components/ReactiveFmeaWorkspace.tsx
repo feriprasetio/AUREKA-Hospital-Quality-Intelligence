@@ -1,4 +1,5 @@
 'use client'
+import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
 import {useCallback,useEffect,useMemo,useState} from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
@@ -26,6 +27,7 @@ export default function ReactiveFmeaWorkspace({role,rooms=[],initialRoomId=null,
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [search,setSearch]=useState('')
+ const [rtlFmea,setRtlFmea]=useState('')
  const [showForm,setShowForm]=useState(false)
  const [selectedId,setSelectedId]=useState('')
  const [mode,setMode]=useState('')
@@ -108,6 +110,7 @@ export default function ReactiveFmeaWorkspace({role,rooms=[],initialRoomId=null,
   </>}
   {screen==='register'&&<>
    <div className="rfmeaActions"><button type="button" onClick={()=>setScreen('overview')}>Kembali ke ringkasan</button><input aria-label="Cari FMEA Reaktif" placeholder="Cari kode, unit, mode kegagalan…" value={search} onChange={e=>setSearch(e.target.value)} style={{minHeight:38,padding:9,borderRadius:9,border:'1px solid var(--line)',background:'var(--surface)',color:'var(--text)',flex:'1 1 230px'}}/><button type="button" className="primary" onClick={()=>create()} disabled={!available.length}>＋ Analisis dari Insiden</button></div>
+   {(role==='ADMIN'||role==='PMKP')&&visible.length>0&&<div className="rfmeaPanel"><label>RTL dari FMEA Reaktif<select value={visible.some(row=>row.id===rtlFmea)?rtlFmea:''} onChange={e=>setRtlFmea(e.target.value)}><option value="">Pilih analisis FMEA</option>{visible.map(row=><option key={row.id} value={row.id}>{row.fmea_code}</option>)}</select></label>{visible.some(row=>row.id===rtlFmea)&&<SourceLinkedActionsPanel sourceKind="fmea" sourceId={rtlFmea}/>}</div>}
    {loading?<div className="rfmeaPanel">Memuat register…</div>:visible.length===0?<div className="rfmeaPanel">Belum ada analisis FMEA Reaktif.</div>:<div className="rfmeaPanel"><div className="rfmeaTableWrap"><table className="rfmeaTable"><thead><tr><th>Kode FMEA</th><th>Insiden sumber</th><th>Mode kegagalan</th><th>Unit</th><th>S/O/D</th><th>RPN</th><th>Prioritas</th><th>Status</th></tr></thead><tbody>{visible.map(row=><tr key={row.id}><td><b>{row.fmea_code}</b><small>{new Date(row.created_at).toLocaleDateString('id-ID')}</small></td><td>{row.incident_code_snapshot||'Tautan sumber tidak tersedia'}</td><td>{row.failure_mode}<small>Dampak: {row.failure_effect}</small><small>Penyebab: {row.causes}</small></td><td>{row.unit_name}</td><td>{row.severity}/{row.occurrence}/{row.detection}</td><td><b>{row.rpn}</b></td><td><span className={'rfmeaTag '+priorityClass(row.priority)}>{row.priority}</span></td><td><select aria-label={'Status '+row.fmea_code} value={row.status} disabled={busy} onChange={e=>void updateStatus(row,e.target.value)} style={{padding:7,borderRadius:8,border:'1px solid var(--line)',background:'var(--surface)',color:'var(--text)'}}><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Evaluated">Evaluated</option><option value="Closed">Closed</option></select></td></tr>)}</tbody></table></div></div>}
   </>}
   {showForm&&typeof document!=='undefined'&&createPortal(<div className="rfmea" style={{display:'contents'}}><div className="rfmeaBackdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setShowForm(false)}}><section ref={reactiveDialogRef} tabIndex={-1} className="rfmeaPanel rfmeaDialog" role="dialog" aria-modal="true" aria-labelledby="rfmea-create-title"><h3 id="rfmea-create-title">Analisis FMEA Reaktif dari Insiden</h3><p style={{fontSize:12,color:'var(--muted)'}}>Pilih insiden sumber. Setelah tersimpan, hubungan dengan insiden tidak dapat diganti secara diam-diam.</p>

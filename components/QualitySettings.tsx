@@ -1,4 +1,5 @@
 'use client'
+import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
 
 import AsyncStatePanel from '@/components/AsyncStatePanel'
 import { prepareAnnualQualityCatalog, type AnnualCatalogPlan } from '@/lib/aureka/annual-quality-workbook'
@@ -1286,6 +1287,7 @@ export default function QualitySettings({ rooms, initialTab = 'programs', showTa
               </>}
             >
               {edit ? editor(edit, setEdit, () => void publish()) : newOne ? editor(newOne, setNewOne, () => void add()) : null}
+              {(role==='ADMIN'||role==='PMKP')&&edit?.id&&<SourceLinkedActionsPanel sourceKind="indicator" sourceId={String(edit.id)}/>}
             </AurekaModal>
             {currentVersionAnchor&&<ProfileVersionReview key={String(currentVersionAnchor.id)} profiles={profiles} anchor={currentVersionAnchor} onClose={()=>setVersionAnchor(null)}/>}
             {dataFirst&&profileGrouping==='all'?loading?<AsyncStatePanel state="loading" title="Memuat profil indikator" compact/>:loadError?<AsyncStatePanel state="error" title="Profil indikator belum tersedia" description={loadError} onRetry={()=>void load()} compact/>:<ContinuumReadGrid key={scope} rows={filteredProfiles} columns={profileSort} display={profileDisplay} label="Daftar profil indikator" showSearch={false}>{(page,_filtered,keys)=><WorkspaceTableViewport dataFirst label="Profil indikator"><ContinuumReadTable rows={page} columns={profileDisplay} keys={keys} rowKey={p=>String(p.id)} className="rmTable continuumProfileTable" disableDomSort empty="Tidak ada indikator yang cocok dengan filter ini."/></WorkspaceTableViewport>}</ContinuumReadGrid>:<div style={{ display: 'grid', gap: 7 }}>

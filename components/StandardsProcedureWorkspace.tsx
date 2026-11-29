@@ -1,4 +1,5 @@
 'use client'
+import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
 import ContinuumReadGrid from '@/components/workspace/ContinuumReadGrid'
 import ContinuumReadTable,{type ReadTableColumn} from '@/components/workspace/ContinuumReadTable'
 import ContinuumSummary from '@/components/workspace/ContinuumSummary'
@@ -227,6 +228,7 @@ export default function StandardsProcedureWorkspace({role,userId,dataFirst=false
     {selected||manual?<section className="spoEditor">
       <div className="spoEditorTop"><button type="button" className="spoLinkButton" onClick={back}>← Kembali ke Register</button><span className={'spoStatus spoStatus-'+(selected?.status||'draft')}>{labels[selected?.status||'draft']}</span></div>
       <div className="spoEditorHeading"><div><span className="spoEyebrow">{selected?'DETAIL DAN REVISI DOKUMEN':'DOKUMEN BARU'}</span><h2>{draft.title||'SPO baru'}</h2><p>Pastikan isi hasil ekstraksi sesuai dokumen sumber sebelum diajukan.</p></div><div><button type="button" className="spoButton spoButtonSecondary" onClick={()=>void download()} disabled={busy}>Unduh DOCX</button><button type="button" className="spoButton spoButtonSecondary" onClick={printPdf} disabled={busy}>Cetak / Simpan PDF</button></div></div>
+      {(role==='ADMIN'||role==='PMKP')&&selected?.id&&<SourceLinkedActionsPanel sourceKind="sop" sourceId={selected.id}/>}
       <fieldset className="spoFieldset" disabled={!editing||busy}>
         <section className="spoSection"><h3>Identitas dan Pengesahan</h3><div className="spoGrid">
           <label>Judul SPO<input value={draft.title} onChange={e=>setField('title',e.target.value)}/></label>
