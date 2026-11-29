@@ -1,0 +1,3 @@
+# Canonical encounter review
+
+Two independent human attestations of the exact SIMRS identifier are required, with active user role and clinical permissions. Source patient, admission and discharge dates must remain consistent and the record validated. Same reference and source identity may link multiple records; conflicting evidence fails closed. Raw reference is not persisted; hash is private. Withdrawn/rejected links retain audit fields. Only approved live links appear in the private analytic join view. This is not a SIMRS feed and no historical data is automatically merged. Transfers with different dates, direct integration, consumer migration, owner UAT and source coverage remain open.

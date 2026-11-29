@@ -8,6 +8,7 @@ import { aurekaSupabase } from '@/lib/aureka/supabase'
 import AsyncStatePanel from '@/components/AsyncStatePanel'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { requestSensitiveAccess } from '@/lib/aureka/sensitive-access'
+import CanonicalEncounterPanel from '@/components/patient-registry/CanonicalEncounterPanel'
 import { parsePatientCrossModuleHistory,type PatientCrossModuleHistory } from '@/lib/aureka/patient-cross-module-history'
 
 /**
@@ -342,6 +343,7 @@ function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onCl
               <b>Pengukuran indikator mutu terkait episode pasien</b>
               {linkedHistory.episodes.length === 0 ? <p className="ptEmpty">Belum ada episode logbook pasien yang dapat ditampilkan pada unit dalam kewenangan Anda.</p> : linkedHistory.episodes.map((item) => <div className="ptLinkedRow" key={item.id}><strong>{fmt(item.record_date)} · {item.unit || 'Unit tidak tercatat'}</strong><em>{item.status === 'validated' ? 'Tervalidasi' : item.review_required ? 'Perlu review' : 'Tercatat'}</em>{item.local_episode_id&&<small>Episode ID lokal: {item.local_episode_id}</small>}{item.diagnosis_items&&item.diagnosis_items.length>0&&<div className="ptLinkedIndicators"><b>Diagnosis individual · ICD-10</b>{item.diagnosis_items.map((d,i)=><div key={i} className="ptLinkedIndicator"><span>{d.term}</span><b>{d.code||'Belum dipetakan'}</b><small>{d.status==='validated'?'Pemetaan tervalidasi':d.status==='proposed'?'Usulan kode':d.status==='context_review'?'Perlu review konteks':'Perlu pemetaan'}</small></div>)}</div>}{item.validation_note && <small>{item.validation_note}</small>}{item.indicators?.length > 0 && <div className="ptLinkedIndicators">{item.indicators.map((indicator) => <div className="ptLinkedIndicator" key={indicator.code}><span>{indicator.code} · {indicator.title}</span><b>{indicator.answer || 'Belum ada jawaban'}</b>{indicator.review_required && <small>Perlu verifikasi</small>}</div>)}</div>}</div>)}
             </div>
+            {linkedHistory.clinical_visible&&showIdentity&&<CanonicalEncounterPanel records={linkedHistory.episodes.map(e=>({id:e.id,date:e.record_date,unit:e.unit}))}/>}
             <div className="ptLinkedSection">
               <b>Clinical Pathway</b>
               {!linkedHistory.clinical_visible?<p className="ptEmpty">Akses rincian klinis tidak tersedia.</p>:!linkedHistory.pathways.length?<p className="ptEmpty">Belum ada audit dengan Patient ID yang sama pada cakupan ini.</p>:linkedHistory.pathways.map(a=><div className="ptLinkedRow" key={a.id}><strong>{a.template_name} · versi {a.template_version}</strong><span>{a.unit||'Unit belum tercatat'} · {fmt(a.admission_date)} – {fmt(a.discharge_date)}</span><em>{a.status}</em><small>{a.source_quality_record_id?'Referensi logbook tersimpan':'Referensi logbook belum terhubung'}</small></div>)}
