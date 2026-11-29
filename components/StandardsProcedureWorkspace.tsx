@@ -1,5 +1,6 @@
 'use client'
 import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
+import SpoRevisionComparison from '@/components/workspace/SpoRevisionComparison'
 import ContinuumReadGrid from '@/components/workspace/ContinuumReadGrid'
 import ContinuumReadTable,{type ReadTableColumn} from '@/components/workspace/ContinuumReadTable'
 import ContinuumSummary from '@/components/workspace/ContinuumSummary'
@@ -58,6 +59,7 @@ export default function StandardsProcedureWorkspace({role,userId,dataFirst=false
   const [selected,setSelected]=useState<Row|null>(null)
   const [draft,setDraft]=useState<Draft>(empty)
   const [manual,setManual]=useState(false)
+  const [compareOpen,setCompareOpen]=useState(false)
   const [notice,setNotice]=useState<{kind:'success'|'error'|'info';text:string}|null>(null)
 
   const load=useCallback(async()=>{
@@ -83,8 +85,8 @@ export default function StandardsProcedureWorkspace({role,userId,dataFirst=false
     return (filter==='all'||r.status===filter)&&text.includes(search.trim().toLocaleLowerCase('id-ID'))
   }),[rows,filter,search])
   const setField=<K extends keyof Draft,>(key:K,value:Draft[K])=>setDraft(old=>({...old,[key]:value}))
-  const startManual=()=>{setSelected(null);setDraft(empty());setManual(true);setNotice({kind:'info',text:'Form SPO baru siap diisi. Dokumen sumber hanya diproses sementara di browser.'})}
-  const openRow=(row:Row)=>{setSelected(row);setDraft(mapDraft(row));setManual(false);setNotice(null)}
+  const startManual=()=>{setCompareOpen(false);setSelected(null);setDraft(empty());setManual(true);setNotice({kind:'info',text:'Form SPO baru siap diisi. Dokumen sumber hanya diproses sementara di browser.'})}
+  const openRow=(row:Row)=>{setCompareOpen(false);setSelected(row);setDraft(mapDraft(row));setManual(false);setNotice(null)}
   // Browser-local extraction only; no Storage upload, server file payload or original binary archive.
   const uploadFile=async(file?:File)=>{
     if(!file)return
@@ -199,7 +201,7 @@ export default function StandardsProcedureWorkspace({role,userId,dataFirst=false
     try{printStructuredContent(draft.title||'SPO AUREKA',sections())}
     catch(error){setNotice({kind:'error',text:error instanceof Error?error.message:'Pratinjau PDF tidak dapat dibuka.'})}
   }
-  const back=()=>{setSelected(null);setDraft(empty());setManual(false);setNotice(null)}
+  const back=()=>{setCompareOpen(false);setSelected(null);setDraft(empty());setManual(false);setNotice(null)}
   const editing=(!selected||(['draft','pending_review'].includes(selected.status)))&&canManage
   const steps=draft.procedure_steps
 
@@ -228,6 +230,7 @@ export default function StandardsProcedureWorkspace({role,userId,dataFirst=false
     {selected||manual?<section className="spoEditor">
       <div className="spoEditorTop"><button type="button" className="spoLinkButton" onClick={back}>← Kembali ke Register</button><span className={'spoStatus spoStatus-'+(selected?.status||'draft')}>{labels[selected?.status||'draft']}</span></div>
       <div className="spoEditorHeading"><div><span className="spoEyebrow">{selected?'DETAIL DAN REVISI DOKUMEN':'DOKUMEN BARU'}</span><h2>{draft.title||'SPO baru'}</h2><p>Pastikan isi hasil ekstraksi sesuai dokumen sumber sebelum diajukan.</p></div><div><button type="button" className="spoButton spoButtonSecondary" onClick={()=>void download()} disabled={busy}>Unduh DOCX</button><button type="button" className="spoButton spoButtonSecondary" onClick={printPdf} disabled={busy}>Cetak / Simpan PDF</button></div></div>
+      {selected&&!loading&&!loadError&&<><button type="button" className="spoButton spoButtonSecondary" disabled={busy||!selected.document_number?.trim()} onClick={()=>setCompareOpen(true)}>Bandingkan revisi tersimpan</button>{compareOpen&&<SpoRevisionComparison key={selected.id+'|'+selected.updated_at} rows={rows} anchor={selected} onClose={()=>setCompareOpen(false)}/>}</>}
       {(role==='ADMIN'||role==='PMKP')&&selected?.id&&<SourceLinkedActionsPanel sourceKind="sop" sourceId={selected.id}/>}
       <fieldset className="spoFieldset" disabled={!editing||busy}>
         <section className="spoSection"><h3>Identitas dan Pengesahan</h3><div className="spoGrid">
