@@ -391,7 +391,7 @@ const login = async (role, legacy = true) => {
   await wait("document.querySelector('.workspaceDesk')")
 }
 
-// Navigation is now default; data-first is an independently reversible pilot.
+// Capsule and supported data-first layouts default on; both remain independently reversible.
 const enterArctic = async () => {
   await click('.arcticPreviewSwitch')
   await wait("document.querySelector('[data-arctic-shell=continuum]')")
@@ -451,9 +451,18 @@ try {
   })
   await login('ADMIN', false)
   await wait("document.querySelector('.ccSectionHead')")
-  await check('default capsule navigation and independent data-first rollback', async () => {
-    await wait("document.querySelector('[data-arctic-shell=continuum]')")
-    assert.equal(await evaluate("Boolean(document.querySelector('[data-arctic-preview=true], aside.sidebar'))"),false)
+  await check('default data-first capsule layout and independent rollback', async () => {
+    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]')")
+    assert.equal(await evaluate("Boolean(document.querySelector('aside.sidebar'))"),false)
+    await click('.arcticActionsTrigger')
+    await click('[data-arctic-data-preview]')
+    await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
+    assert.equal(await evaluate("new URLSearchParams(location.search).get('arctic')"),'0')
+    await send('Page.reload')
+    await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
+    await click('.arcticActionsTrigger')
+    await click('[data-arctic-data-preview]')
+    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]')")
     await leaveArctic()
     assert.equal(await evaluate("new URLSearchParams(location.search).get('nav')"),'legacy')
   })
