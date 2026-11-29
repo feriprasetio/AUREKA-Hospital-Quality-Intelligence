@@ -196,13 +196,12 @@ export default function HomeClient(){
  },[user?.id,role,roomsList,selectedWorkspaceRoomId,selectedQualityRoomId,room?.id,allRoomsScope])
  const mobileSidebar=useAccessibleSidebar()
  const [sidebarIsCollapsed,setSidebarCollapsed]=useState(false)
- const [arcticPreview,setArcticPreview]=useState(false)
- useEffect(()=>{setArcticPreview(new URLSearchParams(window.location.search).get('arctic')==='1')},[])
- // Capsule navigation is the default; experimental data layouts remain opt-in.
+ // Data-first is the normal layout on capsule navigation; explicit URL opt-out is retained.
+ const [arcticPreview,setArcticPreview]=useState(true)
  const [arcticNavigation,setArcticNavigation]=useState(true)
- useEffect(()=>{setArcticNavigation(new URLSearchParams(window.location.search).get('nav')!=='legacy')},[])
- const changeArcticNavigation=(enabled:boolean)=>{mobileSidebar.close();const url=new URL(window.location.href);if(enabled)url.searchParams.delete('nav');else{url.searchParams.set('nav','legacy');url.searchParams.delete('arctic');clearContinuumSession();setArcticPreview(false)}window.history.replaceState(window.history.state,'',url);setArcticNavigation(enabled)}
- const changeArcticDataPreview=(enabled:boolean)=>{const url=new URL(window.location.href);if(enabled)url.searchParams.set('arctic','1');else{url.searchParams.delete('arctic');clearContinuumSession()}window.history.replaceState(window.history.state,'',url);setArcticPreview(enabled)}
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const capsule=params.get('nav')!=='legacy';setArcticNavigation(capsule);setArcticPreview(capsule&&params.get('arctic')!=='0')},[])
+ const changeArcticNavigation=(enabled:boolean)=>{mobileSidebar.close();const url=new URL(window.location.href);if(enabled){url.searchParams.delete('nav');setArcticPreview(url.searchParams.get('arctic')!=='0')}else{url.searchParams.set('nav','legacy');url.searchParams.delete('arctic');clearContinuumSession();setArcticPreview(false)}window.history.replaceState(window.history.state,'',url);setArcticNavigation(enabled)}
+ const changeArcticDataPreview=(enabled:boolean)=>{const url=new URL(window.location.href);if(enabled){url.searchParams.set('arctic','1')}else{url.searchParams.set('arctic','0');clearContinuumSession()}window.history.replaceState(window.history.state,'',url);setArcticPreview(enabled)}
  useEffect(()=>{
   if(typeof document==='undefined')return
   document.documentElement.dataset.theme='solid'
