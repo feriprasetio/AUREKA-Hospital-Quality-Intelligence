@@ -1,4 +1,6 @@
 'use client'
+import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
+
 import { useCallback,useEffect,useMemo,useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
@@ -95,6 +97,7 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
  const [certificates,setCertificates]=useState<Certificate[]>([])
  const [active,setActive]=useState<EventRow|null>(null)
  const [loading,setLoading]=useState(true)
+ const [reportSnapshot,setReportSnapshot]=useState('')
  const [working,setWorking]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
@@ -113,9 +116,9 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
  const [showTemplateEditor,setShowTemplateEditor]=useState(false)
 
  const load=useCallback(async()=>{
-  setLoading(true);setError('')
+  setLoading(true);setError('');setReportSnapshot('')
   const {data,error:e}=await education().from('education_events').select('id,event_code,title,topic,organizer,room_id,start_at,end_at,venue,instructor_json,learning_objectives,status').eq('event_type','in_house_training').order('start_at',{ascending:false}).limit(500)
-  if(e){setEvents([]);setError('Register IHT belum dapat dimuat: '+e.message)}else setEvents((data||[]) as EventRow[])
+  if(e){setEvents([]);setError('Register IHT belum dapat dimuat: '+e.message)}else {setEvents((data||[]) as EventRow[]);setReportSnapshot(new Date().toISOString())}
   if(canManage){
    const {data:people,error:staffError}=await aurekaSupabase.schema('aureka_quality').from('staff_directory').select('id,employee_code,display_name,profession_group,position_title,source_unit').eq('directory_status','available').order('display_name').limit(2000)
    if(staffError)setError('Direktori tenaga kerja belum dapat dimuat: '+staffError.message)
@@ -233,6 +236,7 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
   {canManage&&<div className="ihtActions"><button type="button" onClick={()=>setShowTemplateEditor(true)}>Atur template sertifikat</button></div>}
   {showTemplateEditor&&<CertificateTemplateEditor templateKey="in_house_training" role={role} onClose={()=>setShowTemplateEditor(false)}/>} 
   {error&&<div className="ihtNotice error" role="alert">{error}</div>}{notice&&<div className="ihtNotice" role="status">{notice}</div>}
+  {dataFirst&&view!=='detail'&&!loading&&!working&&!error&&reportSnapshot&&<AggregateReportStudio key={reportSnapshot} report={{title:'Draf tinjauan register IHT',source:'education_events · in_house_training',scope:'Kegiatan yang dimuat dan diizinkan RLS, tanpa filter pencarian',snapshot:reportSnapshot,method:'Hitungan status kegiatan existing.',limitation:'Maksimal 500 kegiatan terakhir yang dimuat; bukan rekap seluruh kegiatan atau capaian kompetensi. Tidak memuat nama, peserta, atau sertifikat.',metrics:[['Kegiatan dimuat',events.length],['Selesai',countDone],['Dibatalkan',events.filter(x=>x.status==='cancelled').length],['Status lain',events.filter(x=>x.status!=='completed'&&x.status!=='cancelled').length]]}}/>}
   {view==='overview'&&<>
    <div className="ihtMetrics"><div><span>Total Kegiatan</span><b>{events.length}</b></div><div><span>Kegiatan Selesai</span><b>{countDone}</b></div><div><span>Kegiatan Terjadwal</span><b>{countUpcoming}</b></div></div>
    <div className="ihtCard"><h3>Ringkasan pelatihan</h3><button type="button" disabled={loading} onClick={()=>setView('list')}>Lihat In House Training</button>{canManage&&<button type="button" onClick={()=>setShowForm(true)}>＋ Tambah Kegiatan</button>}</div>
