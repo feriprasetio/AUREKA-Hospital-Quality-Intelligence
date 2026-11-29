@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
+import ActionClosureEvidence from '@/components/governance/ActionClosureEvidence'
 import {IMPROVEMENT_SOURCE_TYPES,parseImprovementLinks,parseImprovementSources,sourceMeta,type SourceKind,type ImprovementSource,type ImprovementLink} from '@/lib/aureka/improvement-source-engine'
 import {toUserFacingError} from '@/lib/ui/error-feedback'
 import {aurekaConfirm} from '@/components/ui/aurekaConfirm'
@@ -61,6 +62,7 @@ export default function ImprovementSourcePanel({actions}:{actions:Action[]}){
    <label>Rencana tindak lanjut<select value={selected} disabled={busy||searching} onChange={e=>{setSelected(e.target.value);setResults(null);setNotice('')}}><option value="">Pilih RTL yang telah tersimpan</option>{actions.map(a=><option value={a.id} key={a.id}>{a.title} · {a.status}</option>)}</select></label>
    {!actions.length&&<p>Belum ada RTL pada filter ini. Buat RTL melalui tombol yang sudah tersedia.</p>}
    {action&&<>
+    <ActionClosureEvidence key={actionId} actionId={actionId} revision={revision}/>
     <h4>Sumber terhubung</h4>
     {!currentLinks&&!error?<p role="status">Memuat relasi…</p>:currentLinks?.length===0?<p>Belum ada sumber terhubung.</p>:currentLinks&&<div className="rmTableWrap"><table className="rmTable"><thead><tr><th>Modul</th><th>Sumber</th><th>Status sumber</th><th>Aksi</th></tr></thead><tbody>{currentLinks.map(l=><tr key={l.source_kind+':'+l.source_id}><td>{sourceMeta(l.source_kind)?.[1]}</td><td>{l.label}<small className="rmCellSmall">{l.source_id}</small></td><td>{l.source_status||'—'}</td><td><div className="rmActions"><a className="rmIconButton" href={sourceMeta(l.source_kind)?.[2]}>Buka modul</a><button className="rmIconButton" type="button" disabled={busy||searching} onClick={()=>void changeLink(l.source_kind,l.source_id,false)}>Lepaskan</button></div></td></tr>)}</tbody></table></div>}
     <div className="govFormRow"><label>Jenis sumber<select value={kind} disabled={busy||searching} onChange={e=>{setKind(e.target.value as SourceKind);setResults(null)}}>{IMPROVEMENT_SOURCE_TYPES.map(([k,title])=><option key={k} value={k}>{title}</option>)}</select></label><label>Cari kode, judul atau ID sumber<input maxLength={100} value={query} disabled={busy||searching} onChange={e=>{setQuery(e.target.value);setResults(null)}} placeholder="Kosongkan untuk 40 sumber terbaru"/></label></div>
