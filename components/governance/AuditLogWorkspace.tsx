@@ -1,4 +1,6 @@
 'use client'
+import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
+
 
 import { WorkspaceIntelligenceMetrics } from '@/components/workspace/WorkspaceIntelligence'
 import { useCallback, useEffect, useState } from 'react'
@@ -23,6 +25,7 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
   const [rows, setRows] = useState<Row[]>([])
   const [type, setType] = useState('')
   const [loading, setLoading] = useState(true)
+  const [reportSnapshot,setReportSnapshot]=useState('')
   const [error, setError] = useState('')
   const beginLoad=useLatestWorkspaceRequest(type)
   const [loadedType,setLoadedType]=useState<string|null>(null)
@@ -30,13 +33,13 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
   const load = useCallback(async () => {
     const isCurrent=beginLoad()
     if(!isCurrent)return
-    setLoading(true); setError('');setRows([])
+    setLoading(true); setError('');setRows([]);setReportSnapshot('')
     try{
       const { data, error: e } = await aurekaSupabase.rpc('aureka_gov_audit_log', { p_limit: 500, p_object_type: type || null })
       if(!isCurrent())return
       if(e)throw e
       if(!Array.isArray(data))throw new Error('Hasil audit belum lengkap.')
-      setRows(data as Row[])
+      setRows(data as Row[]);setReportSnapshot(new Date().toISOString())
     }catch(cause){if(isCurrent())setError(toUserFacingError(cause,{fallback:'Audit log belum dapat dimuat.'}))}
     finally{if(isCurrent()){setLoadedType(type);setLoading(false)}}
   }, [type,beginLoad])
@@ -63,6 +66,7 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
         { label: 'Peristiwa dimuat', value: rows.length },
         { label: 'Jenis objek dalam hasil', value: new Set(rows.map(row => row.object_type)).size },
       ]} /></ContinuumSummary>
+      {dataFirst&&!pending&&!error&&reportSnapshot&&<AggregateReportStudio key={reportSnapshot+type} report={{title:'Draf cakupan Audit Log',source:'aureka_gov_audit_log',scope:type?OBJECT_LABEL[type]||'Jenis objek dipilih':'Semua jenis objek yang dimuat',snapshot:reportSnapshot,method:'Hitungan peristiwa dan jumlah jenis objek dari hasil RPC existing.',limitation:'Maksimal 500 catatan. Bukan audit trail lengkap, pengesahan kepatuhan atau bukti nihil pelanggaran. Tidak memuat aktor, ID objek atau rincian peristiwa.',metrics:[['Catatan dimuat',rows.length],['Jenis objek dalam hasil',new Set(rows.map(r=>r.object_type)).size]]}}/>}
       {error && <div className="rmNotice error" role="alert"><span>Perlu perhatian</span><p>{error}</p></div>}
       {pending ? <div className="rmLoading"><span className="rmSpinner" />Memuat…</div> : !error && (
         dataFirst?<><p>Menampilkan maksimal 500 catatan dari RPC existing. Pencarian tidak mencakup rincian sensitif atau data di luar hasil yang dimuat.</p><ContinuumReadGrid key={type} rows={rows} columns={AUDIT_COLUMNS} display={display} label="Kontrol audit log">{table}</ContinuumReadGrid></>:table(rows)
