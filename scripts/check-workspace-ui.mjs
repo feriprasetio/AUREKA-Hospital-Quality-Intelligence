@@ -839,7 +839,7 @@ try {
     await wait("document.querySelector('.rmTable th[data-read-column=detail]')")
     await click('[data-read-grid-redo]')
     await wait("!document.querySelector('.rmTable th[data-read-column=detail]')")
-    await clickText('.govWorkspace .rmTable button','Linimasa')
+    await click('.govWorkspace [data-audit-event="1"]')
     await wait("document.querySelector('[data-audit-object-timeline]')")
     assert.equal(await evaluate("document.querySelector('[data-audit-object-timeline] [role=status]').textContent"),'2 peristiwa pada snapshot ini.')
     assert.equal(await evaluate("document.querySelector('[data-audit-object-timeline]').textContent.includes('Error tampilan')"),false)
