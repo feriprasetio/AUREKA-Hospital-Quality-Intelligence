@@ -2,7 +2,7 @@
 import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
 import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
 
-import { useCallback,useEffect,useMemo,useState } from 'react'
+import { useCallback,useEffect,useMemo,useRef,useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
@@ -10,6 +10,7 @@ import CertificateTemplateEditor from '@/components/CertificateTemplateEditor'
 import { loadCertificateLayout, pdfPoint, type CertificateLayout, type CertificateElementId } from '@/lib/aureka/certificate-template'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { qrPdfCommands, certificateVerificationUrl } from '@/lib/aureka/qr-code'
+import { validateTrainingDetail, matchesTrainingSnapshot } from '@/lib/aureka/training-detail-scope'
 
 type Room={id:number;name:string}
 type EventRow={id:string;event_code:string;title:string;topic:string;organizer:string;room_id:number|null;start_at:string;end_at:string|null;venue:string;instructor_json:string[];learning_objectives:string[];status:string}
@@ -97,6 +98,13 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
  const [participants,setParticipants]=useState<Participant[]>([])
  const [certificates,setCertificates]=useState<Certificate[]>([])
  const [active,setActive]=useState<EventRow|null>(null)
+ const detailRequest=useRef<AbortController|null>(null)
+ const listRequest=useRef<AbortController|null>(null)
+ const mounted=useRef(true)
+ const activeEventId=useRef<string|null>(null)
+ const mutation=useRef(false)
+ const [loadedEventId,setLoadedEventId]=useState<string|null>(null)
+ const detailReady=!!active&&loadedEventId===active.id
  const [loading,setLoading]=useState(true)
  const [reportSnapshot,setReportSnapshot]=useState('')
  const [working,setWorking]=useState(false)
@@ -117,26 +125,47 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
  const [showTemplateEditor,setShowTemplateEditor]=useState(false)
 
  const load=useCallback(async()=>{
-  setLoading(true);setError('');setReportSnapshot('')
-  const {data,error:e}=await education().from('education_events').select('id,event_code,title,topic,organizer,room_id,start_at,end_at,venue,instructor_json,learning_objectives,status').eq('event_type','in_house_training').order('start_at',{ascending:false}).limit(500)
-  if(e){setEvents([]);setError('Register IHT belum dapat dimuat: '+e.message)}else {setEvents((data||[]) as EventRow[]);setReportSnapshot(new Date().toISOString())}
-  if(canManage){
-   const {data:people,error:staffError}=await aurekaSupabase.schema('aureka_quality').from('staff_directory').select('id,employee_code,display_name,profession_group,position_title,source_unit').eq('directory_status','available').order('display_name').limit(2000)
-   if(staffError)setError('Direktori tenaga kerja belum dapat dimuat: '+staffError.message)
-   else setStaff((people||[]) as Staff[])
-  }
-  setLoading(false)
+  if(!mounted.current)return
+  listRequest.current?.abort()
+  const request=new AbortController();listRequest.current=request
+  setLoading(true);setError('');setReportSnapshot('');setEvents([]);setStaff([])
+  try{
+   const {data,error:e}=await education().from('education_events').select('id,event_code,title,topic,organizer,room_id,start_at,end_at,venue,instructor_json,learning_objectives,status').eq('event_type','in_house_training').order('start_at',{ascending:false}).limit(500).abortSignal(request.signal)
+   if(request.signal.aborted)return
+   if(e||!Array.isArray(data))throw new Error('Register IHT belum dapat dimuat.')
+   setEvents(data as EventRow[]);setReportSnapshot(new Date().toISOString())
+   if(canManage){
+    const {data:people,error:staffError}=await aurekaSupabase.schema('aureka_quality').from('staff_directory').select('id,employee_code,display_name,profession_group,position_title,source_unit').eq('directory_status','available').order('display_name').limit(2000).abortSignal(request.signal)
+    if(request.signal.aborted)return
+    if(staffError||!Array.isArray(people))throw new Error('Direktori tenaga kerja belum dapat dimuat.')
+    setStaff(people as Staff[])
+   }
+  }catch(err){if(!request.signal.aborted)setError(err instanceof Error?err.message:'Register IHT belum dapat dimuat.')}
+  finally{if(!request.signal.aborted)setLoading(false)}
  },[canManage])
- useEffect(()=>{void load()},[load])
+ useEffect(()=>{mounted.current=true;void load();return()=>{mounted.current=false;listRequest.current?.abort();detailRequest.current?.abort();activeEventId.current=null}},[load])
+ const leaveDetail=()=>{
+  if(mutation.current)return
+  detailRequest.current?.abort();activeEventId.current=null;setLoadedEventId(null);setActive(null);setParticipants([]);setCertificates([]);setSelectedStaff('');setWorking(false);setError('');setNotice('');setView('list')
+ }
  const openEvent=async(event:EventRow)=>{
+  if(!mounted.current)return
+  detailRequest.current?.abort()
+  const request=new AbortController();detailRequest.current=request
+  activeEventId.current=event.id
+  setLoadedEventId(null);setParticipants([]);setCertificates([]);setSelectedStaff('')
   setActive(event);setView('detail');setWorking(true);setError('');setNotice('')
-  const [p,c]=await Promise.all([
-   education().from('education_participants').select('id,event_id,participant_type,staff_id,full_name,participant_code,profession_or_program,room_id,status').eq('event_id',event.id).neq('status','cancelled').order('full_name'),
-   education().from('education_certificates').select('id,event_id,participant_id,certificate_number,verification_code,issue_date,object_path,revoked_at,render_snapshot').eq('event_id',event.id).is('revoked_at',null)
-  ])
-  if(p.error)setError('Daftar peserta tidak dapat dimuat: '+p.error.message);else setParticipants((p.data||[]) as Participant[])
-  if(c.error)setError('Register sertifikat tidak dapat dimuat: '+c.error.message);else setCertificates((c.data||[]) as Certificate[])
-  setWorking(false)
+  try{
+   const [p,c]=await Promise.all([
+    education().from('education_participants').select('id,event_id,participant_type,staff_id,full_name,participant_code,profession_or_program,room_id,status').eq('event_id',event.id).neq('status','cancelled').order('full_name').abortSignal(request.signal),
+    education().from('education_certificates').select('id,event_id,participant_id,certificate_number,verification_code,issue_date,object_path,revoked_at,render_snapshot').eq('event_id',event.id).is('revoked_at',null).abortSignal(request.signal)
+   ])
+   if(request.signal.aborted||activeEventId.current!==event.id)return
+   if(p.error||c.error)throw new Error('Detail peserta atau sertifikat belum dapat diverifikasi. Muat ulang kegiatan.')
+   if(!validateTrainingDetail(event.id,p.data,c.data))throw new Error('Respons peserta atau sertifikat tidak sesuai kegiatan aktif.')
+   setParticipants(p.data as Participant[]);setCertificates(c.data as Certificate[]);setLoadedEventId(event.id)
+  }catch(err){if(!request.signal.aborted&&activeEventId.current===event.id)setError(err instanceof Error?err.message:'Detail kegiatan belum dapat dimuat.')}
+  finally{if(!request.signal.aborted&&activeEventId.current===event.id)setWorking(false)}
  }
  const create=async()=>{
   if(!canManage||working)return
@@ -145,7 +174,7 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
   if(Number.isNaN(s.getTime())||(e&&(Number.isNaN(e.getTime())||e<s))){setError('Rentang tanggal kegiatan tidak valid.');return}
   setWorking(true);setError('');setNotice('')
   const {data:auth,error:authError}=await aurekaSupabase.auth.getUser()
-  if(authError||!auth.user){setWorking(false);setError('Sesi autentikasi tidak tersedia.');return}
+  if(authError||!auth.user||auth.user.id!==userId||!mounted.current){setWorking(false);setError('Sesi autentikasi tidak tersedia atau telah berubah.');return}
   const {data,error:saveError}=await education().from('education_events').insert({
    event_type:'in_house_training',title:title.trim(),topic:topic.trim(),organizer:organizer.trim(),room_id:room?Number(room):null,
    start_at:s.toISOString(),end_at:e?.toISOString()||null,venue:venue.trim(),
@@ -158,7 +187,9 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
   await load();void openEvent(data as EventRow)
  }
  const addStaff=async()=>{
-  if(!canManage||!active||!selectedStaff||working)return
+  if(!canManage||!active||!detailReady||!selectedStaff||working||busyId||mutation.current)return
+  mutation.current=true
+  try{
   const p=staff.find(x=>x.id===selectedStaff);if(!p){setError('Tenaga kerja tidak ditemukan.');return}
   setWorking(true);setError('')
   const matched=rooms.find(x=>x.name.trim().toLowerCase()===(p.source_unit||'').trim().toLowerCase())
@@ -169,27 +200,39 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
   },{onConflict:'event_id,participant_type,participant_code',ignoreDuplicates:true})
   setWorking(false);if(e){setError('Peserta gagal ditambahkan: '+e.message);return}
   setNotice('Peserta ditambahkan dari Direktori Tenaga Kerja.');setSelectedStaff('');await openEvent(active)
+  }catch(err){setError(err instanceof Error?err.message:'Operasi kegiatan gagal. Muat ulang status sebelum mencoba lagi.');setWorking(false);setBusyId('')}
+  finally{mutation.current=false}
+
  }
  const markPresent=async(p:Participant)=>{
-  if(!canManage||!active||busyId)return
+  if(!canManage||!active||!detailReady||p.event_id!==active.id||!participants.some(x=>x.id===p.id)||busyId||working||mutation.current)return
+  mutation.current=true
+  try{
   setBusyId(p.id);setError('')
   const {data:auth,error:authError}=await aurekaSupabase.auth.getUser()
-  if(authError||!auth.user){setBusyId('');setError('Sesi autentikasi tidak tersedia.');return}
+  if(authError||!auth.user||auth.user.id!==userId||!mounted.current||activeEventId.current!==active.id){setBusyId('');setError('Sesi autentikasi tidak tersedia atau telah berubah.');return}
   const finish=active.end_at?new Date(active.end_at):new Date(active.start_at)
   const minutes=Math.max(0,Math.round((finish.getTime()-new Date(active.start_at).getTime())/60000))
   const {error:e}=await education().from('education_attendance').upsert({event_id:active.id,participant_id:p.id,attendance_status:'hadir',attended_minutes:minutes,checked_by:auth.user.id,session_label:'Kegiatan utama'},{onConflict:'participant_id,session_label'})
   if(e){setBusyId('');setError('Presensi gagal disimpan: '+e.message);return}
-  const {error:u}=await education().from('education_participants').update({status:'completed'}).eq('id',p.id)
+  if(!mounted.current||activeEventId.current!==active.id)return
+  const {error:u}=await education().from('education_participants').update({status:'completed'}).eq('id',p.id).eq('event_id',active.id)
   setBusyId('');if(u){setError('Presensi tersimpan tetapi status peserta belum berubah: '+u.message);return}
   setNotice('Kehadiran peserta telah dicatat.');await openEvent(active)
+  }catch(err){setError(err instanceof Error?err.message:'Operasi kegiatan gagal. Muat ulang status sebelum mencoba lagi.');setWorking(false);setBusyId('')}
+  finally{mutation.current=false}
+
  }
  const issueCertificate=async(p:Participant)=>{
-  if(!canManage||!active||p.status!=='completed'||busyId)return
+  if(!canManage||!active||!detailReady||p.event_id!==active.id||!participants.some(x=>x.id===p.id)||p.status!=='completed'||busyId||working||mutation.current)return
+  mutation.current=true
+  try{
   const preview=window.open('about:blank','_blank')
   if(!preview){setError('Izinkan jendela browser untuk menampilkan sertifikat.');return}
   setBusyId(p.id);setError('')
   try{
    const layout=await loadCertificateLayout('in_house_training')
+   if(!mounted.current||activeEventId.current!==active.id)throw new Error('Konteks kegiatan berubah.')
    const {data,error:e}=await education().rpc('reserve_in_house_training_certificate',{p_event_id:active.id,p_participant_id:p.id})
    if(e)throw e
    const reservation=(Array.isArray(data)?data[0]:data) as any
@@ -197,11 +240,14 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
    if(!number)throw new Error('Nomor sertifikat tidak dikembalikan server.')
    const proposedSnapshot={kind:'in_house_training',event_id:active.id,participant_id:p.id,
     layout,data:{event:active,participant:p}}
+   if(!mounted.current||activeEventId.current!==active.id)throw new Error('Konteks kegiatan berubah; muat ulang status sertifikat.')
    const {data:frozen,error:freezeError}=await education().rpc('freeze_browser_certificate_snapshot',{
     p_certificate_id:String(reservation.id),p_snapshot:proposedSnapshot
    })
    if(freezeError)throw freezeError
-   const snapshot=(frozen?.snapshot||proposedSnapshot) as typeof proposedSnapshot
+   if(!matchesTrainingSnapshot(frozen?.snapshot,active.id,p.id))throw new Error('Snapshot server tidak sesuai kegiatan dan peserta. PDF tidak dibuat.')
+   if(!mounted.current||activeEventId.current!==active.id)throw new Error('Konteks kegiatan berubah.')
+   const snapshot=frozen.snapshot as typeof proposedSnapshot
    const pdf=makePdf(snapshot.data.event,snapshot.data.participant,number,code,snapshot.layout)
    const url=URL.createObjectURL(pdf)
    preview.location.href=url
@@ -210,16 +256,21 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
    setNotice('Sertifikat '+number+' diterbitkan sebagai data nomor/verifikasi; PDF dibuat sementara di browser tanpa Storage.')
   }catch(err){preview.close();setError('Sertifikat gagal diterbitkan: '+(err instanceof Error?err.message:'Kesalahan tidak diketahui.'))}
   finally{setBusyId('')}
+  }catch(err){setError(err instanceof Error?err.message:'Operasi kegiatan gagal. Muat ulang status sebelum mencoba lagi.');setWorking(false);setBusyId('')}
+  finally{mutation.current=false}
+
  }
  const download=async(c:Certificate)=>{
-  if(!active){setError('Pilih kegiatan sebelum membuka sertifikat.');return}
+  if(!active||!detailReady||c.event_id!==active.id||!certificates.some(x=>x.id===c.id)||busyId||working){setError('Detail sertifikat belum terverifikasi untuk kegiatan aktif.');return}
   const participant=participants.find(p=>p.id===c.participant_id)
   if(!participant){setError('Peserta sertifikat tidak dapat ditemukan.');return}
   const preview=window.open('about:blank','_blank')
   if(!preview){setError('Izinkan jendela browser untuk membuka PDF.');return}
   try{
    const layout=await loadCertificateLayout('in_house_training')
+   if(!mounted.current||activeEventId.current!==active.id)throw new Error('Konteks kegiatan berubah.')
    const frozen=c.render_snapshot
+   if(frozen&&!matchesTrainingSnapshot(frozen,active.id,participant.id))throw new Error('Snapshot sertifikat tidak sesuai kegiatan atau peserta.')
    const pdf=makePdf(frozen?.data?.event||active,frozen?.data?.participant||participant,c.certificate_number,c.verification_code,frozen?.layout||layout)
    const url=URL.createObjectURL(pdf)
    preview.location.href=url
@@ -229,7 +280,7 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
  const countUpcoming=useMemo(()=>events.filter(x=>new Date(x.start_at).getTime()>=Date.now()&&x.status!=='cancelled').length,[events])
  const countDone=useMemo(()=>events.filter(x=>x.status==='completed').length,[events])
  const filtered=useMemo(()=>events.filter(x=>(x.title+' '+x.event_code+' '+x.topic).toLowerCase().includes(search.toLowerCase())),[events,search])
- const certFor=(participantId:string)=>certificates.find(x=>x.participant_id===participantId&&!x.revoked_at)||null
+ const certFor=(participantId:string)=>detailReady?certificates.find(x=>x.event_id===active?.id&&x.participant_id===participantId&&!x.revoked_at)||null:null
 
  const trainingDialogRef = useAccessibleDialog<HTMLElement>({open:showForm,onClose:()=>{if(!working)setShowForm(false)},closeOnEscape:!working,lockScroll:true})
  return <section className="ihtWorkspace">
@@ -247,11 +298,11 @@ export default function InHouseTrainingWorkspace({role,userId,rooms=[],initialRo
    {loading?<div className="ihtCard">Memuat register…</div>:filtered.length===0?<div className="ihtCard">{error?'Register belum dapat dipastikan lengkap.':events.length?'Tidak ada kegiatan yang cocok dengan pencarian.':'Belum ada kegiatan In House Training.'}</div>:<div className="ihtCard"><div className="ihtTableWrap"><table><thead><tr><th>Kode</th><th>Kegiatan</th><th>Jadwal</th><th>Unit</th><th>Status</th><th></th></tr></thead><tbody>{filtered.map(x=><tr key={x.id}><td>{x.event_code}</td><td><b>{x.title}</b><small>{x.topic}</small></td><td>{dateLabel(x.start_at)}</td><td>{rooms.find(y=>y.id===x.room_id)?.name||'Seluruh RS'}</td><td>{x.status}</td><td><button type="button" onClick={()=>void openEvent(x)}>Lihat Detail</button></td></tr>)}</tbody></table></div></div>}
   </>}
   {view==='detail'&&active&&<>
-   <div className="ihtActions"><button type="button" onClick={()=>setView('list')}>← Kembali ke Register</button><button type="button" disabled={working} onClick={()=>void openEvent(active)}>Muat Ulang</button></div>
+   <div className="ihtActions"><button type="button" disabled={!!busyId||mutation.current} onClick={leaveDetail}>← Kembali ke Register</button><button type="button" disabled={working||!!busyId} onClick={()=>void openEvent(active)}>Muat Ulang</button></div>
    <div className="ihtCard"><b>{active.event_code} · {active.status}</b><h3>{active.title}</h3><p>{active.topic} · {dateLabel(active.start_at)} · {active.venue}</p><p>Penyelenggara: {active.organizer} · Narasumber: {(active.instructor_json||[]).join(', ')||'-'}</p></div>
    {(role==='ADMIN'||role==='PMKP')&&<SourceLinkedActionsPanel sourceKind="education" sourceId={active.id}/>}
-   {canManage&&<div className="ihtCard"><h4>Tambah Peserta Tenaga Kerja</h4><div className="ihtActions"><select value={selectedStaff} onChange={e=>setSelectedStaff(e.target.value)}><option value="">Pilih dari Direktori Tenaga Kerja</option>{staff.map(p=><option key={p.id} value={p.id}>{p.display_name} · {p.profession_group||p.position_title}</option>)}</select><button type="button" disabled={!selectedStaff||working} onClick={()=>void addStaff()}>Tambah Peserta</button></div></div>}
-   <div className="ihtCard"><h4>Daftar Peserta · {participants.length}</h4>{working?<p>Memuat peserta…</p>:participants.length===0?<p>Belum ada peserta.</p>:<div className="ihtTableWrap"><table><thead><tr><th>Nama</th><th>Profesi / Unit</th><th>Status</th><th>Sertifikat</th><th>Aksi</th></tr></thead><tbody>{participants.map(p=>{const c=certFor(p.id);return <tr key={p.id}><td>{p.full_name}</td><td>{p.profession_or_program||'-'} · {rooms.find(x=>x.id===p.room_id)?.name||'-'}</td><td>{p.status}</td><td>{c?.certificate_number||'Belum diterbitkan'}</td><td><div className="ihtActions">{canManage&&p.status!=='completed'&&<button type="button" disabled={busyId===p.id} onClick={()=>void markPresent(p)}>Konfirmasi Hadir</button>}{c?.certificate_number?<button type="button" onClick={()=>void download(c)}>Unduh PDF</button>:canManage&&p.status==='completed'?<button type="button" disabled={busyId===p.id} onClick={()=>void issueCertificate(p)}>Terbitkan Sertifikat PDF</button>:null}</div></td></tr>})}</tbody></table></div>}</div>
+   {canManage&&<div className="ihtCard"><h4>Tambah Peserta Tenaga Kerja</h4><div className="ihtActions"><select value={selectedStaff} onChange={e=>setSelectedStaff(e.target.value)}><option value="">Pilih dari Direktori Tenaga Kerja</option>{staff.map(p=><option key={p.id} value={p.id}>{p.display_name} · {p.profession_group||p.position_title}</option>)}</select><button type="button" disabled={!selectedStaff||working||!detailReady||!!busyId} onClick={()=>void addStaff()}>Tambah Peserta</button></div></div>}
+   <div className="ihtCard"><h4>Daftar Peserta · {detailReady?participants.length:'—'}</h4>{working?<p role="status">Memuat peserta…</p>:!detailReady?<p role="status">Detail belum terverifikasi. Muat ulang untuk melanjutkan.</p>:participants.length===0?<p>Belum ada peserta.</p>:<div className="ihtTableWrap"><table><thead><tr><th>Nama</th><th>Profesi / Unit</th><th>Status</th><th>Sertifikat</th><th>Aksi</th></tr></thead><tbody>{participants.map(p=>{const c=certFor(p.id);return <tr key={p.id}><td>{p.full_name}</td><td>{p.profession_or_program||'-'} · {rooms.find(x=>x.id===p.room_id)?.name||'-'}</td><td>{p.status}</td><td>{c?.certificate_number||'Belum diterbitkan'}</td><td><div className="ihtActions">{canManage&&p.status!=='completed'&&<button type="button" disabled={!!busyId||working||!detailReady} onClick={()=>void markPresent(p)}>Konfirmasi Hadir</button>}{c?.certificate_number?<button type="button" disabled={!!busyId||working||!detailReady} onClick={()=>void download(c)}>Unduh PDF</button>:canManage&&p.status==='completed'?<button type="button" disabled={!!busyId||working||!detailReady} onClick={()=>void issueCertificate(p)}>Terbitkan Sertifikat PDF</button>:null}</div></td></tr>})}</tbody></table></div>}</div>
   </>}
   {showForm&&typeof document!=='undefined'&&createPortal(<div className="ihtWorkspace" style={{display:'contents'}}><div className="ihtBackdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!working)setShowForm(false)}}><section ref={trainingDialogRef} tabIndex={-1} className="ihtCard ihtDialog" role="dialog" aria-modal="true" aria-labelledby="iht-create-title"><h3 id="iht-create-title">Tambah Kegiatan In House Training</h3>
    <label>Nama kegiatan *<input value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Topik / materi<input value={topic} onChange={e=>setTopic(e.target.value)}/></label><label>Penyelenggara *<input value={organizer} onChange={e=>setOrganizer(e.target.value)}/></label><label>Unit<select value={room} disabled={lockRoomScope} onChange={e=>setRoom(e.target.value)}><option value="">Seluruh Rumah Sakit</option>{rooms.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Mulai *<input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)}/></label><label>Selesai<input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)}/></label><label>Tempat<input value={venue} onChange={e=>setVenue(e.target.value)}/></label><label>Narasumber (pisahkan dengan koma)<textarea value={instructors} onChange={e=>setInstructors(e.target.value)}/></label>
