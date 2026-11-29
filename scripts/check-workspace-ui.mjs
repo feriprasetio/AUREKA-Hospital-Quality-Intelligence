@@ -35,6 +35,9 @@ let failQualityReads = false
 let failPatientReads=false
 let failInvalidRm=false
 let failQualitySave = false
+let summaryJobs=[]
+let summaryJobScope=null
+let summaryRequests=[]
 let failFppeWrites = false
 let fppeWriteGate = null
 let fppeRecords = []
@@ -162,6 +165,21 @@ const handlePausedRequest = async ({ request, requestId }) => {
         'quality.read.aggregate': ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS','PIC','VALIDATOR'],
       }
       return await fulfill(requestId, (grants[body.p_permission] || []).includes(testRole))
+    }
+    if (resource === 'list_import_summary_jobs') {
+      return await fulfill(requestId,{room_id:body.p_room_id,year:body.p_year,rows:summaryJobScope?.room===body.p_room_id&&summaryJobScope?.year===body.p_year?summaryJobs:[]})
+    }
+    if (resource === 'enqueue_import_summary_job') {
+      summaryJobScope={room:body.p_room_id,year:body.p_year}
+      summaryRequests.push(body.p_request_id)
+      const id='70000000-0000-4000-8000-'+String(summaryRequests.length).padStart(12,'0')
+      summaryJobs=[{id,status:'queued',created_at:'2026-11-29T00:00:00Z',finished_at:null,result:null},...summaryJobs]
+      return await fulfill(requestId,id)
+    }
+    if (resource === 'cancel_import_summary_job') {
+      const job=summaryJobs.find(r=>r.id===body.p_job_id&&r.status==='queued')
+      if(job){job.status='cancelled';job.finished_at='2026-11-29T00:01:00Z'}
+      return await fulfill(requestId,Boolean(job))
     }
     if (resource === 'aureka_patient_record_analytics') {
       if (body.p_year === 2028) return await fulfill(requestId, { message: 'Synthetic analytics failure' }, 503)
@@ -470,6 +488,40 @@ try {
   })
   await check('authenticated desktop frame', () => layout('Overview'))
   await screenshot('overview-1366')
+  await check('durable import summary jobs use actual server state and scoped export', async () => {
+    const root='[data-arctic-operations-center]'
+    const panel='[data-arctic-import-summary-jobs]'
+    await wait(root&&"document.querySelector('[data-arctic-operations-center]')")
+    await clickText(root+' button','Buka pusat operasi')
+    if(await evaluate("Boolean(document.querySelector('[data-arctic-operations-center] select'))")){
+      await fill(root+' select','1','HTMLSelectElement')
+    }
+    await wait("document.querySelector('[data-arctic-import-summary-jobs]')")
+    await clickText(panel+' button','Buka pekerjaan server')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs]')?.textContent.includes('Belum ada pekerjaan')")
+    await clickText(panel+' button','Antrekan ringkasan baru')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs]')?.textContent.includes('Dalam antrean')")
+    assert.equal(summaryRequests.length,1)
+    assert.equal(summaryJobScope.room,1)
+    assert.equal(await evaluate("Boolean(document.querySelector('[data-arctic-import-summary-jobs] table')?.textContent.includes('Unduh CSV'))"),false)
+    await clickText(panel+' button','Batalkan')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs] table')?.textContent.includes('Dibatalkan')")
+    await clickText(panel+' button','Antrekan ringkasan baru')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs] table')?.textContent.includes('Dalam antrean')")
+    assert.equal(summaryRequests.length,2)
+    assert.notEqual(summaryRequests[0],summaryRequests[1])
+    Object.assign(summaryJobs[0],{status:'completed',finished_at:'2026-11-29T00:01:00Z',result:{scope:'all_modes',sample_limit:50,sample_count:4,staging:1,validated:1,committed:2,cancelled:0,snapshot_at:'2026-11-29T00:01:00Z'}})
+    await clickText(panel+' button','Muat ulang pekerjaan')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs] table')?.textContent.includes('4 batch')")
+    await evaluate("window.summaryDownload={};window.summaryBlobFactory=URL.createObjectURL;window.summaryAnchorClick=HTMLAnchorElement.prototype.click;URL.createObjectURL=function(b){window.summaryDownload.text=b.text();return window.summaryBlobFactory.call(URL,b)};HTMLAnchorElement.prototype.click=function(){if(this.download){window.summaryDownload.filename=this.download;return}return window.summaryAnchorClick.call(this)}")
+    try{
+      await clickText(panel+' button','Unduh CSV')
+      await wait("window.summaryDownload.filename")
+      assert.match(await evaluate("window.summaryDownload.text"),/committed,2/)
+      assert.match(await evaluate("window.summaryDownload.filename"),/^ringkasan-impor-mutu-1-\d{4}\.csv$/)
+    }finally{await evaluate("URL.createObjectURL=window.summaryBlobFactory;HTMLAnchorElement.prototype.click=window.summaryAnchorClick;delete window.summaryDownload;delete window.summaryBlobFactory;delete window.summaryAnchorClick")}
+    await clickText(root+' button','Tutup pusat operasi')
+  })
   await check('dialog shortcuts require a safe explicitly registered action', async () => {
     const result = await evaluate(`(()=>{
       const dialog=document.createElement('section')
