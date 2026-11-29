@@ -797,6 +797,17 @@ try {
         await click('[data-governance-review] [data-arctic-report-studio] summary')
         await wait("document.querySelector('[data-governance-review] [data-report-preview]').textContent.includes('RTL dalam cakupan')")
         assert.equal(await evaluate("document.querySelector('[data-governance-review] [data-report-csv]').disabled"),true)
+        await click('[data-governance-workflow-studio] summary')
+        await wait("document.querySelector('[data-governance-workflow-studio] select')")
+        await fill('[data-governance-workflow-studio] select','act-fixture','HTMLSelectElement')
+        await wait("document.querySelector('[data-governance-workflow-studio] ol')?.textContent.includes('Study / Check')")
+        assert.equal(await evaluate("document.querySelector('[data-governance-workflow-studio] button').disabled"),true)
+        await click('[data-governance-workflow-studio] input[type=checkbox]')
+        await clickText('[data-governance-workflow-studio] button','Buka formulir progres')
+        await wait("document.querySelector('.akModal h3')?.textContent==='Perbarui progres'")
+        await key('Escape')
+        await wait("!document.querySelector('.akModal')")
+
       }
       if(hash==='#indikator-mutu/monitoring'){
         await wait("document.querySelector('.hlReportingPanel [data-read-grid-search]')")
