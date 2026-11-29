@@ -1,0 +1,3 @@
+# Source-first improvement
+
+A source record that uses SourceLinkedActionsPanel now supports explicit creation of a canonical RTL with complete PDCA/PDSA plan and its source link in one database transaction. The database reuses existing governance APIs and validates the source catalog, access, assignment and idempotency receipt. No action is automatically created from historical clinical data or unreviewed meeting minutes. Secretariat register now includes this panel. Creation is available only to existing authorized ADMIN/PMKP actors. Positive end-to-end UAT and remaining source-specific screens require review.

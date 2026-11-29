@@ -1,4 +1,5 @@
 'use client'
+import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -455,6 +456,7 @@ export default function SecretariatWorkspace({
             {canManage&&<button type="button" className="secSecondaryButton" onClick={()=>void saveMetadata()} disabled={busy}>Simpan Data Dokumen</button>}
           </div>
           {notice&&<div className={'secNotice secNotice-'+notice.kind} role="status">{notice.text}<button type="button" aria-label="Tutup pesan" onClick={()=>setNotice(null)}>×</button></div>}
+          {canManage&&<SourceLinkedActionsPanel sourceKind="meeting" sourceId={activeMeeting.id}/>}
           <div className="secUploadAll">
             <div><strong>Unggah banyak berkas sekaligus</strong><span>Pengenalan kategori awal memakai nama file/ekstensi. Periksa kategori sebelum memproses.</span></div>
             <button type="button" className="secPrimaryButton" onClick={()=>fileInputRef.current?.click()} disabled={!canManage||busy}>Pilih Beberapa Berkas</button>
