@@ -1,0 +1,3 @@
+# Staff learning evidence
+
+Staff 360 uses a restricted RLS-invoker RPC for recorded education assessment counts and subsequent validated OPPE/FPPE counts. The 180-day temporal window is an engineering default, not a clinical credentialing rule. Existing assessment decisions remain untouched; no scores or notes are returned. Evaluations may appear under multiple training events and do not establish causality. The existing security-definer Staff 360 profile now explicitly requires an active role, password rotation and directory permission, with named survey room scope. Unauthenticated access denial verified by migration assertions; positive authenticated UAT remains open.
