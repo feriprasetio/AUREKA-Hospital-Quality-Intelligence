@@ -1,11 +1,14 @@
 import { aurekaSupabase } from '@/lib/aureka/supabase'
-import { readIndicatorResultDataset } from '@/lib/aureka/quality-result-dataset'
-import { calculateIndicatorResultsForProfiles } from '@/lib/aureka/quality-results-engine'
 import { readAurekaPortfolioSummary } from '@/lib/aureka/metric-contracts'
-import { buildPublicInm, safePublicPartition } from '@/lib/aureka/public-publication-engine'
+import { safePublicPartition } from '@/lib/aureka/public-publication-engine'
 export async function loadPublicInm(year:number,month:number,signal:AbortSignal) {
-  const dataset=await readIndicatorResultDataset(aurekaSupabase,year,null,signal,true)
-  return buildPublicInm(calculateIndicatorResultsForProfiles(dataset.profiles,dataset.rows,year,false),year,month)
+  if(signal.aborted)throw new Error('Permintaan dibatalkan.')
+  const period=String(year)+'-'+String(month).padStart(2,'0')
+  const {data,error}=await aurekaSupabase.functions.invoke('aureka-inm-calculate',{body:{year,month}})
+  if(signal.aborted)throw new Error('Permintaan dibatalkan.')
+  if(error)throw new Error('Kalkulasi INM server belum tersedia, akses tidak memadai, atau belum ada hasil tervalidasi. Muat ulang atau periksa sumber.')
+  if(data?.period!==period||data?.engine!=='shared_quality_results_v1'||!Array.isArray(data?.payload?.indicators)||!data.payload.indicators.length||data.payload.indicators.length>13)throw new Error('Kontrak kalkulasi INM server tidak lengkap.')
+  return data.payload as Record<string,unknown>
 }
 export async function loadPublicAggregate(domain:'safety'|'risk',year:number) {
   const result=await readAurekaPortfolioSummary(aurekaSupabase,year,null)

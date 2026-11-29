@@ -39,3 +39,6 @@ verify_jwt = true
 
 [functions.aureka-username-auth]
 verify_jwt = false
+
+[functions.aureka-inm-calculate]
+verify_jwt = true

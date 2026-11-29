@@ -1,0 +1,3 @@
+# INM server calculation
+
+The Edge Function calculates the same validated INM data using the canonical TypeScript result engine and RLS-scoped user client. A CI parity test prevents silent drift of deployed source copies. The private source fingerprint covers the current master, records and responses; the service-only attestation is bound to user, period, payload, fingerprint and a 120-second single-use window. The enforcement trigger is attached only after compatible UI deployment. Existing snapshots remain unchanged. No automatic publication or source validation. Missing observations are not zero. Positive authenticated UAT and deployment of a compatible Edge Function after every shared-engine change remain necessary.
