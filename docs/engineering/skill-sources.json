@@ -63,6 +63,15 @@
       "path": "skills/security-audit/SKILL.md",
       "resolution": "exact",
       "adoption": "principles_only"
+    },
+    {
+      "requested": "https://github.com/msitarzewski/agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "commit": "8ae6164602c95ca78828b148b9052460ee426885",
+      "license": "MIT",
+      "path": "engineering/engineering-multi-agent-systems-architect.md",
+      "resolution": "exact",
+      "adoption": "principles_only"
     }
   ]
 }
