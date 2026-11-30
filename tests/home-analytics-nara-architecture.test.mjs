@@ -60,9 +60,17 @@ test('shared metric contracts preserve unavailable states and reuse secured sour
 
 test('a missing portfolio section becomes unavailable before reaching Dashboard charts', async () => {
   const readSummary = data => readAurekaPortfolioSummary({ rpc: async () => ({ data, error: null }) }, 2026, null)
-  const complete = { quality: {}, clinical: {}, incidents: {}, risk: {}, program: {} }
+  const complete = {
+    year: 2026, room_id: null, room_name: 'Synthetic hospital',
+    quality: { active_indicators: 0, records: 0, validated: 0, validation_rate: 0, monthly: [], categories: [] },
+    clinical: { episodes: 0, validated_episodes: 0, validation_rate: 0, monthly: [], categories: [],
+      clinical_pathway_audits: 0, clinical_pathway_validated: 0, clinical_death_audits: 0, clinical_death_validated: 0 },
+    incidents: { total: 0, open: 0, closed: 0, monthly: [] },
+    risk: { total: 0, very_high: 0, open: 0, relationships: 0, monthly: [], levels: [], categories: [] },
+    program: { recommendations: 0, actions: 0, open_actions: 0, overdue_actions: 0, completed_actions: 0 },
+  }
   assert.equal((await readSummary(complete)).status, 'complete')
-  for (const payload of [[], { ...complete, quality: null }, { ...complete, risk: [] }]) {
+  for (const payload of [[], { quality: {}, clinical: {}, incidents: {}, risk: {}, program: {} }, { ...complete, quality: null }, { ...complete, risk: [] }]) {
     const result = await readSummary(payload)
     assert.equal(result.status, 'unavailable')
     assert.equal(result.data, null)

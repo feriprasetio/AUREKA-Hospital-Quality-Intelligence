@@ -172,50 +172,55 @@ export default function InfographicsDashboard({ rooms, role, mode = 'full', init
   const [mobileOpen, setMobileOpen] = useState(false)
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [roomValue, setRoomValue] = useState(initialRoomId == null ? '' : String(initialRoomId))
-  const [summary, setSummary] = useState<AurekaPortfolioSummary | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loaded, setLoaded] = useState<{ key: string; summary: AurekaPortfolioSummary; retrievedAt: string } | null>(null)
+  const [finishedKey, setFinishedKey] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [summaryRetrievedAt, setSummaryRetrievedAt] = useState<string | null>(null)
   const [chartId, setChartId] = useState('quality-trend')
   const [chartType, setChartType] = useState<'column' | 'bar' | 'line' | 'donut'>('line')
   const canChooseRoom = GLOBAL_ROLES.includes(role || '') && !unitLocked
   const roomId = roomValue ? Number(roomValue) : null
-  const selectedRoomName = roomId == null ? 'Seluruh rumah sakit' : rooms.find((room) => Number(room.id) === roomId)?.name || 'Unit terpilih'
+  const requestKey = JSON.stringify([year, roomId, role, unitLocked])
+  const current = loaded?.key === requestKey ? loaded : null
+  const summary = current?.summary ?? null
+  const summaryRetrievedAt = current?.retrievedAt ?? null
+  const loading = finishedKey !== requestKey
+  const selectedRoomName = summary?.room_name ?? (roomId == null ? (canChooseRoom ? 'Seluruh rumah sakit' : 'Unit penugasan') : rooms.find((room) => Number(room.id) === roomId)?.name || 'Unit terpilih')
   const qualityOnly = mode === 'quality'
   // Nilai: m1..m12 (bulan), q1..q4 (triwulan), y (tahun).
   const [reportPeriod, setReportPeriod] = useState(() => 'm' + (new Date().getMonth() + 1))
   const parsedPeriod: ReportPeriod = reportPeriod === 'y' ? { kind: 'year' } : reportPeriod.startsWith('q') ? { kind: 'quarter', quarter: Number(reportPeriod.slice(1)) } : { kind: 'month', month: Number(reportPeriod.slice(1)) }
   const [reportBusy, setReportBusy] = useState(false)
-  const [presentOpen, setPresentOpen] = useState(false)
-  const [presentReported, setPresentReported] = useState<{ done: number; total: number; missing: string[] } | null>(null)
+  const [presentationKey, setPresentationKey] = useState<string | null>(null)
+  const [presentReported, setPresentReported] = useState<{ key: string; done: number; total: number; missing: string[] } | null>(null)
   const openPresentation = () => {
+    if (!summary || loading) return
     setPresentReported(null)
-    setPresentOpen(true)
-    if (Number(year) !== new Date().getFullYear()) return
+    setPresentationKey(requestKey)
+    if (summary.year !== new Date().getFullYear()) return
     const month = new Date().getMonth() + 1
-    const scopeRooms = roomId == null ? rooms : rooms.filter((r) => Number(r.id) === roomId)
+    const scopeRooms = summary.room_id == null ? rooms : rooms.filter((r) => Number(r.id) === summary.room_id)
     void readAurekaQualityRoomReportingStatus(aurekaSupabase, Number(year)).then((result) => {
       if (result.status !== 'complete' || !result.data) return
       const done = new Set(result.data.filter((r) => r.month === month).map((r) => r.room_id))
-      setPresentReported({ done: scopeRooms.filter((r) => done.has(Number(r.id))).length, total: scopeRooms.length, missing: scopeRooms.filter((r) => !done.has(Number(r.id))).map((r) => r.name) })
+      setPresentReported({ key: requestKey, done: scopeRooms.filter((r) => done.has(Number(r.id))).length, total: scopeRooms.length, missing: scopeRooms.filter((r) => !done.has(Number(r.id))).map((r) => r.name) })
     })
   }
   // Laporan bulanan PMKP: jendela baru dibuka langsung saat klik (agar tidak diblokir), lalu diisi.
   const openReport = async () => {
-    if (!summary || reportBusy) return
+    if (!summary || loading || reportBusy) return
     const win = window.open('', '_blank')
     if (!win) { setError('Jendela laporan diblokir browser. Izinkan pop-up untuk AUREKA lalu coba lagi.'); return }
     win.document.write('<p style="font-family:sans-serif;padding:24px">Menyiapkan laporan…</p>')
     setReportBusy(true)
     try {
-      const rep = await readAurekaQualityRoomReportingStatus(aurekaSupabase, Number(year))
+      const rep = await readAurekaQualityRoomReportingStatus(aurekaSupabase, summary.year)
       if (rep.status !== 'complete' || !rep.data) throw new Error(rep.error || 'Status pelaporan belum tersedia.')
-      const scopeRooms = roomId == null ? rooms : rooms.filter((r) => Number(r.id) === roomId)
+      const scopeRooms = summary.room_id == null ? rooms : rooms.filter((r) => Number(r.id) === summary.room_id)
       const ms = periodMonths(parsedPeriod)
       const byRoom = new Map<number, number[]>()
       for (const r of rep.data) { const m = Number(r.month); if (!ms.includes(m)) continue; const id = Number(r.room_id); byRoom.set(id, [...(byRoom.get(id) || []), m]) }
       const { data: auth } = await aurekaSupabase.auth.getUser()
-      const html = buildPeriodReportHtml({ year: Number(year), period: parsedPeriod, scope: selectedRoomName, summary: summary as any, rooms: scopeRooms.map((r) => ({ name: r.name, months: byRoom.get(Number(r.id)) || [] })), preparedBy: String(auth.user?.user_metadata?.full_name || auth.user?.email || 'pengguna AUREKA') })
+      const html = buildPeriodReportHtml({ year: summary.year, period: parsedPeriod, scope: summary.room_name, summary: summary as any, rooms: scopeRooms.map((r) => ({ name: r.name, months: byRoom.get(Number(r.id)) || [] })), preparedBy: String(auth.user?.user_metadata?.full_name || auth.user?.email || 'pengguna AUREKA') })
       win.document.open(); win.document.write(html); win.document.close()
     } catch {
       win.close(); setError('Laporan belum dapat disusun. Coba lagi.')
@@ -227,23 +232,21 @@ export default function InfographicsDashboard({ rooms, role, mode = 'full', init
   }, [initialRoomId])
   useEffect(() => {
     let cancelled = false
-    setLoading(true); setError('')
+    setFinishedKey(null); setLoaded(null); setPresentationKey(null); setError('')
     void readAurekaPortfolioSummary(aurekaSupabase, Number(year), roomId).then((result) => {
       if (cancelled) return
       if (result.status !== 'complete' || !result.data) {
-        setSummary(null)
-        setSummaryRetrievedAt(null)
+        setLoaded(null)
         setError('Ringkasan belum dapat dimuat. Coba lagi atau hubungi administrator.')
       } else {
-        setSummary(result.data)
-        setSummaryRetrievedAt(result.retrievedAt)
+        setLoaded({ key: requestKey, summary: result.data, retrievedAt: result.retrievedAt })
       }
-      setLoading(false)
+      setFinishedKey(requestKey)
     }).catch((cause: unknown) => {
-      if (!cancelled) { setSummary(null); setSummaryRetrievedAt(null); setError(toUserFacingError(cause, { fallback: 'Ringkasan belum dapat dimuat.' })); setLoading(false) }
+      if (!cancelled) { setLoaded(null); setError(toUserFacingError(cause, { fallback: 'Ringkasan belum dapat dimuat.' })); setFinishedKey(requestKey) }
     })
     return () => { cancelled = true }
-  }, [year, roomId])
+  }, [year, roomId, requestKey])
 
   const validationRate = useMemo(() => n(summary?.quality.validation_rate), [summary])
   const years = Array.from({ length: 5 }, (_, index) => String(new Date().getFullYear() - index))
@@ -305,8 +308,8 @@ export default function InfographicsDashboard({ rooms, role, mode = 'full', init
         {!qualityOnly && <button type="button" className="ifReportBtn" disabled={!summary || reportBusy} onClick={() => void openReport()}>{reportBusy ? 'Menyusun…' : 'Laporan PDF'}</button>}
         {!qualityOnly && <button type="button" className="ifReportBtn ifPresentBtn" disabled={!summary} onClick={openPresentation} title="Tampilkan ringkasan sebagai slide layar penuh untuk rapat">Presentasi</button>}
         {onOpenLogbook && <button type="button" className="ifReportBtn" onClick={onOpenLogbook}>Lihat Logbook</button>}
-        {onAskNara && <button type="button" className="ifReportBtn" disabled={!summary} onClick={() => onAskNara({ period: year, scope: selectedRoomName })}>Analisis dengan NARA</button>}
-        {!qualityOnly && summary && <PresentationMode open={presentOpen} onClose={() => setPresentOpen(false)} summary={summary as any} year={Number(year)} scope={selectedRoomName} reported={presentReported} />}
+        {onAskNara && <button type="button" className="ifReportBtn" disabled={!summary} onClick={() => summary && onAskNara({ period: String(summary.year), scope: summary.room_name })}>Analisis dengan NARA</button>}
+        {!qualityOnly && summary && <PresentationMode open={presentationKey === requestKey} onClose={() => setPresentationKey(null)} summary={summary as any} year={summary.year} scope={summary.room_name} reported={presentReported?.key === requestKey ? presentReported : null} />}
       </div>
     </header>
     {error && <div className="ifError" role="alert">{error}</div>}
