@@ -130,7 +130,7 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S124 · Mobile — category navigation | RESPONSIVE | Usulan / Mobile — category navigation | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Pilot sebagian |
 | S125 · Motion — perpindahan kategori | MOTION | Usulan / Motion — perpindahan kategori | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Usulan dengan dasar existing |
 | S126 · Pemulihan akun | FORM | Public / recovery | [HomeClient](../../components/HomeClient.tsx) | Usulan dengan dasar existing |
-| S127 · Konsol publikasi publik | DATA GRID | PublicPublicationDesk | [PublicPublicationDesk](../../components/governance/PublicPublicationDesk.tsx) | Usulan dengan dasar existing |
+| S127 · Konsol publikasi publik | DATA GRID | PublicPublicationDesk | [PublicPublicationDesk](../../components/governance/PublicPublicationDesk.tsx) | Pilot register publikasi dan pratinjau agregat; gate privasi terbuka |
 | S128 · Direktori pasien — detail episode | INSPECTOR | Register Pasien / inspector | [PatientIndexTab](../../components/patient-registry/PatientIndexTab.tsx) | Usulan dengan dasar existing |
 | S129 · Logbook — formulir input dan review | FORM | Indikator Mutu / input | [QualityIndicatorWorkspace](../../components/QualityIndicatorWorkspace.tsx) | Usulan dengan dasar existing |
 | S130 · Clinical Pathway — checklist audit | FORM | Clinical Pathway / checklist | [ClinicalPathwayWorkspace](../../components/ClinicalPathwayWorkspace.tsx) | Usulan dengan dasar existing |
