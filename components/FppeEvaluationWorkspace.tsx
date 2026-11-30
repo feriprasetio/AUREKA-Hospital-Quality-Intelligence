@@ -1,5 +1,6 @@
 'use client'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
+import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
@@ -53,12 +54,14 @@ export default function FppeEvaluationWorkspace({
   teamStaff,
   canManage,
   lockRoomScope = false,
+  dataFirst = false,
 }: {
   initialRoomId: number | null
   rooms: Room[]
   teamStaff: Staff[]
   canManage: boolean
   lockRoomScope?: boolean
+  dataFirst?: boolean
 }) {
   const defaultRoom = initialRoomId ?? rooms[0]?.id ?? 0
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -79,6 +82,11 @@ export default function FppeEvaluationWorkspace({
     window.dispatchEvent(new CustomEvent('aureka:notification', { detail: { message: text, type, module: 'FPPE' } }))
   }, [notice, error])
   const [evaluations, setEvaluations] = useState<FppeRecord[]>([])
+  const [historySource,setHistorySource]=useState<{room:number;state:'ready'|'error'}|null>(null)
+  const historyReady=canManage&&historySource?.room===roomId&&historySource.state==='ready'
+  const historyError=historySource?.room===roomId&&historySource.state==='error'
+  const historyRevision=useRef(0)
+  const eventRevision=useRef(0)
   const [activeEvaluation, setActiveEvaluation] = useState<FppeRecord | null>(null)
   const [events, setEvents] = useState<FppeEvent[]>([])
   const [search, setSearch] = useState('')
@@ -108,6 +116,8 @@ export default function FppeEvaluationWorkspace({
 
   const loadEvaluations = useCallback(async () => {
     if (!canManage || !roomId) return
+    const revision=++historyRevision.current
+    const current=()=>revision===historyRevision.current&&roomRef.current===roomId
     setLoading(true)
     setError('')
     try {
@@ -117,38 +127,47 @@ export default function FppeEvaluationWorkspace({
         .order('updated_at', { ascending: false })
         .order('id', { ascending: true })
         .range(from, to))
+      if(!current())return
       setEvaluations(rows)
-      const current = activeRef.current
-      if (current?.id) {
-        const refreshed = rows.find((row) => String(row.id) === String(current.id))
+      setHistorySource({room:roomId,state:'ready'})
+      const currentRecord = activeRef.current
+      if (currentRecord?.id) {
+        const refreshed = rows.find((row) => String(row.id) === String(currentRecord.id))
         if (refreshed) {
           setActiveEvaluation(refreshed)
         }
       }
     } catch (err) {
+      if(!current())return
+      setHistorySource({room:roomId,state:'error'})
       setError(toUserFacingError(err, { fallback: 'Riwayat FPPE gagal dimuat. Coba muat ulang.' }))
     } finally {
-      setLoading(false)
+      if(current())setLoading(false)
     }
   }, [canManage, roomId])
 
   const loadEvents = useCallback(async (evaluationId: string) => {
+    const revision=++eventRevision.current
+    const current=()=>revision===eventRevision.current&&String(activeRef.current?.id)===evaluationId
+    setEvents([])
     try {
       const { data, error: queryError } = await q().from('oppe_fppe_evaluation_events')
         .select('id,event_type,from_status,to_status,actor_id,summary_snapshot_json,created_at')
         .eq('evaluation_id', evaluationId)
         .order('created_at', { ascending: false })
+      if(!current())return
       if (queryError) throw queryError
       setEvents((data || []) as FppeEvent[])
     } catch (err) {
-      setError(toUserFacingError(err, { fallback: 'Riwayat proses FPPE gagal dimuat.' }))
+      if(current())setError(toUserFacingError(err, { fallback: 'Riwayat proses FPPE gagal dimuat.' }))
     }
   }, [])
 
-  useEffect(() => { void loadEvaluations() }, [loadEvaluations])
+  useEffect(() => { void loadEvaluations();return()=>{historyRevision.current++} }, [loadEvaluations])
   useEffect(() => {
     if (activeEvaluation?.id) void loadEvents(String(activeEvaluation.id))
     else setEvents([])
+    return()=>{eventRevision.current++}
   }, [activeEvaluation?.id, loadEvents])
 
   useEffect(() => {
@@ -517,13 +536,15 @@ export default function FppeEvaluationWorkspace({
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase()
+    if(!historyReady)return []
     return evaluations.filter((row) => {
+      if(Number(row.room_id)!==roomId)return false
       if (!term) return true
       const staff = staffForRecord(row)
       return [staff.name, staff.code, staff.title, row.profession_snapshot, row.trigger_reason, STATUS_LABEL[row.status] || row.status]
         .some((value) => String(value || '').toLowerCase().includes(term))
     })
-  }, [evaluations, search, staffForRecord])
+  }, [evaluations, search, staffForRecord,historyReady,roomId])
   const evaluationStatusSummary = useMemo(() => {
     const statuses = ['draft','submitted','validated','reopened','archived']
     return statuses.map(status => ({ status, label: STATUS_LABEL[status] || status, count: filtered.filter(row => String(row.status) === status).length }))
@@ -534,31 +555,37 @@ export default function FppeEvaluationWorkspace({
 
   return (
     <section className="fppeWorkspace">
-      <style>{CSS}</style>
+      <style>{CSS+`
+.fppeRegisterTable{width:100%;min-width:800px;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px}
+.fppeRegisterTable :is(th,td){padding:11px 12px;vertical-align:top;border-bottom:1px solid var(--aureka-canvas-divider)}
+.fppeRegisterTable th{font-size:12px;background:var(--aureka-dialog-muted);color:var(--aureka-color-foreground-secondary)}
+.fppeRegisterTable small{display:block;margin-top:4px;color:var(--aureka-canvas-muted)}
+.fppeRegisterTable .fppeHistoryExportActions{display:flex;gap:6px;flex-wrap:wrap;min-width:160px}
+`}</style>
       <WorkspaceModuleHeader
         className="fppeHeader"
         title="Evaluasi terfokus (FPPE)"
         actions={<div className="fppeHeaderActions">
           <label className="fppeUnitChoice"><span>Unit FPPE</span><select value={roomId} disabled={busy || lockRoomScope} onChange={(e) => startNew(Number(e.target.value))}>{rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select></label>
-          <button type="button" onClick={() => void loadEvaluations()} disabled={loading || busy}>↻ Perbarui riwayat</button><button type="button" onClick={exportFppeListCsv} disabled={!filtered.length}>Ekspor daftar CSV</button><button type="button" className="fppePrimary" onClick={() => startNew()} disabled={busy}><svg className="workspaceButtonIcon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg> FPPE baru</button>
+          <button type="button" onClick={() => void loadEvaluations()} disabled={loading || busy}>↻ Perbarui riwayat</button><button type="button" onClick={exportFppeListCsv} disabled={loading||!historyReady||!filtered.length}>Ekspor daftar CSV</button><button type="button" className="fppePrimary" onClick={() => startNew()} disabled={busy}><svg className="workspaceButtonIcon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg> FPPE baru</button>
         </div>}
       />
       {error && <div className="fppeAlert fppeError" role="alert">{error}</div>}
       {notice && <div className="fppeAlert fppeSuccess" role="status" aria-live="polite">{notice}</div>}
       {activeEvaluation && <div className="fppeSelected"><span>Status FPPE: <b>{STATUS_LABEL[activeEvaluation.status] || activeEvaluation.status}</b></span></div>}
-      <section className="fppePanel" aria-label="Distribusi status evaluasi FPPE">
+      {historyReady&&!loading&&<section className="fppePanel" aria-label="Distribusi status evaluasi FPPE">
         <div className="fppeHistoryHead"><div><h4>Status evaluasi FPPE</h4></div><span>{filtered.length} evaluasi</span></div>
         {evaluationStatusSummary.length ? evaluationStatusSummary.map(item=><div key={item.status} style={{display:'grid',gridTemplateColumns:'minmax(115px,1fr) minmax(90px,2fr) 34px',gap:9,alignItems:'center',margin:'9px 0',fontSize:12}}>
           <span>{item.label}</span><span style={{height:8,borderRadius:99,background:'var(--line,#dce5ed)',overflow:'hidden'}}><i style={{display:'block',height:'100%',width:(filtered.length?item.count/filtered.length*100:0)+'%',background:'#16507a',borderRadius:99}}/></span><b>{item.count}</b>
         </div>) : <div className="fppeEmpty">Belum ada evaluasi FPPE pada filter ini.</div>}
         <p className="fppeMuted">Dihitung dari {filtered.length} evaluasi FPPE pada unit dan pencarian saat ini. Distribusi status administratif; bukan kesimpulan kompetensi tenaga.</p>
-      </section>
-      <details className="workspaceSummary fppeHistorySummary" open={search.trim() ? true : undefined}>
+      </section>}
+      <details className="workspaceSummary fppeHistorySummary" open={dataFirst||search.trim() ? true : undefined}>
         <summary><b>Riwayat & ekspor evaluasi</b><span>{roster.length} tenaga di unit ini · {loading ? 'Memuat riwayat…' : `${filtered.length} evaluasi FPPE`}</span></summary>
         <aside className="fppePanel fppeHistory">
           <div className="fppeHistoryHead"><div><div className="fppeEyebrow">Arsip FPPE</div><h4>Riwayat evaluasi</h4></div><span>{filtered.length}</span></div>
           <input className="fppeLocalSearch" aria-label="Cari arsip FPPE berdasarkan nama, kode, jabatan, atau trigger" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama, kode, jabatan, trigger…" />
-          {loading ? <p className="fppeMuted">Memuat riwayat…</p> : <div className="fppeHistoryList">
+          {loading||!historyReady ? <p className="fppeMuted" role={historyError?'alert':'status'}>{historyError?'Riwayat belum tersedia. Gunakan Perbarui riwayat.':'Memuat riwayat…'}</p> : dataFirst&&filtered.length ? <WorkspaceTableViewport label="Register evaluasi FPPE" dataFirst><table className="fppeRegisterTable"><thead><tr><th scope="col">Tenaga</th><th scope="col">Jenis / periode</th><th scope="col">Alasan</th><th scope="col">Status</th><th scope="col">Tindakan</th></tr></thead><tbody>{filtered.map(record=>{const staff=staffForRecord(record);return <tr key={String(record.id)}><td><strong>{staff.name}</strong><small>{staff.code} · {staff.title}</small></td><td>{record.evaluation_type==='triggered'?'FPPE berdasarkan temuan':'FPPE awal'}<small>{record.period_start||'Tanggal belum diisi'} – {record.period_end||'Tanggal belum diisi'}</small></td><td>{record.trigger_reason||'Belum ditentukan'}</td><td><span className={'fppeBadge '+(STATUS_CLASS[record.status]||'fppeNeutral')}>{STATUS_LABEL[record.status]||record.status}</span></td><td><div className="fppeHistoryExportActions"><button type="button" disabled={busy} onClick={()=>openEvaluation(record)}>Buka evaluasi</button><button type="button" onClick={()=>exportFppePdf(record)}>Ekspor PDF</button><button type="button" onClick={()=>exportFppeJson(record)}>JSON</button></div></td></tr>})}</tbody></table></WorkspaceTableViewport> : <div className="fppeHistoryList">
             {filtered.map((record) => {
               const staff = staffForRecord(record)
               return <div className="fppeHistoryRecord" key={String(record.id)}>

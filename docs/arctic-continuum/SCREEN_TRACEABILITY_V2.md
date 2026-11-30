@@ -81,8 +81,8 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S075 · Standar Prosedur Operasional (SPO) | DATA GRID | #indikator-mutu/spo | [StandardsProcedureWorkspace](../../components/StandardsProcedureWorkspace.tsx) | Terpetakan di kode |
 | S076 · Direktori tenaga kerja | DATA GRID | #sumber-daya-manusia/directory | [StaffDirectoryWorkspace](../../components/StaffDirectoryWorkspace.tsx) | Pilot sebagian |
 | S077 · Tim dan penugasan | DATA GRID | #sumber-daya-manusia/team | [StaffTeamWorkspace](../../components/StaffTeamWorkspace.tsx) | Pilot roster data-first teramati di kode; penerimaan terbuka |
-| S078 · OPPE | AUDIT & EVALUATION | #sumber-daya-manusia/oppe-fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Terpetakan di kode |
-| S079 · FPPE | AUDIT & EVALUATION | #sumber-daya-manusia/fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Terpetakan di kode |
+| S078 · OPPE | AUDIT & EVALUATION | #sumber-daya-manusia/oppe-fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Pilot register riwayat; penerimaan terbuka |
+| S079 · FPPE | AUDIT & EVALUATION | #sumber-daya-manusia/fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Pilot register riwayat; penerimaan terbuka |
 | S080 · In House Training | EVENT | #sumber-daya-manusia/training | [InHouseTrainingWorkspace](../../components/InHouseTrainingWorkspace.tsx) | Pilot sebagian |
 | S081 · Peserta dan presensi IHT | DATA GRID | IHT / peserta & presensi | [InHouseTrainingWorkspace](../../components/InHouseTrainingWorkspace.tsx) | Terpetakan di kode |
 | S082 · Orientasi mahasiswa | EVENT | #sumber-daya-manusia/student-orientation | [StudentOrientationWorkspace](../../components/StudentOrientationWorkspace.tsx) | Pilot sebagian |
@@ -157,3 +157,7 @@ S114–S117 memakai prioritas navigasi dari role aktual, tanpa role baru atau gr
 
 ### Status inventaris setelah pembaruan visual
 145 ID layar: 56 pilot, 63 terpetakan, 26 usulan, 0 lainnya. Kategori status adalah bukti pemetaan/implementasi parsial, bukan persentase penerimaan. Pengujian browser publik dan role ditambahkan pada PR ini; hasil menunggu CI.
+
+
+### Increment OPPE/FPPE
+Register riwayat data-first pada mode Arctic, kontrol ekspor existing dipertahankan, respons riwayat FPPE lama tidak digunakan saat perubahan unit. Tidak mengubah scoring, mekanisme penyimpanan/validasi, iframe FPPE, atau mesin PDF. S123/S132 masih memerlukan pembuktian otorisasi, provenance aset dan parity PDF. Belum merupakan penerimaan S078/S079 secara menyeluruh.

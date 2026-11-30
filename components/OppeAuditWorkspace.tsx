@@ -1,6 +1,7 @@
 'use client'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 import WorkspaceTabs from '@/components/workspace/WorkspaceTabs'
+import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
@@ -204,6 +205,7 @@ export default function OppeAuditWorkspace({
   isSuperAdmin,
   canManage,
   lockRoomScope = false,
+  dataFirst = false,
   initialScreen = 'assessment',
 }: {
   initialRoomId: number | null
@@ -211,6 +213,7 @@ export default function OppeAuditWorkspace({
   isSuperAdmin: boolean
   canManage: boolean
   lockRoomScope?: boolean
+  dataFirst?: boolean
   /** Blueprint v2: menu OPPE dan FPPE terpisah di Sumber Daya Manusia */
   initialScreen?: 'overview' | 'assessment' | 'fppe'
 }) {
@@ -1021,12 +1024,12 @@ export default function OppeAuditWorkspace({
   const filteredAssessments = useMemo(() => {
     const term = norm(historySearch)
     return assessments.filter((assessment) => {
-      if (Number(assessment.period_quarter) !== quarter) return false
+      if (Number(assessment.period_year) !== year || Number(assessment.period_quarter) !== quarter) return false
       if (roomFilter != null && Number(assessment.room_id) !== Number(roomFilter)) return false
       return !term || [assessment.staff_name, assessment.profession, assessment.staff_identifier, assessment.evaluator_name]
         .some((value) => norm(value).includes(term))
     })
-  }, [assessments, historySearch, roomFilter, quarter])
+  }, [assessments, historySearch, roomFilter, quarter, year])
 
   const oppeExportStem = (assessment: SavedAssessment) => [
     'AUREKA-OPPE', assessment.staff_identifier || assessment.staff_id || 'tenaga',
@@ -1156,13 +1159,20 @@ export default function OppeAuditWorkspace({
 
   return (
     <section className="oppeRoot">
-      <style>{CSS}</style>
+      <style>{CSS+`
+.oppeRegisterTable{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px}
+.oppeRegisterTable :is(th,td){padding:11px 12px;border-bottom:1px solid var(--aureka-canvas-divider);vertical-align:top}
+.oppeRegisterTable th{font-size:12px;color:var(--aureka-color-foreground-secondary);background:var(--aureka-dialog-muted)}
+.oppeRegisterTable small{display:block;color:var(--aureka-canvas-muted);margin-top:4px}
+.oppeRegisterTable .oppeRuleActions{display:flex;gap:6px;flex-wrap:wrap;min-width:180px}
+`}</style>
       {fppeOnly ? <FppeEvaluationWorkspace
           rooms={rooms}
           teamStaff={teamStaff}
           initialRoomId={roomFilter ?? form.roomId ?? initialRoom}
           canManage={canManage}
           lockRoomScope={lockRoomScope}
+          dataFirst={dataFirst}
         /> : <>
       <WorkspaceModuleHeader
         className="oppeHeader"
@@ -1422,8 +1432,8 @@ export default function OppeAuditWorkspace({
       {screen === 'history' && (
         <section className="oppeGlass oppeSection">
           <div className="oppeSectionHead"><div><div className="oppeEyebrow">RIWAYAT &amp; OUTPUT</div><h4>Penilaian tersimpan</h4></div></div>
-          <div className="oppeRuleToolbar"><input className="oppeLocalSearch" aria-label="Cari nama, profesi, atau evaluator pada riwayat OPPE" value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} placeholder="Cari nama, profesi, ID pegawai, evaluator…" /><span>{filteredAssessments.length} penilaian pada filter aktif</span><button type="button" className="oppeBtn" onClick={exportOppeListCsv} disabled={!filteredAssessments.length}>Ekspor daftar CSV</button></div>
-          <div className="oppeRuleList">{filteredAssessments.map((assessment) => <article className="oppeRuleRow" key={assessment.id}><div className="oppeRuleTitle"><strong>{assessment.staff_name} · {assessment.profession}</strong><span>{roomMap.get(Number(assessment.room_id)) || 'Unit'} · {quarters.find((item) => item.value === Number(assessment.period_quarter))?.label} {assessment.period_year}</span><span className="oppeRuleDescription">Nilai: {fmtPct(asObject(assessment.score_json).overall)} · {asObject(assessment.score_json).category || 'Belum dinilai'} · Evaluator: {assessment.evaluator_name || '-'}</span></div><div className="oppeRuleActions"><span className={`oppeStatus ${statusTone[assessment.status] || 'oppeNeutral'}`}>{statusLabel[assessment.status] || assessment.status}</span><button type="button" className="oppeBtn" onClick={() => openSaved(assessment)}>Buka penilaian</button><button type="button" className="oppeBtn" onClick={() => exportOppePdf(assessment)}>Ekspor PDF</button><button type="button" className="oppeBtn" onClick={() => exportOppeJson(assessment)}>JSON</button></div></article>)}{!filteredAssessments.length && <div className="oppeEmpty">{loading ? 'Memuat riwayat…' : 'Belum ada penilaian tersimpan untuk periode ini. Gunakan Form & output OPPE untuk memulai draf.'}</div>}</div>
+          <div className="oppeRuleToolbar"><input className="oppeLocalSearch" aria-label="Cari nama, profesi, atau evaluator pada riwayat OPPE" value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} placeholder="Cari nama, profesi, ID pegawai, evaluator…" /><span>{filteredAssessments.length} penilaian pada filter aktif</span><button type="button" className="oppeBtn" onClick={exportOppeListCsv} disabled={loading||!filteredAssessments.length}>Ekspor daftar CSV</button></div>
+          {loading?<AsyncStatePanel state="loading" title="Memuat riwayat OPPE" compact/>:dataFirst&&filteredAssessments.length ? <WorkspaceTableViewport label="Register riwayat evaluasi OPPE" dataFirst><table className="oppeRegisterTable"><thead><tr><th scope="col">Tenaga / profesi</th><th scope="col">Unit / periode</th><th scope="col">Nilai / kategori</th><th scope="col">Evaluator</th><th scope="col">Status</th><th scope="col">Tindakan</th></tr></thead><tbody>{filteredAssessments.map(assessment=><tr key={assessment.id}><td><strong>{assessment.staff_name}</strong><small>{assessment.profession}</small></td><td>{roomMap.get(Number(assessment.room_id))||'Unit'}<small>{quarters.find(item=>item.value===Number(assessment.period_quarter))?.label} {assessment.period_year}</small></td><td>{fmtPct(asObject(assessment.score_json).overall)}<small>{asObject(assessment.score_json).category||'Belum dinilai'}</small></td><td>{assessment.evaluator_name||'-'}</td><td><span className={'oppeStatus '+(statusTone[assessment.status]||'oppeNeutral')}>{statusLabel[assessment.status]||assessment.status}</span></td><td><div className="oppeRuleActions"><button type="button" className="oppeBtn" onClick={()=>openSaved(assessment)}>Buka penilaian</button><button type="button" className="oppeBtn" onClick={()=>exportOppePdf(assessment)}>Ekspor PDF</button><button type="button" className="oppeBtn" onClick={()=>exportOppeJson(assessment)}>JSON</button></div></td></tr>)}</tbody></table></WorkspaceTableViewport> : <div className="oppeRuleList">{filteredAssessments.map((assessment) => <article className="oppeRuleRow" key={assessment.id}><div className="oppeRuleTitle"><strong>{assessment.staff_name} · {assessment.profession}</strong><span>{roomMap.get(Number(assessment.room_id)) || 'Unit'} · {quarters.find((item) => item.value === Number(assessment.period_quarter))?.label} {assessment.period_year}</span><span className="oppeRuleDescription">Nilai: {fmtPct(asObject(assessment.score_json).overall)} · {asObject(assessment.score_json).category || 'Belum dinilai'} · Evaluator: {assessment.evaluator_name || '-'}</span></div><div className="oppeRuleActions"><span className={`oppeStatus ${statusTone[assessment.status] || 'oppeNeutral'}`}>{statusLabel[assessment.status] || assessment.status}</span><button type="button" className="oppeBtn" onClick={() => openSaved(assessment)}>Buka penilaian</button><button type="button" className="oppeBtn" onClick={() => exportOppePdf(assessment)}>Ekspor PDF</button><button type="button" className="oppeBtn" onClick={() => exportOppeJson(assessment)}>JSON</button></div></article>)}{!filteredAssessments.length && <div className="oppeEmpty">{loading ? 'Memuat riwayat…' : 'Belum ada penilaian tersimpan untuk periode ini. Gunakan Form & output OPPE untuk memulai draf.'}</div>}</div>}
         </section>
       )}
 
