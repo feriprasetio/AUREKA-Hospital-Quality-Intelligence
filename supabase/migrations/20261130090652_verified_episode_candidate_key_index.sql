@@ -1,0 +1,4 @@
+SET LOCAL lock_timeout='2s';
+SET LOCAL statement_timeout='30s';
+CREATE INDEX IF NOT EXISTS quality_records_verified_episode_key_idx ON aureka_quality.quality_records (patient_index_id, (aureka_quality.history_iso_day(coalesce(nullif(btrim(core_data->>'admission_at'),''),nullif(btrim(core_data->'form_fields'->>'Tanggal Masuk'),''),nullif(btrim(core_data->'form_data'->>'Tanggal Masuk'),''),nullif(btrim(subject_json->>'admission_at'),'')))), (aureka_quality.history_iso_day(coalesce(nullif(btrim(core_data->>'discharge_at'),''),nullif(btrim(core_data->'form_fields'->>'Tanggal Keluar'),''),nullif(btrim(core_data->'form_data'->>'Tanggal Keluar'),''),nullif(btrim(subject_json->>'discharge_at'),''))))) WHERE measurement_grain='patient_episode' AND archived_at IS NULL AND status<>'archived' AND patient_index_id IS NOT NULL;
+ANALYZE aureka_quality.quality_records;
