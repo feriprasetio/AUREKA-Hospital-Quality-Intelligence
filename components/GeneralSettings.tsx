@@ -647,7 +647,7 @@ export default function GeneralSettings({
       )} />
       {section === 'appearance' && <AppearancePanel />}
       {section === 'system' && <><SystemConfigPanel /><div style={{ marginTop: 12 }}><BackupPanel rooms={rooms} /></div></>}
-      {section === 'permissions' && <PermissionMatrixPanel />}
+      {section === 'permissions' && <PermissionMatrixPanel dataFirst={dataFirst}/>}
 
       {section === 'general' && (
         <>
