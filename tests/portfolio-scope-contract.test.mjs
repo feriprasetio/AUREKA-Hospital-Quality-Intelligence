@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import { parseAurekaPortfolioSummary, readAurekaPortfolioSummary } from '../lib/aureka/metric-contracts.ts'
 
 const fixture = () => ({
@@ -49,4 +50,15 @@ test('read contract returns unavailable without exposing mismatched aggregate', 
   assert.equal(result.data, null)
   assert.deepEqual(calls, [{name:'aureka_gov_infographics_summary_secure',args:{p_year:2026,p_room:9}}])
   assert.equal((await readAurekaPortfolioSummary(client, 2026, 7)).status, 'complete')
+})
+
+test('dashboard binds report, presentation and NARA handoff to accepted response scope', () => {
+  const page = readFileSync(new URL('../components/governance/InfographicsDashboard.tsx', import.meta.url), 'utf8')
+  assert.match(page, /loaded\?\.key === requestKey \? loaded : null/)
+  assert.match(page, /if \(!summary \|\| loading \|\| reportBusy\) return/)
+  assert.match(page, /year: summary\.year, period: parsedPeriod, scope: summary\.room_name/)
+  assert.match(page, /scopeRooms = summary\.room_id == null \? rooms : rooms\.filter/)
+  assert.match(page, /presentationKey === requestKey/)
+  assert.match(page, /presentReported\?\.key === requestKey \? presentReported : null/)
+  assert.match(page, /period: String\(summary\.year\), scope: summary\.room_name/)
 })
