@@ -8,6 +8,7 @@ import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
 import SuperadminBulkValidation from '@/components/quality/SuperadminBulkValidation'
+import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import {summarizeReconciliationPreview} from '@/lib/aureka/reconciliation-preview'
 
 type Room = { id: number; name: string }
@@ -322,7 +323,7 @@ export default function QualityReconciliationWorkspace({
   )
 
   const preview=queue&&Array.isArray(queue.response_groups)&&Array.isArray(queue.warning_groups)?summarizeReconciliationPreview(responseGroups,warningGroups):null
-  return <section className="qrcWorkspace">
+  return <section className="qrcWorkspace" data-continuum-reconciliation={dataFirst||undefined}>
     <style>{`
       .qrcWorkspace{display:grid;gap:15px;min-width:0;color:#1d3448}
       .qrcHead{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
@@ -369,6 +370,18 @@ export default function QualityReconciliationWorkspace({
       .qrcAuditItem:last-child{border-bottom:0}
       .qrcAuditItem strong{font-size:11px}
       .qrcEmpty{padding:24px;text-align:center;color:#718697;font-size:12px}
+      .qrcWorkspace[data-continuum-reconciliation]{color:var(--aureka-color-foreground);gap:16px}
+      [data-continuum-reconciliation] .qrcHead p,[data-continuum-reconciliation] .qrcField,[data-continuum-reconciliation] .qrcMuted,[data-continuum-reconciliation] .qrcPanelHead p,[data-continuum-reconciliation] .qrcStat :is(small,span),[data-continuum-reconciliation] .qrcEmpty{color:var(--aureka-canvas-muted)}
+      [data-continuum-reconciliation] .qrcTable strong{color:var(--aureka-color-foreground)}
+      [data-continuum-reconciliation] .qrcStats{gap:0;border:1px solid var(--aureka-canvas-divider);border-radius:10px;background:var(--aureka-dialog-surface)}
+      [data-continuum-reconciliation] .qrcStat{background:transparent;border:0;border-inline-end:1px solid var(--aureka-canvas-divider);border-radius:0}
+      [data-continuum-reconciliation] .qrcPanelHead{padding:12px 0;border-color:var(--aureka-canvas-divider)}
+      [data-continuum-reconciliation] .qrcBtn{border-radius:8px}
+      [data-continuum-reconciliation] .qrcBtn:not(.primary):not(.success):not(.warning){background:var(--aureka-dialog-surface);color:var(--aureka-color-foreground);border-color:var(--aureka-dialog-edge)}
+      [data-continuum-reconciliation] .qrcBtn.primary{background:var(--aureka-action-bg);color:var(--aureka-action-fg);border-color:var(--aureka-action-bg)}
+      [data-continuum-reconciliation] .qrcActions :is(select,textarea){background:var(--aureka-dialog-surface);color:var(--aureka-color-foreground);border-color:var(--aureka-dialog-edge)}
+      [data-continuum-reconciliation] .qrcTable :is(th,td){border-color:var(--aureka-canvas-divider)}
+      [data-continuum-reconciliation] .qrcAuditItem{border-color:var(--aureka-canvas-divider)}
       @media(max-width:820px){.qrcStats{grid-template-columns:repeat(2,minmax(0,1fr))}.qrcAuditItem{grid-template-columns:1fr}}
       @media(max-width:480px){.qrcStats{grid-template-columns:1fr 1fr}.qrcHead h2{font-size:20px}}
     `}</style>
@@ -418,8 +431,8 @@ export default function QualityReconciliationWorkspace({
           <span className="qrcBadge pending">{count(totalPending)} perlu ditinjau</span>
         </div>
         {sortedResponseGroups.length === 0 ? <div className="qrcEmpty">Tidak ada respons indikator berstatus pending pada cakupan ini.</div> :
-          <div className="qrcTableWrap"><table className="qrcTable">
-            <thead><tr><th>Unit / indikator</th><th>Respons sumber Excel</th><th>Status pemetaan</th><th>Jumlah catatan</th><th>Tindakan</th></tr></thead>
+          <WorkspaceTableViewport label="Antrean rekonsiliasi respons indikator" dataFirst={dataFirst} className="qrcTableWrap"><table className="qrcTable" data-ak-cards="off">
+            <thead><tr><th scope="col">Unit / indikator</th><th>Respons sumber Excel</th><th>Status pemetaan</th><th>Jumlah catatan</th><th>Tindakan</th></tr></thead>
             <tbody>
               {sortedResponseGroups.map(item => {
                 const key = groupKey(item)
@@ -441,11 +454,11 @@ export default function QualityReconciliationWorkspace({
                       </button>}
                       {!draft.open && <button type="button" className="qrcBtn" disabled={!!savingKey} onClick={() => setManual(key, { open: true })}>Tinjau / pilih master</button>}
                       {draft.open && <>
-                        <select value={draft.option} onChange={event => setManual(key, { option: event.target.value })}>
+                        <select aria-label={"Opsi master untuk "+item.indicator_title} disabled={!!savingKey} value={draft.option} onChange={event => setManual(key, { option: event.target.value })}>
                           <option value="">Pilih opsi master indikator…</option>
                           {validOptions.map((option, index) => <option key={index} value={optionValue(option)}>{option.label} · kode {option.code}</option>)}
                         </select>
-                        <textarea value={draft.reason} onChange={event => setManual(key, { reason: event.target.value })} placeholder="Alasan keputusan PMKP (minimal 10 karakter)"/>
+                        <textarea aria-label={"Alasan keputusan untuk "+item.indicator_title} disabled={!!savingKey} value={draft.reason} onChange={event => setManual(key, { reason: event.target.value })} placeholder="Alasan keputusan PMKP (minimal 10 karakter)"/>
                         <div className="qrcInline">
                           <button type="button" className="qrcBtn primary" disabled={!!savingKey || !parseOption(draft.option) || draft.reason.trim().length < 10} onClick={() => void applyResponseGroup(item, 'manual')}>
                             {saving ? 'Menerapkan…' : 'Terapkan massal'}
@@ -459,7 +472,7 @@ export default function QualityReconciliationWorkspace({
                 </tr>
               })}
             </tbody>
-          </table></div>}
+          </table></WorkspaceTableViewport>}
       </section>
 
       <section className="qrcPanel">
@@ -468,8 +481,8 @@ export default function QualityReconciliationWorkspace({
           <span className="qrcBadge pending">{count(totalWarnings)} catatan terdampak</span>
         </div>
         {sortedWarningGroups.length === 0 ? <div className="qrcEmpty">Tidak ada warning sumber yang belum diselesaikan.</div> :
-          <div className="qrcTableWrap"><table className="qrcTable">
-            <thead><tr><th>Unit</th><th>Warning sumber</th><th>Jumlah catatan</th><th>Status telaah</th><th>Tindakan</th></tr></thead>
+          <WorkspaceTableViewport label="Antrean warning sumber workbook" dataFirst={dataFirst} className="qrcTableWrap"><table className="qrcTable" data-ak-cards="off">
+            <thead><tr><th scope="col">Unit</th><th>Warning sumber</th><th>Jumlah catatan</th><th>Status telaah</th><th>Tindakan</th></tr></thead>
             <tbody>{sortedWarningGroups.map(item => {
               const key = warningKey(item)
               const draft = warningDrafts[key]?.reason ?? ''
@@ -488,7 +501,7 @@ export default function QualityReconciliationWorkspace({
                     : item.safe_derived_value
                       ? <span className="qrcMuted">Nilai turunan dihitung ulang dari tanggal sumber. Dapat diterima setelah verifikasi.</span>
                       : <span className="qrcMuted">Tidak ada koreksi otomatis yang aman. Catatan sumber tetap harus diperbaiki atau diverifikasi.</span>}
-                  <textarea value={draft} onChange={event => setWarningReason(key, event.target.value)} placeholder="Catatan telaah / alasan (minimal 10 karakter)"/>
+                  <textarea aria-label={"Catatan telaah warning unit "+item.room_name} disabled={!!savingKey} value={draft} onChange={event => setWarningReason(key, event.target.value)} placeholder="Catatan telaah / alasan (minimal 10 karakter)"/>
                   <div className="qrcInline">
                     {item.safe_existing_data && <button type="button" className="qrcBtn success" disabled={!!savingKey || draft.trim().length < 10} onClick={() => void reviewWarningGroup(item, 'accept_verified_existing_data')}>
                       {saving ? 'Memproses…' : 'Konfirmasi data sumber telah pulih'}
@@ -503,11 +516,11 @@ export default function QualityReconciliationWorkspace({
                 </div></td>
               </tr>
             })}</tbody>
-          </table></div>}
+          </table></WorkspaceTableViewport>}
       </section>
 
       <section className="qrcPanel">
-        <button type="button" className="qrcPanelHead" style={{ width: '100%', textAlign: 'left', border: 0, background: '#fff', cursor: 'pointer' }} onClick={() => setShowAudit(value => !value)} aria-expanded={showAudit}>
+        <button type="button" className="qrcPanelHead" style={{ width: '100%', textAlign: 'left', border: 0, background: 'var(--aureka-dialog-surface)', color:'var(--aureka-color-foreground)', cursor: 'pointer' }} onClick={() => setShowAudit(value => !value)} aria-expanded={showAudit}>
           <div><h3>Riwayat rekonsiliasi</h3><p>Keputusan massal terakhir, sumber, target pemetaan, alasan, dan waktu tindakan.</p></div>
           <span className="qrcBadge">{showAudit ? 'Tutup' : 'Lihat ' + count(recentAudit.length) + ' tindakan'}</span>
         </button>
