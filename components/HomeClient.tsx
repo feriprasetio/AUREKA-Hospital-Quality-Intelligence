@@ -1121,6 +1121,8 @@ export default function HomeClient(){
   <header className="workspaceHeaderBar">
    <div className="spatialBrandGroup"><button type="button" id="spatial-navigation-toggle" className="spatialHeaderToggle" title={spatialMode==='hidden'?'Tampilkan navigasi':spatialMode==='expanded'?'Ringkas navigasi':'Sembunyikan navigasi'} aria-label={spatialMode==='hidden'?'Tampilkan navigasi':spatialMode==='expanded'?'Ringkas navigasi':'Sembunyikan navigasi'} aria-expanded={spatialMode!=='hidden'} aria-controls="arctic-spatial-navigation" onClick={()=>updateSpatial({...spatial,mode:spatial.mode!==spatialMode?'hidden':cycleSpatialMode(spatial.mode)})}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d={spatial.position==='right'?'M15 4v16':spatial.position==='top'?'M3 10h18':spatial.position==='bottom'?'M3 14h18':'M9 4v16'}/></svg></button><button type="button" className="arcticHome workspaceSidebarToggle" aria-label="AUREKA — Dashboard" title="Dashboard" onClick={()=>openMainModule('home')}>{logo('workspaceLogo')}<span className="arcticWordmark" aria-hidden="true"><b>AUREKA</b><small>Hospital Quality Intelligence</small></span></button></div>
    <div className="workspaceGlobalSearch" data-open="true" onKeyDown={event=>{
+    // The module dialog is portaled to body; its keyboard events must not alter data search.
+    if(!event.currentTarget.contains(event.target as Node))return
     if(event.key==='Escape'){event.preventDefault();dispatchWorkspaceSearch('');document.getElementById('workspaceGlobalSearchInput')?.focus();return}
     if(!['ArrowDown','ArrowUp'].includes(event.key))return
     const options=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'))

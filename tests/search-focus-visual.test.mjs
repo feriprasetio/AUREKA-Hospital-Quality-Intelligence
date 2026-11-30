@@ -24,3 +24,7 @@ test('spatial header gives brand and input distinct shrink-safe grid tracks',()=
  assert.match(bundle,/\.workspaceGlobalSearch\[data-open="true"\]\{display:flex!important/)
  assert.match(bundle,/\.workspaceGlobalSearch>input\[type="search"\]\{flex:1 1 0!important;width:0!important;min-width:0!important/)
 })
+
+test('module dialog keyboard events cannot clear or navigate the data search',()=>{
+ assert.match(home,/className="workspaceGlobalSearch" data-open="true" onKeyDown=\{event=>\{[^]*?if\(!event\.currentTarget\.contains\(event\.target as Node\)\)return[^]*?if\(event\.key==='Escape'\)/)
+})
