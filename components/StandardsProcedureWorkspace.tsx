@@ -1,5 +1,6 @@
 'use client'
 import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
+import SpoReferencePanel from '@/components/governance/SpoReferencePanel'
 import SpoRevisionComparison from '@/components/workspace/SpoRevisionComparison'
 import ContinuumReadGrid from '@/components/workspace/ContinuumReadGrid'
 import ContinuumReadTable,{type ReadTableColumn} from '@/components/workspace/ContinuumReadTable'
@@ -232,6 +233,7 @@ export default function StandardsProcedureWorkspace({role,userId,dataFirst=false
       <div className="spoEditorHeading"><div><span className="spoEyebrow">{selected?'DETAIL DAN REVISI DOKUMEN':'DOKUMEN BARU'}</span><h2>{draft.title||'SPO baru'}</h2><p>Pastikan isi hasil ekstraksi sesuai dokumen sumber sebelum diajukan.</p></div><div><button type="button" className="spoButton spoButtonSecondary" onClick={()=>void download()} disabled={busy}>Unduh DOCX</button><button type="button" className="spoButton spoButtonSecondary" onClick={printPdf} disabled={busy}>Cetak / Simpan PDF</button></div></div>
       {selected&&!loading&&!loadError&&<><button type="button" className="spoButton spoButtonSecondary" disabled={busy||!selected.document_number?.trim()} onClick={()=>setCompareOpen(true)}>Bandingkan revisi tersimpan</button>{compareOpen&&<SpoRevisionComparison key={selected.id+'|'+selected.updated_at} rows={rows} anchor={selected} onClose={()=>setCompareOpen(false)}/>}</>}
       {(role==='ADMIN'||role==='PMKP')&&selected?.id&&<SourceLinkedActionsPanel sourceKind="sop" sourceId={selected.id}/>}
+      {(role==='ADMIN'||role==='PMKP')&&selected?.id&&<SpoReferencePanel key={selected.id+selected.updated_at} sopId={selected.id} status={selected.status}/>}
       <fieldset className="spoFieldset" disabled={!editing||busy}>
         <section className="spoSection"><h3>Identitas dan Pengesahan</h3><div className="spoGrid">
           <label>Judul SPO<input value={draft.title} onChange={e=>setField('title',e.target.value)}/></label>
