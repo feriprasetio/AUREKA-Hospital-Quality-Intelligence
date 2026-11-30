@@ -63,7 +63,7 @@ type AuditRow = {
   created_at: string
   updated_at: string
 }
-type Props = { initialRoomId: number | null; rooms: Room[]; isAdmin: boolean; isValidator?: boolean; lockRoomScope?: boolean; initialAuditType?: AuditType; onAskNara?: (prompt: string, pageContext: string) => void }
+type Props = { initialRoomId: number | null; rooms: Room[]; isAdmin: boolean; isValidator?: boolean; dataFirst?: boolean; lockRoomScope?: boolean; initialAuditType?: AuditType; onAskNara?: (prompt: string, pageContext: string) => void }
 
 const sb = aurekaSupabase
 const q = () => sb.schema('aureka_quality')
@@ -216,7 +216,7 @@ function reviewPeriod(episode: Episode): string {
   return /^\d{4}$/.test(value) ? value : String(new Date().getFullYear())
 }
 
-export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAdmin, isValidator = false, lockRoomScope = false, initialAuditType = 'clinical', onAskNara }: Props) {
+export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAdmin, isValidator = false, dataFirst = false, lockRoomScope = false, initialAuditType = 'clinical', onAskNara }: Props) {
   const auditType = initialAuditType
   const [showList, setShowList] = useState(false)
   const [roomFilter, setRoomFilter] = useState<number | null>(lockRoomScope ? initialRoomId : isAdmin ? null : initialRoomId ?? rooms[0]?.id ?? null)
@@ -537,6 +537,34 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
   }
 
   const clinicalAuditDialogRef = useAccessibleDialog<HTMLElement>({open:editorOpen&&Boolean(activeEpisode),onClose:()=>{if(!saving)setEditorOpen(false)},closeOnEscape:!saving,lockScroll:true})
+  const supportPanels=<>
+{(() => {
+        const stages = [
+          { key: 'todo', label: 'Belum ditelaah', hint: 'Siap dimulai', tone: 'idle' },
+          { key: 'draft', label: 'Draf / perlu perbaikan', hint: 'Sedang dikerjakan reviewer', tone: 'amber' },
+          { key: 'submitted', label: 'Menunggu validasi', hint: 'Sudah diajukan', tone: 'blue' },
+          { key: 'validated', label: 'Tervalidasi', hint: 'Selesai', tone: 'green' },
+        ].map((stage, index) => ({ ...stage, count: filteredEpisodes.filter((episode) => { const audit = existingFor(episode); if (index === 0) return !audit; if (index === 1) return !!audit && ['draft', 'reopened'].includes(String(audit.status)); if (index === 2) return !!audit && audit.status === 'submitted'; return !!audit && audit.status === 'validated' }).length }))
+        const total = filteredEpisodes.length
+        return <section className="acdPipeline" aria-label="Status telaah">
+          <div className="acdPipeHead">
+            <div><span className="acdPipeEyebrow">{auditType === 'death' ? 'Audit kematian' : 'Audit klinis'} · {yearFilter || 'semua tahun'}</span><strong>{total.toLocaleString('id-ID')} <small>kasus kandidat</small></strong></div>
+            <p>{startedCount.toLocaleString('id-ID')} sudah ditelaah · {pendingCount.toLocaleString('id-ID')} belum diajukan atau perlu perbaikan</p>
+          </div>
+          <div className="acdPipeBar" aria-hidden="true">{stages.map((stage) => <i key={stage.key} className={stage.tone} style={{ flexGrow: total ? stage.count : 0 }} />)}{!total && <i className="empty" />}</div>
+          <ol className="acdStages">{stages.map((stage) => <li key={stage.key} className={stage.tone}><span className="acdStageDot" aria-hidden="true" /><div><b>{stage.count.toLocaleString('id-ID')}</b><span>{stage.label}</span><small>{stage.hint}</small></div></li>)}</ol>
+        </section>
+      })()}
+
+      <details className="acdAbout">
+        <summary>Tentang data dan cara penilaian</summary>
+        <ul>
+          <li>Kasus dipilih otomatis berdasarkan filter. Reviewer tetap wajib memeriksa kebenaran data episode dan catatan klinis sebelum menilai.</li>
+          <li>Sumber saat ini adalah Logbook episode pasien AUREKA dan cache di perangkat ini. Bridging SIMRS belum aktif, jadi pasien di luar Logbook belum muncul.</li>
+          <li>Status telaah tidak menyatakan ketercegahan atau mutu klinis.</li>
+        </ul>
+      </details>
+  </>
   return (
     <div className="acd">
       <style>{CSS}</style>
@@ -580,32 +608,7 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
         <div className="acdField acdLocalSearch"><label htmlFor="acd-search">Cari pasien, No. RM, DPJP atau unit</label><input id="acd-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kata kunci pencarian…" /></div>
       </section>
 
-      {(() => {
-        const stages = [
-          { key: 'todo', label: 'Belum ditelaah', hint: 'Siap dimulai', tone: 'idle' },
-          { key: 'draft', label: 'Draf / perlu perbaikan', hint: 'Sedang dikerjakan reviewer', tone: 'amber' },
-          { key: 'submitted', label: 'Menunggu validasi', hint: 'Sudah diajukan', tone: 'blue' },
-          { key: 'validated', label: 'Tervalidasi', hint: 'Selesai', tone: 'green' },
-        ].map((stage, index) => ({ ...stage, count: filteredEpisodes.filter((episode) => { const audit = existingFor(episode); if (index === 0) return !audit; if (index === 1) return !!audit && ['draft', 'reopened'].includes(String(audit.status)); if (index === 2) return !!audit && audit.status === 'submitted'; return !!audit && audit.status === 'validated' }).length }))
-        const total = filteredEpisodes.length
-        return <section className="acdPipeline" aria-label="Status telaah">
-          <div className="acdPipeHead">
-            <div><span className="acdPipeEyebrow">{auditType === 'death' ? 'Audit kematian' : 'Audit klinis'} · {yearFilter || 'semua tahun'}</span><strong>{total.toLocaleString('id-ID')} <small>kasus kandidat</small></strong></div>
-            <p>{startedCount.toLocaleString('id-ID')} sudah ditelaah · {pendingCount.toLocaleString('id-ID')} belum diajukan atau perlu perbaikan</p>
-          </div>
-          <div className="acdPipeBar" aria-hidden="true">{stages.map((stage) => <i key={stage.key} className={stage.tone} style={{ flexGrow: total ? stage.count : 0 }} />)}{!total && <i className="empty" />}</div>
-          <ol className="acdStages">{stages.map((stage) => <li key={stage.key} className={stage.tone}><span className="acdStageDot" aria-hidden="true" /><div><b>{stage.count.toLocaleString('id-ID')}</b><span>{stage.label}</span><small>{stage.hint}</small></div></li>)}</ol>
-        </section>
-      })()}
-
-      <details className="acdAbout">
-        <summary>Tentang data dan cara penilaian</summary>
-        <ul>
-          <li>Kasus dipilih otomatis berdasarkan filter. Reviewer tetap wajib memeriksa kebenaran data episode dan catatan klinis sebelum menilai.</li>
-          <li>Sumber saat ini adalah Logbook episode pasien AUREKA dan cache di perangkat ini. Bridging SIMRS belum aktif, jadi pasien di luar Logbook belum muncul.</li>
-          <li>Status telaah tidak menyatakan ketercegahan atau mutu klinis.</li>
-        </ul>
-      </details>
+      {!dataFirst&&supportPanels}
       {loadWarning && <div className="acdInfo warn" role="status">{loadWarning}</div>}
       {message && !editorOpen && <div className="acdInfo" role="status">{message}</div>}
 
@@ -614,7 +617,7 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
           <div><h3>Daftar kandidat audit</h3><p>{auditType === 'death' ? 'Episode dengan status akhir meninggal yang tercatat eksplisit.' : 'Episode pasien yang tersedia dan memenuhi filter.'}</p></div>
           <span className="acdCount">{filteredEpisodes.length.toLocaleString('id-ID')} kasus</span>
         </div>
-        <WorkspaceTableViewport label="Daftar episode telaah klinis dan kematian" className="acdTableWrap"><table className="acdTable">
+        <WorkspaceTableViewport label="Daftar episode telaah klinis dan kematian" className="acdTableWrap" dataFirst={dataFirst}><table className="acdTable">
           <thead><tr><th>No.</th><th>Pasien / No. RM</th><th>Diagnosis / DPJP</th><th>Unit</th><th>Admisi – keluar</th><th>Hasil akhir</th><th>Status audit</th><th>Tindakan</th></tr></thead>
           <tbody>
             {filteredEpisodes.map((episode, index) => {
@@ -632,12 +635,13 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
             })}
             {!filteredEpisodes.length && <tr><td colSpan={8}><div className="acdEmpty acdEmptyRich">
               <span className="acdEmptyIco" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6v2.5H9zM9 12h6M9 16h4"/></svg></span>
-              <b>{loading ? 'Memuat episode pasien…' : auditType === 'death' ? 'Belum ada kasus kematian untuk ditelaah' : 'Belum ada kasus untuk ditelaah'}</b>
+              <b>{loading ? 'Memuat episode pasien…' : loadWarning ? 'Data kandidat belum dapat dipastikan' : auditType === 'death' ? 'Belum ada kasus kematian untuk ditelaah' : 'Belum ada kasus untuk ditelaah'}</b>
               {!loading && <p>{auditType === 'death' ? 'Kasus muncul bila status akhir episode tercatat meninggal. Diagnosis atau status logbook tidak dipakai sebagai pengganti.' : 'Kasus muncul setelah logbook episode pasien diisi di Register Pasien, atau setelah SIMRS terhubung. Coba ganti unit, tahun, atau topik.'}</p>}
             </div></td></tr>}
           </tbody>
         </table></WorkspaceTableViewport>
       </section>
+      {dataFirst&&<details className="continuumOnDemandSummary"><summary>Ringkasan status telaah dan metodologi</summary><div>{supportPanels}</div></details>}
       </>}
 
       {editorOpen && activeEpisode && typeof document !== 'undefined' && createPortal(<div className="acd" style={{display:'contents'}}><div className="acdDrawerBack" onClick={(event) => { if (event.target === event.currentTarget && !saving) setEditorOpen(false) }}>
