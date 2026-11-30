@@ -37,3 +37,13 @@ Case mix originally exceeded a 25 s diagnostic limit. Set-based room authorizati
 - 20261130090652 verified_episode_candidate_key_index
 - 20261130090727 case_mix_indexed_evidence_keys
 Production aggregate parity passed. Index scan verified on 2,851 evidence keys (929.941 ms diagnostic query); full Case Mix still exceeded 8 s API limit on the subsequent test. No completion claim for this endpoint. Other 8 s-limit samples: patient analytics 7,188.159 ms; infographics 2,521.096 ms. Performance varies with workload.
+
+## Final Case Mix correction
+- 20261130093626 case_mix_materialize_unique_episode_keys
+- 20261130093824 private_transactional_episode_diagnosis_projection
+- 20261130093848 case_mix_use_private_diagnosis_projection
+- 20261130094022 case_mix_windowed_evidence_uniqueness
+- 20261130094132 historical_diagnosis_view_use_private_projection
+- Private transactional diagnosis projection: 19,849 source and projection rows; 0 mismatches against the source projection; no SELECT grants for anon/authenticated; RLS enabled. Source remains authoritative for room, year, status, and patient link. Insert/update trigger synchronizes in the same transaction; deletion cascades; missing projection has a direct source fallback. This is a derived, potentially sensitive clinical projection, not anonymous data; it is not exposed via the Data API.
+- Full Case Mix SQL parity verified for the final windowed uniqueness rewrite. Two Admin-context executions with the normal 8 s statement timeout succeeded: 2,452.929 ms and 2,224.871 ms. Original query exceeded 25 s. Historical diagnosis view exact row-hash parity passed after reusing the private projection. All disclosure thresholds and authorization predicates retained.
+- Remaining: patient analytics diagnostic parity attempt for additional projection reuse exceeded its test deadline; no unverified patient RPC change was applied. Browser CI uses retired layout selectors and must be corrected separately. No claim of full live browser acceptance.
