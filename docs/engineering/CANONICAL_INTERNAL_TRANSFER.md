@@ -1,0 +1,3 @@
+# Canonical internal transfers
+
+A transfer is a reviewed event within one encounter, with explicit live source records at both units, separate reviewer, timestamp validation, duplicate reference/departure guard, and nonoverlapping positive intervals checked under encounter lock. Scope requires both units; aggregate year is departure WIB, selected unit is either endpoint. Unit totals are not additive. Counts distinguish transfers from unique encounters, never create readmissions. Source invalidation excludes events from aggregates. Does not assert complete sequence, automate SIMRS ingestion, or independently authenticate source documents. Positive authenticated UAT remains open. No clinical data seeded or historical records modified.

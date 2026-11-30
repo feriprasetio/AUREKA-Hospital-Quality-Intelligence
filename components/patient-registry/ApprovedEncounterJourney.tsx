@@ -1,4 +1,5 @@
 'use client'
+import TransferReviewPanel from './TransferReviewPanel'
 import ClinicalEventReviewPanel from './ClinicalEventReviewPanel'
 import {useEffect,useState} from 'react'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
@@ -29,5 +30,6 @@ export default function ApprovedEncounterJourney({recordId,encounterId,roomId}:{
   </>}
   <button type="button" className="prButton" onClick={()=>{setResult(null);setRevision(n=>n+1)}}>Muat ulang riwayat</button>
   {data&&<ClinicalEventReviewPanel key={recordId+encounterId} recordId={recordId} encounterId={encounterId} roomId={roomId}/>}
+  {data&&<TransferReviewPanel key={recordId+encounterId} recordId={recordId} encounterId={encounterId}/>}
  </section>
 }
