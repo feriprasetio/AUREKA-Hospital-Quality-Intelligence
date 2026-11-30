@@ -1868,3 +1868,9 @@ html body:not(#_) .workspaceHeaderInitials{display:none!important}
  html body:not(#_) .infographicsDashboard[data-mobile-collapsed="true"] .ifHero .ifFilters{display:none!important}
  html body:not(#_) .infographicsDashboard .ifMobileToggle{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--aureka-control-edge,#c9d6df);background:var(--aureka-dialog-surface,#fff);color:inherit;font:inherit;font-weight:700;cursor:pointer}
 }
+@media(max-width:720px){
+ /* Kotak cari (dibuka dari menu ⋯) tampil selebar layar tepat di bawah header, tidak terjepit di pojok. */
+ html body:not(#_):not(#__) .workspaceRoot .workspaceHeaderBar>.workspaceGlobalSearch[data-open="true"]{position:absolute!important;left:10px!important;right:10px!important;top:calc(100% + 4px)!important;width:auto!important;max-width:none!important;min-width:0!important;z-index:60!important;display:flex!important;flex:none!important;box-shadow:0 10px 30px rgba(15,35,55,.18)!important}
+ html body:not(#_):not(#__) .workspaceRoot .workspaceHeaderBar>.workspaceGlobalSearch[data-open="true"] input{width:100%!important;min-width:0!important}
+ html body:not(#_):not(#__) .workspaceRoot .workspaceHeaderBar>.arcticHome img{max-width:32px!important;max-height:32px!important;width:32px!important;height:auto!important}
+}
