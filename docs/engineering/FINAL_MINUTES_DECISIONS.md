@@ -1,0 +1,3 @@
+# Final minutes decision trace
+
+Canonical minutes remains pmkp_meeting_minutes; RPC controls draft save, optimistic concurrency, final snapshot and explicit revision. Private immutable final snapshots and unique decision ordinal/action link. Linking requires current finalized revision and active scoped existing meeting RTL; no action created by draft/finalization, no duplicate decision link, old versions remain visible. Generic meeting actions remain distinct from official decision attribution; they are not blocked before minutes finalization. Only ADMIN/PMKP may use structured minutes editor. Existing direct client writes revoked; uploaded documents unchanged. No historical data seeded; no prior minutes existed. Positive authenticated UAT not yet done.

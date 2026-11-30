@@ -1,6 +1,7 @@
 'use client'
 import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
 import MeetingEvidencePanel from '@/components/governance/MeetingEvidencePanel'
+import MinutesDecisionPanel from '@/components/governance/MinutesDecisionPanel'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -459,6 +460,7 @@ export default function SecretariatWorkspace({
           {notice&&<div className={'secNotice secNotice-'+notice.kind} role="status">{notice.text}<button type="button" aria-label="Tutup pesan" onClick={()=>setNotice(null)}>×</button></div>}
           {canManage&&<SourceLinkedActionsPanel sourceKind="meeting" sourceId={activeMeeting.id}/>}
           {canManage&&<MeetingEvidencePanel key={activeMeeting.id} meetingId={activeMeeting.id}/>}
+          {canManage&&<MinutesDecisionPanel key={activeMeeting.id} meetingId={activeMeeting.id}/>}
           <div className="secUploadAll">
             <div><strong>Unggah banyak berkas sekaligus</strong><span>Pengenalan kategori awal memakai nama file/ekstensi. Periksa kategori sebelum memproses.</span></div>
             <button type="button" className="secPrimaryButton" onClick={()=>fileInputRef.current?.click()} disabled={!canManage||busy}>Pilih Beberapa Berkas</button>
