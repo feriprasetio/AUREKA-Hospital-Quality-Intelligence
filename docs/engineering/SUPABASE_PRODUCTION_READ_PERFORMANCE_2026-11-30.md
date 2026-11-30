@@ -25,3 +25,10 @@ Patient RPC work_mem experiment was reverted after variable results (18.79 s on 
 
 ## Rollback
 Forward corrective migration if needed: restore the prior exact function definitions from migration history; drop only the two newly added read indexes if confirmed harmful, and reconsider individual foreign-key indexes using workload evidence. Never reset or replay the production database wholesale.
+
+## Case-mix follow-up
+- 20261130085745 case_mix_set_based_authorization
+- 20261130085945 historical_candidate_compact_json_projection
+- 20261130090206 case_mix_targeted_verified_evidence
+- 20261130090329 case_mix_reuse_diagnosis_projection
+Case mix originally exceeded a 25 s diagnostic limit. Set-based room authorization replaced per-record checks with validated room foreign-key coverage (no orphan/null rooms). Candidate view retains security_invoker and postgres-only grant; exact row hash parity verified in production. Scoped episode evidence keeps duplicate-key verification across all relevant patients' nonarchived records across rooms and years; full aggregate JSON equality verified after each rewrite. Final diagnosis projection reuses scoped records; full aggregate JSON equality verified. Last measured case-mix SQL 10,354.599 ms (still exceeds 8 s normal API timeout), patient analytics 3,056.238 ms. Other single SQL samples: month counts 502.031 ms, reporting 407.027 ms, operational signals 236.649 ms, NARA clinical summary 7,638.892 ms, NARA coding review 2,689.289 ms. The last two are still optimization candidates. No new persistent cache, no relaxed privacy thresholds, no increased API timeout. The remaining full-scope latency is not certified resolved.

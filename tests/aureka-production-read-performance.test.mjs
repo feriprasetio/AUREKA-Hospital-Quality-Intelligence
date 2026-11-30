@@ -24,3 +24,15 @@ test('work memory experiment is explicitly reversed',()=>{
  assert.match(read('20261130085415_patient_analytics_bounded_work_mem.sql'),/SET work_mem TO '8MB'/)
  assert.match(read('20261130085453_patient_analytics_restore_default_work_mem.sql'),/RESET work_mem/)
 })
+
+test('case-mix evidence preserves cross-scope duplicate detection and disclosure thresholds',()=>{
+ const v=read('20261130085945_historical_candidate_compact_json_projection.sql')
+ const s=read('20261130090329_case_mix_reuse_diagnosis_projection.sql')
+ assert.match(v,/security_invoker=true/)
+ assert.match(s,/quality_read_room_ids/)
+ assert.match(s,/join relevant_patients/)
+ assert.match(s,/having count\(\*\)=1/)
+ assert.match(s,/closed_n>=5/)
+ assert.match(s,/expanded_docs as materialized/)
+ assert.match(s,/q\.status<>'archived'/)
+})
