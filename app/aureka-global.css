@@ -357,7 +357,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 }
 html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position]{--spatial-canvas:#111c27;}
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] > .workspaceContent{
- display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto 1fr;align-items:start!important;gap:0!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto minmax(0,1fr);align-content:start;align-items:start!important;gap:0!important;
  padding:0!important;margin:0!important;min-height:100dvh;overflow:visible!important;background:var(--spatial-canvas)!important;
 }
 .workspaceRoot[data-spatial-position] > .workspaceContent > .workspaceHeaderBar{grid-column:1/-1;grid-row:1;z-index:80;}
@@ -368,16 +368,21 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .workspaceRoot[data-spatial-position] .spatialBrandGroup{grid-area:menu;display:flex;align-items:center;gap:7px;min-width:0;}
 .workspaceRoot[data-spatial-position] .spatialHeaderToggle{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#e7f1fa;cursor:pointer;}
 .workspaceRoot[data-spatial-position] .spatialHeaderToggle:hover{background:#ffffff18;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar :is(.workspaceThemeButton,.workspaceFullscreenButton){display:none!important;}
+.workspaceRoot[data-spatial-position] .spatialSettingsTrigger{grid-area:display;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 9px;border:0;border-radius:8px;color:#f5f8fc;background:#ffffff12;font:inherit;font-weight:650;cursor:pointer;}
+.workspaceRoot[data-spatial-position] .spatialSettingsTrigger:hover{background:#ffffff24;}
+.workspaceRoot[data-spatial-position] .spatialSettingsTrigger svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+@media(max-width:1180px){.workspaceRoot[data-spatial-position] .spatialSettingsTrigger>span{display:none;}.workspaceRoot[data-spatial-position] .spatialSettingsTrigger{padding:0;}}
 .workspaceRoot[data-spatial-position] .spatialHeaderToggle svg,.workspaceRoot[data-spatial-position] .spatialGlyph,.workspaceRoot[data-spatial-position] .spatialCycleButton svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none;}
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticHome{min-width:0!important;}
 @media(min-width:1181px){
- html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:230px minmax(120px,1fr) repeat(5,44px) minmax(125px,190px)!important;grid-template-areas:"menu search nara inbox theme fullscreen bell profile"!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:230px minmax(120px,1fr) repeat(3,44px) minmax(92px,auto) minmax(125px,190px)!important;grid-template-areas:"menu search nara inbox bell display profile"!important;}
 }
 @media(min-width:721px) and (max-width:1180px){
- html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(95px,1fr) repeat(5,44px) minmax(60px,130px)!important;grid-template-areas:"menu find nara inbox theme bell profile" "search search search search search search search"!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(95px,1fr) repeat(5,44px) minmax(60px,130px)!important;grid-template-areas:"menu find nara inbox bell display profile" "search search search search search search search"!important;}
 }
 @media(max-width:720px){
- html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(90px,1fr) repeat(3,44px)!important;grid-template-areas:"menu find theme bell" "profile profile nara inbox" "search search search search"!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(90px,1fr) repeat(3,44px)!important;grid-template-areas:"menu find display bell" "profile profile nara inbox" "search search search search"!important;}
 }
 .workspaceRoot[data-spatial-position] .spatialWorkspaceContext{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;flex-wrap:wrap;padding:12px clamp(12px,2vw,24px) 4px;color:var(--executive-ink);}
 .workspaceRoot[data-spatial-position] .spatialBreadcrumb{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0;flex-wrap:wrap;}
@@ -404,7 +409,9 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .workspaceRoot[data-spatial-position] .spatialNavHeading>span{display:none;font-size:10px;font-weight:750;letter-spacing:.09em;opacity:.75;}
 .workspaceRoot[data-spatial-position] .spatialNavigation .spatialCycleButton{display:grid;place-items:center;border:0;background:transparent;min-width:44px;min-height:44px;color:var(--executive-ink);}
 .workspaceRoot[data-spatial-position] .spatialChevron{margin-left:auto!important;}
-.workspaceRoot[data-spatial-position] .spatialNavigation .arcticActionsTrigger{min-width:44px;min-height:44px;flex:none;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticActionsTrigger{min-width:44px;min-height:44px;flex:none;display:flex;gap:7px;align-items:center;justify-content:center;width:auto;font-size:12px;}
+.workspaceRoot[data-spatial-position] .spatialNavigation[data-mode="compact"] .spatialShortcutTrigger>span{display:none;}
+.spatialAdvancedShortcuts{grid-column:1/-1;display:grid;gap:6px;}.spatialAdvancedShortcuts>summary{cursor:pointer;padding:10px 4px;font-size:12px;font-weight:600;}.spatialAdvancedShortcuts>button{width:100%;margin-top:4px;}
 .workspaceRoot[data-spatial-position] .spatialPreferences{grid-column:1/-1;display:grid;gap:8px;padding:6px;border-bottom:1px solid var(--executive-line);padding-bottom:12px;}
 .workspaceRoot[data-spatial-position] .spatialPreferences>strong{font-size:12px;}
 .workspaceRoot[data-spatial-position] .spatialChoices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;}
@@ -466,3 +473,28 @@ html[data-motion="off"] .workspaceRoot[data-spatial-position] .spatialNavigation
 .workspaceRoot[data-spatial-position] .spatialQuickDock button[aria-current="page"]{background:var(--executive-selected);box-shadow:inset 0 -2px var(--executive-focus);}
 .workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceUnitSelect{width:clamp(150px,22vw,260px);max-width:100%;}
 .workspaceRoot[data-spatial-position] .spatialNavigation .spatialCategoryNode>button:focus-visible{outline:2px solid var(--executive-focus);outline-offset:-2px;}
+
+/* Dedicated settings dialog is portaled outside the workspace shell. */
+.spatialSettingsPanel{display:grid;gap:18px;padding:4px 0;color:var(--aureka-color-foreground);}
+.spatialSettingsPanel fieldset{margin:0;padding:0;border:0;min-width:0;}
+.spatialSettingsPanel legend{padding:0;margin-bottom:9px;font-size:13px;font-weight:750;}
+.spatialPositionChoices,.spatialModeChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.spatialModeChoices{grid-template-columns:repeat(3,minmax(0,1fr));}
+.spatialSettingsPanel :is(.spatialPositionChoices,.spatialModeChoices)>button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px;border:1px solid var(--aureka-dialog-edge);border-radius:10px;background:var(--aureka-dialog-surface);color:inherit;font:inherit;cursor:pointer;text-align:center;min-width:0;}
+.spatialSettingsPanel :is(.spatialPositionChoices,.spatialModeChoices)>button[aria-pressed="true"]{border-color:var(--aureka-color-primary);background:var(--aureka-color-primary-soft);box-shadow:inset 0 0 0 1px var(--aureka-color-primary);}
+.spatialSettingsPreview{display:block;width:100%;max-width:112px;height:auto;}
+.spatialSettingsPanel small{font-size:11px;color:var(--aureka-canvas-muted);line-height:1.45;display:block;}
+.spatialSettingsPanel strong{font-size:13px;}
+.spatialSettingsCheck{display:flex;align-items:flex-start;gap:10px;padding:10px 0;min-height:44px;cursor:pointer;}
+.spatialSettingsCheck input{margin-top:4px;flex:none;}
+.spatialSettingsAdvanced{border-top:1px solid var(--aureka-dialog-edge);padding:12px 0 0;}
+.spatialSettingsAdvanced summary{cursor:pointer;font-size:13px;font-weight:600;}
+.spatialSettingsFooter{display:flex;justify-content:space-between;gap:8px;width:100%;}
+.spatialSettingsFooter button,.spatialAccountActions button{min-height:44px;padding:10px 14px;border-radius:8px;border:1px solid var(--aureka-dialog-edge);background:var(--aureka-dialog-surface);color:var(--aureka-color-foreground);font:inherit;cursor:pointer;}
+.spatialSettingsFooter .primary{background:#142c40;color:#fff;}
+.spatialAccountActions{display:grid;gap:8px;}
+.spatialAccountActions button{text-align:left;}
+.spatialAccountActions button:last-child{color:#b42318;}
+html[data-mode="gelap"] .spatialAccountActions button:last-child{color:#fda29b;}
+:is(.spatialSettingsPanel,.spatialSettingsFooter,.spatialAccountActions) button:focus-visible{outline:2px solid var(--aureka-color-primary);outline-offset:2px;}
+@media(max-width:480px){.spatialPositionChoices{grid-template-columns:repeat(2,minmax(0,1fr));}.spatialModeChoices{grid-template-columns:1fr;}.spatialModeChoices>button{flex-direction:row!important;text-align:left!important;}.spatialModeChoices .spatialSettingsPreview{width:70px;flex:none;}}
