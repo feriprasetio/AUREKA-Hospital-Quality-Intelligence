@@ -44,15 +44,19 @@ test('global navigation follows the eight categories in Aureka Navigasi.docx', (
   assert.match(educationGroup, /id:'in_house_training'/)
   assert.match(educationGroup, /id:'student_orientation'/)
 
-  assert.match(app, /visibleSidebarDomains\.map\(domain=>/)
-  assert.match(app, /domain\.items\.map\(item=>/)
-  assert.match(app, /aria-label="Delapan kategori utama AUREKA"/)
+  const spatial = read('components/navigation/ArcticCategoryNavigation.tsx')
+  assert.match(app, /<ArcticCategoryNavigation[^>]*groups=\{visibleSidebarDomains\}/)
+  assert.match(spatial, /available\.map\(group=>/)
+  assert.match(spatial, /group\.items\.map\(item=>/)
+  assert.match(spatial, /aria-label="Kategori utama AUREKA"/)
 })
 
 test('sidebar is two levels only; module tabs and subtabs use the contextual navigation bar', () => {
   const app = read('components/HomeClient.tsx')
   const nav = read('components/navigation/UnifiedModuleNavigation.tsx')
-  assert.match(app, /className="sidebarModuleNode"/)
+  const spatial = read('components/navigation/ArcticCategoryNavigation.tsx')
+  assert.match(spatial, /className="spatialCategoryNode"/)
+  assert.match(spatial, /className="spatialChildren"/)
   assert.doesNotMatch(app, /sidebarModuleChildren|sidebarModuleChild|showNested|nestedItems/)
   assert.match(app, /\{activeNavGroups\.length>0&&<UnifiedModuleNavigation/)
   assert.match(app, /activeRailItems/)

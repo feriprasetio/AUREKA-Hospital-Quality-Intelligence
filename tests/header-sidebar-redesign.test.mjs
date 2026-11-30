@@ -4,19 +4,16 @@ import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
-test('header places hamburger before hospital context and removes the separate module-search control', () => {
+test('single spatial header separates scope from search and always exposes appearance', () => {
   const home = read('components/HomeClient.tsx')
   const workspace = home.slice(home.indexOf("if(view==='workspace')"))
-  const hamburger = workspace.indexOf('className="mobileMenuButton workspaceSidebarMenuButton"')
-  const context = workspace.indexOf('{!arcticNavigation&&workspaceScopeControl}')
-  const searchOpen = workspace.indexOf('className="workspaceGlobalSearch"')
-  const searchClose = workspace.indexOf('</div>', searchOpen)
-  assert.ok(hamburger >= 0 && hamburger < context, 'legacy hamburger precedes hospital context')
-  assert.match(home, /const workspaceScopeControl=<div className="workspaceContext"/)
+  assert.match(home, /<ArcticCategoryNavigation spatial=\{spatial\} spatialMode=\{spatialMode\} groups=\{visibleSidebarDomains\}/)
+  assert.doesNotMatch(home, /useAccessibleSidebar|workspaceNativeNavigation|aureka-primary-sidebar|changeArcticNavigation/)
+  assert.match(home, /id="spatial-navigation-toggle"/)
+  assert.match(home, /id="spatial-settings-trigger"/)
+  assert.match(workspace, /className="workspaceGlobalSearch"/)
   assert.match(workspace, /className="spatialWorkspaceContext">[\s\S]*?\{workspaceScopeControl\}/)
-  assert.ok(searchOpen >= 0 && searchClose > searchOpen, 'workspace search remains available')
-  assert.equal(workspace.includes('<CommandPalette'), false, 'module-search button is removed')
-  assert.doesNotMatch(workspace, /className="sidebarToggle"|className="mobileSidebarClose"/)
+  assert.doesNotMatch(workspace, /className="sidebarToggle"|className="mobileSidebarClose"|<CommandPalette/)
 })
 
 test('Arktik acrylic sidebar uses the six-domain rail with responsive header spacing', () => {

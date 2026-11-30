@@ -58,28 +58,28 @@ test('patient and clinical workspaces show contextual navigation for the selecte
   assert.match(home, /onSubSelect=\{selectContextualTab\}/)
 })
 
-test('category sidebar controls retain accessible names and the active quality domain stays selected', () => {
+test('spatial category controls retain accessible names and active quality domain', () => {
   const home = read('components/HomeClient.tsx')
-  assert.match(home, /aria-label=\{domain\.label\} title=\{domain\.label\} aria-expanded=\{isExpanded\}/)
+  const spatial = read('components/navigation/ArcticCategoryNavigation.tsx')
+  assert.match(spatial, /aria-label=\{group\.label\} title=\{group\.label\}/)
+  assert.match(spatial, /aria-current=\{group\.id===activeCategoryId/)
   assert.match(home, /if\(child==='quality-overview'\)return active==='quality'&&!spmOpen&&!spoOpen/)
-  assert.match(home, /aria-current=\{itemSelected\?'page':undefined\}/)
+  assert.match(spatial, /aria-current=\{isActive\(item\)\?'page':undefined\}/)
 })
 
 
-test('sidebar follows the active module when navigation changes outside the sidebar', () => {
-  const home = read('components/HomeClient.tsx')
-  assert.match(home, /useEffect\(\(\)=>\{if\(activeDomainId\)setExpandedDomain\(activeDomainId\)\},\[activeDomainId\]\)/)
+test('spatial accordion follows the active module when navigation changes elsewhere', () => {
+  const spatial = read('components/navigation/ArcticCategoryNavigation.tsx')
+  assert.match(spatial, /useEffect\(\(\)=>\{setAccordion\(activeCategoryId\)\},\[activeCategoryId\]\)/)
 })
 
-test('selecting a destination closes the mobile drawer and canonical category triggers remain interactive', () => {
+test('selecting a destination closes the spatial popover and uses canonical routing', () => {
   const home = read('components/HomeClient.tsx')
-  const start = home.indexOf('const selectDomainDestination=')
-  const end = home.indexOf('const sidebarChildGroups=', start)
-  const selector = home.slice(start, end)
-  assert.match(selector, /mobileSidebar\.close\(\)/)
-  const canonical = read('app/aureka-navigation-system.css')
-  assert.match(canonical, /\.sidebarDomainTrigger\s*\{[\s\S]*pointer-events: auto !important/)
-  assert.match(canonical, /\.sidebarDomainTrigger > button\s*\{[\s\S]*pointer-events: auto !important/)
+  const spatial = read('components/navigation/ArcticCategoryNavigation.tsx')
+  assert.match(spatial, /close\(true\);onSelect\(category\.id,item\)/)
+  assert.match(spatial, /disabled=\{item\.status==='planned'\}/)
+  assert.match(home, /onSelect=\{selectDomainDestination\}/)
+  assert.match(home, /else navigateWorkspace\(item\.moduleId/)
 })
 
 test('desktop, tablet, and mobile shell keep the content column shrink-safe', () => {
