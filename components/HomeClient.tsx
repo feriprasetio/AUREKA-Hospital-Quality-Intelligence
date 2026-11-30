@@ -27,6 +27,7 @@ import { resolveContinuumWorkspace } from '@/lib/aureka/continuum-workspace'
 import { clearContinuumSession } from '@/lib/aureka/continuum-session'
 import UnifiedModuleNavigation from '@/components/navigation/UnifiedModuleNavigation'
 import ArcticCategoryNavigation from '@/components/navigation/ArcticCategoryNavigation'
+import ArcticQuickNavigation from '@/components/navigation/ArcticQuickNavigation'
 import ModuleErrorBoundary from '@/components/layout/ModuleErrorBoundary'
 import {useIdleLogout} from '@/components/layout/useIdleLogout'
 const PicPerformanceWorkspace=dynamic(()=>import('@/components/PicPerformanceWorkspace'),{ssr:false,loading:()=>workspaceChunkLoading('Monitoring Kinerja PIC')})
@@ -1192,11 +1193,12 @@ export default function HomeClient(){
       : <strong>{manager?"Seluruh rumah sakit":room?.name||"Unit belum dipetakan"}</strong>}
      <span>{currentContainer}</span>
     </div>
+   {arcticNavigation&&<div className="arcticExecutiveCommand" data-search-open={mobileSearchOpen||!!globalSearch?'true':undefined}><ArcticQuickNavigation groups={visibleSidebarDomains} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer} onSelect={selectDomainDestination} onSearchData={()=>{setMobileSearchOpen(true);setSearchArmed(true);window.setTimeout(()=>document.getElementById('workspaceGlobalSearchInput')?.focus(),60)}}/></div>}
    <button type="button" className="workspaceHeaderIcon workspaceSearchToggle" title="Cari" aria-label="Cari data dalam modul ini" aria-expanded={mobileSearchOpen||!!globalSearch} onClick={toggleWorkspaceSearch}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.2 4.2"/></svg>
    </button>
    <div className="workspaceGlobalSearch" data-open={mobileSearchOpen||globalSearch?'true':undefined} onBlur={event=>{const next=event.relatedTarget as HTMLElement|null;if(next&&(event.currentTarget.contains(next)||next.closest('.workspaceSearchToggle')))return;if(!globalSearch)setMobileSearchOpen(false)}} onKeyDown={event=>{
-    if(event.key==='Escape'){event.preventDefault();dispatchWorkspaceSearch('');document.getElementById('workspaceGlobalSearchInput')?.focus();return}
+    if(event.key==='Escape'){event.preventDefault();dispatchWorkspaceSearch('');if(arcticNavigation){setMobileSearchOpen(false);window.requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.arcticExecutiveCommand .arcticQuickTrigger')?.focus())}else document.getElementById('workspaceGlobalSearchInput')?.focus();return}
     if(!['ArrowDown','ArrowUp'].includes(event.key))return
     const options=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'))
     if(!options.length)return
@@ -1207,7 +1209,7 @@ export default function HomeClient(){
    }}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.2 4.2"/></svg>
     <input id="workspaceGlobalSearchInput" type="search" name="aureka-workspace-search" autoComplete="off" readOnly={!searchArmed} onFocus={()=>setSearchArmed(true)} onPointerDown={()=>setSearchArmed(true)} autoCorrect="off" spellCheck={false} data-lpignore="true" data-1p-ignore="true" data-form-type="other" role="combobox" aria-autocomplete="list" aria-expanded={Boolean(globalSearch.trim())} aria-controls={globalSearch.trim()?'workspace-search-results':undefined} value={globalSearch} onChange={e=>dispatchWorkspaceSearch(e.target.value)} placeholder="Cari data dalam modul ini…" aria-label="Cari catatan atau data yang sudah diinput"/>
-    {globalSearch?<button type="button" className="workspaceSearchClear" onClick={()=>dispatchWorkspaceSearch('')} aria-label="Hapus pencarian">×</button>:null}
+    {globalSearch?<button type="button" className="workspaceSearchClear" onClick={()=>dispatchWorkspaceSearch('')} aria-label="Hapus pencarian">×</button>:arcticNavigation&&mobileSearchOpen?<button type="button" className="workspaceSearchClear" aria-label="Tutup pencarian data" onClick={()=>{setMobileSearchOpen(false);window.requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.arcticExecutiveCommand .arcticQuickTrigger')?.focus())}}>×</button>:null}
     {globalSearch.trim()&&<div id="workspace-search-results" className="workspaceSearchResults" role="listbox" aria-label="Hasil pencarian">
      <div className="workspaceSearchResultsHead"><b>Hasil dalam {currentContainer}</b><span>{searchResultsQuery===globalSearch.trim()?searchResults.length+' hasil':'Mencari…'}</span></div>
      {searchResults.length?searchResults.map((result,index)=><button type="button" role="option" aria-selected="false" key={index+'-'+result.text} onClick={()=>jumpToSearchResult(result)}>
