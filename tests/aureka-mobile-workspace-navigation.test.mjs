@@ -15,5 +15,6 @@ test('phone and desktop share the same scrollable navigation with optional subna
   assert.match(css, /:focus-visible/)
   assert.match(css, /max-width: 720px/)
   assert.match(css, /pointer: coarse[\s\S]*min-height: 44px/)
-  assert.match(read('components/layout/useAccessibleSidebar.ts'), /matchMedia\(PHONE_DRAWER_MEDIA_QUERY\)/)
+  assert.match(read('components/HomeClient.tsx'), /window\.matchMedia\('\(max-width:900px\)'\)/)
+  assert.match(read('components/navigation/ArcticCategoryNavigation.tsx'), /aria-label=\{group\.label\}/)
 })

@@ -26,7 +26,7 @@ test('single permission-filtered navigation and persistent restore control',()=>
  const nav=readFileSync(new URL('../components/navigation/ArcticCategoryNavigation.tsx',import.meta.url),'utf8')
  assert.equal((home.match(/<ArcticCategoryNavigation /g)||[]).length,1)
  assert.match(home,/spatial-navigation-toggle/)
- assert.match(home,/<SpatialNavigationSettings[^>]*onChange=\{updateSpatial\}/)
+ assert.match(home,/<SpatialNavigationSettings[^\n]*onChange=\{updateSpatial\}/)
  assert.match(nav,/category\.items\.map/)
  assert.match(nav,/group\.items\.map/)
  const settings=readFileSync(new URL('../components/navigation/SpatialNavigationSettings.tsx',import.meta.url),'utf8')

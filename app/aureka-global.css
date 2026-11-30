@@ -372,7 +372,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .workspaceRoot[data-spatial-position] .spatialSettingsTrigger{grid-area:display;display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;min-height:44px;padding:0 9px;border:0;border-radius:8px;color:#f5f8fc;background:#ffffff12;font:inherit;font-weight:650;cursor:pointer;}
 .workspaceRoot[data-spatial-position] .spatialSettingsTrigger:hover{background:#ffffff24;}
 .workspaceRoot[data-spatial-position] .spatialSettingsTrigger svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
-@media(max-width:1180px){.workspaceRoot[data-spatial-position] .spatialSettingsTrigger>span{display:none;}.workspaceRoot[data-spatial-position] .spatialSettingsTrigger{padding:0;}}
+@media(max-width:1180px){.workspaceRoot[data-spatial-position] .spatialSettingsTrigger{padding:2px;flex-direction:column;gap:1px;}.workspaceRoot[data-spatial-position] .spatialSettingsTrigger>span{font-size:9px;line-height:1.1;}.workspaceRoot[data-spatial-position] .spatialSettingsTrigger svg{width:17px;height:17px;}}
 .workspaceRoot[data-spatial-position] .spatialHeaderToggle svg,.workspaceRoot[data-spatial-position] .spatialGlyph,.workspaceRoot[data-spatial-position] .spatialCycleButton svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none;}
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticHome{min-width:0!important;}
 @media(min-width:1181px){
@@ -473,6 +473,9 @@ html[data-motion="off"] .workspaceRoot[data-spatial-position] .spatialNavigation
 .workspaceRoot[data-spatial-position] .spatialQuickDock button[aria-current="page"]{background:var(--executive-selected);box-shadow:inset 0 -2px var(--executive-focus);}
 .workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceUnitSelect{width:clamp(150px,22vw,260px);max-width:100%;}
 .workspaceRoot[data-spatial-position] .spatialNavigation .spatialCategoryNode>button:focus-visible{outline:2px solid var(--executive-focus);outline-offset:-2px;}
+/* On small screens, keep editing controls above the virtual keyboard. The persistent header restores navigation. */
+@media(max-width:720px){.workspaceRoot:is([data-spatial-position="bottom"],[data-spatial-dock="true"]):has(.moduleEnter :is(input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]):focus) .spatialNavigation{visibility:hidden;pointer-events:none;}}
+
 
 /* Dedicated settings dialog is portaled outside the workspace shell. */
 .spatialSettingsPanel{display:grid;gap:18px;padding:4px 0;color:var(--aureka-color-foreground);}

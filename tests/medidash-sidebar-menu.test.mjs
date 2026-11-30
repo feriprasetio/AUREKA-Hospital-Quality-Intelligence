@@ -10,7 +10,7 @@ test('all viewport sizes use one spatial controller and keep the restore button 
   assert.match(home, /id="spatial-settings-trigger"/)
  assert.match(home,/window\.matchMedia\('\(max-width:900px\)'\)/)
  assert.match(home,/cycleSpatialMode\(spatial\.mode\)/)
- assert.match(home,/<SpatialNavigationSettings[^>]*effectiveMode=\{spatialMode\}/)
+ assert.match(home,/<SpatialNavigationSettings[^\n]*effectiveMode=\{spatialMode\}/)
 })
 test('sidebar has independent scrolling and compact mode has accessible module names',()=>{
  const css=read('app/aureka-global.css')
