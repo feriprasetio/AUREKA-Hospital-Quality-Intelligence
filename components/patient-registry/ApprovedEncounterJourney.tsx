@@ -1,4 +1,5 @@
 'use client'
+import ClinicalEventReviewPanel from './ClinicalEventReviewPanel'
 import {useEffect,useState} from 'react'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
 import {parseApprovedEncounterJourney,journeyLabels,type ApprovedEncounterJourney as Journey} from '@/lib/aureka/approved-encounter-journey'
@@ -27,5 +28,6 @@ export default function ApprovedEncounterJourney({recordId,encounterId,roomId}:{
    {data.total>data.events.length&&<p>Riwayat dibatasi 200 catatan. Jumlah total tidak berarti seluruh catatan ditampilkan.</p>}
   </>}
   <button type="button" className="prButton" onClick={()=>{setResult(null);setRevision(n=>n+1)}}>Muat ulang riwayat</button>
+  {data&&<ClinicalEventReviewPanel key={recordId+encounterId} recordId={recordId} encounterId={encounterId} roomId={roomId}/>}
  </section>
 }

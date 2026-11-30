@@ -1,0 +1,6 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {parseClinicalEventList,parseClinicalEventSummary} from '../lib/aureka/clinical-event-observations.ts'
+const row={id:'e',kind:'visite',started_at:'2026-11-29T08:00:00',ended_at:null,unit:'Synthetic',staff_name:'Doctor',staff_code:'D1',status:'pending',can_review:true,can_withdraw:true,live:true}
+test('event list rejects wrong encounter and fabricated interval',()=>{const d={record_id:'r',encounter_id:'c',total:1,rows:[row]};assert.deepEqual(parseClinicalEventList(d,'r','c'),d);assert.throws(()=>parseClinicalEventList(d,'r','other'));assert.throws(()=>parseClinicalEventList({...d,rows:[{...row,ended_at:'2026-11-29T09:00:00'}]},'r','c'))})
+test('summary requires minimum cohorts and consistent counts',()=>{const d={year:2026,room_id:null,basis:'reviewed_actual_event_observations_v1',named_allowed:true,kinds:[{kind:'visite',n:5,mean_minutes:null,median_minutes:null}],doctors:[{staff_id:'d',name:'Doctor',n:5,morning:4,after_14:1,before_06:0}]};assert.deepEqual(parseClinicalEventSummary(d,2026,null),d);assert.throws(()=>parseClinicalEventSummary({...d,named_allowed:false},2026,null));assert.throws(()=>parseClinicalEventSummary({...d,kinds:[{kind:'discharge',n:1,mean_minutes:0,median_minutes:0}],doctors:[]},2026,null))})

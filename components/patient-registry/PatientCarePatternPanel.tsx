@@ -1,4 +1,5 @@
 'use client'
+import ClinicalEventSummary from './ClinicalEventSummary'
 import { useEffect,useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { parseCarePattern,doctorsForCarePattern,type CarePattern } from '@/lib/aureka/care-pattern-engine'
@@ -38,6 +39,7 @@ export default function PatientCarePatternPanel({room,year,mode}:{room:string;ye
     {ready&&<div className="pmaNote" role="status"><b>Pratinjau sementara.</b> Record siap validasi dapat berubah. Tidak digunakan sebagai hasil resmi OPPE atau publikasi.</div>}
     {loading&&<div className="prPanel prEmpty" role="status">Memuat agregat pola perawatan…</div>}
     {error&&<div className="prAlert" role="alert">{error}</div>}
+    <ClinicalEventSummary key={year+":"+room+":"+mode} year={Number(year)} roomId={room?Number(room):null} mode={mode==='visite'?'visite':'discharge'}/>
     {data&&<>
       <div className="pmaKpis pmaKpis3">
         <article><span>Catatan episode dalam cakupan</span><strong>{fmt(data.records)}</strong><small>Termasuk siap validasi: {fmt(data.ready_records)}</small></article>
