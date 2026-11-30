@@ -196,12 +196,13 @@ export default function HomeClient(){
  },[user?.id,role,roomsList,selectedWorkspaceRoomId,selectedQualityRoomId,room?.id,allRoomsScope])
  const mobileSidebar=useAccessibleSidebar()
  const [sidebarIsCollapsed,setSidebarCollapsed]=useState(false)
- // Data-first is the normal layout on capsule navigation; explicit URL opt-out is retained.
- const [arcticPreview,setArcticPreview]=useState(true)
+ // Data-first opsional (default kartu). Pilihan diingat per perangkat; ?arctic=1/0 tetap berlaku.
+ const [arcticPreview,setArcticPreview]=useState(false)
  const [arcticNavigation,setArcticNavigation]=useState(true)
- useEffect(()=>{const params=new URLSearchParams(window.location.search);const capsule=params.get('nav')!=='legacy';setArcticNavigation(capsule);setArcticPreview(capsule&&params.get('arctic')!=='0')},[])
- const changeArcticNavigation=(enabled:boolean)=>{mobileSidebar.close();const url=new URL(window.location.href);if(enabled){url.searchParams.delete('nav');setArcticPreview(url.searchParams.get('arctic')!=='0')}else{url.searchParams.set('nav','legacy');url.searchParams.delete('arctic');clearContinuumSession();setArcticPreview(false)}window.history.replaceState(window.history.state,'',url);setArcticNavigation(enabled)}
- const changeArcticDataPreview=(enabled:boolean)=>{const url=new URL(window.location.href);if(enabled){url.searchParams.set('arctic','1')}else{url.searchParams.set('arctic','0');clearContinuumSession()}window.history.replaceState(window.history.state,'',url);setArcticPreview(enabled)}
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);const capsule=params.get('nav')!=='legacy';setArcticNavigation(capsule);let saved=false;try{saved=localStorage.getItem('aureka-data-first')==='1'}catch{}const q=params.get('arctic');setArcticPreview(capsule&&(q==='1'||(q!=='0'&&saved)))},[])
+ const changeArcticNavigation=(enabled:boolean)=>{mobileSidebar.close();const url=new URL(window.location.href);if(enabled){url.searchParams.delete('nav');let saved=false;try{saved=localStorage.getItem('aureka-data-first')==='1'}catch{}const q=url.searchParams.get('arctic');setArcticPreview(q==='1'||(q!=='0'&&saved))}else{url.searchParams.set('nav','legacy');url.searchParams.delete('arctic');clearContinuumSession();setArcticPreview(false)}window.history.replaceState(window.history.state,'',url);setArcticNavigation(enabled)}
+ const changeArcticDataPreview=(enabled:boolean)=>{const url=new URL(window.location.href);try{localStorage.setItem('aureka-data-first',enabled?'1':'0')}catch{}url.searchParams.delete('arctic');if(!enabled)clearContinuumSession();window.history.replaceState(window.history.state,'',url);setArcticPreview(enabled)}
+ const toggleWorkspaceSearch=()=>{const next=!(mobileSearchOpen||!!globalSearch);setMobileSearchOpen(next);if(!next)dispatchWorkspaceSearch('');else{setSearchArmed(true);window.setTimeout(()=>document.getElementById('workspaceGlobalSearchInput')?.focus(),30)}}
  useEffect(()=>{
   if(typeof document==='undefined')return
   document.documentElement.dataset.theme='solid'
@@ -1191,7 +1192,7 @@ export default function HomeClient(){
       : <strong>{manager?"Seluruh rumah sakit":room?.name||"Unit belum dipetakan"}</strong>}
      <span>{currentContainer}</span>
     </div>
-   <button type="button" className="workspaceHeaderIcon workspaceSearchToggle" title="Cari" aria-label="Cari data dalam modul ini" aria-expanded={mobileSearchOpen||!!globalSearch} onClick={()=>{const next=!(mobileSearchOpen||!!globalSearch);setMobileSearchOpen(next);if(!next)dispatchWorkspaceSearch('');else{setSearchArmed(true);window.setTimeout(()=>document.getElementById('workspaceGlobalSearchInput')?.focus(),30)}}}>
+   <button type="button" className="workspaceHeaderIcon workspaceSearchToggle" title="Cari" aria-label="Cari data dalam modul ini" aria-expanded={mobileSearchOpen||!!globalSearch} onClick={toggleWorkspaceSearch}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.2 4.2"/></svg>
    </button>
    <div className="workspaceGlobalSearch" data-open={mobileSearchOpen||globalSearch?'true':undefined} onBlur={event=>{const next=event.relatedTarget as HTMLElement|null;if(next&&(event.currentTarget.contains(next)||next.closest('.workspaceSearchToggle')))return;if(!globalSearch)setMobileSearchOpen(false)}} onKeyDown={event=>{
@@ -1231,10 +1232,10 @@ export default function HomeClient(){
    </button>
 
    <button type="button" className="workspaceHeaderProfile" title="Buka profil dan pengaturan akun" aria-label="Buka profil dan pengaturan akun" onClick={()=>{setSettingsTab(null);setSettingsSection('profile');setProfileFocus(Date.now());setActive('settings');setQualityOpen(false);setClinicalPathwayOpen(false);setGlobalSearch('');setNotificationHistoryOpen(false);setSupportOpen(false);mobileSidebar.close()}}>
-    <span className="workspaceHeaderProfileText"><b>{profile?.full_name||user?.email||'Pengguna'}</b><small>{ROLE_LABEL[role||'']||role||'Pengguna'}</small></span>
+    <span className="workspaceHeaderInitials" aria-hidden="true">{String(profile?.full_name||user?.email||'P').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]?.toUpperCase()).join('')||'P'}</span><span className="workspaceHeaderProfileText"><b>{profile?.full_name||user?.email||'Pengguna'}</b><small>{ROLE_LABEL[role||'']||role||'Pengguna'}</small></span>
    </button>
   </header>
-  {arcticNavigation&&<ArcticCategoryNavigation groups={visibleSidebarDomains} key={continuumScopeKey} currentWorkspace={permissionsReady?continuumWorkspace:null} storageScope={permissionsReady&&user?.id&&role?continuumScopeKey:null} canOpenWorkspace={canOpenContinuumWorkspace} onOpenWorkspace={destination=>canOpenContinuumWorkspace(destination)&&navigateWorkspace(destination.module,destination.section)} activeCategoryId={activeDomainId} isActive={sidebarDestinationActive} onSelect={selectDomainDestination} onExit={()=>changeArcticNavigation(false)} previewEnabled={arcticPreview} onTogglePreview={changeArcticDataPreview} onLogout={()=>void logout()} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer}/>}
+  {arcticNavigation&&<ArcticCategoryNavigation groups={visibleSidebarDomains} key={continuumScopeKey} currentWorkspace={permissionsReady?continuumWorkspace:null} storageScope={permissionsReady&&user?.id&&role?continuumScopeKey:null} canOpenWorkspace={canOpenContinuumWorkspace} onOpenWorkspace={destination=>canOpenContinuumWorkspace(destination)&&navigateWorkspace(destination.module,destination.section)} activeCategoryId={activeDomainId} isActive={sidebarDestinationActive} onSelect={selectDomainDestination} onExit={()=>changeArcticNavigation(false)} previewEnabled={arcticPreview} onTogglePreview={changeArcticDataPreview} onLogout={()=>void logout()} mobileActions={[{id:'search',label:'Cari data di halaman ini',hint:'Cari catatan pada modul yang sedang dibuka',onClick:toggleWorkspaceSearch},{id:'theme',label:uiMode==='terang'?'Ganti ke tema gelap':'Ganti ke tema terang',hint:'Tampilan terang atau gelap',onClick:toggleUiMode}]} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer}/>}
   {idle.secondsLeft!=null&&typeof document!=='undefined'&&createPortal(<div className="idleWarnBackdrop"><div ref={idleDialogRef} tabIndex={-1} className="idleWarn" role="alertdialog" aria-modal="true" aria-labelledby="idle-warn-title" aria-describedby="idle-warn-desc">
    <strong id="idle-warn-title">Masih di sana?</strong>
    <p id="idle-warn-desc">Demi keamanan data pasien, AUREKA akan keluar otomatis dalam <b>{Math.floor(idle.secondsLeft/60)}:{String(idle.secondsLeft%60).padStart(2,'0')}</b>.</p>
