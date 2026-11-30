@@ -94,8 +94,8 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S088 · Pengguna dan role | DATA GRID | #pengaturan/users | [GeneralSettings](../../components/GeneralSettings.tsx) | Pilot register administrasi; gate akses dan penerimaan terbuka |
 | S089 · Unit kerja | DATA GRID | #pengaturan/units | [GeneralSettings](../../components/GeneralSettings.tsx) | Pilot register administrasi; gate akses dan penerimaan terbuka |
 | S090 · Tampilan & aksesibilitas | CONFIGURATION | #pengaturan/appearance | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
-| S091 · Preferensi sistem | CONFIGURATION | #pengaturan/system | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
-| S092 · Hak akses | DATA GRID | #pengaturan/permissions | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
+| S091 · Preferensi sistem | CONFIGURATION | #pengaturan/system | [GeneralSettings](../../components/GeneralSettings.tsx) | Pilot review konfigurasi/matriks, konfirmasi dan pemuatan sumber; penerimaan terbuka |
+| S092 · Hak akses | DATA GRID | #pengaturan/permissions | [GeneralSettings](../../components/GeneralSettings.tsx) | Pilot review konfigurasi/matriks, konfirmasi dan pemuatan sumber; penerimaan terbuka |
 | S093 · Data saya | FORM | #pengaturan/mydata | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
 | S094 · Audit log | DATA GRID | #pengaturan/audit-log | [AuditLogWorkspace](../../components/governance/AuditLogWorkspace.tsx) | Pilot data-first teramati pada kode; penerimaan terbuka |
 | S095 · Legal & publikasi | CONFIGURATION | #pengaturan/legal | [LegalAssetsWorkspace](../../components/governance/LegalAssetsWorkspace.tsx), [PublicPublicationDesk](../../components/governance/PublicPublicationDesk.tsx) | Terpetakan di kode |
@@ -165,3 +165,7 @@ Register riwayat data-first pada mode Arctic, kontrol ekspor existing dipertahan
 
 ### Increment register administrasi
 S088/S089: tabel native dengan viewport bersama, kontrol akun/unit dan RPC existing, status loading/error terpisah, pemuatan terbaru saja, remount saat akun/role berubah. Tidak ada perubahan role, policy, penghapusan histori atau izin. Uji self-escalation, mutation dan audit lengkap tetap gate terbuka.
+
+
+### Increment S091/S092
+Matriks membedakan izin eksplisit dari sel tidak diketahui/duplikat, filter pencarian/sensitif, shared viewport, konfirmasi perubahan per role dan reload sumber. Konfigurasi membedakan loading/error/empty dan menjaga draft lain ketika satu pengaturan tersimpan. RPC dan policy tidak diubah; negative permission dan concurrency multi-session masih memerlukan penerimaan runtime.
