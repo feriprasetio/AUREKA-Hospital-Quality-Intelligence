@@ -69,20 +69,20 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk .workspacePil
 
 /* Continuum contextual navigation: align with the flat category strip, not legacy pills.
    Keep the original scroll/reveal, aria-current and touch-target behavior. */
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"][data-arctic-preview="true"] .workspacePillStrip {
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"] .workspacePillStrip {
   padding:0 2px; gap:2px;
 }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"][data-arctic-preview="true"] .workspacePillStrip > button {
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"] .workspacePillStrip > button {
   border:0; border-radius:6px 6px 0 0; min-height:40px;
   padding:7px 12px; box-shadow:none;
 }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"][data-arctic-preview="true"] .workspacePillStrip > button[aria-current="page"] {
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"] .workspacePillStrip > button[aria-current="page"] {
   background:var(--aureka-color-primary-soft); color:var(--aureka-color-foreground);
   box-shadow:inset 0 -2px 0 var(--aureka-color-primary);
 }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"][data-arctic-preview="true"] .workspacePillStrip[data-secondary] > button[aria-current="page"] {
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"] .workspacePillStrip[data-secondary] > button[aria-current="page"] {
   background:var(--aureka-header-control);
 }
 @media(pointer:coarse) {
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"][data-arctic-preview="true"] .workspacePillStrip > button {min-height:44px;}
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"] .workspacePillStrip > button {min-height:44px;}
 }

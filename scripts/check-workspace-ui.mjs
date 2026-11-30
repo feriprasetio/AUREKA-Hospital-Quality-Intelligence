@@ -472,6 +472,7 @@ try {
   await check('default card capsule layout and remembered data-first opt-in', async () => {
     await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
     assert.equal(await evaluate("Boolean(document.querySelector('aside.sidebar'))"),false)
+    assert.ok(await evaluate("Boolean(document.querySelector('[data-continuum-dashboard] [data-continuum-executive-deck]'))"),'Visual dashboard is independent of data-first preference')
     await click('.arcticActionsTrigger')
     await wait("document.querySelector('[data-arctic-data-preview]')")
     await click('[data-arctic-data-preview]')
@@ -545,6 +546,7 @@ try {
     assert.deepEqual(result, { published: 0, saved: 1 })
   })
   await check('Arctic incident register puts data before optional intelligence', async () => {
+    await enterArctic()
     await evaluate("location.hash = '#keselamatan-pasien/incidents'")
     await wait("document.querySelector('.psTable tbody')?.textContent.includes('UI-IKP-001')")
     await wait("document.querySelector('.ps [data-arctic-support=summary]') && document.querySelector('.ps [data-arctic-support=distribution]')")
@@ -587,6 +589,7 @@ try {
     await wait("document.documentElement.dataset.mode==='terang'")
     await evaluate("location.hash = '#beranda'")
     await wait("document.querySelector('.ccSectionHead')")
+    await leaveArctic()
   })
   await check('Arctic opt-in shell keeps category ownership, keyboard dismissal and rollback', async () => {
     await enterArctic()
