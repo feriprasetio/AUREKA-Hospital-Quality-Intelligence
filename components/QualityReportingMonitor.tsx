@@ -15,10 +15,10 @@ const MONTHS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov',
 type ReportingViewRow={id:number;name:string;months:number[];last:Row|null}
 const REPORTING_COLUMNS:readonly ReadGridColumn<ReportingViewRow>[]=[
  {id:'room',label:'Ruangan',value:r=>r.name},
- {id:'months',label:'Jumlah bulan terlapor',value:r=>r.months.length},
+ {id:'months',label:'Jumlah bulan terlapor',value:r=>r.months.length,filter:{kind:'number'}},
  {id:'period',label:'Periode terakhir',value:r=>r.last?.latest_period},
  {id:'input',label:'Input terakhir',value:r=>r.last?.latest_report_at},
- {id:'status',label:'Status',value:r=>r.last?'Sudah melapor':'Belum melapor'}
+ {id:'status',label:'Status',value:r=>r.last?'Sudah melapor':'Belum melapor',filter:{kind:'enum',options:['Sudah melapor','Belum melapor']}}
 ]
 export default function QualityReportingMonitor({supabase,rooms,isAdmin,roomId,roomName,dataFirst=false}:{supabase:SupabaseClient;rooms:Room[];isAdmin:boolean;roomId:number|null;roomName:string|null;dataFirst?:boolean}){
  const [calendarPeriod]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Pontianak',year:'numeric',month:'2-digit'}).format(new Date()))

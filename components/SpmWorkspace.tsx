@@ -12,13 +12,13 @@ import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewpor
 import SpmExcelImportDialog from '@/components/SpmExcelImportDialog'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { readAllPages } from '@/lib/aureka/pagination'
+import {parseSpmSharedSource,type SpmSharedSource} from '@/lib/aureka/spm-source-contract'
 import { useLatestWorkspaceRequest } from '@/lib/ui/use-latest-workspace-request'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import {
   aggregateSpmMonths,
   calculateSpmMonthly,
   type SpmIndicator,
-  type SpmSourceSummary,
 } from '@/lib/aureka/spm-engine'
 
 type Indicator = SpmIndicator & {
@@ -135,7 +135,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const [rooms, setRooms] = useState<Room[]>([])
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(currentRoomId != null && [22,23,24,25,26,27].includes(Number(currentRoomId)) ? Number(currentRoomId) : null)
   const [annualDrafts, setAnnualDrafts] = useState<Record<string, string>>({})
-  const [sourceSummary, setSourceSummary] = useState<SpmSourceSummary | null>(null)
+  const [sourceSummary, setSourceSummary] = useState<SpmSharedSource | null>(null)
   const [reading, setLoading] = useState(true)
   const scope = JSON.stringify([year, role, currentRoomId])
   const beginLoad = useLatestWorkspaceRequest(scope)
@@ -178,7 +178,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         readAllPages<Measurement>((from, to) => q().from('spm_monthly_measurements')
           .select('id,indicator_id,profile_year,period_month,room_id,input_json,status,notes,updated_at').eq('profile_year', year)
           .order('id').range(from, to)),
-        q().rpc('spm_quality_source_summary', { p_year: year }),
+        aurekaSupabase.functions.invoke('aureka-spm-source', {body:{year}}),
         aurekaSupabase.from('master_rooms').select('id,name,code').eq('is_active', true).order('sort_order'),
       ])
       if (!isCurrent()) return
@@ -199,8 +199,14 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       setIndicators(nextIndicators)
       setMeasurements(nextMeasurements)
       setRooms(availableRooms)
-      setSourceSummary(sourceResult.error ? null : (sourceResult.data ?? null) as SpmSourceSummary | null)
-      setSourceWarning(sourceResult.error ? 'Sumber Indikator Mutu belum dapat dimuat. Pengukuran SPM mandiri tetap tersedia.' : '')
+      try{
+        if(sourceResult.error)throw sourceResult.error
+        setSourceSummary(parseSpmSharedSource(sourceResult.data,year))
+        setSourceWarning('')
+      }catch{
+        setSourceSummary(null)
+        setSourceWarning('Sumber Indikator Mutu belum tersedia atau definisinya belum konsisten. Pengukuran SPM mandiri tetap tersedia.')
+      }
     } catch (cause) {
       if (!isCurrent()) return
       setError(toUserFacingError(cause, { fallback: 'Data SPM belum dapat dimuat. Periksa koneksi dan hak akses.' }))
@@ -594,6 +600,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       </header>
 
       {sourceWarning && <div className="spmNotice warning">{sourceWarning}</div>}
+      {!loading&&sourceSummary&&<div className="spmNotice" role="status">Visite SPM: engine Indikator Mutu bersama · 11 profil sumber · rekap lintas unit, bukan hasil per unit. {sourceSummary.visite.reduce((n,m)=>n+m.ready_records,0).toLocaleString('id-ID')} observasi siap dan {sourceSummary.visite.reduce((n,m)=>n+m.validated_records,0).toLocaleString('id-ID')} observasi tervalidasi masuk perhitungan. Angka gabungan merupakan hasil sementara. Denominator SPM pasien jatuh masih berbasis record rawat inap, bukan pasien unik.</div>}
       {notice && <div className="spmNotice" role="status">{notice}</div>}
 
       <ContinuumSummary enabled={dataFirst} label="Ringkasan capaian SPM"><div className="spmKpis">
@@ -714,13 +721,13 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
             {editing.source_mode==='quality_denominator_linked' ? <>
               <div className="spmLinkedBox">
                 <span>Denominator otomatis dari Indikator Mutu</span>
-                <strong>{fmtNumber(sourceSummary?.falls?.find(item => Number(item.month)===month)?.denominator ?? 0,0)} pasien</strong>
-                <small>Jumlah episode pasien PIC pada unit rawat inap yang telah berstatus Siap Ditinjau atau Tervalidasi.</small>
+                <strong>{fmtNumber(sourceSummary?.falls?.find(item => Number(item.month)===month)?.denominator,0)} record</strong>
+                <small>Jumlah record episode pada unit sumber rawat inap berstatus Siap Ditinjau atau Tervalidasi; belum dideduplikasi menjadi pasien unik.</small>
               </div>
               <label className="spmField">Jumlah pasien yang tidak mengalami kejadian jatuh yang berakibat kecacatan atau kematian (numerator)
                 <input type="number" min="0" step="1" value={editValues.numerator ?? ''} onChange={event => setEditValues(current => ({...current,numerator:event.target.value}))} required />
               </label>
-              <p className="spmHelp">Numerator diinput manual pada SPM. Denominator diambil otomatis dari jumlah pasien rawat inap yang telah dicatat PIC pada Indikator Mutu. Nilai numerator tidak boleh melebihi denominator.</p>
+              <p className="spmHelp">Numerator diinput manual pada SPM. Denominator sementara diambil dari jumlah record episode rawat inap yang dicatat pada Indikator Mutu; kesetaraan kohort pasien unik harus diverifikasi. Nilai numerator tidak boleh melebihi denominator.</p>
             </> : <>
               {inputKeys(editing).map(key => {
                 const label = key==='numerator' ? editing.numerator_definition || 'Numerator (N)'

@@ -48,6 +48,16 @@ export function buildPublicInm(results: IndicatorResult[], year: number, month: 
 }
 export type PublicCount = {label:string;count:number}
 export function safePublicPartition(rows: PublicCount[]): PublicCount[] {
-  if (!rows.length || rows.some(r=>!Number.isSafeInteger(r.count)||r.count<0||(r.count>0&&r.count<5))) return []
+  if (!rows.length || new Set(rows.map(r=>r.label)).size!==rows.length || rows.some(r=>!Number.isSafeInteger(r.count)||r.count<0||(r.count>0&&r.count<5))) return []
   return rows.some(r=>r.count>0)?rows:[]
+}
+
+/** JSONB reorders object keys; compare canonical values, including the full row set. */
+export function publicationPayloadMatches(a:unknown,b:unknown):boolean {
+  function canonical(v:unknown):string {
+    if(Array.isArray(v))return '['+v.map(canonical).sort().join(',')+']'
+    if(v!==null&&typeof v==='object')return '{'+Object.entries(v).sort(([k],[l])=>k.localeCompare(l)).map(([k,x])=>JSON.stringify(k)+':'+canonical(x)).join(',')+'}'
+    return JSON.stringify(v)??'undefined'
+  }
+  return canonical(a)===canonical(b)
 }

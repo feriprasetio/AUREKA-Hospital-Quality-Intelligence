@@ -1,4 +1,5 @@
 'use client'
+import ClinicalJourneyPanel from '@/components/patient-registry/ClinicalJourneyPanel'
 
 import { useEffect, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
@@ -143,6 +144,7 @@ export default function PatientMedicalRecordsAnalytics({
       {(view === 'visite' || view === 'pemulangan') && scopeAvailable && <PatientCarePatternPanel key={JSON.stringify([room,year,view])} room={room} year={year} mode={view}/>}
       {view === 'readmisi' && scopeAvailable && <PatientReadmissionPanel key={JSON.stringify([room, year])} room={room} year={year} />}
       {(view === 'icd' || view === 'case-mix' || view === 'overview') && scopeAvailable && <HistoricalClinicalIntelligence key={JSON.stringify([room,year,view])} roomId={room?Number(room):null} year={Number(year)} mode={view==='overview'?'reconciliation':view==='icd'?'icd':'case-mix'}/>}
+      {view === 'overview' && scopeAvailable && <ClinicalJourneyPanel key={JSON.stringify([room,year])} year={Number(year)} roomId={room?Number(room):null}/>}
       {view === 'overview' && scopeAvailable && <OperationalSignalsPanel key={JSON.stringify([room,year,revision])} client={aurekaSupabase} roomId={room?Number(room):null} year={Number(year)} mode="episode" onAskNara={onAskNara}/>}
       {showSummary && error && <div className="prAlert" role="alert">{error}</div>}
       {showSummary && loading && !data ? <div className="prPanel prEmpty">Memuat ringkasan rekam medis…</div> : null}

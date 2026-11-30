@@ -33,3 +33,15 @@ test('rejects denied, stale or incomplete episode summaries', () => {
   assert.throws(() => parsePatientRecordAnalytics({ ...analytics, icd10_coded: null }, scope), /tidak lengkap/)
   assert.throws(() => parsePatientRecordAnalytics({ ...analytics, average_los: null }, scope), /LOS tidak konsisten/)
 })
+
+test('coverage rejects invalid counts rather than displaying a misleading percentage', () => {
+  for (const [observed, eligible] of [
+    [-1, 5], [1, -5], [0.5, 5], [1, 2.5], [NaN, 5], [1, Infinity],
+    [Infinity, Infinity], [1, Number.MAX_SAFE_INTEGER + 1], [6, 5], [0, 0],
+  ]) {
+    assert.equal(patientRecordCoverage(observed, eligible), null)
+  }
+  assert.equal(patientRecordCoverage(0, 5), 0)
+  assert.equal(patientRecordCoverage(5, 5), 100)
+  assert.equal(patientRecordCoverage(1, 4), 25)
+})

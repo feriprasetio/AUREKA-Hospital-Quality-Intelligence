@@ -928,3 +928,31 @@ export function diagnoseIndicator(profile: IndicatorProfileForResults, rows: Res
   if (d.invalidNumbers) d.reasons.push(`${d.invalidNumbers} catatan berisi angka yang tidak valid (mis. penyebut 0 atau pembilang lebih besar dari penyebut).`)
   return d
 }
+
+// S135: project the existing result, never recompute from raw records or guess missing values.
+export function indicatorResultLineage(result: IndicatorResult, month: number | null, includeReady: boolean) {
+  const monthly = month === null ? null : result.monthly.find(item => item.month === month)
+  if (month !== null && !monthly) return null
+  const profile = result.profile
+  const text = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null
+  const version = typeof profile.version === 'number' && Number.isSafeInteger(profile.version) && profile.version > 0 ? profile.version : null
+  const count = monthly ? monthly.denominator : result.annualDenominator
+  return {
+    version, profileYear: typeof profile.profile_year === 'number' && Number.isSafeInteger(profile.profile_year) ? profile.profile_year : null,
+    grain: text(profile.measurement_grain), numeratorDefinition: text(profile.numerator_definition),
+    denominatorDefinition: text(profile.denominator_definition),
+    kind: result.kind, continuous: result.continuous, includeReady,
+    // For continuous measures the engine's numerator is a placeholder, not a target count.
+    numerator: result.continuous ? null : monthly ? monthly.numerator : result.annualNumerator,
+    denominator: result.continuous ? null : count,
+    measurementCount: result.continuous ? count : null,
+    rate: result.continuous ? null : monthly ? monthly.rate : result.annualRate,
+    mean: monthly ? monthly.mean : result.annualMean,
+    targetAttainment: monthly ? monthly.targetAttainment : result.annualTargetAttainment,
+    assessedMetric: result.continuous ? (usesContinuousAttainmentTarget(profile) ? 'target-attainment' : 'mean') : 'ratio',
+    validatedRecords: monthly ? monthly.validatedRecords : result.validatedRecords,
+    readyRecords: monthly ? monthly.readyRecords : result.readyRecords,
+    observations: monthly ? monthly.observations : result.observations,
+    profileIssue: indicatorProfileIssue(profile)
+  }
+}

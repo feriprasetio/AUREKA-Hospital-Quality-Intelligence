@@ -9,7 +9,7 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
         const indicatorRecordSelect = 'id,room_id,profile_year,record_date,status,created_at,updated_at,indicator_values:core_data->indicator_values,source_import:core_data->source_import,core_record_date:core_data->>record_date,form_fields:core_data->form_fields,form_data:core_data->form_data,admission_at:core_data->>admission_at,admit:core_data->>admit'
         const profileQuery = readAllPages<IndicatorProfileForResults>((from, to) => {
           let request = q().from('indicator_profiles')
-            .select('id,room_id,code,title,indicator_type,unit_of_measure,target_text,target_operator,target_value,numerator_definition,denominator_definition,measurement_grain,schema_json,options_json')
+            .select('id,room_id,code,title,indicator_type,unit_of_measure,target_text,target_operator,target_value,numerator_definition,denominator_definition,measurement_grain,schema_json,options_json,version,profile_year')
             .eq('profile_year', year).eq('status', 'published').eq('is_active', true)
             .order('room_id').order('code').order('id')
           if (selectedRoom != null) request = request.eq('room_id', selectedRoom)

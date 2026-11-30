@@ -1,4 +1,6 @@
 'use client'
+import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
+
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
@@ -81,6 +83,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
   const [groupFilter, setGroupFilter] = useState('all')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [reportSnapshot,setReportSnapshot]=useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   useEffect(() => {
@@ -103,7 +106,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
     const controller = new AbortController()
     pendingLoad.current = controller
     setError('')
-    setLoading(true)
+    setLoading(true);setReportSnapshot('')
     try {
       const { data, error: loadError } = await q().from('staff_directory')
         .select('id,employee_code,display_name,normalized_name,name_prefix,credentials,profession_group,position_title,source_unit,staff_group,source_sheet,source_year,directory_status,review_note,updated_at')
@@ -112,7 +115,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
         .abortSignal(controller.signal)
       if (controller.signal.aborted) return
       if (loadError) throw loadError
-      setRows((data || []) as Staff[])
+      setRows((data || []) as Staff[]);setReportSnapshot(new Date().toISOString())
     } catch (cause) {
       if (controller.signal.aborted) return
       setRows([])
@@ -393,6 +396,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
             <button type="button" className="sdBtn sdIconBtn" title="Segarkan" aria-label="Segarkan" disabled={busy || loading} onClick={() => void load()}>↻</button>
           </div>}
         />
+        {dataFirst&&!loading&&!busy&&!error&&reportSnapshot&&<AggregateReportStudio key={reportSnapshot} report={{title:'Draf status direktori tenaga kerja',source:'staff_directory',scope:'Hasil master yang dimuat dan berizin, tanpa filter pencarian',snapshot:reportSnapshot,method:'Hitungan status direktori existing.',limitation:'Maksimal 5.000 baris diminta; hasil dapat dibatasi API/RLS. Bukan sensus SDM, penilaian individu, atau jumlah tenaga aktif resmi. Tidak memuat nama atau kode pegawai.',metrics:[['Baris dimuat',rows.length],['Siap dipetakan',availableCount],['Perlu verifikasi',reviewCount],['Nonaktif',inactiveCount],['Status lain',rows.length-availableCount-reviewCount-inactiveCount]]}}/>}
         <details className="arcticDomainSummary" open={!dataFirst||!listOpen}><summary>Komposisi direktori tenaga kerja</summary>
         <section className="sdBlueprintVisuals" aria-label="Komposisi direktori tenaga kerja">
           <div className="sdBlueprintCard">
