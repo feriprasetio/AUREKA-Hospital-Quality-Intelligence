@@ -117,10 +117,10 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S111 · Empty state & validasi | STATES | Usulan AUREKA Next / states | [AsyncStatePanel](../../components/AsyncStatePanel.tsx) | Usulan dengan dasar existing |
 | S112 · Responsive desktop, tablet & mobile | RESPONSIVE | Usulan AUREKA Next / responsive | [AdaptiveWorkspaceShell](../../components/workspace/AdaptiveWorkspaceShell.tsx), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Usulan dengan dasar existing |
 | S113 · Motion storyboard | MOTION | Usulan AUREKA Next / motion | [AdaptiveWorkspaceShell](../../components/workspace/AdaptiveWorkspaceShell.tsx), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Usulan dengan dasar existing |
-| S114 · Workspace Kepala Ruangan | EXECUTIVE | Usulan / Workspace Kepala Ruangan | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
-| S115 · Workspace Komite PMKP | EXECUTIVE | Usulan / Workspace Komite PMKP | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
-| S116 · Workspace Direktur | EXECUTIVE | Usulan / Workspace Direktur | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
-| S117 · Workspace Administrator | EXECUTIVE | Usulan / Workspace Administrator | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
+| S114 · Workspace Kepala Ruangan | EXECUTIVE | Usulan / Workspace Kepala Ruangan | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot pintasan role melalui capability guard; gate penerimaan terbuka |
+| S115 · Workspace Komite PMKP | EXECUTIVE | Usulan / Workspace Komite PMKP | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot pintasan role melalui capability guard; gate penerimaan terbuka |
+| S116 · Workspace Direktur | EXECUTIVE | Usulan / Workspace Direktur | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot pintasan role melalui capability guard; gate penerimaan terbuka |
+| S117 · Workspace Administrator | EXECUTIVE | Usulan / Workspace Administrator | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot pintasan role melalui capability guard; gate penerimaan terbuka |
 | S118 · Workflow Studio | WORKFLOW | Usulan / Workflow Studio | [AggregateReportStudio](../../components/workspace/AggregateReportStudio.tsx), [GovernanceWorkflowStudio](../../components/governance/GovernanceWorkflowStudio.tsx) | Pilot template review baca-saja dan review PDCA/PDSA dengan aksi domain RTL berizin; studio workflow umum belum ada |
 | S119 · Category-owned Skills — PMKP | SKILLS | Usulan / Category-owned Skills — PMKP | [continuum-skill-library](../../lib/aureka/continuum-skill-library.ts), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Pilot katalog kategori; akses berdasarkan guard existing |
 | S120 · Smart Data Grid — bulk review | DATA GRID | Usulan / Smart Data Grid — bulk review | [RiskManagementWorkspace](../../components/RiskManagementWorkspace.tsx) | Usulan dengan dasar existing |
@@ -149,3 +149,7 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S143 · Session restore — perubahan scope | OVERLAY | Workspace / restore | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx), [continuum-session](../../lib/aureka/continuum-session.ts) | Pilot restore sematan; [batas](SESSION_FOCUS_S098_S102_S143.md) |
 | S144 · Smart Data Grid — filter & saved views | OVERLAY | Grid / filters | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Pilot sebagian |
 | S145 · Bulk actions — review perubahan | DATA GRID | Grid / bulk | [RiskManagementWorkspace](../../components/RiskManagementWorkspace.tsx) | Pilot Register Risiko · [cakupan dan batas verifikasi](RISK_BULK_S145.md) |
+
+
+### Increment 30 November 2026 — dashboard berbasis peran
+S114–S117 memakai prioritas navigasi dari role aktual, tanpa role baru atau grant. PIC bukan otomatis Kepala Ruangan; tidak mengubah pemetaan jabatan. Filter capability menggunakan guard navigasi existing dan diperiksa lagi saat klik. Dashboard dan KPI di-remount saat konteks akun/unit/izin berubah. Semua baris tetap memerlukan bukti runtime dan penerimaan pengguna; bukan 100% coverage.

@@ -54,7 +54,7 @@ export default function HomeKpis({supabase,rooms,isAdmin,roomId,showSafety,onNav
     dataStatus,retrievedAt,
    })
   })().catch(()=>{
-   if(!cancelled)setT(current=>({...current,done:true,reported:null,overdueIkp:null,riskTotal:null,riskVeryHigh:null,incidentsOpen:null,dataStatus:'unavailable'}))
+   if(!cancelled)setT({done:true,rooms:ids.size,reported:null,overdueRtl:[],overdueIkp:null,riskTotal:null,riskVeryHigh:null,incidentsOpen:null,dataStatus:'unavailable',retrievedAt:null})
   })
   return()=>{cancelled=true}
  // eslint-disable-next-line react-hooks/exhaustive-deps
