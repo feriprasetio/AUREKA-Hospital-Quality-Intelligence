@@ -499,3 +499,35 @@ html[data-motion="off"] .workspaceRoot[data-spatial-position] .spatialNavigation
 html[data-mode="gelap"] .spatialAccountActions button:last-child{color:#fda29b;}
 :is(.spatialSettingsPanel,.spatialSettingsFooter,.spatialAccountActions) button:focus-visible{outline:2px solid var(--aureka-color-primary);outline-offset:2px;}
 @media(max-width:480px){.spatialPositionChoices{grid-template-columns:repeat(2,minmax(0,1fr));}.spatialModeChoices{grid-template-columns:1fr;}.spatialModeChoices>button{flex-direction:row!important;text-align:left!important;}.spatialModeChoices .spatialSettingsPreview{width:70px;flex:none;}}
+
+/* Spatial navigation notifications are outside the navigation grid, including compact rails. */
+.arcticNavigationToast{position:fixed;z-index:1000;inset-inline-end:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-start;gap:12px;box-sizing:border-box;width:max-content;max-width:min(380px,calc(100vw - 32px));padding:12px 14px;border:1px solid var(--aureka-dialog-edge,#cbd5e1);border-radius:12px;background:var(--aureka-dialog-surface,#fff);color:var(--aureka-color-foreground,#172c40);box-shadow:0 8px 30px #0f253026;font-size:13px;line-height:1.5;}
+.arcticNavigationToast p{margin:0;min-width:0;overflow-wrap:anywhere;}
+.arcticNavigationToast button{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:21px;cursor:pointer;}
+.arcticNavigationToast button:focus-visible{outline:2px solid var(--aureka-color-primary,#236398);outline-offset:2px;}
+html[data-mode="gelap"] .arcticNavigationToast{background:var(--aureka-dialog-surface,#203346);color:var(--aureka-color-foreground,#e8f0fa);}
+@media(pointer:coarse){.arcticNavigationToast button{width:44px;height:44px;}}
+
+/* Optional aggregate report: local typography and table semantics, isolated from data-grid chrome. */
+.workspaceRoot .arcticReportStudio{min-width:0;max-width:100%;margin:12px 0;border:1px solid var(--aureka-dialog-edge,#d9e2eb);border-radius:12px;background:var(--aureka-dialog-surface,#fff);color:var(--aureka-color-foreground,#172c40);overflow-wrap:anywhere;}
+.workspaceRoot .arcticReportStudio>summary{cursor:pointer;padding:12px 16px;font-size:14px;line-height:1.5;font-weight:650;}
+.workspaceRoot .arcticReportStudio>summary small{margin-inline-start:10px;font-size:12px;font-weight:400;color:var(--aureka-canvas-muted,#52677c);}
+.workspaceRoot .arcticReportStudio>section{display:grid;gap:12px;min-width:0;padding:16px;border-top:1px solid var(--aureka-dialog-edge,#d9e2eb);}
+.workspaceRoot .arcticReportStudio :is(p,h3,dl,ol){margin:0;}
+.workspaceRoot .arcticReportStudio :is(fieldset,.arcticReportWorkflow,.arcticReportOperations){min-width:0;padding:12px;border:1px solid var(--aureka-dialog-edge,#d9e2eb);border-radius:8px;}
+.workspaceRoot .arcticReportStudio fieldset{display:flex;gap:12px;flex-wrap:wrap;}
+.workspaceRoot .arcticReportStudio fieldset label,.workspaceRoot .arcticReportStudio .arcticReportReview{display:flex;gap:8px;align-items:flex-start;line-height:1.5;min-width:0;}
+.workspaceRoot .arcticReportStudio input[type="checkbox"]{flex:none;margin-top:3px;}
+.workspaceRoot .arcticReportStudio>section>button{justify-self:start;}
+.workspaceRoot .arcticReportStudio :is(.arcticReportPreview,.arcticReportPresentation){display:grid;gap:14px;min-width:0;padding:clamp(14px,2vw,24px);border:1px solid var(--aureka-dialog-edge,#d9e2eb);border-radius:10px;background:var(--aureka-dialog-surface,#fff);}
+.workspaceRoot .arcticReportStudio .arcticReportMetadata{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr);gap:6px 14px;}
+.workspaceRoot .arcticReportStudio :is(dt,small){color:var(--aureka-canvas-muted,#52677c);}
+.workspaceRoot .arcticReportStudio dd{margin:0;min-width:0;}
+.workspaceRoot .arcticReportStudio .arcticReportMetrics{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:13px;}
+.workspaceRoot .arcticReportStudio .arcticReportMetrics :is(th,td){position:static!important;padding:10px 12px!important;border:0!important;border-bottom:1px solid var(--aureka-dialog-edge,#d9e2eb)!important;background:transparent!important;color:inherit!important;text-align:start!important;white-space:normal!important;font-size:inherit!important;}
+.workspaceRoot .arcticReportStudio .arcticReportMetrics thead th{font-weight:700;background:var(--aureka-color-primary-soft,#edf3f8)!important;}
+.workspaceRoot .arcticReportStudio .arcticReportMetrics tbody th{font-weight:500;}
+.workspaceRoot .arcticReportStudio .arcticReportMetrics tr>:last-child{width:28%;text-align:end!important;font-variant-numeric:tabular-nums;}
+.workspaceRoot .arcticReportStudio .arcticReportActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.workspaceRoot .arcticReportStudio :is(summary,button,input):focus-visible{outline:2px solid var(--aureka-color-primary,#236398);outline-offset:2px;}
+@media(max-width:560px){.workspaceRoot .arcticReportStudio>summary small{display:block;margin-inline-start:0;}.workspaceRoot .arcticReportStudio>section{padding:12px;}.workspaceRoot .arcticReportStudio .arcticReportMetadata{grid-template-columns:minmax(0,1fr);gap:4px;}.workspaceRoot .arcticReportStudio .arcticReportMetadata dd{margin-bottom:6px;}.workspaceRoot .arcticReportStudio .arcticReportActions>button{min-height:44px;}}

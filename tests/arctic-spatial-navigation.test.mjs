@@ -38,3 +38,13 @@ test('single permission-filtered navigation and persistent restore control',()=>
  assert.match(home,/id="spatial-settings-trigger"/)
  assert.match(nav,/ResizeObserver/)
 })
+
+test('navigation feedback is portaled out of the rail and expires',()=>{
+ const nav=readFileSync(new URL('../components/navigation/ArcticCategoryNavigation.tsx',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../app/aureka-global.css',import.meta.url),'utf8')
+ assert.match(nav,/createPortal\(<div className="arcticNavigationToast"/)
+ assert.match(nav,/document\.body\)\}/)
+ assert.match(nav,/clearTimeout\(timer\)/)
+ assert.doesNotMatch(nav,/<p role="status" className="arcticPinNotice"/)
+ assert.match(css,/\.arcticNavigationToast\{position:fixed;/)
+})
