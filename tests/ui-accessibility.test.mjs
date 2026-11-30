@@ -14,19 +14,18 @@ test('shared dialog controller traps keyboard focus and restores focus', () => {
   assert.match(source, /previousFocus\.focus\(\{ preventScroll: true \}\)/)
 })
 
-test('mobile sidebar keeps Escape, traps focus in the drawer, and restores the visible invoking control', () => {
-  const source = read('components/layout/useAccessibleSidebar.ts')
-  const home = read('components/HomeClient.tsx')
-  assert.match(source, /event\.key === 'Escape'/)
-  assert.match(source, /event\.key !== 'Tab'/)
-  assert.match(source, /panel\.contains\(activeElement\)/)
-  assert.match(source, /focusOutsidePanel/)
-  assert.match(source, /lastElement\.focus\(\)/)
-  assert.match(source, /firstElement\.focus\(\)/)
-  assert.match(source, /requestedTriggerRef/)
-  assert.match(source, /restoreTarget\?\.focus\(\)/)
-  assert.match(source, /getClientRects\(\)\.length === 0/)
-  assert.match(home, /mobileSidebar\.open\(event\.currentTarget\)/)
+test('spatial settings use an accessible modal and navigation popovers restore focus', () => {
+ const home=read('components/HomeClient.tsx')
+ const settings=read('components/navigation/SpatialNavigationSettings.tsx')
+ const modal=read('components/ui/AurekaModal.tsx')
+ const nav=read('components/navigation/ArcticCategoryNavigation.tsx')
+ assert.match(home,/id="spatial-settings-trigger"[^>]*aria-haspopup="dialog"/)
+ assert.match(settings,/<AurekaModal open=\{open\} onClose=\{onClose\}/)
+ assert.match(modal,/useAccessibleDialog<HTMLDivElement>/)
+ assert.match(modal,/aria-modal="true"/)
+ assert.match(nav,/event\.key==='Escape'/)
+ assert.match(nav,/trigger\.current\?\.focus\(\)/)
+ assert.match(nav,/aria-label=\{group\.label\}/)
 })
 
 test('patient safety incident fields expose labels and required-field validation', () => {

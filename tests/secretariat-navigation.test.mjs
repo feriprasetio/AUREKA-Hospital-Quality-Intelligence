@@ -13,7 +13,7 @@ test('Sekretariat is owned by PMKP, visible in the PMKP category, and active', (
   assert.ok(registry.includes("routeHash:'#sekretariat'"))
   assert.ok(registry.includes('requiredRoles:GOVERNANCE_ROLES'))
   assert.ok(registry.includes("{ id:'secretariat', label:'Sekretariat', moduleId:'secretariat', childId:'register', status:'available'"))
-  assert.ok(home.includes("disabled={item.status==='planned'}"))
+  assert.ok(read('components/navigation/ArcticCategoryNavigation.tsx').includes("disabled={item.status==='planned'}"))
   assert.ok(home.includes("if(item.status==='planned')return"))
   assert.deepEqual(readWorkspaceHash("#sekretariat"), { module:"secretariat", section:"register" })
   const workspace = read('components/governance/SecretariatWorkspace.tsx')

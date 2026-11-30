@@ -45,13 +45,15 @@ test('the quality rail groups results into two subtabs while isolating the logbo
 
 test('sidebar renders eight role-filtered categories from the central registry and contains no legacy tree menu', () => {
   const registry = read('lib/aureka/module-registry.ts')
-  assert.ok(home.includes('aria-label="Delapan kategori utama AUREKA"'))
-  assert.ok(home.includes('visibleSidebarDomains.map(domain=>'))
+  const spatial = read('components/navigation/ArcticCategoryNavigation.tsx')
+  assert.match(home, /<ArcticCategoryNavigation[^>]*groups=\{visibleSidebarDomains\}/)
+  assert.match(spatial, /available\.map\(group=>/)
+  assert.match(spatial, /aria-expanded=\{inline\?accordion===group\.id/)
+  assert.match(spatial, /hidden=\{accordion!==group\.id\}/)
+
   for (const id of ['command_center','patient_registry','clinical_performance','quality_patient_safety','hospital_management','education_training','director_supervisory_board','settings']) assert.ok(registry.includes("id:'" + id + "'"), id)
-  assert.ok(home.includes('aria-expanded={isExpanded}'))
-  assert.ok(home.includes('hidden={!isExpanded}'))
-  assert.ok(home.includes('role="heading" aria-level={2}'))
-  assert.ok(home.includes('onClick={()=>selectDomainDestination(domain.id,item)'))
+  assert.match(spatial, /onSelect\(group\.id,item\)/)
+  assert.match(home, /onSelect=\{selectDomainDestination\}/)
   for (const legacy of ['sidebarTreeChildren', 'sidebarNestedGroup', 'closedNav', 'toggleNav(']) assert.ok(!home.includes(legacy))
   assert.ok(!home.includes("aria-expanded={hasKids"))
   assert.ok(home.includes('AUREKA_SIDEBAR_DOMAINS'))

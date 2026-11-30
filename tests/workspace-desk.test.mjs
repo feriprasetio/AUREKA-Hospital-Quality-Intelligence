@@ -227,15 +227,15 @@ test('FPPE save and submit controls compile and call the existing validated brid
   assert.ok(handlers.includes("saveToServer('submitted')"))
 })
 
-test('drawer breakpoint agrees with its controller and is dismissible from inside', () => {
-  assert.match(read('components/layout/useAccessibleSidebar.ts'), /matchMedia\(PHONE_DRAWER_MEDIA_QUERY\)\.matches/)
-  assert.match(home, /mobileSidebar\.isMobile&&<button type="button" ref=\{mobileSidebar\.triggerRef\}/)
-  assert.match(home, /workspaceSidebarToggle/)
-  assert.match(home, /className="workspaceDrawerClose"[^>]*onClick=\{mobileSidebar\.close\}/)
-  assert.match(home, /workspaceGlobalSearchInput/)
-  assert.doesNotMatch(home, /data-sidebar-autofocus|sidebarSearch|Cari menu/)
-  assert.match(home, /<nav className="sidebarNav sidebarDomainNav" aria-label="Delapan kategori utama AUREKA">/)
-  assert.doesNotMatch(home, /sidebarTreeChildren|sidebarNestedGroup|closedNav|toggleNav\(/)
+test('spatial breakpoint agrees with its controller and navigation can always be restored', () => {
+ const nav=read('components/navigation/ArcticCategoryNavigation.tsx')
+ assert.match(home,/window\.matchMedia\('\(max-width:900px\)'\)/)
+ assert.match(home,/id="spatial-navigation-toggle"/)
+ assert.match(home,/id="spatial-settings-trigger"/)
+ assert.match(home,/workspaceGlobalSearchInput/)
+ assert.match(nav,/event\.key==='Escape'/)
+ assert.match(nav,/aria-label="Kategori utama AUREKA"/)
+ assert.doesNotMatch(home,/useAccessibleSidebar|workspaceNativeNavigation|sidebarTreeChildren|sidebarNestedGroup|closedNav|toggleNav\(/)
 })
 
 test('every workbook importer traps focus and delegates Escape to its original busy-guarded close', () => {
