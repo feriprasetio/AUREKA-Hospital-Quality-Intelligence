@@ -745,6 +745,39 @@ html[data-skin="arktik"][data-mode="gelap"] body [aria-modal="true"] > :is(.aqDH
 .continuumOnDemandSummary[open]>div { padding-block:8px; min-width:0; }
 [data-continuum-table-frame] { min-width:0; }
 [data-continuum-table] { min-width:0; max-width:100%; }
+/* Data-first visual hierarchy: one solid data surface, separate controls and footer.
+   No row-height override: the user's existing density and mobile card settings remain authoritative. */
+.workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] [data-continuum-table-frame] {
+  border:1px solid var(--aureka-canvas-divider); border-radius:8px;
+  background:var(--aureka-dialog-surface); box-shadow:none;
+}
+.workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] [data-continuum-table] {
+  border-radius:inherit; background:var(--aureka-dialog-surface);
+}
+.workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] .continuumReadGrid > .continuumReadGridTools {
+  padding:8px 10px; border:1px solid var(--aureka-canvas-divider); border-radius:8px;
+  background:var(--aureka-dialog-surface);
+}
+.workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] .continuumReadGrid > footer.continuumReadGridTools {
+  padding:6px 10px; font-variant-numeric:tabular-nums;
+}
+.workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] .continuumReadGridTools > details[open] {
+  flex-basis:100%; min-width:0;
+}
+.workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] .continuumOnDemandSummary {
+  border-color:var(--aureka-canvas-divider); background:transparent;
+}
+@media (min-width:768px) {
+  .workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] [data-continuum-table] thead th {
+    background:var(--aureka-header-control); box-shadow:inset 0 -1px 0 var(--aureka-canvas-divider-strong);
+  }
+}
+@media (max-width:767px) {
+  .workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] .continuumReadGridTools > label:has([data-read-grid-search]) {
+    flex-basis:100%;
+  }
+  .workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] [data-read-grid-search] { flex:1; min-width:0; }
+}
 [data-continuum-table]:focus-visible,.continuumOnDemandSummary>summary:focus-visible { outline:2px solid var(--aureka-color-primary); outline-offset:2px; }
 @media(min-width:768px){
  [data-continuum-table] { max-height:max(260px,calc(100dvh - 250px)); overflow:auto; }
