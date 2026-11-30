@@ -35,6 +35,9 @@ let failQualityReads = false
 let failPatientReads=false
 let failInvalidRm=false
 let failQualitySave = false
+let summaryJobs=[]
+let summaryJobScope=null
+let summaryRequests=[]
 let failFppeWrites = false
 let fppeWriteGate = null
 let fppeRecords = []
@@ -163,6 +166,21 @@ const handlePausedRequest = async ({ request, requestId }) => {
       }
       return await fulfill(requestId, (grants[body.p_permission] || []).includes(testRole))
     }
+    if (resource === 'list_import_summary_jobs') {
+      return await fulfill(requestId,{room_id:body.p_room_id,year:body.p_year,rows:summaryJobScope?.room===body.p_room_id&&summaryJobScope?.year===body.p_year?summaryJobs:[]})
+    }
+    if (resource === 'enqueue_import_summary_job') {
+      summaryJobScope={room:body.p_room_id,year:body.p_year}
+      summaryRequests.push(body.p_request_id)
+      const id='70000000-0000-4000-8000-'+String(summaryRequests.length).padStart(12,'0')
+      summaryJobs=[{id,status:'queued',created_at:'2026-11-29T00:00:00Z',finished_at:null,result:null},...summaryJobs]
+      return await fulfill(requestId,id)
+    }
+    if (resource === 'cancel_import_summary_job') {
+      const job=summaryJobs.find(r=>r.id===body.p_job_id&&r.status==='queued')
+      if(job){job.status='cancelled';job.finished_at='2026-11-29T00:01:00Z'}
+      return await fulfill(requestId,Boolean(job))
+    }
     if (resource === 'aureka_patient_record_analytics') {
       if (body.p_year === 2028) return await fulfill(requestId, { message: 'Synthetic analytics failure' }, 503)
       const observed = body.p_year === 2026
@@ -190,7 +208,7 @@ const handlePausedRequest = async ({ request, requestId }) => {
     if(resource==='aureka_pic_performance_dashboard')return await fulfill(requestId,{role:testRole,window_days:body.p_days,generated_at:'2026-11-28T00:00:00Z',rows:[{user_id:uid,pic_name:'PIC Sintetis',email:user.email,room_id:1,room_name:rooms[0].name,records_total:12,records_window:4,records_draft:1,records_ready:2,records_validated:9,records_archived:0,last_created_at:'2026-11-27T00:00:00Z',last_record_date:'2026-11-27',last_status:'validated'}]})
     if(resource==='aureka_gov_program_activity_list')return await fulfill(requestId,{activities:[{id:'activity-fixture',program_year:body.p_year,title:'Kegiatan sintetis',description:'Uji UI',expected_output:'Output uji',owner_room_id:1,responsible_person:'PIC Uji',start_date:body.p_year+'-01-01',end_date:body.p_year+'-03-01',status:'in_progress',progress_percent:30}]})
     if(resource==='aureka_gov_program_list')return await fulfill(requestId,{priority_areas:[{id:'priority-fixture',program_year:body.p_year,code:'AP-UI',title:'Area sintetis',problem_statement:'Masalah uji',rationale:'Dasar uji',target_outcome:'Sasaran uji',priority:'tinggi',owner_room_id:1,responsible_person:'PIC Uji',due_date:body.p_year+'-12-01',status:'berjalan'}],role:testRole,can_manage:testRole==='ADMIN',can_evaluate:testRole==='ADMIN',recommendations:[{id:'rec-fixture',code:'UI-REC',source:'audit',issued_by_level:'DIREKTUR',title:'Rekomendasi sintetis',description:'Uji UI',priority:'sedang',program_year:body.p_year,given_at:'2026-11-01',status:'aktif'}],actions:[{id:'act-fixture',recommendation_id:'rec-fixture',title:'RTL sintetis',description:'Uji UI',responsible_level:'UNIT',assigned_room_id:1,room_name:rooms[0].name,due_date:'2026-12-30',status:'berjalan',improvement_method:'PDSA',cycle_plan:'Plan fixture',cycle_do:'Do fixture',cycle_study_check:'Study fixture',cycle_act:'Act fixture',last_evaluation:null}]})
-    if(resource==='aureka_gov_audit_log')return await fulfill(requestId,[{id:1,actor_name:'Auditor sintetis',actor_role:'ADMIN',action:'update',object_type:'recommendation',object_id:'rec-fixture',detail:{test:'fixture'},created_at:'2026-11-28T00:00:00Z'},{id:2,actor_name:'Auditor sintetis',actor_role:'PMKP',action:'create',object_type:'recommendation',object_id:'rec-fixture',detail:{test:'private-fixture'},created_at:'2026-11-27T00:00:00Z'},{id:3,actor_name:'Auditor sintetis',actor_role:'ADMIN',action:'client_error',object_type:'recommendation',object_id:'rec-fixture-other',detail:{test:'other'},created_at:'2026-11-26T00:00:00Z'}])
+    if(resource==='aureka_gov_audit_log')return await fulfill(requestId,[{id:1,actor_name:'Auditor sintetis',actor_role:'ADMIN',action:'update',object_type:'recommendation',object_id:'rec-fixture',detail:{test:'fixture'},created_at:'2026-11-28T00:00:00Z'},{id:2,actor_name:'Auditor sintetis',actor_role:'PMKP',action:'create',object_type:'recommendation',object_id:'rec-fixture',detail:{private:'never-in-activity'},created_at:'2026-11-27T00:00:00Z'},{id:3,actor_name:'Other synthetic',actor_role:'ADMIN',action:'client_error',object_type:'ui_error',object_id:'rec-fixture',detail:{test:'other-type'},created_at:'2026-11-28T01:00:00Z'}])
     if(resource==='quality_reconciliation_list_v2')return await fulfill(requestId,{profile_year:body.p_profile_year,response_groups:[{room_id:1,room_name:rooms[0].name,profile_year:2026,indicator_id:profiles[0].id,indicator_code:'1.1',indicator_title:'Respon Komplain',source_label:'Sesuai',source_code:'1',mapping_status:'pending',affected_count:3,auto_fixable:true,suggested_target_label:'Sesuai',suggested_target_code:1,options:[{label:'Sesuai',code:1}]}],warning_groups:[],recent_audit:[],summary:{response_group_count:1,response_record_count:3,auto_fixable_group_count:1,auto_fixable_record_count:3,warning_group_count:0,warning_record_count:0}})
     if(resource==='list_assignable_staff')return await fulfill(requestId,Number(body.p_room_id)===1?staff.map(r=>({...r,already_locked_here:true})):[])
     if (resource === 'aureka_get_my_account') return await fulfill(requestId, [{ username: 'workspace.ui', email: user.email }])
@@ -237,7 +255,7 @@ const handlePausedRequest = async ({ request, requestId }) => {
       risk_register: risks, incidents, staff_directory: staff, oppe_fppe_evaluations: fppeRecords,
       clinical_pathway_templates: pathwayTemplates,
       staff_team_assignments: [{ id:'assignment-fixture',staff_id: staff[0].id, room_id: 1, assignment_status: 'active', is_locked: true,assigned_at:'2026-11-01T00:00:00Z' }],
-      standard_operating_procedures:[{id:'spo-fixture',title:'SPO Sintetis',document_number:'UI-SPO-01',revision_number:'01',issue_date:'2026-11-01',status:'approved',related_units:['Unit Uji'],procedure_steps:[{step_number:1,content:'Langkah sintetis'}],updated_at:'2026-11-01T00:00:00Z'}],
+      standard_operating_procedures:[{id:'spo-fixture',title:'SPO Sintetis',document_number:'UI-SPO-01',revision_number:'01',issue_date:'2026-11-01',status:'approved',related_units:['Unit Uji'],procedure_steps:[{step_number:1,content:'Langkah sintetis terbaru'}],updated_at:'2026-11-01T00:00:00Z'},{id:'spo-fixture-old',title:'SPO Sintetis terdahulu',document_number:'UI-SPO-01',revision_number:'00',issue_date:'2026-10-01',status:'archived',related_units:['Unit Uji'],procedure_steps:[{step_number:1,content:'Langkah sintetis lama'}],updated_at:'2026-10-01T00:00:00Z'},{id:'spo-fixture-other',title:'SPO berbeda',document_number:'UI-SPO-02',revision_number:'02',issue_date:'2026-10-01',status:'approved',related_units:['Unit Uji'],procedure_steps:[{step_number:1,content:'Bukan revisi dokumen ini'}],updated_at:'2026-10-01T00:00:00Z'}],
     }
     let rows = sources[resource] || []
     for (const [key, value] of url.searchParams) {
@@ -434,6 +452,23 @@ try {
     await clickText('.aurekaPublicPreview button', 'Coba lagi')
     await wait("document.body.textContent.includes('Belum ada dataset yang disetujui')")
   })
+  await check('public INM catalog provides searchable and expandable accessible rows', async () => {
+    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===13")
+    await fill('#public-inm-search','Kebersihan Tangan')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===1")
+    assert.match(await evaluate("document.querySelector('.aurekaPublicCatalog tbody th').textContent"),/Kebersihan Tangan/i)
+    await click('.aurekaPublicDetailButton')
+    await wait("document.querySelector('.aurekaPublicCatalogDetail')")
+    assert.equal(await evaluate("document.querySelector('.aurekaPublicDetailButton').getAttribute('aria-expanded')"),'true')
+    await fill('#public-inm-search','zzzz-no-indicator')
+    await wait("document.querySelector('.aurekaPublicCatalog tbody').textContent.includes('Tidak ada indikator sesuai pencarian')")
+    await fill('#public-inm-search','')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===13")
+    await viewport(390)
+    assert.ok(await evaluate("document.querySelector('.aurekaPublicCatalog').getBoundingClientRect().right<=innerWidth+1"))
+    await screenshot('arctic-public-inm-390')
+    await viewport(1366)
+  })
   await check('legacy training preference no longer blocks the public feed', async () => {
     await evaluate("localStorage.setItem('aureka-latihan', '1'); window.legacyTrainingReload = true")
     const before = publicReadAttempts
@@ -451,25 +486,60 @@ try {
   })
   await login('ADMIN', false)
   await wait("document.querySelector('.ccSectionHead')")
-  await check('default data-first capsule layout and independent rollback', async () => {
-    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]')")
+  await check('default card capsule layout and remembered data-first opt-in', async () => {
+    await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
     assert.equal(await evaluate("Boolean(document.querySelector('aside.sidebar'))"),false)
+    assert.ok(await evaluate("Boolean(document.querySelector('[data-continuum-dashboard] [data-continuum-executive-deck]'))"),'Visual dashboard is independent of data-first preference')
+    await click('.arcticActionsTrigger')
+    await wait("document.querySelector('[data-arctic-data-preview]')")
+    await click('[data-arctic-data-preview]')
+    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]')")
+    assert.equal(await evaluate("localStorage.getItem('aureka-data-first')"),'1')
+    await send('Page.reload')
+    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]') && document.querySelector('.ccSectionHead')")
     await click('.arcticActionsTrigger')
     await wait("document.querySelector('[data-arctic-data-preview]')")
     await click('[data-arctic-data-preview]')
     await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
-    assert.equal(await evaluate("new URLSearchParams(location.search).get('arctic')"),'0')
-    await send('Page.reload')
-    await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]') && document.querySelector('.ccSectionHead') && document.querySelector('[data-arctic-category=settings]')")
-    await click('.arcticActionsTrigger')
-    await wait("document.querySelector('[data-arctic-data-preview]')")
-    await click('[data-arctic-data-preview]')
-    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]')")
     await leaveArctic()
     assert.equal(await evaluate("new URLSearchParams(location.search).get('nav')"),'legacy')
   })
   await check('authenticated desktop frame', () => layout('Overview'))
   await screenshot('overview-1366')
+  await check('durable import summary jobs use actual server state and scoped export', async () => {
+    const root='[data-arctic-operations-center]'
+    const panel='[data-arctic-import-summary-jobs]'
+    await wait(root&&"document.querySelector('[data-arctic-operations-center]')")
+    await clickText(root+' button','Buka pusat operasi')
+    if(await evaluate("Boolean(document.querySelector('[data-arctic-operations-center] select'))")){
+      await fill(root+' select','1','HTMLSelectElement')
+    }
+    await wait("document.querySelector('[data-arctic-import-summary-jobs]')")
+    await clickText(panel+' button','Buka pekerjaan server')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs]')?.textContent.includes('Belum ada pekerjaan')")
+    await clickText(panel+' button','Antrekan ringkasan baru')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs]')?.textContent.includes('Dalam antrean')")
+    assert.equal(summaryRequests.length,1)
+    assert.equal(summaryJobScope.room,1)
+    assert.equal(await evaluate("Boolean(document.querySelector('[data-arctic-import-summary-jobs] table')?.textContent.includes('Unduh CSV'))"),false)
+    await clickText(panel+' button','Batalkan')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs] table')?.textContent.includes('Dibatalkan')")
+    await clickText(panel+' button','Antrekan ringkasan baru')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs] table')?.textContent.includes('Dalam antrean')")
+    assert.equal(summaryRequests.length,2)
+    assert.notEqual(summaryRequests[0],summaryRequests[1])
+    Object.assign(summaryJobs[0],{status:'completed',finished_at:'2026-11-29T00:01:00Z',result:{scope:'all_modes',sample_limit:50,sample_count:4,staging:1,validated:1,committed:2,cancelled:0,snapshot_at:'2026-11-29T00:01:00Z'}})
+    await clickText(panel+' button','Muat ulang pekerjaan')
+    await wait("document.querySelector('[data-arctic-import-summary-jobs] table')?.textContent.includes('4 batch')")
+    await evaluate("window.summaryDownload={};window.summaryBlobFactory=URL.createObjectURL;window.summaryAnchorClick=HTMLAnchorElement.prototype.click;URL.createObjectURL=function(b){window.summaryDownload.text=b.text();return window.summaryBlobFactory.call(URL,b)};HTMLAnchorElement.prototype.click=function(){if(this.download){window.summaryDownload.filename=this.download;return}return window.summaryAnchorClick.call(this)}")
+    try{
+      await clickText(panel+' button','Unduh CSV')
+      await wait("window.summaryDownload.filename")
+      assert.match(await evaluate("window.summaryDownload.text"),/committed,2/)
+      assert.match(await evaluate("window.summaryDownload.filename"),/^ringkasan-impor-mutu-1-\d{4}\.csv$/)
+    }finally{await evaluate("URL.createObjectURL=window.summaryBlobFactory;HTMLAnchorElement.prototype.click=window.summaryAnchorClick;delete window.summaryDownload;delete window.summaryBlobFactory;delete window.summaryAnchorClick")}
+    await clickText(root+' button','Tutup pusat operasi')
+  })
   await check('dialog shortcuts require a safe explicitly registered action', async () => {
     const result = await evaluate(`(()=>{
       const dialog=document.createElement('section')
@@ -493,6 +563,7 @@ try {
     assert.deepEqual(result, { published: 0, saved: 1 })
   })
   await check('Arctic incident register puts data before optional intelligence', async () => {
+    await enterArctic()
     await evaluate("location.hash = '#keselamatan-pasien/incidents'")
     await wait("document.querySelector('.psTable tbody')?.textContent.includes('UI-IKP-001')")
     await wait("document.querySelector('.ps [data-arctic-support=summary]') && document.querySelector('.ps [data-arctic-support=distribution]')")
@@ -510,6 +581,8 @@ try {
     await wait("document.querySelector('.psModalSheet')")
     await key('Escape')
     await wait("!document.querySelector('.psModalSheet')")
+    assert.ok(await evaluate("Boolean(document.querySelector('[data-continuum-table-frame] [data-arctic-grid=incident]'))"),'Incident register uses shared solid data surface')
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-arctic-grid=incident] thead th')).backgroundColor"),'rgb(237, 243, 249)')
     await screenshot('arctic-incident-register-1366')
     await wait("document.querySelector('#ps-register-qr .qrPanel')")
     await click('button[aria-controls="ps-register-qr"]')
@@ -518,6 +591,7 @@ try {
     await click('.workspaceThemeButton')
     await wait("document.documentElement.dataset.mode==='gelap'")
     assert.equal(await evaluate("document.querySelector('.psTable tbody').textContent.includes('UI-IKP-001')"), true)
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-arctic-grid=incident] thead th')).backgroundColor"),'rgb(27, 43, 62)')
     await screenshot('arctic-incident-register-dark-1366')
     for (const width of [1024, 768, 390]) {
       await viewport(width)
@@ -532,6 +606,7 @@ try {
     await wait("document.documentElement.dataset.mode==='terang'")
     await evaluate("location.hash = '#beranda'")
     await wait("document.querySelector('.ccSectionHead')")
+    await leaveArctic()
   })
   await check('Arctic opt-in shell keeps category ownership, keyboard dismissal and rollback', async () => {
     await enterArctic()
@@ -556,6 +631,9 @@ try {
     await clickText('.arcticModuleGrid button','Dashboard')
     await click('[data-arctic-destination=dashboard]')
     await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='home'")
+    await wait("document.querySelector('[data-continuum-dashboard] [data-continuum-executive-deck]')")
+    assert.equal(await evaluate("document.querySelector('[data-continuum-executive-deck]').firstElementChild.getAttribute('aria-label')"),'Antrean pekerjaan')
+    assert.ok(await evaluate("document.querySelector('[data-continuum-executive-deck]').getBoundingClientRect().right<=innerWidth+1"),'Executive deck clipped on mobile')
     await screenshot('arctic-shell-mobile')
     for(const width of [320,360,390,412]){
       await viewport(width,844)
@@ -798,7 +876,25 @@ try {
         await wait("document.querySelector('[data-governance-review] [data-report-preview]').textContent.includes('RTL dalam cakupan')")
         assert.equal(await evaluate("document.querySelector('[data-governance-review] [data-report-csv]').disabled"),true)
       }
+      if(hash==='#indikator-mutu/spo'){
+        await clickText('.spoWorkspace .rmTable button','SPO Sintetis')
+        await wait("document.querySelector('.spoEditor')")
+        await clickText('.spoEditor button','Bandingkan revisi tersimpan')
+        await wait("document.querySelector('[data-spo-revision-comparison] .rmTable')?.textContent.includes('Langkah sintetis lama')")
+        assert.ok(await evaluate("document.querySelector('[data-spo-revision-comparison] .rmTable').textContent.includes('Langkah sintetis terbaru')"))
+        assert.equal(await evaluate("Array.from(document.querySelectorAll('[data-spo-revision-comparison] select option')).some(o=>o.textContent.includes('Revisi 02'))"),false)
+        await key('Escape')
+        await wait("!document.querySelector('[data-spo-revision-comparison]')")
+        await clickText('.spoEditorTop button','Kembali ke Register')
+        await wait("document.querySelector('.spoRegister .rmTable')")
+      }
       if(hash==='#indikator-mutu/monitoring'){
+        await click('.hlReportingPanel [data-read-grid-typed-filters] summary')
+        await fill('.hlReportingPanel [data-read-grid-filter=months]','13','HTMLInputElement')
+        await wait("document.querySelector('.hlReportingPanel [data-read-grid-count]').textContent.includes('0 hasil')")
+        await fill('.hlReportingPanel [data-read-grid-filter=months]','','HTMLInputElement')
+        await wait("document.querySelector('.hlReportingTable').textContent.includes('Informasi dan Pengaduan')")
+        await click('.hlReportingPanel [data-read-grid-typed-filters] summary')
         await wait("document.querySelector('.hlReportingPanel [data-read-grid-search]')")
         await fill('.hlReportingPanel [data-read-grid-search]','NOT-FOUND-ROOM','HTMLInputElement')
         await wait("document.querySelector('.hlReportingTable').textContent.includes('Tidak ada ruangan sesuai pencarian')")
@@ -839,13 +935,14 @@ try {
     await wait("document.querySelector('.rmTable th[data-read-column=detail]')")
     await click('[data-read-grid-redo]')
     await wait("!document.querySelector('.rmTable th[data-read-column=detail]')")
-    await click('.govWorkspace [data-audit-event="1"]')
-    await wait("document.querySelector('[data-audit-object-timeline]')")
-    assert.equal(await evaluate("document.querySelector('[data-audit-object-timeline] [role=status]').textContent"),'2 peristiwa pada snapshot ini.')
-    assert.equal(await evaluate("document.querySelector('[data-audit-object-timeline]').textContent.includes('Error tampilan')"),false)
-    assert.equal(await evaluate("document.querySelector('[data-audit-object-timeline]').textContent.includes('private-fixture')"),false)
+    await clickText('.rmTable button','Riwayat objek')
+    await wait("document.querySelector('[data-audit-object-activity]')")
+    assert.equal(await evaluate("document.querySelector('[data-audit-object-activity] table tbody').rows.length"),2)
+    assert.equal(await evaluate("document.querySelector('[data-audit-object-activity]').textContent.includes('never-in-activity')"),false)
+    assert.equal(await evaluate("document.querySelector('[data-audit-object-activity]').textContent.includes('Error tampilan')"),false)
+    assert.equal(await evaluate("document.querySelector('[data-audit-object-activity] select').options.length"),2)
     await key('Escape')
-    await wait("!document.querySelector('[data-audit-object-timeline]')")
+    await wait("!document.querySelector('[data-audit-object-activity]')")
     await screenshot('arctic-shared-audit-table')
     await leaveArctic()
     await evaluate("location.hash='#indikator-mutu/monitoring'")
@@ -1138,6 +1235,13 @@ try {
       await wait("document.querySelector('[data-arctic-shell=continuum]')")
       const labels=await evaluate("Array.from(document.querySelectorAll('[data-arctic-category]')).map(b=>b.getAttribute('aria-label'))")
       assert.deepEqual(labels,before.map(g=>g.label),role+' category ownership')
+      await wait("document.querySelector('[data-dashboard-role-workspace]')?.getAttribute('data-dashboard-role-workspace')==="+JSON.stringify(role))
+      const roleDestinations=await evaluate("Array.from(document.querySelectorAll('[data-dashboard-destination]')).map(b=>b.dataset.dashboardDestination)")
+      assert.ok(roleDestinations.length>0,role+' has no permitted priority shortcuts')
+      if(role==='ADMIN')assert.ok(roleDestinations.includes('settings:users'))
+      else assert.ok(!roleDestinations.includes('settings:users'),role+' received administrator shortcut')
+      if(role==='PMKP')assert.ok(roleDestinations.includes('quality:quality-reconciliation'))
+      if(role==='DEWAN_PENGAWAS')assert.ok(!roleDestinations.includes('quality:audit-indicators'))
       for(const group of before){
         const selector=await evaluate(`(()=>{const b=Array.from(document.querySelectorAll('[data-arctic-category]')).find(b=>b.getAttribute('aria-label')===${JSON.stringify(group.label)});return b?.dataset.arcticCategory})()`)
         await click('[data-arctic-category='+selector+']')

@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState} from 'react'
+import ApprovedEncounterAnalytics from './ApprovedEncounterAnalytics'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
 import {toUserFacingError} from '@/lib/ui/error-feedback'
 import {parseEncounterCoverage,type EncounterCoverage} from '@/lib/aureka/canonical-encounter'
@@ -23,6 +24,7 @@ export default function CanonicalEncounterCoverage({year,roomId}:{year:number;ro
  {open&&<>{!current?<p role="status">Memeriksa cakupan…</p>:current.error?<p role="alert">{current.error}</p>:d&&<>
  <div className="pmaKpis pmaKpis3">{([['Record sumber',d.records],['Siap, memenuhi prasyarat teknis',d.ready_technical],['Tervalidasi, memenuhi prasyarat',d.validated_technical],['Menunggu review',d.pending_live],['Record tertaut disetujui',d.approved_records],['Encounter kanonik unik',d.canonical_encounters]] as [string,number][]).map(([label,n])=><article key={label}><span>{label}</span><strong>{fmt(n)}</strong></article>)}</div>
  <p>{fmt(d.stale_links)} link tidak lagi sesuai sumber dan dikecualikan. {fmt(d.approved_records)} record disetujui dari {fmt(d.records)} record pada cakupan ini.</p>
+ <ApprovedEncounterAnalytics year={year} roomId={roomId} revision={revision}/>
  <h4>Referensi langsung ke record yang disetujui</h4>
  <p>Clinical Pathway {fmt(d.pathway_links)} · Telaah klinis {fmt(d.clinical_review_links)} · Konsultasi IGD {fmt(d.consultation_links)}. Jumlah ini adalah referensi sumber, bukan jumlah pasien unik atau bukti urutan layanan.</p>
  </>}

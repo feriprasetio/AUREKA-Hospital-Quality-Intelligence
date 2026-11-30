@@ -1,13 +1,43 @@
 import {paginateGrid} from './grid-pagination.ts'
-export type ReadGridColumn<T>={id:string;label:string;value:(row:T)=>string|number|null|undefined}
+export type ReadGridFilterSpec={kind:'enum';options:readonly string[]}|{kind:'number'}|{kind:'date'}
+export type ReadGridFilter={key:string;value:string;end?:string}
+export type ReadGridColumn<T>={id:string;label:string;value:(row:T)=>string|number|null|undefined;filter?:ReadGridFilterSpec}
 export type ReadGridSort={key:string;direction:1|-1}
 const collator=new Intl.Collator('id-ID',{numeric:true,sensitivity:'base'})
 const normalized=(v:unknown)=>String(v??'').normalize('NFC').toLocaleLowerCase('id-ID').trim()
-export function readGridRows<T>(rows:readonly T[],columns:readonly ReadGridColumn<T>[],query:string,sort:readonly ReadGridSort[]){
+// Filters are explicitly enabled by adapters. No arbitrary keys or inferred categories.
+const validDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v
+const validNumber=(v:string)=>v.trim()!==''&&Number.isFinite(Number(v))
+export function normalizeReadGridFilters<T>(filters:readonly ReadGridFilter[],columns:readonly ReadGridColumn<T>[]):ReadGridFilter[]{
+ const byKey=new Map(columns.map(c=>[c.id,c.filter]))
+ const seen=new Set<string>()
+ return filters.flatMap(f=>{
+  const spec=byKey.get(f.key)
+  if(!spec||seen.has(f.key)||typeof f.value!=='string'||(f.end!==undefined&&typeof f.end!=='string'))return []
+  const end=f.end??''
+  if(spec.kind==='enum'){if(!spec.options.includes(f.value))return [];seen.add(f.key);return [{key:f.key,value:f.value}]}
+  const valid=spec.kind==='number'?validNumber:validDate
+  if((!f.value&&!end)||(f.value&&!valid(f.value))||(end&&!valid(end)))return []
+  if(f.value&&end&&(spec.kind==='number'?Number(f.value)>Number(end):f.value>end))return []
+  seen.add(f.key);return [{key:f.key,value:f.value,end}]
+ })
+}
+export function matchesReadGridFilters<T>(row:T,columns:readonly ReadGridColumn<T>[],filters:readonly ReadGridFilter[]):boolean{
+ return filters.every(f=>{
+  const c=columns.find(c=>c.id===f.key)
+  if(!c?.filter)return false
+  const v=c.value(row)
+  if(c.filter.kind==='enum')return typeof v==='string'&&v===f.value
+  if(c.filter.kind==='number')return typeof v==='number'&&Number.isFinite(v)&&(!f.value||v>=Number(f.value))&&(!f.end||v<=Number(f.end))
+  return typeof v==='string'&&validDate(v)&&(!f.value||v>=f.value)&&(!f.end||v<=f.end)
+ })
+}
+export function readGridRows<T>(rows:readonly T[],columns:readonly ReadGridColumn<T>[],query:string,sort:readonly ReadGridSort[],filters:readonly ReadGridFilter[]=[]){
  const keys=new Map(columns.map(c=>[c.id,c]))
  const term=normalized(query)
  const criteria=sort.filter((s,i)=>keys.has(s.key)&&(s.direction===1||s.direction===-1)&&sort.findIndex(x=>x.key===s.key)===i).slice(0,3)
- const result=rows.filter(row=>!term||columns.some(c=>normalized(c.value(row)).includes(term)))
+ const activeFilters=normalizeReadGridFilters(filters,columns)
+ const result=rows.filter(row=>(!term||columns.some(c=>normalized(c.value(row)).includes(term)))&&matchesReadGridFilters(row,columns,activeFilters))
  if(!criteria.length)return result
  return result.map((row,index)=>({row,index})).sort((a,b)=>{
   for(const s of criteria){const c=keys.get(s.key)!;const x=c.value(a.row),y=c.value(b.row)
@@ -19,8 +49,8 @@ export function readGridRows<T>(rows:readonly T[],columns:readonly ReadGridColum
   return a.index-b.index
  }).map(x=>x.row)
 }
-export function readGridPage<T>(rows:readonly T[],columns:readonly ReadGridColumn<T>[],query:string,sort:readonly ReadGridSort[],page:number,size:number){
- const filtered=readGridRows(rows,columns,query,sort)
+export function readGridPage<T>(rows:readonly T[],columns:readonly ReadGridColumn<T>[],query:string,sort:readonly ReadGridSort[],page:number,size:number,filters:readonly ReadGridFilter[]=[]){
+ const filtered=readGridRows(rows,columns,query,sort,filters)
  return {...paginateGrid(filtered,page,size),total:filtered.length,loaded:rows.length}
 }
 

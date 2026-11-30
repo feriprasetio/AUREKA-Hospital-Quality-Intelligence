@@ -25,7 +25,7 @@ export default function ArcticQuickNavigation({groups,contextKey,onSelect}:{grou
   const results=groups.flatMap(group=>group.items.filter(item=>item.status!=='planned'&&terms.every(term=>(group.label+' '+item.label).toLocaleLowerCase('id-ID').includes(term))).map(item=>({group,item})))
   const choose=(group:string,item:Destination)=>{close();onSelect(group,item)}
   return <>
-    <button type="button" className="arcticLayoutExit arcticQuickTrigger" title="Cari modul (Ctrl+K)" aria-label="Cari modul" aria-haspopup="dialog" onClick={()=>{setQuery('');setOpen(true)}}>Cari modul <kbd>Ctrl K</kbd></button>
+    <button type="button" className="arcticLayoutExit arcticQuickTrigger" title="Cari modul (Ctrl+K)" aria-label="Cari modul" aria-haspopup="dialog" onClick={()=>{setQuery('');setOpen(true)}}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg><span>Cari modul</span><kbd>Ctrl K</kbd></button>
     <AurekaModal open={open} onClose={close} size="lg" title="Cari modul AUREKA" subtitle="Pilih tujuan yang tersedia bagi akun ini. Tidak mencari data pasien.">
       <div className="arcticQuickBody">
         <label htmlFor="arctic-module-query">Nama kategori atau modul</label>

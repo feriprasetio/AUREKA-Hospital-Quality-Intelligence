@@ -1,4 +1,5 @@
 'use client'
+import ClinicalEventSummary from './ClinicalEventSummary'
 import {useEffect,useState} from 'react'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
 import {toUserFacingError} from '@/lib/ui/error-feedback'
@@ -24,6 +25,7 @@ export default function ClinicalJourneyPanel({year,roomId}:{year:number;roomId:n
  const d=current?.data
  return <section className="prPanel" style={{padding:14,display:'grid',gap:12,border:'1px solid var(--line,#dbe4ec)',borderRadius:12}}>
   <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}><div><h3>Alur pelayanan · cakupan sumber klinis</h3><p>Ikhtisar sumber untuk area prioritas, termasuk STEMI. Menggunakan profil aktif dan observasi sumber, bukan rekonstruksi urutan tindakan pasien.</p></div><button type="button" className="rmButton" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Tutup':'Lihat cakupan alur'}</button></div>
+  <ClinicalEventSummary key={year+":"+roomId} year={year} roomId={roomId} mode="journey"/>
   {open&&<>{current?.error?<p role="alert">{current.error}</p>:!d?<p role="status">Memuat cakupan sumber…</p>:<>
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:8}}>
     {([['Record dalam scope',d.record_count],['Episode lokal bertanggal lengkap',d.local_closed_episodes],['Record kandidat STEMI',d.stemi_candidates.n],['Pemetaan STEMI tervalidasi',d.stemi_candidates.validated]] as [string,number][]).map(([label,n])=><div key={label} style={{padding:10,border:'1px solid var(--line,#dbe4ec)',borderRadius:8}}><small>{label}</small><strong style={{display:'block',fontSize:22}}>{fmt(n)}</strong></div>)}
