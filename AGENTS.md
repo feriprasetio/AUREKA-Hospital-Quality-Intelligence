@@ -18,3 +18,6 @@ Baca ini sebelum mengubah repo AUREKA.
 
 ## Standar engineering tambahan (Arctic Continuum)
 Baca `docs/engineering/SKILL_GUIDED_ENGINEERING.md` dan `docs/engineering/skill-sources.json` untuk panduan eksternal yang dipatok pada commit. Gunakan prinsipnya, bukan installer atau hook otomatis. Standar AUREKA, kontrak klinis, perlindungan data dan spesifikasi Arctic Continuum yang disetujui tetap lebih tinggi. Uji perilaku pada interface publik, pertahankan rute/izin/rumus/ekspor, dan pisahkan kelulusan CI dari penerimaan produksi. Jangan menyimpan temuan keamanan rinci atau data klinis di repo publik.
+
+## Agency Agents
+Gunakan panduan peran, koordinasi, prioritas dan bukti pada `docs/engineering/AGENCY_AGENTS_DELIVERY.md`. Sumber dipatok pada manifest; tidak ada instalasi runtime. Jangan menyebut review independen atau agen paralel bila tidak benar-benar dijalankan.

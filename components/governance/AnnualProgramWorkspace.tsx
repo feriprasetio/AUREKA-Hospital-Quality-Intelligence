@@ -1,4 +1,5 @@
 'use client'
+import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
 import ClinicalJourneyPanel from '@/components/patient-registry/ClinicalJourneyPanel'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -138,7 +139,7 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
    {id:'actions',label:'Aksi',required:true,cell:r=>canManage?<button type="button" className="rmIconButton" disabled={busy} onClick={()=>setDraft({...r})}>Edit</button>:'Baca-saja'}
   ]
   const priorityColumns:readonly ReadGridColumn<PriorityArea>[]=[
-   {id:'title',label:'Area prioritas',value:r=>r.title},{id:'priority',label:'Prioritas',value:r=>r.priority==='tinggi'?1:r.priority==='sedang'?2:3},{id:'owner',label:'Unit / penanggung jawab',value:r=>roomLabel(r.owner_room_id)+' · '+(r.responsible_person||'')},{id:'due',label:'Tenggat',value:r=>r.due_date},{id:'status',label:'Status',value:r=>STATUS[r.status]||r.status}
+   {id:'title',label:'Area prioritas',value:r=>r.title},{id:'priority',label:'Prioritas',value:r=>r.priority==='tinggi'?1:r.priority==='sedang'?2:3},{id:'owner',label:'Unit / penanggung jawab',value:r=>roomLabel(r.owner_room_id)+' · '+(r.responsible_person||'')},{id:'due',label:'Tenggat',value:r=>r.due_date,filter:{kind:'date'}},{id:'status',label:'Status',value:r=>STATUS[r.status]||r.status,filter:{kind:'enum',options:Object.values(STATUS)}}
   ]
   const activityStatus:Record<ProgramActivity['status'],string>={planned:'Direncanakan',in_progress:'Berjalan',completed:'Selesai',on_hold:'Ditunda',cancelled:'Dibatalkan'}
   const activityDisplay:readonly ReadTableColumn<ProgramActivity>[]=[
@@ -151,7 +152,7 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
    {id:'actions',label:'Aksi',required:true,cell:r=>canManage?<button type="button" className="rmIconButton" disabled={activityBusy} onClick={()=>editActivity(r)}>Edit</button>:'Baca-saja'}
   ]
   const activityColumns:readonly ReadGridColumn<ProgramActivity>[]=[
-   {id:'title',label:'Kegiatan',value:r=>r.title},{id:'owner',label:'Unit / penanggung jawab',value:r=>roomLabel(r.owner_room_id)+' · '+(r.responsible_person||'')},{id:'start',label:'Mulai',value:r=>r.start_date},{id:'end',label:'Selesai',value:r=>r.end_date},{id:'status',label:'Status',value:r=>activityStatus[r.status]||r.status},{id:'progress',label:'Progres',value:r=>r.progress_percent}
+   {id:'title',label:'Kegiatan',value:r=>r.title},{id:'owner',label:'Unit / penanggung jawab',value:r=>roomLabel(r.owner_room_id)+' · '+(r.responsible_person||'')},{id:'start',label:'Mulai',value:r=>r.start_date,filter:{kind:'date'}},{id:'end',label:'Selesai',value:r=>r.end_date,filter:{kind:'date'}},{id:'status',label:'Status',value:r=>activityStatus[r.status]||r.status,filter:{kind:'enum',options:Object.values(activityStatus)}},{id:'progress',label:'Progres',value:r=>r.progress_percent,filter:{kind:'number'}}
   ]
   return <section className="rmPanel govWorkspace annualProgramWorkspace" aria-label="Program kerja tahunan">
     <div className="rmSectionHead">
@@ -228,6 +229,7 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
     <AurekaModal open={screen==='priorities'&&Boolean(draft)} title={draft?.id?'Edit Area Prioritas':'Tambah Area Prioritas'} subtitle="Rumusan masalah dan sasaran hasil menjadi dasar penetapan intervensi." closeDisabled={busy} onClose={()=>setDraft(null)}
       footer={<><button type="button" className="akBtn akBtnGhost" onClick={()=>setDraft(null)}>Batal</button><button type="button" className="akBtn akBtnPrimary" disabled={busy||String(draft?.title||'').trim().length<5||String(draft?.problem_statement||'').trim().length<10} onClick={()=>void save()}>{busy?'Menyimpan…':'Simpan Area Prioritas'}</button></>}>
       {draft&&<div className="govForm">
+        {canManage&&draft.id&&<SourceLinkedActionsPanel sourceKind="priority" sourceId={draft.id}/>}
         <div className="govFormRow">
           <label>Tahun program<input type="number" min="2024" max="2200" value={draft.program_year||year} onChange={e=>setDraft({...draft,program_year:Number(e.target.value)})}/></label>
           <label>Kode area (opsional)<input value={draft.code||''} onChange={e=>setDraft({...draft,code:e.target.value})} placeholder="AP-2026-01"/></label>
@@ -251,6 +253,7 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
     <AurekaModal open={screen==='timeline'&&Boolean(activityDraft)} title={activityDraft?.id?'Edit Kegiatan Timeline':'Tambah Kegiatan Timeline'} subtitle="Catat rentang waktu dan progres kegiatan yang dapat ditelusuri pada Gantt tahunan." closeDisabled={activityBusy} onClose={()=>setActivityDraft(null)}
       footer={<><button type="button" className="akBtn akBtnGhost" disabled={activityBusy} onClick={()=>setActivityDraft(null)}>Batal</button><button type="button" className="akBtn akBtnPrimary" disabled={activityBusy||String(activityDraft?.title||'').trim().length<5||!activityDraft?.start_date||!activityDraft?.end_date} onClick={()=>void saveActivity()}>{activityBusy?'Menyimpan…':'Simpan Kegiatan'}</button></>}>
       {activityDraft&&<div className="govForm">
+        {canManage&&activityDraft.id&&<SourceLinkedActionsPanel sourceKind="annual_activity" sourceId={activityDraft.id}/>}
         <label>Nama kegiatan<input value={activityDraft.title||''} onChange={e=>setActivityDraft({...activityDraft,title:e.target.value})} placeholder="Contoh: Audit kepatuhan identifikasi pasien"/></label>
         <label>Deskripsi / ruang lingkup<textarea rows={2} value={activityDraft.description||''} onChange={e=>setActivityDraft({...activityDraft,description:e.target.value})}/></label>
         <label>Output yang diharapkan<textarea rows={2} value={activityDraft.expected_output||''} onChange={e=>setActivityDraft({...activityDraft,expected_output:e.target.value})}/></label>

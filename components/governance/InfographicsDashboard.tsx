@@ -168,6 +168,8 @@ function ChartLegend({ series }: { series: ChartSeries[] }) {
 }
 
 export default function InfographicsDashboard({ rooms, role, mode = 'full', initialRoomId = null, unitLocked = false, onNavigate, onOpenLogbook, onRoomChange, onAskNara }: Props) {
+  // Di HP, Analitik di Beranda dilipat agar Beranda tidak menumpuk; dibuka lewat tombol.
+  const [mobileOpen, setMobileOpen] = useState(false)
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [roomValue, setRoomValue] = useState(initialRoomId == null ? '' : String(initialRoomId))
   const [summary, setSummary] = useState<AurekaPortfolioSummary | null>(null)
@@ -286,10 +288,11 @@ export default function InfographicsDashboard({ rooms, role, mode = 'full', init
     { id: 'analytics', label: 'Program dan RTL' },
   ].filter((link) => AUREKA_PRIMARY_NAV.some((module) => module.id === link.id && module.requiredRoles.includes((role || '') as AurekaRole)))
 
-  return <section className="infographicsDashboard" aria-label={qualityOnly ? 'Ikhtisar indikator mutu' : 'Ikhtisar kinerja rumah sakit'}>
+  return <section className="infographicsDashboard" data-mobile-collapsed={!qualityOnly && !mobileOpen ? 'true' : undefined} aria-label={qualityOnly ? 'Ikhtisar indikator mutu' : 'Ikhtisar kinerja rumah sakit'}>
     <style>{css}</style>
     <header className="ifHero">
       <WorkspaceIntelligenceHeading>{qualityOnly ? 'Capaian Indikator Mutu' : 'Analitik & Infografis Rumah Sakit'}</WorkspaceIntelligenceHeading>
+      {!qualityOnly && <button type="button" className="ifMobileToggle" aria-expanded={mobileOpen} onClick={() => setMobileOpen((v) => !v)}>{mobileOpen ? 'Sembunyikan analitik' : 'Lihat analitik & grafik'}</button>}
       <div className="ifFilters">
         <label>Periode<select value={year} onChange={(event) => setYear(event.target.value)}>{years.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
         {canChooseRoom && <label>Unit<select value={roomValue} onChange={(event) => { const next = event.target.value; setRoomValue(next); onRoomChange?.(next ? Number(next) : null) }}><option value="">Seluruh rumah sakit</option>{rooms.map((room) => <option key={room.id} value={String(room.id)}>{room.name}</option>)}</select></label>}

@@ -77,5 +77,7 @@ export function parsePatientRecordAnalytics(
 }
 
 export function patientRecordCoverage(observed: number, eligible: number): number | null {
-  return eligible > 0 && observed <= eligible ? observed / eligible * 100 : null
+  return isCount(observed) && isCount(eligible) && eligible > 0 && observed <= eligible
+    ? observed / eligible * 100
+    : null
 }

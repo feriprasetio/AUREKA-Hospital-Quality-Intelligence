@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import AggregateReportStudio from '@/components/workspace/AggregateReportStudio'
+import RealcostCanonicalCoverage from './RealcostCanonicalCoverage'
 
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {requestSensitiveAccess} from '@/lib/aureka/sensitive-access'
@@ -36,6 +37,7 @@ export default function RealcostClinicalLinkagePanel({sb,importId,canRead}:{sb:S
    <h4>Cakupan dan kualitas rekonsiliasi</h4>
    {CLINICAL_LINK_STATES.map(([key,label])=>{const n=data.states.find(x=>x.state===key)?.count??0;return <div key={key} style={{display:'grid',gap:5}}><div style={{display:'flex',justifyContent:'space-between',gap:10}}><span>{label}</span><b>{num(n)}</b></div>{data.episodes>0&&<progress style={{width:'100%'}} max={data.episodes} value={n} aria-label={label}/>}</div>})}
    {snapshot&&<AggregateReportStudio key={snapshot} report={{title:'Draf keterkaitan episode Realcost',source:'aureka_realcost_clinical_linkage',scope:'Impor selesai yang dipilih dan diotorisasi',snapshot,method:'Distribusi status kandidat dari RPC existing.',limitation:'Tidak memuat tarif, identitas, kode diagnosis atau ID impor. Kandidat bukan Episode ID terverifikasi; tidak membuktikan kepatuhan pathway.',metrics:[['Episode impor selesai',data.episodes]],details:CLINICAL_LINK_STATES.map(([key,label])=>[label,data.states.find(x=>x.state===key)?.count??0] as const)}}/>}
+   <RealcostCanonicalCoverage key={importId+':'+snapshot} sb={sb} importId={importId}/>
    <h4>Kelompok kandidat audit tervalidasi menurut template, INA-CBG dan kelas</h4>
    {data.cohorts.length===0?<p>Belum ada kelompok berisi minimal lima kandidat audit tervalidasi.</p>:<div className="rmTableWrap"><table className="rmTable"><thead><tr><th>Template</th><th>INA-CBG / kelas</th><th>n</th><th>Rerata TARIF_RS</th><th>Rerata INA-CBG</th><th>Rerata selisih</th><th>Rerata LOS</th></tr></thead><tbody>{data.cohorts.map(c=><tr key={[c.template_code,c.inacbg_code,c.class_code].join('|')}><td>{c.template_code}</td><td>{c.inacbg_code} / {c.class_code}</td><td>{num(c.n)}</td><td>{rp(c.mean_tarif_rs)}<small className="rmCellSmall">n={c.tarif_n}</small></td><td>{rp(c.mean_tariff_inacbg)}<small className="rmCellSmall">n={c.ina_n}</small></td><td>{rp(c.mean_gap)}</td><td>{num(c.mean_los)} hari<small className="rmCellSmall">n={c.los_n}</small></td></tr>)}</tbody></table></div>}
    <p>Kelompok minimal n=5; maksimal 100 kelompok terbesar. Kandidat persis belum merupakan Episode ID terverifikasi. Audit tervalidasi tidak berarti pathway patuh. Tidak ditemukannya kandidat bukan bukti audit tidak pernah dilakukan. Selisih tarif bukan laba/rugi; perbandingan ini deskriptif tanpa penyesuaian case mix.</p>

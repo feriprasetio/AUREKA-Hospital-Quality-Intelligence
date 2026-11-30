@@ -1,0 +1,3 @@
+# Realcost canonical encounter coverage
+
+Adds aggregate-only candidate reconciliation for completed imports, restricted to ADMIN/PMKP with explicit detail/aggregate, patient permissions and whole-hospital unit access. Exact normalized MRN must map to one Patient ID, import key must be unique and dates must match one distinct independently approved encounter with live links. Missing, ambiguous and unmatched categories remain separate. No automatic write, patient identifier, SEP or cost is returned. Exact matches are candidates, not verified Realcost links. SQL synthetic classification and unauthenticated denial assertions passed; positive authenticated UAT remains open: no completed imports or approved encounter links at implementation.

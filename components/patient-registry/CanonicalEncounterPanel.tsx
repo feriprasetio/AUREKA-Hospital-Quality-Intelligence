@@ -1,12 +1,13 @@
 'use client'
 import {useEffect,useState} from 'react'
+import ApprovedEncounterJourney from './ApprovedEncounterJourney'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
 import {aurekaConfirm} from '@/components/ui/aurekaConfirm'
 import {toUserFacingError} from '@/lib/ui/error-feedback'
 import {parseEncounterReview,validEncounterReference,assertEncounterMutation,type EncounterReviewState} from '@/lib/aureka/canonical-encounter'
 type Source={id:string;date:string|null;unit:string|null}
 const labels:Record<EncounterReviewState['status'],string>={unlinked:'Belum ditautkan',pending:'Menunggu reviewer berbeda',approved:'Tautan disetujui',stale:'Bukti sumber berubah / tidak lagi memenuhi syarat'}
-export default function CanonicalEncounterPanel({records}:{records:Source[]}){
+export default function CanonicalEncounterPanel({records,roomId}:{records:Source[];roomId:number|null}){
  const [open,setOpen]=useState(false)
  const [selected,setSelected]=useState('')
  const [revision,setRevision]=useState(0)
@@ -53,6 +54,7 @@ export default function CanonicalEncounterPanel({records}:{records:Source[]}){
    {selected&&!current&&<p role="status">Memeriksa sumber…</p>}
    {current?.error&&<p role="alert">{current.error}</p>}
    {d&&<><div className="ptLinkedRow"><strong>{labels[d.status]}</strong><span>Masuk {d.admission_day||'—'} · Keluar {d.discharge_day||'—'}</span><small>{d.eligible?'Identitas dan tanggal sumber memenuhi prasyarat teknis.':'Sumber belum memenuhi prasyarat teknis.'}</small>{d.canonical_id&&<small>ID encounter AUREKA: {d.canonical_id}</small>}</div>
+    {d.status==='approved'&&d.canonical_id&&<ApprovedEncounterJourney key={key} recordId={selected} encounterId={d.canonical_id} roomId={roomId}/>}
     {(d.can_propose||d.can_review)&&<label>Referensi encounter dari SIMRS<input autoComplete="off" type="password" value={reference} maxLength={128} disabled={busy} onChange={e=>setReference(e.target.value)} placeholder="Masukkan identifier asli, bukan No. RM"/></label>}
     {d.can_propose&&<button type="button" className="prButton" disabled={busy||!validEncounterReference(reference)} onClick={()=>void decide('propose')}>Ajukan tautan encounter</button>}
     {d.can_review&&<button type="button" className="prButton" disabled={busy||!validEncounterReference(reference)} onClick={()=>void decide('approve')}>Cocokkan dan setujui</button>}
