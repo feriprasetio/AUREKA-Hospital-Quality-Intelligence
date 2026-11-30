@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { requestSensitiveAccess } from '@/lib/aureka/sensitive-access'
 import RealcostClinicalLinkagePanel from '@/components/RealcostClinicalLinkagePanel'
 import RealcostImportMonitor from '@/components/RealcostImportMonitor'
+import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import {
   REALCOST_COST_COMPONENTS,
   type RealcostDashboard,
@@ -18,7 +19,7 @@ import {
   type RealcostPreparedImport,
 } from '@/lib/aureka/realcost-xlsx-import'
 
-type Props = { sb: SupabaseClient }
+type Props = { sb: SupabaseClient; dataFirst?: boolean }
 type ImportMeta = {
   id: string
   source_name: string
@@ -107,7 +108,7 @@ function readGrid(worksheet: any): unknown[][] {
   return result
 }
 
-export default function RealcostAuditWorkspace({ sb }: Props) {
+export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const db = useMemo(() => sb.schema('aureka_quality'), [sb])
   const [summary, setSummary] = useState<RealcostDashboard | null>(null)
@@ -128,6 +129,8 @@ export default function RealcostAuditWorkspace({ sb }: Props) {
   const [detailRows, setDetailRows] = useState<RealcostEpisode[]>([])
   const [detailCount, setDetailCount] = useState(0)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState(false)
+  const detailRequest = useRef(0)
   const [detailPage, setDetailPage] = useState(0)
   const [detailSearch, setDetailSearch] = useState('')
   const [classFilter, setClassFilter] = useState('')
@@ -218,7 +221,11 @@ export default function RealcostAuditWorkspace({ sb }: Props) {
 
   const loadDetails = useCallback(async (page = detailPage) => {
     if (!latestImport || !canReadDetail) return
+    const request=++detailRequest.current
     setDetailLoading(true)
+    setDetailError(false)
+    setSelectedEpisode(null)
+    setIdentity(null)
     setMessage('')
     try {
       let query = db.from('realcost_episodes')
@@ -233,22 +240,26 @@ export default function RealcostAuditWorkspace({ sb }: Props) {
       }
       const from = page * PAGE_SIZE
       const { data, error, count } = await query.range(from, from + PAGE_SIZE - 1)
+      if(request!==detailRequest.current)return
       if (error) throw error
       setDetailRows((data ?? []) as RealcostEpisode[])
       setDetailCount(count ?? 0)
       setSelectedEpisode(null)
       setIdentity(null)
     } catch (error) {
+      if(request!==detailRequest.current)return
+      setDetailError(true)
       setMessage(error instanceof Error ? error.message : 'Rincian episode gagal dimuat.')
       setDetailRows([])
       setDetailCount(0)
     } finally {
-      setDetailLoading(false)
+      if(request===detailRequest.current)setDetailLoading(false)
     }
   }, [canReadDetail, classFilter, db, detailPage, detailSearch, latestImport])
 
   useEffect(() => {
     if (detailMode && detailTab === 'episodes') void loadDetails(detailPage)
+    return ()=>{detailRequest.current++}
   }, [detailMode, detailTab, detailPage, classFilter, detailSearch, loadDetails])
 
   const beginFileRead = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -529,16 +540,17 @@ export default function RealcostAuditWorkspace({ sb }: Props) {
               {classOptions.map(item => <option value={item} key={item}>Kelas {item}</option>)}
             </select>
           </label>
-          <div style={{ ...mutedStyle(), alignSelf: 'center' }}>{number(detailCount)} episode sesuai filter</div>
+          <div style={{ ...mutedStyle(), alignSelf: 'center' }}>{detailLoading?'Memuat episode…':detailError?'Jumlah episode belum tersedia':number(detailCount)+' episode sesuai filter'}</div>
         </div>
       </section>
       {detailLoading ? <EmptyPanel title="Memuat episode" detail="Mengambil halaman data episode dari sumber yang dipilih." /> :
+        detailError ? <div role="alert"><EmptyPanel title="Rincian episode belum tersedia" detail="Periksa koneksi dan hak akses, lalu muat ulang data."/><button type="button" style={buttonStyle()} onClick={()=>void loadDetails(detailPage)}>Muat ulang episode</button></div> :
         detailRows.length === 0 ? <EmptyPanel title="Episode tidak ditemukan" detail="Tidak ada episode sesuai filter pencarian ini." /> :
         <section style={{ ...cardStyle(), padding: 0, overflow: 'hidden' }}>
-          <div style={{ overflowX: 'auto' }}>
+          <WorkspaceTableViewport label="Register episode Audit Realcost" dataFirst={dataFirst}>
             <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 900, fontSize: 13 }}>
               <thead><tr style={{ background: 'var(--surface-muted, #edf3f8)', textAlign: 'left' }}>
-                {['Tanggal keluar', 'INA-CBG', 'Kelas', 'LOS', 'TARIF_RS', 'Tarif INA-CBG', 'Selisih'].map(label => <th key={label} style={{ padding: '11px 12px', whiteSpace: 'nowrap' }}>{label}</th>)}
+                {['Tanggal keluar', 'INA-CBG', 'Kelas', 'LOS', 'TARIF_RS', 'Tarif INA-CBG', 'Selisih','Tindakan'].map(label => <th key={label} style={{ padding: '11px 12px', whiteSpace: 'nowrap' }}>{label}</th>)}
               </tr></thead>
               <tbody>{detailRows.map(row => {
                 const gap = Number(row.tarif_rs) - Number(row.tariff_inacbg)
@@ -550,11 +562,12 @@ export default function RealcostAuditWorkspace({ sb }: Props) {
                   <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{money(row.tarif_rs)}</td>
                   <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>{money(row.tariff_inacbg)}</td>
                   <td style={{ padding: '10px 12px', whiteSpace: 'nowrap', color: gap >= 0 ? '#166534' : '#b42318' }}>{money(gap)}</td>
+                  <td><button type="button" style={buttonStyle()} aria-label={'Buka detail episode '+row.source_row} aria-pressed={selectedEpisode?.id===row.id} onClick={event=>{event.stopPropagation();setSelectedEpisode(row);setIdentity(null)}}>Detail</button></td>
                 </tr>
               })}</tbody>
             </table>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderTop: '1px solid var(--line, #dbe4ec)', gap: 10 }}>
+          </WorkspaceTableViewport>
+          <div style={{ display: 'flex', flexWrap:'wrap', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderTop: '1px solid var(--line, #dbe4ec)', gap: 10 }}>
             <span style={mutedStyle()}>Halaman {detailPage + 1} dari {detailTotalPages}</span>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="button" style={buttonStyle(false, detailPage <= 0 || detailLoading)} disabled={detailPage <= 0 || detailLoading} onClick={() => setDetailPage(value => Math.max(0, value - 1))}>Sebelumnya</button>
