@@ -8,6 +8,7 @@ import {useLatestWorkspaceRequest} from '@/lib/ui/use-latest-workspace-request'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import StaffDirectoryPicker from '@/components/StaffDirectoryPicker'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
@@ -146,7 +147,7 @@ export default function StaffTeamWorkspace({
     if (busy||loading) return
     if (!roomId) { setError('Pilih unit kerja terlebih dahulu.'); return }
     if (!selectedStaffId) { setError('Pilih satu tenaga dari direktori AUREKA.'); return }
-    const staff = directory.find((item) => item.id === selectedStaffId)
+    const staff = availableToChoose.find((item) => item.id === selectedStaffId)
     if (!staff || staff.directory_status !== 'available') { setError('Tenaga ini belum siap ditetapkan. Periksa status verifikasinya.'); return }
     if (rosterIds.has(staff.id)) { setError('Tenaga sudah ada pada tim ini.'); return }
     setBusy(true); setError(''); setMessage('')
@@ -226,8 +227,8 @@ export default function StaffTeamWorkspace({
         .stBtn{border:1px solid rgba(255,255,255,.78);background:rgba(255,255,255,.56);color:var(--text,#20372d);border-radius:12px;padding:10px 13px;font-size:12px;font-weight:900;cursor:pointer;min-height:40px}
         .stBtn.primary{background:linear-gradient(135deg,var(--accent,#0f7656),var(--accent2,#084f3a));color:#fff;border-color:transparent}
         .stBtn:disabled{opacity:.55;cursor:wait}
-        .stForm{display:grid;grid-template-columns:minmax(220px,.7fr) minmax(260px,1.5fr) auto;gap:9px;margin-top:15px;align-items:end}
-        .stField{display:grid;gap:6px;color:var(--muted,#64756b);font-size:12px;font-weight:850}
+        .stForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;margin-top:15px;align-items:end}
+        .stPickerField{min-width:0;position:relative}.stField{display:grid;gap:6px;color:var(--muted,#64756b);font-size:12px;font-weight:850}
         .stField input,.stField select{width:100%;min-width:0;min-height:42px;border-radius:12px;border:1px solid rgba(35,63,50,.14);background:rgba(255,255,255,.76);padding:10px 12px;font-size:12px;color:var(--text,#20372d)}
         .stKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
         .stKpi{padding:12px;border:1px solid rgba(255,255,255,.74);background:rgba(255,255,255,.32);border-radius:15px}
@@ -270,13 +271,9 @@ export default function StaffTeamWorkspace({
         {rosterVisible && <>{!loading && directory.length === 0 && <div className="stNotice">Master tenaga kerja belum tersedia pada unit ini. Super Admin perlu mengimpor CSV pada Sumber Daya Manusia → Tenaga Kerja terlebih dahulu.</div>}
         {!loading && directory.length > 0 && availableToChoose.length === 0 && <div className="stNotice">Tidak ada kandidat yang cocok. Tenaga yang telah terkunci pada tim ini sudah tercatat di roster; tenaga yang terkunci pada unit lain sengaja tidak ditampilkan.</div>}
         <div className="stForm">
-          <label className="stField stLocalSearch"><span>Cari tenaga</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nama, kode, profesi, jabatan…"/></label>
-          <label className="stField"><span>Tenaga yang akan ditambahkan</span>
-            <select value={selectedStaffId} onChange={(e) => setSelectedStaffId(e.target.value)} disabled={loading || busy || !roomId}>
-              <option value="">Pilih tenaga dari direktori…</option>
-              {availableToChoose.map((staff) => <option key={staff.id} value={staff.id}>{staff.display_name}, {staff.employee_code} · {staff.profession_group}</option>)}
-            </select>
-          </label>
+          <div className="stField stPickerField"><span>Tenaga yang akan ditambahkan</span>
+            <StaffDirectoryPicker key={roomId} candidates={availableToChoose} selectedId={selectedStaffId} onSelect={setSelectedStaffId} disabled={loading||busy||!roomId}/>
+          </div>
           <button type="button" className="stBtn primary" onClick={() => void addStaff()} disabled={loading || busy || !roomId || !selectedStaffId}>{busy ? 'Memproses…' : '＋ Kunci ke tim'}</button>
         </div></>}
         {(!showRoster||dataFirst) && <ContinuumSummary enabled={dataFirst} label="Komposisi roster menurut profesi"><section className="stPanel" aria-label="Komposisi roster berdasarkan profesi" style={{marginTop:14,padding:14,boxShadow:'none'}}>
