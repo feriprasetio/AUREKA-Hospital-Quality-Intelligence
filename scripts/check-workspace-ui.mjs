@@ -564,7 +564,7 @@ try {
     await wait("document.querySelector('.psModalSheet')")
     await key('Escape')
     await wait("!document.querySelector('.psModalSheet')")
-    assert.ok(await evaluate("document.querySelector('[data-continuum-table-frame] [data-arctic-grid=incident]')"),'Incident register uses shared solid data surface')
+    assert.ok(await evaluate("Boolean(document.querySelector('[data-continuum-table-frame] [data-arctic-grid=incident]'))"),'Incident register uses shared solid data surface')
     assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-arctic-grid=incident] thead th')).backgroundColor"),'rgb(237, 243, 249)')
     await screenshot('arctic-incident-register-1366')
     await wait("document.querySelector('#ps-register-qr .qrPanel')")
