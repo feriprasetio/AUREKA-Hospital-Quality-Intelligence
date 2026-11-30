@@ -1830,3 +1830,14 @@ html body:not(#_) .workspaceRoot .workspaceContent :is(.rmKpi,.psKpi,.sdKpi,.stK
  html body:not(#_) .workspaceRoot .workspaceContent :is(.rmKpi,.psKpi,.sdKpi,.stKpi,.acdKpi,.cpKpi,.qraKpi):has(> .liquidGlassContent){min-height:0!important;gap:6px!important}
  html body:not(#_) .workspaceRoot .workspaceContent :is(.rmKpi,.psKpi,.sdKpi,.stKpi,.acdKpi,.cpKpi,.qraKpi) > .liquidGlassContent > strong{font-size:24px!important}
 }
+
+/* Beranda › Analitik & Infografis di HP: filter Periode/Unit/Periode laporan sempat terjepit jadi 63px
+   ("2", "S", "N"). Unit satu baris penuh, periode berdampingan, tombol aksi rata. */
+@media(max-width:720px){
+ html body:not(#_) .ifHero .ifFilters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;align-items:end!important}
+ html body:not(#_) .ifHero .ifFilters>label{display:grid!important;gap:4px!important;min-width:0!important;width:auto!important}
+ html body:not(#_) .ifHero .ifFilters>label:nth-child(2){grid-column:1/-1!important;order:-1!important}
+ html body:not(#_) .ifHero .ifFilters select{width:100%!important;min-width:0!important;max-width:none!important}
+ html body:not(#_) .ifHero .ifFilters>.ifReportBtn{width:100%!important;min-width:0!important;justify-content:center!important}
+ html body:not(#_) .ifHero .ifFilters>.ifReportBtn:last-child{grid-column:1/-1!important}
+}
