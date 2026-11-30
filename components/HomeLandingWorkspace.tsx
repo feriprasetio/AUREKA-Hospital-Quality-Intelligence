@@ -18,6 +18,7 @@ type Props = {
   roomName: string | null
   manager: boolean
   scopeToRoom?: boolean
+  continuum?: boolean
   onNavigate: NavigateFn
   availableModules: string[]
   operations?: {scopeKey:string;role:string;roomId:number|null;canOpenRealcost:boolean}
@@ -26,7 +27,7 @@ type Props = {
 }
 
 export default function HomeLandingWorkspace({
-  supabase,userName,userId,rooms,isAdmin,roomId,roomName,manager,scopeToRoom=false,onNavigate,availableModules,onReminderRead,onAskNara,operations
+  supabase,userName,userId,rooms,isAdmin,roomId,roomName,manager,scopeToRoom=false,continuum=false,onNavigate,availableModules,onReminderRead,onAskNara,operations
 }:Props) {
   // Pengingat aktif hanya ditampilkan sampai pengguna menandainya sudah dibaca.
   // Status baca disimpan per akun di database; pesan asli pada Chat Komite PMKP tetap utuh.
@@ -124,11 +125,14 @@ export default function HomeLandingWorkspace({
     }
   }
 
-  const [activity,setActivity] = useState<{lastAt:string|null;pending:{label:string;count:number;module:string}[];partial:boolean}>({lastAt:null,pending:[],partial:false})
+  const activityKey=JSON.stringify([userId,scopeToRoom,roomId,roomName,refreshKey])
+  const [activityResult,setActivity] = useState<{key:string;lastAt:string|null;pending:{label:string;count:number;module:string}[];partial:boolean}>({key:'',lastAt:null,pending:[],partial:false})
+  const activityLoading=activityResult.key!==activityKey
+  const activity=activityLoading?{lastAt:null,pending:[],partial:false}:activityResult
   useEffect(() => {
     let cancelled=false
-    if(!userId){setActivity({lastAt:null,pending:[],partial:true});return}
-    if(scopeToRoom&&roomId==null){setActivity({lastAt:null,pending:[],partial:false});return}
+    if(!userId){setActivity({key:activityKey,lastAt:null,pending:[],partial:true});return}
+    if(scopeToRoom&&roomId==null){setActivity({key:activityKey,lastAt:null,pending:[],partial:true});return}
     const q=(schema:string,table:string)=>supabase.schema(schema).from(table)
     const scoped=(query:any,column:string,value:unknown)=>scopeToRoom&&value!=null?query.eq(column,value):query
     ;(async()=>{
@@ -158,8 +162,8 @@ export default function HomeLandingWorkspace({
         {label:'Risiko yang masih memerlukan pengendalian',count:risks.count??0,module:'Manajemen Risiko'},
         {label:'Rencana mitigasi yang masih berjalan/menunggu persetujuan',count:plans.count??0,module:'Manajemen Risiko'},
       ].filter(item=>item.count>0)
-      setActivity({lastAt,pending,partial:jobs.some(result=>Boolean(result.error))})
-    })().catch(()=>{if(!cancelled)setActivity({lastAt:null,pending:[],partial:true})})
+      setActivity({key:activityKey,lastAt,pending,partial:jobs.some(result=>Boolean(result.error))||[quality,cp,death,incidents,risks,plans].some(result=>result.count==null)})
+    })().catch(()=>{if(!cancelled)setActivity({key:activityKey,lastAt:null,pending:[],partial:true})})
     return()=>{cancelled=true}
   },[supabase,userId,scopeToRoom,roomId,roomName,refreshKey])
 
@@ -172,9 +176,21 @@ export default function HomeLandingWorkspace({
 
   const lastActivityLabel = activity.lastAt
     ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Pontianak'}).format(new Date(activity.lastAt))
-    : 'Belum ada aktivitas tercatat'
+    : activityLoading?'Memuat aktivitas…':activity.partial?'Aktivitas belum dapat dipastikan':'Belum ada aktivitas tercatat'
 
-  return <section className="commandCentre">
+  const pendingSection=<section className="ccSection ccPrioritySection" aria-label="Antrean pekerjaan">
+        <div className="ccSectionHead"><div><h2>Perlu tindak lanjut</h2>{continuum&&<p className="ccSectionSub">Catatan yang terkait dengan akun ini</p>}</div><span className="ccSectionMeta" role="status">{activityLoading?'Memuat…':activity.partial?(activity.pending.length?'Sebagian · '+activity.pending.reduce((sum,item)=>sum+item.count,0)+' item':'Belum tersedia'):activity.pending.reduce((sum,item)=>sum+item.count,0)+' item'}</span></div>
+        <div className="ccPanel">
+          {activityLoading?<div className="ccEmpty" role="status">Memuat antrean pekerjaan…</div>:activity.pending.length ? <div className="ccWorkList">{activity.pending.map(item=><button type="button" className="ccWorkItem" key={item.module+item.label} onClick={()=>onNavigate(item.module==='Keselamatan Pasien'?'safety':item.module==='Manajemen Risiko'?'risk':item.module==='Peningkatan Kinerja Klinis'?'clinical':'quality')}>
+            <span className="ccWorkText"><strong>{item.label}</strong><small>{item.module}</small></span><span className="ccWorkCount">{item.count}</span>
+          </button>)}</div> : <div className="ccEmpty" role="status">{activity.partial?'Antrean belum dapat dimuat sepenuhnya.':'Tidak ada pekerjaan tertunda.'}</div>}
+          {activity.partial&&activity.pending.length>0&&<p className="ccNotice">Sebagian pekerjaan belum dapat dimuat.</p>}
+        </div>
+      </section>
+  const operationSection=operations&&<OperationsCenter key={operations.scopeKey} sb={supabase} role={operations.role} roomId={operations.roomId} rooms={rooms} canOpenRealcost={operations.canOpenRealcost}/>
+  const signalsSection=<OperationalSignalsPanel key={JSON.stringify([userId,roomId,refreshKey])} client={supabase} roomId={roomId} year={Number(new Intl.DateTimeFormat("en-US",{year:"numeric",timeZone:"Asia/Pontianak"}).format(new Date()))} availableModules={availableModules} onNavigate={onNavigate} onAskNara={onAskNara}/>
+
+  return <section className="commandCentre" data-continuum-dashboard={continuum||undefined}>
     <style>{`
       .commandCentre{display:grid;gap:var(--aureka-canvas-section-gap);color:var(--aureka-color-foreground);min-width:0}
       .ccHero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;padding:clamp(12px,3vw,24px) 0 20px;border-bottom:1px solid var(--aureka-canvas-divider-strong)}
@@ -213,15 +229,37 @@ export default function HomeLandingWorkspace({
       .ccMiniBtn{min-height:44px;padding:7px 10px;border:1px solid var(--aureka-control-edge);border-radius:10px;background:transparent;color:var(--aureka-color-foreground);font-size:10px;font-weight:750;cursor:pointer}
       .ccNotice{padding:10px 12px;border:1px solid #e5d9c5;border-radius:9px;background:#fbf8f2;color:#806b4d;font-size:11px;line-height:1.5}
       @media(max-width:900px){.ccHero{grid-template-columns:minmax(0,1fr)}.ccHeroMeta{display:flex;flex-wrap:wrap;justify-items:start;text-align:left}.ccFoot{flex-wrap:wrap}}
+      /* S020: executive presentation only. Source counts and existing actions remain unchanged. */
+      .commandCentre[data-continuum-dashboard]{gap:var(--aureka-canvas-section-gap)}
+      [data-continuum-dashboard] .ccHero{padding:12px 0 16px;align-items:center;gap:12px}
+      [data-continuum-dashboard] .ccHero h1{font-size:calc(clamp(20px,2.4vw,28px) * var(--aureka-canvas-heading-scale));letter-spacing:-.03em;margin:5px 0}
+      [data-continuum-dashboard] .ccEyebrow{font-size:var(--aureka-canvas-small-size);color:var(--aureka-canvas-muted);font-weight:650}
+      [data-continuum-dashboard] .ccHeroActions{margin-top:10px;gap:6px}
+      [data-continuum-dashboard] .ccActionBtn{border-radius:8px;padding:7px 12px}
+      [data-continuum-dashboard] .ccExecutiveDeck{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:var(--aureka-canvas-section-gap);align-items:start;min-width:0}
+      [data-continuum-dashboard] .ccExecutiveTools{display:grid;gap:var(--aureka-canvas-section-gap);min-width:0}
+      [data-continuum-dashboard] .ccExecutiveDeck>.ccSection,[data-continuum-dashboard] .ccExecutiveTools>.ccSection{background:var(--aureka-dialog-surface);border:1px solid var(--aureka-canvas-divider);border-radius:10px;padding:var(--aureka-canvas-block-pad);min-width:0}
+      [data-continuum-dashboard] .ccSectionHead{align-items:center;flex-wrap:wrap}
+      [data-continuum-dashboard] .ccSectionHead h2{font-size:calc(16px * var(--aureka-canvas-heading-scale));font-weight:750}
+      [data-continuum-dashboard] .ccSectionHead .ccSectionSub{color:var(--aureka-canvas-muted);font-size:var(--aureka-canvas-small-size)}
+      [data-continuum-dashboard] .ccWorkList{gap:0}
+      [data-continuum-dashboard] .ccWorkItem{border:0;border-top:1px solid var(--aureka-canvas-divider);border-radius:0;padding:12px 4px}
+      [data-continuum-dashboard] .ccWorkItem:last-child{border-bottom:1px solid var(--aureka-canvas-divider)}
+      [data-continuum-dashboard] .ccWorkCount{border:0;border-radius:6px;background:var(--aureka-dialog-muted)}
+      [data-continuum-dashboard] .ccNotice{background:var(--aureka-dialog-muted);border-color:var(--aureka-canvas-divider);color:var(--aureka-color-foreground)}
+      [data-continuum-dashboard] .ccReminder{border-radius:8px}
+      @media(max-width:950px){[data-continuum-dashboard] .ccExecutiveDeck{grid-template-columns:minmax(0,1fr)}}
+      @media(max-width:520px){[data-continuum-dashboard] .ccHeroActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}[data-continuum-dashboard] .ccActionBtn{white-space:normal;overflow-wrap:anywhere;min-width:0}}
     `}</style>
 
     <header className="ccHero">
       <div>
 
+        {continuum&&<p className="ccEyebrow">Dashboard · Ringkasan operasional</p>}
         <h1>{greeting}, {firstName}.</h1>
         <div className="ccHeroActions">
-          <button type="button" className="ccActionBtn" onClick={()=>setRefreshKey(value=>value+1)}>Perbarui data</button>
           {availableModules.includes('quality')&&<button type="button" className="ccActionBtn primary" onClick={()=>onNavigate('logbook')}>Buka logbook</button>}
+          <button type="button" className="ccActionBtn" onClick={()=>setRefreshKey(value=>value+1)}>Perbarui data</button>
           {availableModules.includes('safety')&&<button type="button" className="ccActionBtn" onClick={()=>onNavigate('safety',{tab:'incidents',newReport:true})}>Laporkan insiden</button>}
           {onAskNara&&<button type="button" className="ccActionBtn" onClick={()=>onAskNara('Tinjau kondisi operasional berdasarkan data AUREKA yang dapat saya akses. Sajikan temuan, prioritas, keterbatasan data, dan rekomendasi tindak lanjut.','Command Centre · '+(roomName||'Cakupan akun'))}>Analisis dengan NARA</button>}
         </div>
@@ -242,22 +280,15 @@ export default function HomeLandingWorkspace({
       </div>
     </section>})()}
 
-    <section className="ccSection" aria-label="Ringkasan operasional">
+    <section className="ccSection ccPerformanceSection" aria-label="Ringkasan operasional">
       <div className="ccSectionHead"><h2>Ringkasan kinerja</h2></div>
       <div className="ccPanel"><HomeKpis key={refreshKey} supabase={supabase} rooms={rooms} isAdmin={isAdmin||manager} roomId={roomId} showSafety={isAdmin||manager} onNavigate={onNavigate}/></div>
     </section>
 
-      {operations&&<OperationsCenter key={operations.scopeKey} sb={supabase} role={operations.role} roomId={operations.roomId} rooms={rooms} canOpenRealcost={operations.canOpenRealcost}/>}
-      <OperationalSignalsPanel key={JSON.stringify([userId,roomId,refreshKey])} client={supabase} roomId={roomId} year={Number(new Intl.DateTimeFormat("en-US",{year:"numeric",timeZone:"Asia/Pontianak"}).format(new Date()))} availableModules={availableModules} onNavigate={onNavigate} onAskNara={onAskNara}/>
-      <section className="ccSection" aria-label="Antrean pekerjaan">
-        <div className="ccSectionHead"><h2>Perlu tindak lanjut</h2><span className="ccSectionMeta">{activity.pending.reduce((sum,item)=>sum+item.count,0)} item</span></div>
-        <div className="ccPanel">
-          {activity.pending.length ? <div className="ccWorkList">{activity.pending.map(item=><button type="button" className="ccWorkItem" key={item.module+item.label} onClick={()=>onNavigate(item.module==='Keselamatan Pasien'?'safety':item.module==='Manajemen Risiko'?'risk':item.module==='Peningkatan Kinerja Klinis'?'clinical':'quality')}>
-            <span className="ccWorkText"><strong>{item.label}</strong><small>{item.module}</small></span><span className="ccWorkCount">{item.count}</span>
-          </button>)}</div> : <div className="ccEmpty">{activity.partial?'Antrean belum dapat dimuat sepenuhnya.':'Tidak ada pekerjaan tertunda.'}</div>}
-          {activity.partial&&activity.pending.length>0&&<p className="ccNotice">Sebagian pekerjaan belum dapat dimuat.</p>}
-        </div>
-      </section>
+    {continuum?<div className="ccExecutiveDeck" data-continuum-executive-deck>
+      {pendingSection}
+      <div className="ccExecutiveTools">{signalsSection}{operationSection}</div>
+    </div>:<>{operationSection}{signalsSection}{pendingSection}</>}
 
     <footer className="ccFoot">
       <span><strong>Aktivitas terakhir:</strong> {lastActivityLabel}</span>
