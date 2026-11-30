@@ -1169,7 +1169,7 @@ export default function HomeClient(){
  </aside></>}
  <section className="workspaceContent">
   <header className="workspaceHeaderBar">
-   {arcticNavigation&&<button type="button" className="arcticHome workspaceSidebarToggle" aria-label="AUREKA — Dashboard" title="Dashboard" onClick={()=>openMainModule('home')}>{logo('workspaceLogo')}</button>}
+   {arcticNavigation&&<button type="button" className="arcticHome workspaceSidebarToggle" aria-label="AUREKA — Dashboard" title="Dashboard" onClick={()=>openMainModule('home')}>{logo('workspaceLogo')}<span className="arcticWordmark" aria-hidden="true"><b>AUREKA</b><small>Hospital Quality Intelligence</small></span></button>}
    {!arcticNavigation&&mobileSidebar.isMobile&&<button type="button" ref={mobileSidebar.triggerRef} className="mobileMenuButton workspaceSidebarMenuButton" onClick={event=>mobileSidebar.open(event.currentTarget)} aria-label="Buka menu navigasi" title="Buka menu navigasi" aria-controls="aureka-primary-sidebar" aria-expanded={mobileSidebar.isOpen}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>}
    {!arcticNavigation&&!mobileSidebar.isMobile&&<button type="button" className="workspaceHeaderIcon workspaceSidebarToggle"
      onClick={()=>setSidebarCollapsed(value=>!value)}
