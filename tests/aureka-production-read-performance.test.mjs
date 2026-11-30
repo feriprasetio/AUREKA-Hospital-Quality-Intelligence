@@ -52,3 +52,17 @@ test('private diagnosis projection is transactional, access-restricted and has a
  assert.match(v,/security_invoker=true/)
  assert.match(v,/Historical diagnosis items changed/)
 })
+
+test('patient metrics and NARA use scoped private projection with source fallback',()=>{
+ const p=read('20261130094838_private_episode_metrics_projection.sql')
+ const a=read('20261130094934_patient_analytics_use_private_metrics_projection.sql')
+ const n=read('20261130094947_nara_use_private_episode_metrics_projection.sql')
+ assert.match(p,/REVOKE ALL ON FUNCTION .* FROM PUBLIC,anon,authenticated,service_role/)
+ assert.match(p,/pg_input_is_valid\(trim\(los_raw\),'numeric'\)/)
+ assert.match(p,/ON CONFLICT\(record_id\) DO UPDATE/)
+ assert.match(a,/q\.room_id=any\(a\.room_ids\)/)
+ assert.match(a,/where not exists\(select 1 from aureka_private\.episode_diagnosis_read_projection/)
+ assert.match(n,/q\.room_id = any\(v_rooms\)/)
+ assert.match(n,/minimum_cell_size/)
+ assert.match(n,/patient_index_latest_diagnosis/)
+})
