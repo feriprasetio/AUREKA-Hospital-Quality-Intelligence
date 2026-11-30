@@ -4,7 +4,7 @@ import type { IndicatorProfileForResults, ResultRecord } from './quality-results
 type IndicatorResponseReview = { record_id: string; indicator_id: string; review_status: string | null; response_code?: number | null; response_label?: string | null; raw_value?: Record<string, any> | null }
 export type IndicatorResultDataset={profiles:IndicatorProfileForResults[];rows:ResultRecord[]}
 /** One read path for Hasil Capaian and public INM: same profile versions, record fields and review hydration. */
-export async function readIndicatorResultDataset(client:SupabaseClient,year:number,selectedRoom:number|null,signal:AbortSignal,inmOnly=false):Promise<IndicatorResultDataset>{
+export async function readIndicatorResultDataset(client:SupabaseClient,year:number,selectedRoom:number|null,signal:AbortSignal,inmOnly=false,statusMode:'all'|'validated'|'ready-and-validated'='all'):Promise<IndicatorResultDataset>{
   const q=()=>client.schema('aureka_quality')
         const indicatorRecordSelect = 'id,room_id,profile_year,record_date,status,created_at,updated_at,indicator_values:core_data->indicator_values,source_import:core_data->source_import,core_record_date:core_data->>record_date,form_fields:core_data->form_fields,form_data:core_data->form_data,admission_at:core_data->>admission_at,admit:core_data->>admit'
         const profileQuery = readAllPages<IndicatorProfileForResults>((from, to) => {
@@ -23,6 +23,8 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
             .neq('status', 'archived')
           if (selectedRoom != null) request = request.eq('room_id', selectedRoom)
           if (inmOnly) request = request.eq('status','validated').in('room_id', roomIds ?? [])
+          else if (statusMode==='validated') request=request.eq('status','validated')
+          else if (statusMode==='ready-and-validated') request=request.in('status',['ready','validated'])
           return request.order('created_at', { ascending: false }).order('id').range(from, to).abortSignal(signal)
         })
         const [activeProfiles, loadedRecords] = inmOnly ? await (async()=>{

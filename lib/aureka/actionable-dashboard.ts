@@ -1,0 +1,49 @@
+export type TargetStatus='all'|'met'|'miss'|'unknown'
+export type DashboardTarget={module:string;section:string;incidentId?:string;picFilter?:'all'|'reported'|'missing';qualityFocus?:{year:number;month?:number;status?:TargetStatus;preview?:boolean};fmeaYear?:number}
+export type PicMonthRow={user_id:string;room_id:number;pic_name:string;room_name:string;records:number;first_input_at:string|null;last_input_at:string|null}
+export type PicMonth={month:string;generated_at:string;scope_complete:boolean;rows:PicMonthRow[]}
+export type SafetyLatest={id:string;incident_code:string;incident_type:string;unit_name:string;incident_date:string|null;status:string;reported_at:string|null;case_category:string|null}
+export type SafetySnapshot={year:number;generated_at:string;latest:SafetyLatest|null;draft_count:number;submitted_count:number;fmea_candidates:number|null}
+const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
+const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0
+const string=(v:unknown):v is string=>typeof v==='string'
+const date=(v:unknown):v is string=>string(v)&&Number.isFinite(Date.parse(v))
+export function localDay(value:Date|string=new Date()):string{
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))return ''
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Pontianak',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d)
+ const part=(k:string)=>parts.find(p=>p.type===k)?.value||''
+ return part('year')+'-'+part('month')+'-'+part('day')
+}
+export function parsePicMonth(value:unknown,month:string,room:number|null):PicMonth{
+ if(!object(value)||value.month!==month||!date(value.generated_at)||typeof value.scope_complete!=='boolean'||!Array.isArray(value.rows))throw Error('Kontrak monitoring PIC tidak sesuai periode.')
+ const keys=new Set<string>()
+ for(const r of value.rows){
+  if(!object(r)||!string(r.user_id)||!count(r.room_id)||(room!==null&&r.room_id!==room)||!string(r.pic_name)||!string(r.room_name)||!count(r.records)||!(r.first_input_at===null||date(r.first_input_at))||!(r.last_input_at===null||date(r.last_input_at))||(r.records>0)!==(r.first_input_at!==null&&r.last_input_at!==null))throw Error('Data PIC tidak valid.')
+  const key=r.user_id+':'+r.room_id;if(keys.has(key))throw Error('Duplikasi penugasan PIC.');keys.add(key)
+ }
+ return value as PicMonth
+}
+export function parseSafetySnapshot(value:unknown,year:number):SafetySnapshot{
+ if(!object(value)||value.year!==year||!date(value.generated_at)||!count(value.draft_count)||!count(value.submitted_count)||!(value.fmea_candidates===null||count(value.fmea_candidates))||(typeof value.fmea_candidates==='number'&&value.fmea_candidates>value.submitted_count))throw Error('Kontrak IKP tidak sesuai periode.')
+ const x=value.latest
+ if(x!==null&&(!object(x)||!string(x.id)||!string(x.incident_code)||!string(x.incident_type)||!string(x.unit_name)||!string(x.status)||!(x.incident_date===null||date(x.incident_date))||!(x.reported_at===null||date(x.reported_at))||!(x.case_category===null||string(x.case_category))))throw Error('Data IKP terbaru tidak valid.')
+ return value as SafetySnapshot
+}
+export function summarizePic(rows:readonly PicMonthRow[]){
+ const groups=new Map<string,PicMonthRow[]>()
+ for(const row of rows){const g=groups.get(row.user_id)||[];g.push(row);groups.set(row.user_id,g)}
+ const people=[...groups.values()].map(items=>{
+  const reported=items.filter(x=>x.records>0)
+  return {id:items[0].user_id,name:items[0].pic_name,rooms:items.map(x=>x.room_name).join(', '),records:items.reduce((n,x)=>n+x.records,0),reported:reported.length>0,complete:reported.length===items.length,first:reported.map(x=>x.first_input_at!).sort()[0]||null,last:reported.map(x=>x.last_input_at!).sort().at(-1)||null,assignments:items.length,reportedAssignments:reported.length}
+ })
+ return {people,total:people.length,reported:people.filter(p=>p.reported).length,missing:people.filter(p=>!p.reported).length,partial:people.filter(p=>p.reported&&!p.complete).length}
+}
+export function picProgress(rows:readonly PicMonthRow[],month:string,today:string){
+ const {people}=summarizePic(rows),start=month.slice(0,7),days=new Date(Date.UTC(Number(start.slice(0,4)),Number(start.slice(5,7)),0)).getUTCDate()
+ return Array.from({length:days},(_,i)=>{const day=i+1,key=start+'-'+String(day).padStart(2,'0');return {label:String(day),value:key>today?null:people.filter(p=>p.first&&localDay(p.first)<=key).length}})
+}
+export function summarizeTargets(values:readonly (boolean|null)[]){
+ const met=values.filter(v=>v===true).length,miss=values.filter(v=>v===false).length,total=values.length,unknown=total-met-miss
+ return {total,met,miss,unknown,percentage:total&&met+miss?100*met/total:null}
+}
+export function matchesTarget(value:boolean|null,filter:TargetStatus){return filter==='all'||(filter==='met'&&value===true)||(filter==='miss'&&value===false)||(filter==='unknown'&&value===null)}

@@ -9,7 +9,7 @@ const polish = readFileSync(new URL('../app/proportional-ui.css', import.meta.ur
 
 test('Analitik & Infografis renders its own cross-domain aggregate workspace', () => {
   const dashboard = readFileSync(new URL('../components/governance/InfographicsDashboard.tsx', import.meta.url), 'utf8')
-  assert.match(homeClient, /active==='insights'\?<InfographicsDashboard[\s\S]*mode="full"/)
+  assert.match(homeClient, /active==='insights'\?<>\s*<InfographicsDashboard[\s\S]*mode="full"/)
   assert.doesNotMatch(home, /InfographicsDashboard|tab==='infographics'/)
   assert.match(dashboard, /Analitik & Infografis Rumah Sakit/)
   assert.match(dashboard, /Tren pengumpulan dan validasi indikator/)
