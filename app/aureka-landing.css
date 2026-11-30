@@ -599,6 +599,4 @@
 .aurekaPublicationTable .aurekaPublishHistoryActions{display:flex;flex-wrap:wrap;gap:6px;min-width:160px}
 [data-continuum-publication] .aurekaPublishGrid{grid-template-columns:minmax(0,1fr)}
 [data-continuum-publication] .aurekaPublishPanel{border-radius:10px;padding:16px;background:var(--aureka-dialog-surface)}
-[data-continuum-publication] .aurekaPublishGrid>.aurekaPublishPanel:first-child{order:2}
-[data-continuum-publication] .aurekaPublishGrid>.aurekaPublishPanel:last-child{order:1}
 @media(max-width:640px){[data-continuum-publication] .aurekaPublishFields{grid-template-columns:minmax(0,1fr)}.aurekaPublishDesk{padding:12px}}

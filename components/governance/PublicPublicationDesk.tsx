@@ -32,7 +32,7 @@ function PayloadReview({payload}:{payload:Record<string,unknown>}){
  const value=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('id-ID',{maximumFractionDigits:10}):typeof v==='string'?v:'—'
  const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
  const indicators=Array.isArray(payload.indicators)?payload.indicators.filter(record):[]
- const groups=(['monthly','actions','levels'] as const).flatMap(key=>Array.isArray(payload[key])?[{key,rows:payload[key].filter(record)}]:[])
+ const groups=(['monthly','actions','levels'] as const).flatMap(key=>{const rows=payload[key];return Array.isArray(rows)?[{key,rows:rows.filter(record)}]:[]})
  return <div className="aurekaPublicationReview">
  {indicators.length>0&&<WorkspaceTableViewport label="Pratinjau indikator publik"><table className="aurekaPublicationTable"><thead><tr><th scope="col">Indikator</th><th scope="col">Capaian</th><th scope="col">Target</th><th scope="col">N / D</th><th scope="col">Status dan sumber</th></tr></thead><tbody>{indicators.map((row,i)=><tr key={i}><td>{value(row.title)}<small>{value(row.code)} · {value(row.period)}</small></td><td>{value(row.actual)} {value(row.unit)}</td><td>{value(row.operator)} {value(row.target)} {value(row.unit)}</td><td>{value(row.numerator)} / {value(row.denominator)}</td><td>{value(row.status)}<small>{value(row.source)}</small></td></tr>)}</tbody></table></WorkspaceTableViewport>}
  {groups.map(group=><section key={group.key}><h4>{group.key==='monthly'?'Tren bulanan':group.key==='actions'?'Status tindak lanjut':'Tingkat risiko'}</h4><WorkspaceTableViewport label={'Pratinjau agregat '+group.key}><table className="aurekaPublicationTable"><thead><tr><th scope="col">Kelompok</th><th scope="col">Jumlah</th></tr></thead><tbody>{group.rows.map((row,i)=><tr key={i}><td>{value(row.label)}</td><td>{value(row.count)}</td></tr>)}</tbody></table></WorkspaceTableViewport></section>)}
@@ -138,16 +138,7 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
   }
   const filtered=snapshots.filter(item=>(statusFilter==='all'||item.status===statusFilter)&&[TYPES[item.domain],item.period,item.status].join(' ').toLocaleLowerCase('id-ID').includes(search.trim().toLocaleLowerCase('id-ID')))
   if(!canStage)return null
-  return <section className="aurekaPublishDesk" data-continuum-publication={dataFirst||undefined} aria-label="Konsol publikasi publik">
-    <div className="aurekaPublishIntro">
-
-      <h2>Public Publication Desk</h2>
-      <p>Susun dan setujui data yang layak tayang untuk masyarakat. Pratinjau otomatis dari modul sumber. Draf tidak otomatis menjadi publik.</p>
-    </div>
-    {!!error&&<p className="aurekaPublishAlert aurekaPublishError" role="alert">{error}</p>}
-    {!!notice&&<p className="aurekaPublishAlert" role="status">{notice}</p>}
-    <div className="aurekaPublishGrid">
-      <div className="aurekaPublishPanel">
+  const draftPanel=<div className="aurekaPublishPanel">
         <h3>Buat draf terverifikasi</h3>
         <div className="aurekaPublishFields">
           <label>Domain publikasi
@@ -164,7 +155,7 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
         <p className="aurekaPublishNote">Informasi tidak boleh memuat nama pasien, petugas, lokasi sensitif, kronologi kasus, atau sumber identifikasi personal. Pembuat draf tidak dapat menyetujui drafnya sendiri.</p>
         <button type="button" className="aurekaPublishPrimary" disabled={busy||!currentPreview} onClick={()=>void stage()}>{busy?'Memproses…':'Ajukan draf untuk persetujuan'}</button>
       </div>
-      <div className="aurekaPublishPanel">
+  const registerPanel=<div className="aurekaPublishPanel">
         <div className="aurekaPublishReviewTitle"><h3>Register publikasi</h3><button type="button" className="aurekaPublishGhost" disabled={busy||loading} onClick={()=>void refresh().catch(()=>{})}>Muat ulang</button></div>
         {dataFirst&&<div className="aurekaPublishFields"><label>Cari domain atau periode<input value={search} onChange={e=>{setSearch(e.target.value);setExpanded(null)}} placeholder="Contoh: 2026-11"/></label><label>Status<select value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setExpanded(null)}}><option value="all">Semua status</option><option value="draft">Menunggu tinjauan</option><option value="published">Tayang</option><option value="superseded">Digantikan</option><option value="withdrawn">Ditarik</option></select></label></div>}
         {loading?<p role="status">Memuat register publikasi…</p>:registerError?<p role="alert">Register publikasi belum dapat dibaca. Gunakan Muat ulang; status tayang tidak dapat dipastikan.</p>:snapshots.length===0?<p className="aurekaPublishNote">Belum ada snapshot terdaftar. Data publik tetap kosong sampai ada persetujuan.</p>:
@@ -181,6 +172,14 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
             </article>)}
           </div>}
       </div>
+  return <section className="aurekaPublishDesk" data-continuum-publication={dataFirst||undefined} aria-label="Konsol publikasi publik">
+    <div className="aurekaPublishIntro">
+
+      <h2>Public Publication Desk</h2>
+      <p>Susun dan setujui data yang layak tayang untuk masyarakat. Pratinjau otomatis dari modul sumber. Draf tidak otomatis menjadi publik.</p>
     </div>
+    {!!error&&<p className="aurekaPublishAlert aurekaPublishError" role="alert">{error}</p>}
+    {!!notice&&<p className="aurekaPublishAlert" role="status">{notice}</p>}
+    <div className="aurekaPublishGrid">{dataFirst?<>{registerPanel}{draftPanel}</>:<>{draftPanel}{registerPanel}</>}</div>
   </section>
 }
