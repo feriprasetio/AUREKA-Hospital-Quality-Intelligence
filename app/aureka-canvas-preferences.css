@@ -89,6 +89,15 @@ html[data-skin="arktik"][data-aureka-header="standard"] {
   --aureka-canvas-header-min: 64px;
 }
 
+/* Arctic Snow: operational reading surface, scoped to the reversible Continuum layout. */
+html[data-skin="arktik"] .workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] {
+  --continuum-data-surface: #fff;
+  --continuum-data-header: #edf3f9;
+}
+html[data-skin="arktik"][data-mode="gelap"] .workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] {
+  --continuum-data-surface: var(--aureka-dialog-surface);
+  --continuum-data-header: var(--aureka-dialog-muted);
+}
 /* Only the authenticated workspace, not login, public verification or modal portals. */
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter,
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .adaptiveWorkspaceShell,
@@ -747,12 +756,23 @@ html[data-skin="arktik"][data-mode="gelap"] body [aria-modal="true"] > :is(.aqDH
 [data-continuum-table] { min-width:0; max-width:100%; }
 /* Data-first visual hierarchy: one solid data surface, separate controls and footer.
    No row-height override: the user's existing density and mobile card settings remain authoritative. */
-.workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] [data-continuum-table-frame] {
-  border:1px solid var(--aureka-canvas-divider); border-radius:8px;
-  background:var(--aureka-dialog-surface); box-shadow:none;
+/* Explicit marked surfaces only; defeat the older transparent-panel reset.
+   Keep status cells, dimensions, overflow and risk-specific formatting intact. */
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"][data-arctic-preview="true"] .moduleEnter [data-continuum-table-frame] {
+  border:1px solid var(--aureka-canvas-divider) !important; border-radius:8px !important;
+  background:var(--continuum-data-surface) !important; box-shadow:none !important;
 }
-.workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] [data-continuum-table] {
-  border-radius:inherit; background:var(--aureka-dialog-surface);
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"][data-arctic-preview="true"] .moduleEnter [data-continuum-table] {
+  border-radius:8px !important; background:var(--continuum-data-surface) !important;
+}
+@media(min-width:768px) {
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"][data-arctic-preview="true"] .moduleEnter [data-continuum-table] table:not([data-arctic-risk-table]) > thead > tr > th {
+    background:var(--continuum-data-header) !important; color:var(--aureka-color-foreground) !important;
+  }
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"][data-arctic-preview="true"] .moduleEnter [data-arctic-grid="incident"] td[data-column="incident_code"] {
+    background:var(--continuum-data-surface) !important;
+  }
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"][data-arctic-preview="true"] .moduleEnter [data-arctic-grid="incident"] th[data-column="incident_code"] {z-index:3;}
 }
 .workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] .continuumReadGrid > .continuumReadGridTools {
   padding:8px 10px; border:1px solid var(--aureka-canvas-divider); border-radius:8px;
@@ -769,7 +789,7 @@ html[data-skin="arktik"][data-mode="gelap"] body [aria-modal="true"] > :is(.aqDH
 }
 @media (min-width:768px) {
   .workspaceRoot[data-arctic-shell="continuum"][data-arctic-preview="true"] [data-continuum-table] thead th {
-    background:var(--aureka-header-control); box-shadow:inset 0 -1px 0 var(--aureka-canvas-divider-strong);
+    box-shadow:inset 0 -1px 0 var(--aureka-canvas-divider-strong);
   }
 }
 @media (max-width:767px) {
