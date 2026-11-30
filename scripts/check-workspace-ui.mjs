@@ -562,6 +562,8 @@ try {
     await wait("document.querySelector('.psModalSheet')")
     await key('Escape')
     await wait("!document.querySelector('.psModalSheet')")
+    assert.ok(await evaluate("document.querySelector('[data-continuum-table-frame] [data-arctic-grid=incident]')"),'Incident register uses shared solid data surface')
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-arctic-grid=incident] thead th')).backgroundColor"),'rgb(237, 243, 249)')
     await screenshot('arctic-incident-register-1366')
     await wait("document.querySelector('#ps-register-qr .qrPanel')")
     await click('button[aria-controls="ps-register-qr"]')
@@ -570,6 +572,7 @@ try {
     await click('.workspaceThemeButton')
     await wait("document.documentElement.dataset.mode==='gelap'")
     assert.equal(await evaluate("document.querySelector('.psTable tbody').textContent.includes('UI-IKP-001')"), true)
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-arctic-grid=incident] thead th')).backgroundColor"),'rgb(27, 43, 62)')
     await screenshot('arctic-incident-register-dark-1366')
     for (const width of [1024, 768, 390]) {
       await viewport(width)

@@ -40,12 +40,12 @@ export default function AsyncStatePanel({
           min-width: 0;
           padding: 16px;
           border: 1px solid var(--aureka-color-border, #e5e7eb);
-          border-radius: 14px;
+          border-radius: 10px;
           background: var(--aureka-color-surface-muted, #f8faf9);
           color: var(--aureka-color-foreground, #1e293b);
           text-align: left;
         }
-        .aurekaAsyncState.compact { padding: 11px 12px; border-radius: 11px; }
+        .aurekaAsyncState.compact { padding: 8px 12px; border-radius: 8px; }
         .aurekaAsyncState.error {
           border-color: color-mix(in srgb, var(--aureka-color-danger, #dc2626) 45%, var(--aureka-color-surface));
           background: var(--aureka-color-danger-soft, #fef2f2);
@@ -57,7 +57,7 @@ export default function AsyncStatePanel({
           flex: 0 0 28px;
           width: 28px;
           height: 28px;
-          border-radius: 9px;
+          border-radius: 8px;
           background: var(--aureka-color-surface, #fff);
           color: var(--aureka-color-muted, #64748b);
           font-size: 14px;
@@ -81,7 +81,7 @@ export default function AsyncStatePanel({
           min-height: 36px;
           padding: 7px 11px;
           border: 1px solid var(--aureka-color-border-strong, #cbd5e1);
-          border-radius: 9px;
+          border-radius: 8px;
           background: var(--aureka-color-surface, #fff);
           color: var(--aureka-color-foreground, #1e293b);
           font: inherit;
@@ -93,6 +93,7 @@ export default function AsyncStatePanel({
         .stateAction:disabled { cursor: wait; opacity: .65; }
         @keyframes aureka-spin { to { transform: rotate(360deg); } }
         @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+        :global(html[data-aureka-motion="off"]) .spinner { animation: none; }
         @media (max-width: 480px) {
           .aurekaAsyncState { flex-wrap: wrap; }
           .stateAction { margin-left: 40px; min-height: 44px; }
