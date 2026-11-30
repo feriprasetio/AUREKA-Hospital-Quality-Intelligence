@@ -84,7 +84,7 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S078 · OPPE | AUDIT & EVALUATION | #sumber-daya-manusia/oppe-fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Pilot register riwayat; penerimaan terbuka |
 | S079 · FPPE | AUDIT & EVALUATION | #sumber-daya-manusia/fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Pilot register riwayat; penerimaan terbuka |
 | S080 · In House Training | EVENT | #sumber-daya-manusia/training | [InHouseTrainingWorkspace](../../components/InHouseTrainingWorkspace.tsx) | Pilot sebagian |
-| S081 · Peserta dan presensi IHT | DATA GRID | IHT / peserta & presensi | [InHouseTrainingWorkspace](../../components/InHouseTrainingWorkspace.tsx) | Terpetakan di kode |
+| S081 · Peserta dan presensi IHT | DATA GRID | IHT / peserta & presensi | [InHouseTrainingWorkspace](../../components/InHouseTrainingWorkspace.tsx) | Pilot register presensi dan filter sertifikat; penerimaan terbuka |
 | S082 · Orientasi mahasiswa | EVENT | #sumber-daya-manusia/student-orientation | [StudentOrientationWorkspace](../../components/StudentOrientationWorkspace.tsx) | Pilot sebagian |
 | S083 · Certificate Engine | DOCUMENT | IHT / Orientasi / sertifikat | [InHouseTrainingWorkspace](../../components/InHouseTrainingWorkspace.tsx), [StudentOrientationWorkspace](../../components/StudentOrientationWorkspace.tsx) | Terpetakan di kode |
 | S084 · Rekomendasi & rencana tindak lanjut | DATA GRID | #program/recommendations | [GovernanceProgramWorkspace](../../components/governance/GovernanceProgramWorkspace.tsx) | Terpetakan di kode |
@@ -169,3 +169,7 @@ S088/S089: tabel native dengan viewport bersama, kontrol akun/unit dan RPC exist
 
 ### Increment S091/S092
 Matriks membedakan izin eksplisit dari sel tidak diketahui/duplikat, filter pencarian/sensitif, shared viewport, konfirmasi perubahan per role dan reload sumber. Konfigurasi membedakan loading/error/empty dan menjaga draft lain ketika satu pengaturan tersimpan. RPC dan policy tidak diubah; negative permission dan concurrency multi-session masih memerlukan penerimaan runtime.
+
+
+### Increment pendidikan
+S081: shared viewport untuk register kegiatan/peserta, filter status peserta dan sertifikat, pencarian dalam snapshot kegiatan aktif. S082: shared viewport register orientasi, tahun terverifikasi, respons lama tidak menimpa tahun aktif, loading/error/no-match berbeda. Jalur presensi, reservasi, freeze snapshot dan mesin PDF existing dipertahankan; S083 tetap membutuhkan bukti PDF, QR dan otorisasi. Tidak ada penerbitan otomatis baru.

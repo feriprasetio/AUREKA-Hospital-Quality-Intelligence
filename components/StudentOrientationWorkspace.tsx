@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CertificateTemplateEditor from '@/components/CertificateTemplateEditor'
+import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import { loadCertificateLayout, pdfPoint, type CertificateLayout, type CertificateElementId } from '@/lib/aureka/certificate-template'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { qrPdfCommands, certificateVerificationUrl } from '@/lib/aureka/qr-code'
@@ -257,6 +258,13 @@ export default function StudentOrientationWorkspace({
   const [event, setEvent] = useState<EducationEvent | null>(null)
   const [rows, setRows] = useState<OrientationRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadedYear,setLoadedYear]=useState<number|null>(null)
+  const [loadFailed,setLoadFailed]=useState(false)
+  const request=useRef(0)
+  const scopeRef=useRef(selectedYear)
+  scopeRef.current=selectedYear
+  const scopeReady=loadedYear===selectedYear&&!loading&&!loadFailed
+  const mutation=useRef(false)
   const [saving, setSaving] = useState(false)
   const [issuing, setIssuing] = useState(false)
   const [error, setError] = useState('')
@@ -270,6 +278,9 @@ export default function StudentOrientationWorkspace({
   const [draft, setDraft] = useState<Draft | null>(null)
 
   const load = useCallback(async () => {
+    const seq=++request.current
+    const current=()=>seq===request.current&&scopeRef.current===selectedYear
+    setLoadedYear(null);setLoadFailed(false);setRows([]);setEvent(null)
     setLoading(true)
     setError('')
     setMessage('')
@@ -285,6 +296,7 @@ export default function StudentOrientationWorkspace({
         .neq('status', 'cancelled')
         .order('start_at', { ascending: true })
         .limit(1)
+      if(!current())return
       if (eventError) throw eventError
       let currentEvent = (eventRows?.[0] || null) as EducationEvent | null
 
@@ -305,10 +317,11 @@ export default function StudentOrientationWorkspace({
           })
           .select('id,title,event_code,event_type,start_at,end_at,status')
           .single()
+        if(!current())return
         if (createError) throw createError
         currentEvent = created as EducationEvent
       }
-      setEvent(currentEvent)
+      if(!current())return
 
       const sourceRows: SourceRecord[] = []
       for (let offset = 0; offset < 10000; offset += PAGE_SIZE) {
@@ -321,6 +334,7 @@ export default function StudentOrientationWorkspace({
           .is('archived_at', null)
           .order('record_date', { ascending: false })
           .range(offset, offset + PAGE_SIZE - 1)
+        if(!current())return
         if (sourceError) throw sourceError
         const page = (data || []) as SourceRecord[]
         sourceRows.push(...page)
@@ -348,6 +362,7 @@ export default function StudentOrientationWorkspace({
       if (currentEvent) {
         if (canManage && mappedSources.length) {
           for (let offset = 0; offset < mappedSources.length; offset += 100) {
+            if(!current())return
             const batch = mappedSources.slice(offset, offset + 100).map((row) => ({
               event_id: currentEvent!.id,
               participant_type: 'student',
@@ -364,6 +379,7 @@ export default function StudentOrientationWorkspace({
             }))
             const { error: syncError } = await sys().from('education_participants')
               .upsert(batch, { onConflict: 'event_id,source_quality_record_id', ignoreDuplicates: true })
+            if(!current())return
             if (syncError) throw syncError
           }
         }
@@ -374,6 +390,7 @@ export default function StudentOrientationWorkspace({
             .eq('participant_type', 'student')
             .order('full_name', { ascending: true })
             .range(offset, offset + PAGE_SIZE - 1)
+          if(!current())return
           if (participantError) throw participantError
           const page = (data || []) as EducationParticipant[]
           participantRows.push(...page)
@@ -385,6 +402,7 @@ export default function StudentOrientationWorkspace({
             .eq('event_id', currentEvent.id)
             .is('revoked_at', null)
             .range(offset, offset + PAGE_SIZE - 1)
+          if(!current())return
           if (certificateError) throw certificateError
           const page = (data || []) as EducationCertificate[]
           certificates.push(...page)
@@ -394,6 +412,8 @@ export default function StudentOrientationWorkspace({
 
       const participantBySource = new Map(participantRows.filter((row) => row.source_quality_record_id).map((row) => [String(row.source_quality_record_id), row]))
       const certificateByParticipant = new Map(certificates.map((row) => [row.participant_id, row]))
+      if(!current())return
+      setEvent(currentEvent);setLoadedYear(selectedYear)
       setRows(mappedSources.map((row) => {
         const saved = participantBySource.get(row.source.id) || null
         return {
@@ -410,17 +430,20 @@ export default function StudentOrientationWorkspace({
         setMessage('Belum ada baris mahasiswa pada logbook indikator mutu Tim Koordinasi Pendidikan untuk tahun ini. Daftar akan muncul otomatis setelah PIC mengisi laporan indikator mutu.')
       }
     } catch (cause) {
+      if(!current())return
+      setLoadFailed(true);setLoadedYear(null);setEvent(null)
       setError(toUserFacingError(cause, { fallback: 'Data orientasi belum dapat dimuat. Periksa akses pendidikan dan logbook Tim Koordinasi Pendidikan.' }))
       setRows([])
     } finally {
-      setLoading(false)
+      if(current())setLoading(false)
     }
   }, [selectedYear, canManage])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load();return()=>{request.current++} }, [load])
 
   const filteredRows = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('id')
+    if(!scopeReady)return []
     return rows.filter((row) => {
       const rowRole = row.saved?.participant_role || 'Peserta'
       if (roleFilter !== 'all' && rowRole !== roleFilter) return false
@@ -430,15 +453,15 @@ export default function StudentOrientationWorkspace({
         row.saved?.activity_name || event?.title || 'Orientasi Mahasiswa',
       ].some((value) => String(value || '').toLocaleLowerCase('id').includes(term))
     })
-  }, [rows, search, roleFilter, event?.title])
+  }, [rows, search, roleFilter, event?.title,scopeReady])
 
   const participantCount = useMemo(() => new Set(rows.map((row) => row.name.trim().toLocaleLowerCase('id'))).size, [rows])
   const savedCount = rows.filter((row) => !!row.saved).length
     const certificateCount = rows.filter((row) => !!row.certificate?.certificate_number).length
-  const selectedRow = selectedSourceId ? rows.find((row) => row.source.id === selectedSourceId) || null : null
+  const selectedRow = scopeReady&&selectedSourceId ? rows.find((row) => row.source.id === selectedSourceId) || null : null
 
   const beginEdit = (row: OrientationRow) => {
-    if (!canManage || !event || row.certificate) return
+    if (!scopeReady||!canManage || !event || row.certificate||mutation.current) return
     const saved = row.saved
     setSelectedSourceId(row.source.id)
     setDraft({
@@ -461,7 +484,7 @@ export default function StudentOrientationWorkspace({
   }
 
   const save = async () => {
-    if (!canManage || !event || !selectedRow || !draft || saving) return
+    if (!scopeReady||!canManage || !event || !selectedRow || !draft || saving||issuing||mutation.current) return
     if (!draft.activityName.trim() || !draft.periodLabel.trim()) {
       setError('Kegiatan dan Periode/Tanggal wajib diisi.')
       return
@@ -470,6 +493,8 @@ export default function StudentOrientationWorkspace({
       setError('Sesi pengguna tidak ditemukan. Silakan login ulang.')
       return
     }
+    mutation.current=true
+    const seq=request.current
     setSaving(true)
     setError('')
     setMessage('')
@@ -495,6 +520,7 @@ export default function StudentOrientationWorkspace({
         .upsert(payload, { onConflict: 'event_id,source_quality_record_id' })
         .select('id,event_id,participant_type,source_quality_record_id,full_name,institution,profession_or_program,participant_role,activity_name,period_label,signed_date,materials,orientation_notes,status')
         .single()
+      if(seq!==request.current||scopeRef.current!==selectedYear)return
       if (saveError) throw saveError
       const saved = data as EducationParticipant
       setRows((current) => current.map((row) => row.source.id === selectedRow.source.id ? { ...row, saved, certificate: null } : row))
@@ -504,12 +530,12 @@ export default function StudentOrientationWorkspace({
     } catch (cause) {
       setError(toUserFacingError(cause, { fallback: 'Data orientasi belum dapat disimpan.' }))
     } finally {
-      setSaving(false)
+      mutation.current=false;setSaving(false)
     }
   }
 
   const issueCertificate = async (row: OrientationRow) => {
-    if (!canManage || !event || !row.saved || !row.saved.signed_date || !row.saved.materials?.length || issuing) {
+    if (!scopeReady||!canManage || !event || !row.saved || row.saved.event_id!==event.id || !row.saved.signed_date || !row.saved.materials?.length || issuing||saving||mutation.current) {
       setError('Simpan data orientasi, tanggal tanda tangan, dan sekurang-kurangnya satu materi sebelum menerbitkan sertifikat.')
       return
     }
@@ -518,15 +544,20 @@ export default function StudentOrientationWorkspace({
       setError('Jendela sertifikat diblokir browser. Izinkan pop-up untuk AUREKA, lalu ulangi penerbitan.')
       return
     }
+    mutation.current=true
+    const seq=request.current
+    const current=()=>seq===request.current&&scopeRef.current===selectedYear
     setIssuing(true)
     setError('')
     setMessage('')
     try {
       const layout = await loadCertificateLayout('student_orientation')
+      if(!current())throw new Error('Konteks orientasi berubah.')
       const { data, error: reserveError } = await sys().rpc('reserve_student_orientation_certificate', {
         p_event_id: event.id,
         p_participant_id: row.saved.id,
       })
+      if(!current())throw new Error('Konteks orientasi berubah. Muat ulang status sertifikat.')
       if (reserveError) throw reserveError
       const reserved = (Array.isArray(data) ? data[0] : data) as {
         id?: string
@@ -549,6 +580,7 @@ export default function StudentOrientationWorkspace({
       const {data:frozen,error:freezeError} = await sys().rpc('freeze_browser_certificate_snapshot',{
         p_certificate_id: certificateId,p_snapshot:proposedSnapshot
       })
+      if(!current())throw new Error('Konteks orientasi berubah. Muat ulang status sertifikat.')
       if(freezeError)throw freezeError
       const snapshot = (frozen?.snapshot || proposedSnapshot) as typeof proposedSnapshot
       const pdf = createCertificatePdf({...row,...snapshot.data}, certificateNumber, verificationCode, snapshot.layout)
@@ -574,7 +606,7 @@ export default function StudentOrientationWorkspace({
       preview.close()
       setError(toUserFacingError(cause, { fallback: 'Sertifikat belum dapat diterbitkan.' }))
     } finally {
-      setIssuing(false)
+      mutation.current=false;setIssuing(false)
     }
   }
 
@@ -585,11 +617,11 @@ export default function StudentOrientationWorkspace({
         <div className="soHead">
           <div><h2 className="soTitle">Orientasi Mahasiswa</h2></div>
           <div className="soActions">
-            <select aria-label="Tahun data orientasi" value={selectedYear} onChange={(event) => { setSelectedYear(Number(event.target.value)); setSelectedSourceId(null); setDraft(null) }}>
+            <select aria-label="Tahun data orientasi" disabled={saving||issuing} value={selectedYear} onChange={(event) => { request.current++;setLoadedYear(null);setLoadFailed(false);setLoading(true);setSelectedYear(Number(event.target.value)); setSelectedSourceId(null); setDraft(null) }}>
               {[2025, 2026, 2027, 2028, 2029].map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
             {canManage && <button className="soBtn" type="button" onClick={() => setShowTemplateEditor(true)}>Atur template sertifikat</button>}
-            <button className="soBtn" type="button" onClick={() => void load()} disabled={loading}>Muat ulang</button>
+            <button className="soBtn" type="button" onClick={() => void load()} disabled={loading||saving||issuing}>Muat ulang</button>
             <button className="soBtn primary" type="button" onClick={() => setShowList((value) => !value)}>{showList ? 'Tutup Daftar' : 'Lihat Orientasi Mahasiswa'}</button>
           </div>
         </div>
@@ -597,10 +629,10 @@ export default function StudentOrientationWorkspace({
 
       <details className="arcticDomainSummary" open={!dataFirst||!showList}><summary>Ringkasan orientasi mahasiswa</summary>
       <section className="soKpis" aria-label="Ringkasan orientasi mahasiswa">
-        <div className="soKpi"><span>Rekam mahasiswa dari logbook</span><strong>{loading ? '…' : rows.length.toLocaleString('id-ID')}</strong></div>
-        <div className="soKpi"><span>Mahasiswa unik</span><strong>{loading ? '…' : participantCount.toLocaleString('id-ID')}</strong></div>
-        <div className="soKpi"><span>Register tersimpan</span><strong>{savedCount.toLocaleString('id-ID')}</strong></div>
-        <div className="soKpi"><span>Sertifikat PDF diterbitkan</span><strong>{certificateCount.toLocaleString('id-ID')}</strong></div>
+        <div className="soKpi"><span>Rekam mahasiswa dari logbook</span><strong>{scopeReady?rows.length.toLocaleString('id-ID'):'—'}</strong></div>
+        <div className="soKpi"><span>Mahasiswa unik</span><strong>{scopeReady?participantCount.toLocaleString('id-ID'):'—'}</strong></div>
+        <div className="soKpi"><span>Register tersimpan</span><strong>{scopeReady?savedCount.toLocaleString('id-ID'):'—'}</strong></div>
+        <div className="soKpi"><span>Sertifikat PDF diterbitkan</span><strong>{scopeReady?certificateCount.toLocaleString('id-ID'):'—'}</strong></div>
       </section></details>
 
       {error && <div className="soMessage soError" role="alert">{error}</div>}
@@ -625,12 +657,12 @@ export default function StudentOrientationWorkspace({
               <option value="Narasumber">Narasumber</option>
               <option value="Sumpah Rekam Medik">Sumpah Rekam Medik</option>
             </select>
-            <span className="soStatus">{filteredRows.length.toLocaleString('id-ID')} baris</span>
+            <span className="soStatus">{scopeReady?filteredRows.length.toLocaleString('id-ID'):'—'} baris</span>
           </div>
-          {loading ? <div className="soEmpty">Memuat daftar mahasiswa dari logbook Tim Koordinasi Pendidikan…</div> :
-            filteredRows.length === 0 ? <div className="soEmpty">Belum ada mahasiswa dari logbook Tim Koordinasi Pendidikan tahun {selectedYear}</div> :
-            <div className="soTableWrap">
-              <table className="soTable">
+          {loadFailed?<div className="soEmpty" role="alert">Register tahun ini belum tersedia. Gunakan Muat ulang.</div>:!scopeReady ? <div className="soEmpty" role="status">Memuat daftar mahasiswa dari logbook Tim Koordinasi Pendidikan…</div> :
+            filteredRows.length === 0 ? <div className="soEmpty">{rows.length?'Tidak ada mahasiswa sesuai filter.':'Belum ada mahasiswa dari logbook Tim Koordinasi Pendidikan tahun '+selectedYear}</div> :
+            <WorkspaceTableViewport label="Register orientasi mahasiswa" className="soTableWrap" dataFirst={dataFirst}>
+              <table className="soTable" data-ak-cards="off">
                 <thead><tr>
                   <th>No.</th><th>Nama</th><th>Sebagai</th><th>Kegiatan</th><th>Periode/Tanggal</th><th>Tanggal TTD</th>
                   <th>Materi 1</th><th>Materi 2</th><th>Materi 3</th><th>Materi 4</th><th>Materi 5</th><th>Materi 6</th><th>Materi 7</th><th>Aksi</th>
@@ -648,8 +680,8 @@ export default function StudentOrientationWorkspace({
                       {Array.from({ length: 7 }, (_, i) => <td className="soMaterial" key={i}>{materials[i] || '-'}</td>)}
                       <td>
                         <div className="soActions">
-                          <button type="button" className="soBtn" disabled={!canManage || !event || !!row.certificate} onClick={() => beginEdit(row)}>{row.saved ? 'Ubah' : 'Lengkapi'}</button>
-                          <button type="button" className="soBtn primary" disabled={!canManage || !event || !row.saved?.signed_date || !row.saved?.materials?.length || issuing} onClick={() => void issueCertificate(row)}>{row.certificate?.certificate_number ? 'Buka PDF' : 'Terbitkan PDF'}</button>
+                          <button type="button" className="soBtn" disabled={!scopeReady||!canManage || !event || !!row.certificate||saving||issuing} onClick={() => beginEdit(row)}>{row.saved ? 'Ubah' : 'Lengkapi'}</button>
+                          <button type="button" className="soBtn primary" disabled={!scopeReady||!canManage || !event || !row.saved?.signed_date || !row.saved?.materials?.length || issuing||saving} onClick={() => void issueCertificate(row)}>{row.certificate?.certificate_number ? 'Buka PDF' : 'Terbitkan PDF'}</button>
                         </div>
                         {row.certificate?.certificate_number && <span className="soMeta">{row.certificate.certificate_number}</span>}
                       </td>
@@ -657,7 +689,7 @@ export default function StudentOrientationWorkspace({
                   })}
                 </tbody>
               </table>
-            </div>
+            </WorkspaceTableViewport>
           }
 
           {selectedRow && draft && (
