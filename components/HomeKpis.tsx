@@ -101,6 +101,12 @@ export default function HomeKpis({supabase,rooms,isAdmin,roomId,showSafety,onNav
   .commandCentre .hlKpiCard strong{font-size:calc(clamp(1.5rem,3vw,2rem) * var(--aureka-canvas-heading-scale));line-height:1.15;color:var(--aureka-color-foreground);font-variant-numeric:tabular-nums}
   .commandCentre .hlKpiCard > :is(span,small){font-size:var(--aureka-canvas-small-size);color:var(--aureka-canvas-muted)}
   .commandCentre .hlKpiCard.hlKpiDanger strong{color:var(--aureka-color-danger)}
+  [data-continuum-dashboard] .hlKpiRow{gap:0;border:1px solid var(--aureka-canvas-divider);border-radius:10px;background:var(--aureka-dialog-surface);grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+  [data-continuum-dashboard] .hlKpiCard{padding:var(--aureka-canvas-block-pad) 16px;border:0;border-inline-start:1px solid var(--aureka-canvas-divider);min-height:94px}
+  [data-continuum-dashboard] .hlKpiCard:first-child{border-inline-start:0}
+  [data-continuum-dashboard] .hlKpiCard strong{font-size:calc(clamp(24px,3vw,32px) * var(--aureka-canvas-heading-scale))}
+  [data-continuum-dashboard] .hlKpiCard > span{font-weight:650;color:var(--aureka-color-foreground-secondary)}
+  @media(max-width:767px){[data-continuum-dashboard] .hlKpiRow{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:1px;background:var(--aureka-canvas-divider)}[data-continuum-dashboard] .hlKpiCard{border:0;background:var(--aureka-dialog-surface);padding:12px}}
   .hlDataTrust{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 0;border-block:1px solid var(--aureka-canvas-divider)}
   .hlDataTrustState{font-size:12px;font-weight:750;color:var(--aureka-canvas-muted)}
   .hlDataTrustState.complete{color:#176b4a}

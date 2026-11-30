@@ -608,6 +608,9 @@ try {
     await clickText('.arcticModuleGrid button','Dashboard')
     await click('[data-arctic-destination=dashboard]')
     await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='home'")
+    await wait("document.querySelector('[data-continuum-dashboard] [data-continuum-executive-deck]')")
+    assert.equal(await evaluate("document.querySelector('[data-continuum-executive-deck]').firstElementChild.getAttribute('aria-label')"),'Antrean pekerjaan')
+    assert.ok(await evaluate("document.querySelector('[data-continuum-executive-deck]').getBoundingClientRect().right<=innerWidth+1"),'Executive deck clipped on mobile')
     await screenshot('arctic-shell-mobile')
     for(const width of [320,360,390,412]){
       await viewport(width,844)
