@@ -588,3 +588,15 @@
  .aurekaPublishAggregate button{grid-column:1/-1}
  .aurekaPublishDisclosure>summary{padding:13px}
 }
+
+/* S127 — register-first review; keeps existing publication authorization and RPCs. */
+.aurekaPublicationReview{display:grid;gap:10px;min-width:0}
+.aurekaPublicationReview h4{margin:8px 0;font-size:13px}
+.aurekaPublicationTable{width:100%;min-width:560px;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px}
+.aurekaPublicationTable :is(th,td){padding:10px 12px;border-bottom:1px solid var(--aureka-canvas-divider);vertical-align:top}
+.aurekaPublicationTable th{background:var(--aureka-dialog-muted);color:var(--aureka-color-foreground-secondary);font-size:12px}
+.aurekaPublicationTable small{display:block;color:var(--aureka-canvas-muted);margin-top:4px;overflow-wrap:anywhere}
+.aurekaPublicationTable .aurekaPublishHistoryActions{display:flex;flex-wrap:wrap;gap:6px;min-width:160px}
+[data-continuum-publication] .aurekaPublishGrid{grid-template-columns:minmax(0,1fr)}
+[data-continuum-publication] .aurekaPublishPanel{border-radius:10px;padding:16px;background:var(--aureka-dialog-surface)}
+@media(max-width:640px){[data-continuum-publication] .aurekaPublishFields{grid-template-columns:minmax(0,1fr)}.aurekaPublishDesk{padding:12px}}
