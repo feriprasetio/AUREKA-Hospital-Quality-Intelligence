@@ -11,6 +11,7 @@ import AurekaModal from '@/components/ui/AurekaModal'
 import SpcChart from '@/components/quality/SpcChart'
 import QualityCategoryIntelligence from '@/components/quality/QualityCategoryIntelligence'
 import ValidatedIndicatorBriefing from '@/components/quality/ValidatedIndicatorBriefing'
+import IndicatorReviewPanel from '@/components/quality/IndicatorReviewPanel'
 import { resolveQualityCategory } from '@/lib/aureka/quality-category-engine'
 import { groupComparable, buildInmRows, isInm, INM_COLUMNS } from '@/lib/aureka/unit-compare'
 import { buildCsv, buildCsvTable, downloadCsv } from '@/lib/aureka/csv-export'
@@ -675,6 +676,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
               {includeReady ? <span>Pratinjau capaian sementara. Ekspor INM memakai laporan tervalidasi.</span> : rawReadyCount > 0 && rawValidatedCount === 0 && <span>Laporan tersedia untuk pratinjau. Belum ada laporan tervalidasi.</span>}
             </div>
             {arcticBriefing&&<ValidatedIndicatorBriefing key={scope} results={officialIndicatorResults} year={year} scopeLabel={selectedRoomName} validatedRecords={rawValidatedCount}/>}
+            <IndicatorReviewPanel key={scope} results={officialIndicatorResults}/>
             {groupBy === 'category' && <section className="qraPanel" aria-label="Capaian per kategori indikator">
               <QualityCategoryIntelligence
                 results={indicatorResults} records={indicatorData.rows} year={year}

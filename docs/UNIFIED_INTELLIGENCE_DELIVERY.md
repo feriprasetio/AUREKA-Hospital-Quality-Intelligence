@@ -5,7 +5,7 @@ Source: AUREKA_Unified_Intelligence_Architecture_Engine_Integration_v1.0.docx, 2
 - P = partial implementation or observed baseline; targeted implementation evidence where linked, otherwise unverified baseline observation.
 - U = unresolved or not verified against the exact acceptance criteria, not necessarily absent.
 - B = source dependency blocked.
-- Accepted = **0/100 documented**. Partial 80, unresolved 19, blocked 1. No change to denominator. These are relation-level evidence categories, not a weighted engineering completion percentage. Deployment and synthetic parser/SQL tests do not establish positive authenticated UAT. Do not convert this register to a completion claim.
+- Accepted = **0/100 documented**. Partial 82, unresolved 17, blocked 1. No change to denominator. These are relation-level evidence categories, not a weighted engineering completion percentage. Deployment and synthetic parser/SQL tests do not establish positive authenticated UAT. Do not convert this register to a completion claim.
 - Every row still requires the blueprint DoD: source/grain, permission, traceability, positive/negative/empty test, canonical source, and QA artifact. Preserve UAT owner, date, build, fixture, actual/expected, scope and evidence in subsequent updates. External SIMRS source access is not available; do not infer clinical records.
 - Latest confirmed deployment at audit start: [aa2fbe6](https://github.com/feriprasetio/AUREKA-Hospital-Quality-Intelligence/actions/runs/46345196414); latest minutes commit CI still separate.
 - Migration content reconciliation remains unresolved; see [migration audit](engineering/MIGRATION_CONTENT_RECONCILIATION_2026-11-29.md).
@@ -30,9 +30,9 @@ Source: AUREKA_Unified_Intelligence_Architecture_Engine_Integration_v1.0.docx, 2
 | I016 | E06/E13 | Indikator → OPPE | P | Baseline observation; reverify | Attribution and eligible denominator UAT |
 | I017 | E06/E14 | Indikator → Area Prioritas | U | No targeted evidence | Versioned priority mapping and overlap test |
 | I018 | E06/E12 | Indikator → RTL | P | [RTL](engineering/SOURCE_FIRST_IMPROVEMENT.md) | Metric revision gap and candidate dedup |
-| I019 | E06/E11 | Indikator → Risiko | U | No targeted evidence | Approved threshold and KRI mapping |
+| I019 | E06/E11 | Indikator → Risiko | P | [REVIEW](engineering/INDICATOR_RISK_TRAINING_REVIEW.md) | KRI trend, threshold alert and authenticated UAT |
 | I020 | E06/E16 | Indikator → SPO | P | [SPO](engineering/SPO_VERSION_REFERENCES.md) | Effective document version and target UAT |
-| I021 | E06/E15 | Indikator → IHT | U | No targeted evidence | Reviewed training need proposal |
+| I021 | E06/E15 | Indikator → IHT | P | [REVIEW](engineering/INDICATOR_RISK_TRAINING_REVIEW.md) | Independent gap calculation, education intake and UAT |
 | I022 | E06/E17 | Indikator → Kinerja PIC | P | Baseline observation; reverify | Separate reporting and clinical performance UAT |
 | I023 | E06 | Usulan indikator → Master | P | Baseline observation; reverify | Reactivation duplicate and version UAT |
 | I024 | E06/E17 | Validasi → Infografik | P | Baseline observation; reverify | Freshness, denominator and parity UAT |
