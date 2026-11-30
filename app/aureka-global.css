@@ -457,3 +457,12 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 }
 @media(prefers-reduced-motion:no-preference){.workspaceRoot[data-spatial-position] .spatialNavigation button{transition:background-color 150ms ease,color 150ms ease;}}
 html[data-motion="off"] .workspaceRoot[data-spatial-position] .spatialNavigation button{transition:none!important;}
+
+/* Spatial refinement: preserve sematan through options on compact/expanded sides. */
+.workspaceRoot[data-spatial-position] .spatialPinnedAction{display:flex;align-items:center;gap:4px;min-width:0;}
+.workspaceRoot[data-spatial-position] .spatialPinnedAction>button:first-child{flex:1;min-width:0;}
+.workspaceRoot[data-spatial-position] .spatialPinnedAction>button:last-child{flex:0 0 44px;display:grid;place-items:center;}
+.workspaceRoot[data-spatial-position] .spatialDockInitial{font-size:12px;font-weight:750;}
+.workspaceRoot[data-spatial-position] .spatialQuickDock button[aria-current="page"]{background:var(--executive-selected);box-shadow:inset 0 -2px var(--executive-focus);}
+.workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceUnitSelect{width:clamp(150px,22vw,260px);max-width:100%;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .spatialCategoryNode>button:focus-visible{outline:2px solid var(--executive-focus);outline-offset:-2px;}

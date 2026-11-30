@@ -1141,7 +1141,7 @@ export default function HomeClient(){
          <span className="srOnly">Pilih cakupan ruangan untuk seluruh modul AUREKA</span>
          <span className="workspaceUnitChevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
          <select aria-label="Pilih cakupan ruangan seluruh modul AUREKA" value={allRoomsScope?'all':String(activeWorkspaceRoomId??'')} onChange={e=>{const raw=e.target.value;if(raw==='all'){updateWorkspaceRoom(null);return}const next=Number(raw);if(Number.isSafeInteger(next)&&next>0)updateWorkspaceRoom(next)}}>
-          <option value="all">Semua ruangan</option>
+          <option value="all" title="Semua ruangan · lintas unit">Semua ruangan</option>
           {roomsList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
          </select>
         </label>
