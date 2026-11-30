@@ -6,7 +6,7 @@ const validText=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0
 const validEvent=(r:AuditActivityEvent)=>r&&validId(r.id)&&validText(r.object_type)&&validText(r.object_id)&&validText(r.action)&&validText(r.created_at)&&Number.isFinite(Date.parse(r.created_at))
 export function resolveAuditActivity<T extends AuditActivityEvent>(rows:readonly T[],anchorId:number){
  const anchors=rows.filter(r=>r?.id===anchorId)
- if(anchors.length!==1||!validEvent(anchors[0]))return {events:[] as T[],ambiguous:anchors.length>1}
+ if(anchors.length!==1||!validEvent(anchors[0]))return {events:[] as T[],ambiguous:anchors.length>0}
  const anchor=anchors[0]
  const matches=rows.filter(r=>r&&r.object_type===anchor.object_type&&r.object_id===anchor.object_id)
  if(matches.some(r=>!validEvent(r))||new Set(matches.map(r=>r.id)).size!==matches.length)return {events:[] as T[],ambiguous:true}

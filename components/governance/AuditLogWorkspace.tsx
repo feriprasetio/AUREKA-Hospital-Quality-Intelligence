@@ -52,7 +52,7 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
  {id:'actor',label:'Pengguna',required:true,cell:r=>r.actor_name||'-'},
  {id:'role',label:'Role',cell:r=>r.actor_role||'-'},
  {id:'action',label:'Tindakan',required:true,cell:r=><span title={r.action}>{actionLabel(r.action)}</span>},
- {id:'object',label:'Objek',cell:r=><>{OBJECT_LABEL[r.object_type]||r.object_type}<small className="rmCellSmall">{r.object_id?.slice(0,8)}</small>{r.object_id&&<button type="button" className="rmButton" onClick={()=>setActivityId(r.id)}>Riwayat objek</button>}</>},
+ {id:'object',label:'Objek',cell:r=><>{OBJECT_LABEL[r.object_type]||r.object_type}<small className="rmCellSmall">{r.object_id?.slice(0,8)}</small>{typeof r.object_id==='string'&&r.object_id.trim()!==''&&<button type="button" className="rmButton" onClick={()=>setActivityId(r.id)}>Riwayat objek</button>}</>},
  {id:'detail',label:'Rincian',cell:r=><small className="rmCellSmall govDetail">{Object.entries(r.detail||{}).filter(([,v])=>v!=null&&v!=='').slice(0,4).map(([k,v])=>k+': '+(typeof v==='string'?v:JSON.stringify(v))).join(' · ').slice(0,220)}</small>}
  ]
  const table=(page:readonly Row[],filtered=false,keys?:readonly string[])=><WorkspaceTableViewport dataFirst={dataFirst} label="Audit log" className="rmTableWrap"><ContinuumReadTable rows={page} columns={display} keys={keys} rowKey={r=>r.id} className="rmTable" disableDomSort={dataFirst} empty={<div className="rmEmptySmall">{filtered?'Tidak ada catatan sesuai pencarian.':'Belum ada catatan.'}</div>}/></WorkspaceTableViewport>
@@ -61,7 +61,7 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
       <div className="rmSectionHead">
         <div><h3>Audit Log</h3><p>Catatan permanen (tidak dapat diubah atau dihapus) atas perubahan program, tindak lanjut, dan regulasi beserta keputusan persetujuan.</p></div>
         <div className="govHeadTools">
-          <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Jenis objek"><option value="">Semua objek</option>{Object.entries(OBJECT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <select value={type} onChange={(e) => {setActivityId(null);setType(e.target.value)}} aria-label="Jenis objek"><option value="">Semua objek</option>{Object.entries(OBJECT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <button type="button" className="rmButton" onClick={() => void load()}>↻ Muat ulang</button>
         </div>
       </div>

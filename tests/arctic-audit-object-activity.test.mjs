@@ -20,3 +20,9 @@ test('comparison contains event metadata only and rejects different objects',()=
  assert.equal(auditActivityMetadata(a,make(3,'risk')),null)
  assert.equal(auditActivityMetadata(a,a),null)
 })
+
+test('malformed anchor is explicitly held while absent anchor remains empty',()=>{
+ assert.equal(resolveAuditActivity([make(1,'action','A','invalid')],1).ambiguous,true)
+ assert.equal(resolveAuditActivity([make(1,'action',' ')],1).ambiguous,true)
+ assert.equal(resolveAuditActivity([make(1)],99).ambiguous,false)
+})
