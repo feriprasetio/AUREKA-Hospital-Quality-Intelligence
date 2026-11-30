@@ -77,8 +77,8 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S071 · Area prioritas | DATA GRID | #sekretariat/program-kerja/area-prioritas | [AnnualProgramWorkspace](../../components/governance/AnnualProgramWorkspace.tsx) | Terpetakan di kode |
 | S072 · Usulan indikator | FORM | #sekretariat/program-kerja/usulan-indikator | [IndicatorProposalWorkspace](../../components/IndicatorProposalWorkspace.tsx) | Terpetakan di kode |
 | S073 · Timeline program | WORKFLOW | #sekretariat/program-kerja/timeline | [AnnualProgramWorkspace](../../components/governance/AnnualProgramWorkspace.tsx) | Terpetakan di kode |
-| S074 · Standar Pelayanan Minimal (SPM) | DATA GRID | #indikator-mutu/spm | [SpmWorkspace](../../components/SpmWorkspace.tsx) | Terpetakan di kode |
-| S075 · Standar Prosedur Operasional (SPO) | DATA GRID | #indikator-mutu/spo | [StandardsProcedureWorkspace](../../components/StandardsProcedureWorkspace.tsx) | Terpetakan di kode |
+| S074 · Standar Pelayanan Minimal (SPM) | DATA GRID | #indikator-mutu/spm | [SpmWorkspace](../../components/SpmWorkspace.tsx) | Pilot data-first teramati pada kode; penerimaan terbuka |
+| S075 · Standar Prosedur Operasional (SPO) | DATA GRID | #indikator-mutu/spo | [StandardsProcedureWorkspace](../../components/StandardsProcedureWorkspace.tsx) | Pilot data-first teramati pada kode; penerimaan terbuka |
 | S076 · Direktori tenaga kerja | DATA GRID | #sumber-daya-manusia/directory | [StaffDirectoryWorkspace](../../components/StaffDirectoryWorkspace.tsx) | Pilot sebagian |
 | S077 · Tim dan penugasan | DATA GRID | #sumber-daya-manusia/team | [StaffTeamWorkspace](../../components/StaffTeamWorkspace.tsx) | Pilot roster data-first teramati di kode; penerimaan terbuka |
 | S078 · OPPE | AUDIT & EVALUATION | #sumber-daya-manusia/oppe-fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Pilot register riwayat; penerimaan terbuka |
@@ -91,13 +91,13 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S085 · Executive briefing | EXECUTIVE | Dashboard / executive briefing (usulan) | [ValidatedIndicatorBriefing](../../components/quality/ValidatedIndicatorBriefing.tsx) | Pilot sebagian |
 | S086 · Preferensi akun | CONFIGURATION | #pengaturan/profile | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
 | S087 · Keamanan akun | CONFIGURATION | #pengaturan/security | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
-| S088 · Pengguna dan role | DATA GRID | #pengaturan/users | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
-| S089 · Unit kerja | DATA GRID | #pengaturan/units | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
+| S088 · Pengguna dan role | DATA GRID | #pengaturan/users | [GeneralSettings](../../components/GeneralSettings.tsx) | Pilot register administrasi; gate akses dan penerimaan terbuka |
+| S089 · Unit kerja | DATA GRID | #pengaturan/units | [GeneralSettings](../../components/GeneralSettings.tsx) | Pilot register administrasi; gate akses dan penerimaan terbuka |
 | S090 · Tampilan & aksesibilitas | CONFIGURATION | #pengaturan/appearance | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
 | S091 · Preferensi sistem | CONFIGURATION | #pengaturan/system | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
 | S092 · Hak akses | DATA GRID | #pengaturan/permissions | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
 | S093 · Data saya | FORM | #pengaturan/mydata | [GeneralSettings](../../components/GeneralSettings.tsx) | Terpetakan di kode |
-| S094 · Audit log | DATA GRID | #pengaturan/audit-log | [AuditLogWorkspace](../../components/governance/AuditLogWorkspace.tsx) | Terpetakan di kode |
+| S094 · Audit log | DATA GRID | #pengaturan/audit-log | [AuditLogWorkspace](../../components/governance/AuditLogWorkspace.tsx) | Pilot data-first teramati pada kode; penerimaan terbuka |
 | S095 · Legal & publikasi | CONFIGURATION | #pengaturan/legal | [LegalAssetsWorkspace](../../components/governance/LegalAssetsWorkspace.tsx), [PublicPublicationDesk](../../components/governance/PublicPublicationDesk.tsx) | Terpetakan di kode |
 | S096 · Quick actions | OVERLAY | Usulan AUREKA Next / quick | [ArcticQuickNavigation](../../components/navigation/ArcticQuickNavigation.tsx) | Usulan dengan dasar existing |
 | S097 · Profil pengguna & peran | OVERLAY | Usulan AUREKA Next / profile | [HomeClient](../../components/HomeClient.tsx) | Usulan dengan dasar existing |
@@ -161,3 +161,7 @@ S114–S117 memakai prioritas navigasi dari role aktual, tanpa role baru atau gr
 
 ### Increment OPPE/FPPE
 Register riwayat data-first pada mode Arctic, kontrol ekspor existing dipertahankan, respons riwayat FPPE lama tidak digunakan saat perubahan unit. Tidak mengubah scoring, mekanisme penyimpanan/validasi, iframe FPPE, atau mesin PDF. S123/S132 masih memerlukan pembuktian otorisasi, provenance aset dan parity PDF. Belum merupakan penerimaan S078/S079 secara menyeluruh.
+
+
+### Increment register administrasi
+S088/S089: tabel native dengan viewport bersama, kontrol akun/unit dan RPC existing, status loading/error terpisah, pemuatan terbaru saja, remount saat akun/role berubah. Tidak ada perubahan role, policy, penghapusan histori atau izin. Uji self-escalation, mutation dan audit lengkap tetap gate terbuka.
