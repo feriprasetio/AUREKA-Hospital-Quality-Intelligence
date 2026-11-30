@@ -3,7 +3,7 @@
 import InstallAppButton from '@/components/layout/InstallAppButton'
 import BackupPanel from '@/components/governance/BackupPanel'
 import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import { createPortal } from 'react-dom'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
@@ -12,6 +12,7 @@ import { readAllPages } from '@/lib/aureka/pagination'
 import { LiquidGlass, LiquidGlassButton } from '@/components/LiquidGlass'
 import { setAurekaMode, useAurekaMode } from '@/lib/ui/aureka-mode'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
+import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import AurekaModal from '@/components/ui/AurekaModal'
 import { APPEARANCE_EVENT, APPEARANCE_KEY, DEFAULT_APPEARANCE, applyAppearancePreferences, readAppearancePreferences, saveAppearancePreferences, resetAppearancePreferences, type AppearancePreferences } from '@/lib/ui/appearance-preferences'
 import { SystemConfigPanel, PermissionMatrixPanel } from '@/components/governance/SettingsGovernancePanels'
@@ -65,6 +66,7 @@ export default function GeneralSettings({
   openProfile,
   initialTab,
   startAt,
+  dataFirst=false,
 }: {
   profile: Profile | null
   role: string | null
@@ -78,6 +80,7 @@ export default function GeneralSettings({
   initialTab?: 'security'
   /** Blueprint v2 §1: submenu Pengaturan di sidebar membuka bagian yang sesuai. */
   startAt?: GeneralSettingsSection
+  dataFirst?:boolean
 }) {
   const startSection = startAt === 'users' ? 'users' : startAt === 'appearance' ? 'appearance' : startAt === 'system' ? 'system' : startAt === 'permissions' ? 'permissions' : startAt === 'mydata' ? 'mydata' : 'general'
   const [section, setSection] = useState<'general' | 'users' | 'mydata' | 'appearance' | 'system' | 'permissions'>(startSection)
@@ -93,6 +96,9 @@ export default function GeneralSettings({
   }, [initialTab])
   const [me, setMe] = useState<Profile | null>(profile)
   const [users, setUsers] = useState<Profile[]>([])
+  const [usersState,setUsersState]=useState<'loading'|'ready'|'error'>('loading')
+  const usersRequest=useRef(0)
+  const [usersRefreshing,setUsersRefreshing]=useState(false)
   const [roles, setRoles] = useState<Role[]>([])
   const [roleMeta, setRoleMeta] = useState<Role | null>(null)
   const [search, setSearch] = useState('')
@@ -109,6 +115,8 @@ export default function GeneralSettings({
   const [userFilter, setUserFilter] = useState<'all' | 'pending' | 'active' | 'inactive' | 'unmapped'>('all')
   const [lifecycleSupported, setLifecycleSupported] = useState(true)
   const [adminRooms, setAdminRooms] = useState<Room[] | null>(null)
+  const [roomsLoading,setRoomsLoading]=useState(false)
+  const roomsRequest=useRef(0)
   const [roomsSupported, setRoomsSupported] = useState(true)
   const [roomSearch, setRoomSearch] = useState('')
   useEffect(() => { const receive = (event: Event) => { const detail = (event as CustomEvent<{ query?: string }>).detail; const query = String(detail?.query ?? ''); setSearch(query); setRoomSearch(query) }; window.addEventListener('aureka:workspace-search', receive); return () => window.removeEventListener('aureka:workspace-search', receive) }, [])
@@ -167,15 +175,27 @@ export default function GeneralSettings({
 
   const loadUsers = async () => {
     if (!isAdmin) return
-    // v2 membedakan akun nonaktif vs menunggu aktivasi; fallback ke RPC lama bila migration belum dijalankan.
-    const v3 = await sb.rpc('aureka_admin_list_users_v3')
-    if (!v3.error) { setLifecycleSupported(true); setUsers((v3.data || []) as Profile[]); return }
-    const v2 = await sb.rpc('aureka_admin_list_users_v2')
-    if (!v2.error) { setLifecycleSupported(true); setUsers((v2.data || []) as Profile[]); return }
-    setLifecycleSupported(false)
-    const { data, error } = await sb.rpc('aureka_admin_list_user_profiles')
-    if (error) setMsg(toUserFacingError(error, { fallback: 'Data belum dapat dimuat. Coba muat ulang.' }))
-    else setUsers((data || []) as Profile[])
+    const seq=++usersRequest.current
+    setUsersRefreshing(true)
+    const accept=(data:unknown,lifecycle:boolean)=>{
+      if(seq!==usersRequest.current)return
+      if(!Array.isArray(data))throw new Error('Register pengguna belum tersedia.')
+      setLifecycleSupported(lifecycle);setUsers(data as Profile[]);setUsersState('ready')
+    }
+    try{
+      // Preserve the existing lifecycle-compatible fallback sequence.
+      const v3 = await sb.rpc('aureka_admin_list_users_v3')
+      if (!v3.error) { accept(v3.data,true); return }
+      const v2 = await sb.rpc('aureka_admin_list_users_v2')
+      if (!v2.error) { accept(v2.data,true); return }
+      const {data,error}=await sb.rpc('aureka_admin_list_user_profiles')
+      if(error)throw error
+      accept(data,false)
+    }catch(error){
+      if(seq!==usersRequest.current)return
+      setUsersState('error');setUsers([]);setDetailId(null);setConfirmDeleteId(null);setTempPw('');setTempPwDone(null)
+      setMsg(toUserFacingError(error,{fallback:'Data belum dapat dimuat. Coba muat ulang.'}))
+    }finally{if(seq===usersRequest.current)setUsersRefreshing(false)}
   }
 
   useEffect(() => {
@@ -183,7 +203,8 @@ export default function GeneralSettings({
       if (error) setMsg(toUserFacingError(error, { fallback: 'Data belum dapat dimuat. Coba muat ulang.' }))
       else setRoles((data || []) as Role[])
     })
-    loadUsers()
+    void loadUsers()
+    return()=>{usersRequest.current++}
   }, [isAdmin])
 
   const loadMyAccount = async () => {
@@ -255,12 +276,18 @@ export default function GeneralSettings({
 
   const loadRooms = async () => {
     if (!isAdmin) return
-    const { data, error } = await sb.rpc('aureka_admin_list_rooms')
-    if (error) { setRoomsSupported(false); setAdminRooms(null); return }
-    setRoomsSupported(true)
-    setAdminRooms((data || []) as Room[])
+    const seq=++roomsRequest.current
+    setRoomsLoading(true)
+    try{
+      const {data,error}=await sb.rpc('aureka_admin_list_rooms')
+      if(seq!==roomsRequest.current)return
+      if(error||!Array.isArray(data))throw error||new Error('Register unit tidak tersedia.')
+      setRoomsSupported(true);setAdminRooms(data as Room[])
+    }catch{
+      if(seq===roomsRequest.current){setRoomsSupported(false);setAdminRooms(null)}
+    }finally{if(seq===roomsRequest.current)setRoomsLoading(false)}
   }
-  useEffect(() => { if (tab === 'units') loadRooms() }, [tab, isAdmin])
+  useEffect(() => { if (tab === 'units') void loadRooms();return()=>{roomsRequest.current++} }, [tab, isAdmin])
 
   const saveRoom = async () => {
     if (!roomEdit) return
@@ -560,7 +587,16 @@ export default function GeneralSettings({
   const roleLabel = friendlyRole(roleMeta) !== '-' ? friendlyRole(roleMeta) : effectiveRole === 'ADMIN' ? 'Super Admin' : (role || '-')
 
   return (
-    <div className="settingsWorkspace" style={{ display: 'grid', gap: 14 }}>
+    <div className="settingsWorkspace" data-continuum-admin-register={dataFirst||undefined} style={{ display: 'grid', gap: 14 }}>
+      <style>{`
+      .continuumAdminTable{width:100%;min-width:880px;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px}
+      .continuumAdminTable :is(th,td){padding:10px 12px;vertical-align:top;border-bottom:1px solid var(--aureka-canvas-divider)}
+      .continuumAdminTable th{background:var(--aureka-dialog-muted);color:var(--aureka-color-foreground-secondary);font-size:12px}
+      .continuumAdminTable td>select{width:100%;min-width:130px;max-width:240px}
+      .continuumAdminTable .userActions,.continuumAdminTable .roomCardActions{display:flex;flex-wrap:wrap;gap:6px;min-width:160px}
+      .continuumAdminTable .userEmail{overflow-wrap:anywhere}
+      .continuumAdminTable .adminGroupLabel{color:var(--aureka-canvas-muted);font-size:12px}
+      `}</style>
       {msg && (
         <div className={`aurToast ${msgIsError ? 'error' : 'ok'}`} role={msgIsError ? 'alert' : 'status'} aria-live={msgIsError ? 'assertive' : 'polite'}>
           <span className="aurToastIcon" aria-hidden="true">{msgIsError ? '!' : '✓'}</span>
@@ -703,10 +739,11 @@ export default function GeneralSettings({
                     {isAdmin ? 'Tambah, ubah nama/kode, atau nonaktifkan unit kerja. Unit tidak dihapus permanen karena masih dipakai data risiko dan akun.' : 'Daftar unit kerja aktif.'}
                   </p>
                 </div>
-                {isAdmin && roomsSupported && <button type="button" className="uBtn primary" onClick={() => setRoomEdit({ id: null, name: '', code: '', is_active: true })}><span aria-hidden="true">＋</span> Tambah unit</button>}
+                {isAdmin && roomsSupported && !roomsLoading && adminRooms && <button type="button" className="uBtn primary" onClick={() => setRoomEdit({ id: null, name: '', code: '', is_active: true })}><span aria-hidden="true">＋</span> Tambah unit</button>}
               </div>
 
-              {isAdmin && !roomsSupported && <div className="userRowNote error" style={{ marginTop: 12 }}>Fitur tambah/edit unit belum tersedia.</div>}
+              {isAdmin&&roomsLoading&&<p role="status">Memuat register unit…</p>}
+              {isAdmin && !roomsSupported && <div className="userRowNote error" role="alert" style={{ marginTop: 12 }}>Register administrasi unit belum tersedia. Daftar aktif dari navigasi hanya sebagai referensi. <button type="button" className="uBtn outline" disabled={roomsLoading||busy} onClick={()=>void loadRooms()}>Muat ulang</button></div>}
 
               <AurekaModal open={Boolean(roomEdit)} size="md" title={roomEdit?.id ? 'Edit unit' : 'Unit baru'} subtitle="Unit dipakai untuk hak akses, logbook, dan laporan." closeDisabled={busy} onClose={() => setRoomEdit(null)}>
               {roomEdit && (
@@ -743,7 +780,9 @@ export default function GeneralSettings({
                   : 'Unit Lainnya'
                 const order = ['Instalasi', 'Rawat Inap', 'Perawatan Intensif & Maternal', 'Komite, Tim & Manajemen', 'Unit Lainnya']
                 const groups = order.map((g) => ({ g, items: list.filter((r) => groupOf(r.name) === g) })).filter((x) => x.items.length)
-                if (!list.length) return <div className="roomEmpty">Tidak ada unit yang cocok dengan “{roomSearch}”.</div>
+                if(isAdmin&&roomsLoading)return null
+                if (!list.length) return <div className="roomEmpty">{isAdmin&&!roomsSupported?'Register administrasi belum dapat dipastikan.':`Tidak ada unit yang cocok dengan “${roomSearch}”.`}</div>
+                if(dataFirst)return <WorkspaceTableViewport label="Register unit kerja" dataFirst><table className="continuumAdminTable"><thead><tr><th scope="col">Unit kerja</th><th scope="col">Kelompok</th><th scope="col">Kode</th><th scope="col">Status</th><th scope="col">Pengguna aktif</th><th scope="col">Tindakan</th></tr></thead><tbody>{groups.flatMap(({g,items})=>items.map(r=><tr key={r.id}><td><strong>{r.name}</strong></td><td className="adminGroupLabel">{g}</td><td>{r.code||`ROOM-${r.id}`}</td><td>{r.is_active===false?'Nonaktif':'Aktif'}</td><td>{isAdmin&&usersState==='ready'&&!usersRefreshing?roomUserCount(r.id):'—'}</td><td>{isAdmin&&adminRooms&&<div className="roomCardActions"><button type="button" className="roomRowBtn" disabled={busy} onClick={()=>setRoomEdit({id:r.id,name:r.name,code:r.code||'',is_active:r.is_active!==false})} aria-label={'Edit '+r.name}>Edit</button><button type="button" className={r.is_active===false?'roomRowBtn activate':'roomRowBtn quiet'} disabled={busy} onClick={()=>toggleRoom(r)} aria-label={(r.is_active===false?'Aktifkan ':'Nonaktifkan ')+r.name}>{r.is_active===false?'Aktifkan':'Nonaktifkan'}</button></div>}</td></tr>))}</tbody></table></WorkspaceTableViewport>
                 return <div className="roomGroups">{groups.map(({ g, items }) => (
                   <section key={g} className="roomGroup" aria-label={g}>
                     <h5 className="roomGroupHead">{g}<span>{items.length}</span></h5>
@@ -867,36 +906,33 @@ export default function GeneralSettings({
                 </button>
               ))}
             </div>
-            {pendingCount > 0 && <p style={{ margin: '10px 0 0', fontSize: 12, color: '#9a6b13' }}>
+            {usersRefreshing&&usersState==='ready'&&<p role="status">Memperbarui register pengguna…</p>}
+            {usersState==='ready'&&pendingCount > 0 && <p style={{ margin: '10px 0 0', fontSize: 12, color: '#9a6b13' }}>
               {pendingCount} akun baru menunggu aktivasi. Periksa unit dan role, lalu klik “Aktifkan”. Akun ruangan cukup diberi role PIC Pelaporan.
             </p>}
           </LiquidGlass>
 
           <LiquidGlass style={{ padding: 14 }}>
             <div style={{ display: 'grid', gap: 8 }}>
-              {filtered.map((u) => (
-                <div key={u.user_id} className="userRow" style={{ padding: 12, border: u.is_active || u.deactivated_at ? '1px solid rgba(20,34,27,.08)' : '1px solid rgba(169,104,22,.45)', borderRadius: 16, background: u.is_active ? 'rgba(255,255,255,.18)' : u.deactivated_at ? 'rgba(20,34,27,.04)' : 'rgba(251,239,217,.55)' }}>
-                  <div className="userRowGrid">
-                    <div>
+              {(() => {
+                const rows=filtered.map(u=>{
+                  const identity=<div>
                       <b className="userName">{u.full_name} <span className={`userStatus ${u.is_active ? 'on' : u.deactivated_at ? 'off' : 'pending'}`}>{u.is_active ? 'Aktif' : u.deactivated_at ? 'Nonaktif' : 'Menunggu aktivasi'}</span></b>
                       <span className="userEmail">{u.username ? <b className="userHandle">@{u.username}</b> : null}{u.username ? ' · ' : ''}{u.email || '-'}{u.must_change_password ? <b style={{ marginLeft: 6, color: '#946b20' }}>· Wajib ganti password</b> : null}</span>
                     </div>
-
-                    <select
+                  const unit=<select
                       aria-label={`Unit utama untuk ${u.full_name || u.email || 'pengguna'}`}
-                      value={u.primary_room_id || ''}
+                      disabled={busy||usersRefreshing} value={u.primary_room_id || ''}
                       onChange={(e) => updateUser(u, { primary_room_id: e.target.value ? Number(e.target.value) : null })}
                     >
                       <option value="">Unit belum dipetakan</option>
                       {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                     </select>
-
-                    <select aria-label={`Role untuk ${u.full_name || u.email || 'pengguna'}`} value={u.role_id || ''} onChange={(e) => updateUser(u, { role_id: e.target.value || null })}>
+                  const roleControl=<select aria-label={`Role untuk ${u.full_name || u.email || 'pengguna'}`} disabled={busy||usersRefreshing||!roles.length} value={u.role_id || ''} onChange={(e) => updateUser(u, { role_id: e.target.value || null })}>
                       <option value="">Role belum dipetakan</option>
                       {roles.map((r) => <option key={r.id} value={r.id}>{friendlyRole(r)}</option>)}
                     </select>
-
-                    <div className="userActions">
+                  const actions=<div className="userActions">
                     <button type="button" className={detailId === u.user_id ? 'uBtn outline active' : 'uBtn outline'} aria-expanded={detailId === u.user_id}
                       title="Lihat & ubah data akun, reset password" onClick={() => openDetail(u)}>
                         Detail
@@ -926,8 +962,7 @@ export default function GeneralSettings({
                       </button>
                     ))}
                     </div>
-                  </div>
-                  {rowNote?.id === u.user_id && <div className={`userRowNote ${rowNote.ok ? 'ok' : 'error'}`} role={rowNote.ok ? 'status' : 'alert'} aria-live={rowNote.ok ? 'polite' : 'assertive'}>{rowNote.text}</div>}
+                  const feedback=<>{rowNote?.id === u.user_id && <div className={`userRowNote ${rowNote.ok ? 'ok' : 'error'}`} role={rowNote.ok ? 'status' : 'alert'} aria-live={rowNote.ok ? 'polite' : 'assertive'}>{rowNote.text}</div>}
                   {detailId === u.user_id && typeof document !== 'undefined' && createPortal(
                     <div className="moduleEnter settingsWorkspace aurModalLayer"><div className="rmModalBackdrop" role="presentation">
                     <section ref={accountDialogRef} tabIndex={-1} className="rmModalSheet userDetailSheet" role="dialog" aria-modal="true" aria-label={`Detail akun ${u.full_name || u.email || ''}`}>
@@ -985,10 +1020,14 @@ export default function GeneralSettings({
                     </div>
                     </section></div></div>,
                     document.querySelector('.workspaceRoot') || document.body
-                  )}
-                </div>
-              ))}
-              {!filtered.length && <div style={{ padding: 20, textAlign: 'center', color: 'var(--muted)', fontSize: 12 }}>Tidak ada pengguna yang cocok.</div>}
+                  )}</>
+                  return dataFirst?<tr key={u.user_id}><td>{identity}</td><td>{unit}</td><td>{roleControl}</td><td>{actions}{feedback}</td></tr>:<div key={u.user_id} className="userRow" style={{ padding: 12, border: u.is_active || u.deactivated_at ? '1px solid rgba(20,34,27,.08)' : '1px solid rgba(169,104,22,.45)', borderRadius: 16, background: u.is_active ? 'rgba(255,255,255,.18)' : u.deactivated_at ? 'rgba(20,34,27,.04)' : 'rgba(251,239,217,.55)' }}><div className="userRowGrid">{identity}{unit}{roleControl}{actions}</div>{feedback}</div>
+                })
+                if(usersState==='loading')return <p role="status">Memuat register pengguna…</p>
+                if(usersState==='error')return <div role="alert">Register pengguna belum tersedia. <button type="button" className="uBtn outline" disabled={usersRefreshing||busy} onClick={()=>void loadUsers()}>Muat ulang</button></div>
+                return dataFirst&&rows.length?<WorkspaceTableViewport label="Register pengguna dan role" dataFirst><table className="continuumAdminTable"><thead><tr><th scope="col">Pengguna / status</th><th scope="col">Unit utama</th><th scope="col">Role</th><th scope="col">Tindakan</th></tr></thead><tbody>{rows}</tbody></table></WorkspaceTableViewport>:rows
+              })()}
+              {usersState==='ready'&&!filtered.length && <div style={{ padding: 20, textAlign: 'center', color: 'var(--muted)', fontSize: 12 }}>Tidak ada pengguna yang cocok.</div>}
             </div>
           </LiquidGlass>
         </>
