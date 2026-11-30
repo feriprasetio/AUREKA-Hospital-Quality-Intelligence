@@ -21,7 +21,7 @@ test('public portal provides a single intentional sign-in entry while registrati
 test('public portal identifies the hospital and never displays fabricated patient-safety or INM figures', () => {
   assert.match(landing, /Hospital Quality Intelligence/)
   assert.match(landing, /RSUD Sultan Syarif Mohamad Alkadrie/)
-  assert.match(landing, /NATIONAL_INDICATORS\.map/)
+  assert.match(landing, /NATIONAL_INDICATORS\.filter/)
   assert.match(catalog, /Kepatuhan Kebersihan Tangan/)
   assert.match(landing, /Belum ada data terpublikasi/)
   assert.match(landing, /aureka_public_intelligence/)
@@ -58,4 +58,14 @@ test('unauthenticated users can only call read-only public snapshot and certific
   assert.match(grants, /revoke execute on function public\.aureka_stage_public_portal_snapshot\(text,text,jsonb\) from anon, public/)
   assert.match(grants, /revoke execute on function public\.aureka_approve_public_portal_snapshot\(uuid\) from anon, public/)
   assert.match(grants, /revoke execute on function public\.aureka_withdraw_public_portal_snapshot\(uuid\) from anon, public/)
+})
+
+
+test('public INM catalog is data-first and uses explicit accessible expansion', () => {
+  assert.match(landing, /id="public-inm-search"/)
+  assert.match(landing, /visibleIndicators\.map/)
+  assert.match(landing, /aria-expanded=\{expanded\}/)
+  assert.match(landing, /<th scope="row">\{title\}<\/th>/)
+  assert.match(landing, /Tidak ada indikator sesuai pencarian/)
+  assert.match(css, /\.aurekaPublicCatalog table/)
 })
