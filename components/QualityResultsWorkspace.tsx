@@ -16,7 +16,8 @@ import { resolveQualityCategory } from '@/lib/aureka/quality-category-engine'
 import { groupComparable, buildInmRows, isInm, INM_COLUMNS } from '@/lib/aureka/unit-compare'
 import { buildCsv, buildCsvTable, downloadCsv } from '@/lib/aureka/csv-export'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
-import { compareToTarget } from '@/lib/aureka/indicator-engine'
+import { compareToTarget, usesContinuousAttainmentTarget } from '@/lib/aureka/indicator-engine'
+import {matchesTarget,type DashboardTarget,type TargetStatus} from '@/lib/aureka/actionable-dashboard'
 import { aggregatePharmacyMetric, combinePharmacyMetric } from '@/lib/aureka/pharmacy-logbook'
 import { isOutpatientWaitingIndicator, OUTPATIENT_WAITING_MINUTES_FIELD, outpatientWaitingMinutes, summarizeOutpatientClinics, outpatientWaitingThreshold, type OutpatientProviderGroup } from '@/lib/aureka/outpatient-logbook'
 import qualityAuditLayout2026 from '@/data/quality-audit-layout-2026.json'
@@ -51,6 +52,7 @@ type Props = {
   groupBy?: 'unit' | 'category'
   onAskNara?: (prompt: string, source: string) => void
   arcticBriefing?: boolean
+  initialDashboardFocus?: DashboardTarget['qualityFocus']
 }
 type IndicatorDataset = { profiles: IndicatorProfileForResults[]; rows: ResultRecord[] }
 type PathwayDataset = ClinicalPathwayRow[]
@@ -220,7 +222,7 @@ function Distribution({ summary, minimum, maximum }: { summary: { n: number; dis
 
 const RECORD_LIMIT = 10000
 
-export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, canViewAllRooms, onRoomChange, lockRoomScope = false, groupBy = 'unit', onAskNara, arcticBriefing = false }: Props) {
+export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, canViewAllRooms, onRoomChange, lockRoomScope = false, groupBy = 'unit', onAskNara, arcticBriefing = false, initialDashboardFocus }: Props) {
   const [categoryFilter, setCategoryFilter] = useState('')
   const [roomId, setRoomId] = useState<number | null>(() => defaultRoom(rooms, initialRoomId, canViewAllRooms))
   useEffect(() => {
@@ -238,11 +240,13 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     if (canViewAllRooms) onRoomChange?.(roomId)
     else if (roomId != null) onRoomChange?.(roomId)
   }, [roomId, onRoomChange, canViewAllRooms])
-  const [year, setYear] = useState(2026)
+  const [year, setYear] = useState(initialDashboardFocus?.year ?? Number(new Intl.DateTimeFormat('en-US',{year:'numeric',timeZone:'Asia/Pontianak'}).format(new Date())))
+  const [targetFilter,setTargetFilter]=useState<TargetStatus>(initialDashboardFocus?.status??'all')
+  const [targetMonth,setTargetMonth]=useState(initialDashboardFocus?.month??0)
   const [clinicalTab, setClinicalTab] = useState<ClinicalTab>('clinical')
   const [indicatorData, setIndicatorData] = useState<IndicatorDataset>({ profiles: [], rows: [] })
   // Official INM export always uses the validated dataset. The checkbox adds ready reports to the on-screen view.
-  const [includeReadyPreference, setIncludeReady] = useState<boolean | null>(null)
+  const [includeReadyPreference, setIncludeReady] = useState<boolean | null>(initialDashboardFocus?Boolean(initialDashboardFocus.preview):null)
   const rawReadyCount = useMemo(() => indicatorData.rows.filter((row) => String(row.status ?? '').toLowerCase() === 'ready').length, [indicatorData])
   const rawValidatedCount = useMemo(() => indicatorData.rows.filter((row) => String(row.status ?? '').toLowerCase() === 'validated').length, [indicatorData])
   const includeReady = includeReadyPreference ?? (rawReadyCount > 0 && rawValidatedCount === 0)
@@ -424,7 +428,8 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
       rows: withValues,
     }
   }, [sourceFor, sourceMonth, indicatorData.rows])
-  const visibleIndicatorResults = groupBy === 'category' && categoryFilter ? indicatorResults.filter((result) => resolveQualityCategory(result.profile).id === categoryFilter) : indicatorResults
+  const targetFor=(result:ReturnType<typeof calculateIndicatorResult>)=>{if(!targetMonth)return result.targetMet;const m=result.monthly.find(x=>x.month===targetMonth);if(!m||!m.observations)return null;return compareToTarget(result.profile,result.continuous?(usesContinuousAttainmentTarget(result.profile)?m.rate:m.mean):m.rate,result.kind==='door'||result.kind==='minutes'?'<=':'=')}
+  const visibleIndicatorResults = indicatorResults.filter(result=>(groupBy !== 'category'||!categoryFilter||resolveQualityCategory(result.profile).id===categoryFilter)&&matchesTarget(targetFor(result),targetFilter))
   const metIndicators = assessedIndicators.filter((result) => result.targetMet === true).length
   const overallIndicatorAchievement = assessedIndicators.length ? (metIndicators / assessedIndicators.length) * 100 : null
   const pharmacyMetricSummary = useMemo(() => {
@@ -703,14 +708,15 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
             </details>}
             <section className="qraPanel">
               <div className="qraPanelHead"><div><h3>Hasil setiap indikator{groupBy === 'category' && categoryFilter ? ' · ' + categoryFilter : ''}</h3></div><span className="qraPill">{selectedRoomName} · {year}</span></div>
+              <div className="adControls"><label>Periode penilaian <select value={targetMonth} onChange={e=>setTargetMonth(Number(e.target.value))}><option value={0}>Tahunan</option>{MONTHS.map((m,i)=><option key={m} value={i+1}>{m}</option>)}</select></label><label>Status target <select value={targetFilter} onChange={e=>setTargetFilter(e.target.value as TargetStatus)}><option value="all">Semua</option><option value="met">Memenuhi standar</option><option value="miss">Belum memenuhi</option><option value="unknown">Belum dapat dinilai</option></select></label></div>
               {visibleIndicatorResults.length === 0
-                ? <EmptyState title="Belum ada indikator aktif" detail="Master indikator tahun ini belum memiliki profil aktif dan terbit untuk unit yang dipilih." />
+                ? <EmptyState title="Tidak ada indikator sesuai filter" detail="Periksa periode, status target dan profil indikator aktif." />
                 : <WorkspaceTableViewport label="Hasil capaian mutu" className="qraTableWrap"><table className="qraTable qraIndicatorTable">
-                  <thead><tr>{roomId == null && <th>Unit kerja</th>}<th>Indikator / target</th>{MONTHS.map((month) => <th key={month}>{month}</th>)}<th>Rata-rata tahunan</th><th>Status target</th><th>Input terakhir</th><th>Jumlah data</th></tr></thead>
+                  <thead><tr>{roomId == null && <th>Unit kerja</th>}<th>Indikator / target</th>{MONTHS.filter((_,i)=>!targetMonth||i+1===targetMonth).map((month) => <th key={month}>{month}</th>)}<th>Rata-rata tahunan</th><th>Status target</th><th>Input terakhir</th><th>Jumlah data</th></tr></thead>
                   <tbody>{visibleIndicatorResults.map((result) => <tr key={result.profile.id ?? result.profile.code}>
                     {roomId == null && <td><strong>{rooms.find((room) => Number(room.id) === Number(result.profile.room_id))?.name ?? 'Unit tidak diketahui'}</strong></td>}
                     <td><strong>{result.profile.code ? result.profile.code + ' · ' : ''}{result.profile.title ?? 'Indikator tanpa judul'}</strong><small>Target: {targetLabel(result.profile)} · {result.kind === 'ratio' ? 'Rasio N/D' : result.continuous ? 'Rerata pengukuran dan target per observasi' : 'Proporsi hasil numerator'}</small><button type="button" className="qraSourceBtn" onClick={() => openSourceTrace(result.profile)}>Sumber Excel · semua bulan</button>{(result.validatedRecords > 0 || (includeReady && result.readyRecords > 0)) && <button type="button" className="qraSpcBtn" onClick={() => setSpcFor(result)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8 3 3" /></svg>Grafik kendali</button>}</td>
-                    {result.monthly.map((month) => <td key={month.month} className={month.observations === 0 ? 'qraDim' : ''}>
+                    {result.monthly.filter(month=>!targetMonth||month.month===targetMonth).map((month) => <td key={month.month} className={month.observations === 0 ? 'qraDim' : ''}>
                       <button type="button" className="qraSourceCell" onClick={() => openSourceTrace(result.profile, month.month)} title={'Telusuri nilai sumber Excel untuk ' + MONTHS[month.month - 1]}>
                         <strong>{indicatorMonthlyLabel(result, month.month)}</strong>
                         <small>{month.observations ? [month.validatedRecords ? 'Valid n=' + formatCount(month.validatedRecords) : '', month.readyRecords ? formatCount(month.readyRecords) + ' siap ditinjau' : '', !result.continuous && month.denominator > 0 ? 'N/D ' + formatCount(month.numerator) + '/' + formatCount(month.denominator) : ''].filter(Boolean).join(' · ') : 'Belum ada hasil tercatat'}</small>
@@ -718,7 +724,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                       </button>
                     </td>)}
                     <td><strong>{result.continuous ? (result.annualMean == null ? '-' : result.annualMean.toFixed(2).replace('.', ',') + (result.unit ? ' ' + result.unit : '')) : formatPct(result.annualRate)}</strong><small>{attainmentCaption(result, includeReady)}{result.monthlyMeanRate == null ? '' : ' · rerata bulanan ' + formatPct(result.monthlyMeanRate)}{result.readyRecords ? ' · ' + formatCount(result.readyRecords) + ' siap ditinjau' : ''}</small></td>
-                    <td><StatusPill value={result.targetMet} /></td>
+                    <td><StatusPill value={targetFor(result)} /></td>
                     <td>{formatDateTime(result.latestInputAt)}</td>
                     <td><strong>{formatCount(result.observations)}</strong><small>{formatCount(result.readyRecords)} siap · {formatCount(result.validatedRecords)} valid</small>{indicatorProfileIssue(result.profile) && <small>Profil memerlukan koreksi</small>}{(result.observations === 0 || (!includeReady && result.validatedRecords === 0)) && <button type="button" className="qraWhyBtn" onClick={() => setWhyFor(result.profile)}>Kenapa kosong?</button>}</td>
                   </tr>)}</tbody>

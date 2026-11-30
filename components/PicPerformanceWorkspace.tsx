@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import AsyncStatePanel from '@/components/AsyncStatePanel'
+import MonthlyPicReporting from '@/components/MonthlyPicReporting'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 import ContinuumSummary from '@/components/workspace/ContinuumSummary'
 import ContinuumReadGrid from '@/components/workspace/ContinuumReadGrid'
@@ -34,7 +35,7 @@ const fmtDate = (value?: string | null) => value ? new Date(value).toLocaleStrin
 const number = (value: number) => Number(value || 0).toLocaleString('id-ID')
 
 const PIC_COLUMNS:readonly ReadGridColumn<PicRow>[]=[{id:'name',label:'PIC',value:r=>r.pic_name},{id:'room',label:'Unit',value:r=>r.room_name},{id:'total',label:'Total logbook',value:r=>r.records_total,filter:{kind:'number'}},{id:'window',label:'Logbook periode',value:r=>r.records_window,filter:{kind:'number'}},{id:'validated',label:'Tervalidasi',value:r=>r.records_validated,filter:{kind:'number'}},{id:'last',label:'Data terakhir dibuat',value:r=>r.last_created_at}]
-export default function PicPerformanceWorkspace({dataFirst=false}:{dataFirst?:boolean}={}) {
+function HistoricalPicPerformanceWorkspace({dataFirst=false}:{dataFirst?:boolean}={}) {
   const [days, setDays] = useState(30)
   const [data, setData] = useState<Dashboard | null>(null)
   const [reading, setLoading] = useState(true)
@@ -124,4 +125,9 @@ export default function PicPerformanceWorkspace({dataFirst=false}:{dataFirst?:bo
       </div>
     </>}
   </section>
+}
+
+export default function PicPerformanceWorkspace({dataFirst=false,roomId=null,initialFilter='all'}:{dataFirst?:boolean;roomId?:number|null;initialFilter?:'all'|'reported'|'missing'}={}){
+ const [historical,setHistorical]=useState(false)
+ return <section className="adDashboard"><div className="adControls"><button type="button" aria-pressed={!historical} onClick={()=>setHistorical(false)}>Pelaporan bulanan</button><button type="button" aria-pressed={historical} onClick={()=>setHistorical(true)}>Riwayat kinerja</button></div>{historical?<HistoricalPicPerformanceWorkspace dataFirst={dataFirst}/>:<MonthlyPicReporting roomId={roomId} initialFilter={initialFilter}/>}</section>
 }

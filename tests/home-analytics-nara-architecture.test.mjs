@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
-test('Dashboard combines the operational landing, Visual Intelligence and NARA AI without extra sidebar trees', () => {
+test('Dashboard isolates actionable overview from on-demand analytics and tools without extra sidebar trees', () => {
   const home = read('components/HomeClient.tsx')
   const landing = read('components/HomeLandingWorkspace.tsx')
   const registry = read('lib/aureka/module-registry.ts')
@@ -16,8 +16,11 @@ test('Dashboard combines the operational landing, Visual Intelligence and NARA A
   assert.ok(registry.includes("id:'insights', label:'Analitik Rumah Sakit', group:'command_center'"))
   assert.ok(registry.includes("routeHash:'#beranda'"))
   assert.ok(home.includes("active==='home'?<>"))
-  assert.ok(home.includes('<HomeLandingWorkspace'))
-  assert.ok(home.includes('<InfographicsDashboard mode="full"'))
+  assert.ok(home.includes('<ActionableDashboard'))
+  assert.ok(home.includes('<DashboardTools title="Alat operasional'))
+  assert.ok(home.includes("active==='insights'?<><InfographicsDashboard mode=\"full\""))
+  assert.doesNotMatch(home.slice(home.indexOf("active==='home'?<>"),home.indexOf("active==='insights'?<>")),/<InfographicsDashboard/)
+  assert.equal(readWorkspaceHash('#analitik-rumah-sakit').module,'insights')
   assert.match(home, /\.filter\(\(\{id\}\)=>id!=='nara'&&id!=='insights'\)/)
   const dashboardStart = nav.indexOf("{ id:'command_center'")
   const patientStart = nav.indexOf("{ id:'patient_registry'", dashboardStart)

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
+import {readAllPages} from '@/lib/aureka/pagination'
 import {toUserFacingError} from '@/lib/ui/error-feedback'
 
 type Room={id:number;name:string}
@@ -15,11 +16,13 @@ const safety=()=>aurekaSupabase.schema('aureka_patient_safety')
 const managers=['ADMIN','PMKP','MANAGEMENT']
 const priorityClass=(p:string)=>p==='Tinggi'?'high':p==='Sedang'?'medium':'low'
 
-export default function ReactiveFmeaWorkspace({role,rooms=[],initialRoomId=null,lockRoomScope=false}:{
- role:string|null;rooms?:Room[];initialRoomId?:number|null;lockRoomScope?:boolean
+export default function ReactiveFmeaWorkspace({role,rooms=[],initialRoomId=null,lockRoomScope=false,initialCandidateYear}:{
+ role:string|null;rooms?:Room[];initialRoomId?:number|null;lockRoomScope?:boolean;initialCandidateYear?:number
 }){
  const canManage=managers.includes(role||'')
  const [screen,setScreen]=useState<'overview'|'register'>('overview')
+ const [candidateYear,setCandidateYear]=useState(initialCandidateYear??0)
+ const [candidatePage,setCandidatePage]=useState(1)
  const [incidents,setIncidents]=useState<Incident[]>([])
  const [rows,setRows]=useState<FmeaRow[]>([])
  const [loading,setLoading]=useState(true)
@@ -44,19 +47,18 @@ export default function ReactiveFmeaWorkspace({role,rooms=[],initialRoomId=null,
  const load=useCallback(async()=>{
   if(!canManage){setLoading(false);setError('FMEA Reaktif hanya dapat diakses oleh ADMIN, PMKP, dan Manajemen.');return}
   setLoading(true);setError('')
-  const [incidentResult,fmeaResult]=await Promise.all([
-   safety().from('incidents').select('id,incident_code,incident_date,unit_name,incident_type,summary,status,room_id').order('incident_date',{ascending:false}).limit(500),
-   risk().from('fmea_analyses').select('id,fmea_code,unit_name,process_name,failure_mode,failure_effect,causes,existing_controls,severity,occurrence,detection,rpn,priority,action_plan,owner_name,target_date,status,source_incident_id,incident_code_snapshot,created_at').eq('analysis_type','reactive').order('created_at',{ascending:false}).limit(500)
-  ])
-  if(incidentResult.error){setIncidents([]);setError('Register insiden tidak dapat dimuat: '+toUserFacingError(incidentResult.error,{fallback:'Periksa kewenangan keselamatan pasien.'}))}
-  else setIncidents((incidentResult.data||[]) as Incident[])
-  if(fmeaResult.error){setRows([]);setError('Register FMEA Reaktif tidak dapat dimuat: '+toUserFacingError(fmeaResult.error,{fallback:'Pastikan migrasi FMEA Reaktif telah diterapkan.'}))}
-  else setRows((fmeaResult.data||[]) as FmeaRow[])
+  try{
+   const [incidentRows,fmeaRows]=await Promise.all([
+    readAllPages<Incident>((from,to)=>{let q=safety().from('incidents').select('id,incident_code,incident_date,unit_name,incident_type,summary,status,room_id').neq('status','draft');if(lockRoomScope&&initialRoomId!==null)q=q.eq('room_id',initialRoomId);return q.order('incident_date',{ascending:false}).order('id').range(from,to)}),
+    readAllPages<FmeaRow>((from,to)=>risk().from('fmea_analyses').select('id,fmea_code,unit_name,process_name,failure_mode,failure_effect,causes,existing_controls,severity,occurrence,detection,rpn,priority,action_plan,owner_name,target_date,status,source_incident_id,incident_code_snapshot,created_at').eq('analysis_type','reactive').order('created_at',{ascending:false}).order('id').range(from,to))
+   ])
+   setIncidents(incidentRows);const ids=new Set(incidentRows.map(i=>i.id));setRows(lockRoomScope&&initialRoomId!==null?fmeaRows.filter(f=>ids.has(f.source_incident_id||'')):fmeaRows)
+  }catch(e){setIncidents([]);setRows([]);setError(toUserFacingError(e,{fallback:'Register IKP atau FMEA belum dapat dimuat.'}))}
   setLoading(false)
- },[canManage])
+ },[canManage,lockRoomScope,initialRoomId])
  useEffect(()=>{void load()},[load])
  const linkedIds=useMemo(()=>new Set(rows.map(x=>x.source_incident_id).filter(Boolean)),[rows])
- const available=useMemo(()=>incidents.filter(x=>!linkedIds.has(x.id)&&(!lockRoomScope||initialRoomId==null||x.room_id===initialRoomId)),[incidents,linkedIds,lockRoomScope,initialRoomId])
+ const available=useMemo(()=>incidents.filter(x=>!linkedIds.has(x.id)&&(!candidateYear||String(x.incident_date||'').startsWith(String(candidateYear)))&&(!lockRoomScope||initialRoomId==null||x.room_id===initialRoomId)),[incidents,linkedIds,lockRoomScope,initialRoomId,candidateYear])
  const visible=useMemo(()=>rows.filter(x=>(x.fmea_code+' '+x.incident_code_snapshot+' '+x.failure_mode+' '+x.unit_name).toLowerCase().includes(search.toLowerCase().trim())),[rows,search])
  const selected=incidents.find(x=>x.id===selectedId)||null
  const high=rows.filter(x=>x.priority==='Tinggi').length
@@ -108,6 +110,7 @@ export default function ReactiveFmeaWorkspace({role,rooms=[],initialRoomId=null,
    <div className="rfmeaGrid"><div className="rfmeaKpi"><span>Total FMEA Reaktif</span><b>{rows.length}</b></div><div className="rfmeaKpi"><span>Prioritas tinggi</span><b>{high}</b></div><div className="rfmeaKpi"><span>Belum ditutup</span><b>{open}</b></div><div className="rfmeaKpi"><span>Insiden belum dianalisis</span><b>{available.length}</b></div></div>
    <div className="rfmeaPanel"><h3>Status analisis FMEA Reaktif</h3><div className="rfmeaActions"><button type="button" className="primary" onClick={()=>setScreen('register')} disabled={loading}>Lihat Register FMEA Reaktif</button><button type="button" className="primary" onClick={()=>create()} disabled={!available.length}>＋ Analisis dari Insiden</button><button type="button" onClick={()=>void load()} disabled={loading}>Muat Ulang</button></div></div>
   </>}
+  {screen==='overview'&&<div className="rfmeaPanel"><h3>Kandidat FMEA Reaktif · insiden dilaporkan</h3><p>Bukan kewajiban otomatis; lakukan telaah untuk menentukan kebutuhan analisis.</p><label>Tahun <select value={candidateYear} onChange={e=>{setCandidateYear(Number(e.target.value));setCandidatePage(1)}}><option value={0}>Semua tahun</option>{Array.from({length:10},(_,i)=>new Date().getFullYear()-i).map(y=><option key={y} value={y}>{y}</option>)}</select></label>{loading?<p>Memuat…</p>:error?<p>Antrean belum dapat dipastikan.</p>:available.length===0?<p>Tidak ada kandidat sesuai cakupan.</p>:<><div className="adList">{available.slice((candidatePage-1)*20,candidatePage*20).map(i=><button type="button" key={i.id} onClick={()=>create(i)}><span>{i.incident_code} · {i.incident_type}<small>{i.unit_name} · {i.incident_date||'Tanggal belum tercatat'}</small></span><span>Analisis →</span></button>)}</div><div className="rfmeaActions"><button disabled={candidatePage<=1} onClick={()=>setCandidatePage(v=>v-1)}>Sebelumnya</button><span>{candidatePage} / {Math.max(1,Math.ceil(available.length/20))}</span><button disabled={candidatePage*20>=available.length} onClick={()=>setCandidatePage(v=>v+1)}>Berikutnya</button></div></>}</div>}
   {screen==='register'&&<>
    <div className="rfmeaActions"><button type="button" onClick={()=>setScreen('overview')}>Kembali ke ringkasan</button><input aria-label="Cari FMEA Reaktif" placeholder="Cari kode, unit, mode kegagalan…" value={search} onChange={e=>setSearch(e.target.value)} style={{minHeight:38,padding:9,borderRadius:9,border:'1px solid var(--line)',background:'var(--surface)',color:'var(--text)',flex:'1 1 230px'}}/><button type="button" className="primary" onClick={()=>create()} disabled={!available.length}>＋ Analisis dari Insiden</button></div>
    {(role==='ADMIN'||role==='PMKP')&&visible.length>0&&<div className="rfmeaPanel"><label>RTL dari FMEA Reaktif<select value={visible.some(row=>row.id===rtlFmea)?rtlFmea:''} onChange={e=>setRtlFmea(e.target.value)}><option value="">Pilih analisis FMEA</option>{visible.map(row=><option key={row.id} value={row.id}>{row.fmea_code}</option>)}</select></label>{visible.some(row=>row.id===rtlFmea)&&<SourceLinkedActionsPanel sourceKind="fmea" sourceId={rtlFmea}/>}</div>}

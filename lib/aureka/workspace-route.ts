@@ -2,7 +2,7 @@ export type WorkspaceDestination = { module: string; section: string }
 
 const modules: Record<string, string> = {
   beranda: 'home', ringkasan: 'home', 'halaman-utama': 'home',
-  analitik: 'home', infografis: 'home', infographics: 'home', 'analitik-laporan': 'home',
+  'analitik-rumah-sakit': 'insights', analitik: 'home', infografis: 'home', infographics: 'home', 'analitik-laporan': 'home',
   nara: 'nara', 'nara-ai': 'nara',
   pasien: 'patients', 'register-pasien': 'patients',
   'indikator-mutu': 'quality', 'mutu-klinis': 'quality', metadata: 'quality',
