@@ -4,8 +4,8 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 
 | Layar | Arketipe | Entry point spesifikasi | Sumber terkait | Status baseline |
 | --- | --- | --- | --- | --- |
-| S001 · Portal transparansi AUREKA | PUBLIC PORTAL | PublicLandingPage | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Terpetakan di kode |
-| S002 · Indikator Nasional Mutu | DATA GRID | Publik / INM | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Terpetakan di kode |
+| S001 · Portal transparansi AUREKA | PUBLIC PORTAL | PublicLandingPage | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Pilot portal ringkas; PR #714; penerimaan terbuka |
+| S002 · Indikator Nasional Mutu | DATA GRID | Publik / INM | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Pilot katalog tabel, pencarian dan detail; PR #714; penerimaan terbuka |
 | S003 · Kepatuhan Kebersihan Tangan | ANALYTICS | Publik / INM 01 | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Terpetakan di kode |
 | S004 · Penggunaan APD | ANALYTICS | Publik / INM 02 | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Terpetakan di kode |
 | S005 · Identifikasi Pasien | ANALYTICS | Publik / INM 03 | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Terpetakan di kode |
@@ -23,7 +23,7 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S017 · Manajemen risiko — publik | ANALYTICS | Publik / risiko | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Terpetakan di kode |
 | S018 · Verifikasi sertifikat | FORM | Publik / verifikasi sertifikat | [PublicLandingPage](../../components/PublicLandingPage.tsx) | Pilot sebagian |
 | S019 · Masuk AUREKA | FORM | Publik / login | [HomeClient](../../components/HomeClient.tsx) | Terpetakan di kode |
-| S020 · Dashboard personal | EXECUTIVE | #beranda | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Terpetakan di kode |
+| S020 · Dashboard personal | EXECUTIVE | #beranda | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot deck dashboard; PR #711/#713; penerimaan terbuka |
 | S021 · App Launcher | OVERLAY | Global / launcher | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Usulan dengan dasar existing |
 | S022 · Command Center | OVERLAY | Global / Ctrl+K | [ArcticQuickNavigation](../../components/navigation/ArcticQuickNavigation.tsx) | Pilot sebagian |
 | S023 · Notifikasi & kotak masuk | ACTION INBOX | Global / notifikasi | [HomeClient](../../components/HomeClient.tsx) | Terpetakan di kode |
@@ -40,23 +40,23 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S034 · Pola perawatan — ICD-10 | ANALYTICS | #pasien/pola-perawatan/icd | [PatientRegistryWorkspace](../../components/PatientRegistryWorkspace.tsx) | Terpetakan di kode |
 | S035 · Pola perawatan — LOS | ANALYTICS | #pasien/pola-perawatan/los | [PatientRegistryWorkspace](../../components/PatientRegistryWorkspace.tsx) | Terpetakan di kode |
 | S036 · Pola perawatan — Readmisi | ANALYTICS | #pasien/pola-perawatan/readmisi | [PatientRegistryWorkspace](../../components/PatientRegistryWorkspace.tsx) | Terpetakan di kode |
-| S037 · Audit Realcost | AUDIT & EVALUATION | #peningkatan-kinerja-klinis/realcost | [RealcostAuditWorkspace](../../components/RealcostAuditWorkspace.tsx) | Terpetakan di kode |
-| S038 · Audit Clinical Pathway | AUDIT & EVALUATION | #peningkatan-kinerja-klinis/clinical-pathway | [ClinicalPathwayWorkspace](../../components/ClinicalPathwayWorkspace.tsx) | Terpetakan di kode |
+| S037 · Audit Realcost | AUDIT & EVALUATION | #peningkatan-kinerja-klinis/realcost | [RealcostAuditWorkspace](../../components/RealcostAuditWorkspace.tsx) | Pilot register detail episode dan retry; PR #715; penerimaan terbuka |
+| S038 · Audit Clinical Pathway | AUDIT & EVALUATION | #peningkatan-kinerja-klinis/clinical-pathway | [ClinicalPathwayWorkspace](../../components/ClinicalPathwayWorkspace.tsx) | Pilot register kandidat dan audit; PR #715; penerimaan terbuka |
 | S039 · Manual Clinical Pathway | DOCUMENT | #peningkatan-kinerja-klinis/clinical-pathway/manual | [ClinicalPathwayWorkspace](../../components/ClinicalPathwayWorkspace.tsx) | Terpetakan di kode |
 | S040 · Capaian Clinical Pathway | ANALYTICS | #peningkatan-kinerja-klinis/clinical-pathway/hasil-capaian | [ClinicalPathwayWorkspace](../../components/ClinicalPathwayWorkspace.tsx) | Terpetakan di kode |
-| S041 · Audit klinis | AUDIT & EVALUATION | #peningkatan-kinerja-klinis/audit-klinis | [ClinicalDeathAuditWorkspace](../../components/ClinicalDeathAuditWorkspace.tsx) | Terpetakan di kode |
-| S042 · Audit kematian | AUDIT & EVALUATION | #peningkatan-kinerja-klinis/audit-kematian | [ClinicalDeathAuditWorkspace](../../components/ClinicalDeathAuditWorkspace.tsx) | Terpetakan di kode |
+| S041 · Audit klinis | AUDIT & EVALUATION | #peningkatan-kinerja-klinis/audit-klinis | [ClinicalDeathAuditWorkspace](../../components/ClinicalDeathAuditWorkspace.tsx) | Pilot register kandidat dengan ringkasan on demand; PR #715; penerimaan terbuka |
+| S042 · Audit kematian | AUDIT & EVALUATION | #peningkatan-kinerja-klinis/audit-kematian | [ClinicalDeathAuditWorkspace](../../components/ClinicalDeathAuditWorkspace.tsx) | Pilot register kandidat dengan ringkasan on demand; PR #715; penerimaan terbuka |
 | S043 · Hasil audit klinis & kematian | ANALYTICS | #peningkatan-kinerja-klinis/audit-klinis-dan-kematian/hasil-capaian | [ClinicalDeathAuditWorkspace](../../components/ClinicalDeathAuditWorkspace.tsx) | Terpetakan di kode |
 | S044 · Sekretariat — register UMANG | EVENT | #sekretariat/register | [SecretariatWorkspace](../../components/governance/SecretariatWorkspace.tsx) | Pilot sebagian |
 | S045 · Undangan PIC | ACTION INBOX | #sekretariat/undangan | [SecretariatInvitationWorkspace](../../components/governance/SecretariatInvitationWorkspace.tsx) | Terpetakan di kode |
 | S046 · Indikator mutu — overview | ANALYTICS | #indikator-mutu | [QualityIndicatorWorkspace](../../components/QualityIndicatorWorkspace.tsx) | Terpetakan di kode |
 | S047 · Form logbook indikator | DATA GRID | #indikator-mutu/form-logbook | [QualityIndicatorWorkspace](../../components/QualityIndicatorWorkspace.tsx) | Terpetakan di kode |
-| S048 · Profil indikator | DATA GRID | #indikator-mutu/profil-indikator | [QualitySettings](../../components/QualitySettings.tsx) | Terpetakan di kode |
+| S048 · Profil indikator | DATA GRID | #indikator-mutu/profil-indikator | [QualitySettings](../../components/QualitySettings.tsx) | Pilot grid profil dan review versi teramati di kode; penerimaan terbuka |
 | S049 · Hasil capaian — per unit | DATA GRID | #indikator-mutu/hasil-capaian/unit | [QualityResultsWorkspace](../../components/QualityResultsWorkspace.tsx) | Pilot sebagian |
 | S050 · Hasil capaian — kategori indikator | DATA GRID | #indikator-mutu/hasil-capaian/kategori-indikator | [QualityResultsWorkspace](../../components/QualityResultsWorkspace.tsx) | Pilot sebagian |
-| S051 · Monitoring pelaporan | DATA GRID | #indikator-mutu/monitoring | [QualityReportingMonitor](../../components/QualityReportingMonitor.tsx) | Terpetakan di kode |
-| S052 · Kinerja PIC | DATA GRID | #indikator-mutu/monitoring/kinerja-pic | [PicPerformanceWorkspace](../../components/PicPerformanceWorkspace.tsx) | Terpetakan di kode |
-| S053 · Rekonsiliasi indikator | RECONCILIATION | #indikator-mutu/rekonsiliasi | [QualityReconciliationWorkspace](../../components/QualityReconciliationWorkspace.tsx) | Terpetakan di kode |
+| S051 · Monitoring pelaporan | DATA GRID | #indikator-mutu/monitoring | [QualityReportingMonitor](../../components/QualityReportingMonitor.tsx) | Pilot monitoring dengan read grid teramati di kode; penerimaan terbuka |
+| S052 · Kinerja PIC | DATA GRID | #indikator-mutu/monitoring/kinerja-pic | [PicPerformanceWorkspace](../../components/PicPerformanceWorkspace.tsx) | Pilot kinerja PIC dengan read grid teramati di kode; penerimaan terbuka |
+| S053 · Rekonsiliasi indikator | RECONCILIATION | #indikator-mutu/rekonsiliasi | [QualityReconciliationWorkspace](../../components/QualityReconciliationWorkspace.tsx) | Pilot dua antrean tabel; PR #716; penerimaan terbuka |
 | S054 · Keselamatan pasien — overview | ANALYTICS | #keselamatan-pasien | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Terpetakan di kode |
 | S055 · Register insiden | DATA GRID | #keselamatan-pasien/incidents | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx), [ContinuumReadGrid](../../components/workspace/ContinuumReadGrid.tsx) | Pilot filter enum/angka/tanggal pada delapan tampilan register, saved view presentasi lokal; bukan filter universal server |
 | S056 · Form pelaporan insiden | FORM | Register / tambah insiden | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Terpetakan di kode |
@@ -80,7 +80,7 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S074 · Standar Pelayanan Minimal (SPM) | DATA GRID | #indikator-mutu/spm | [SpmWorkspace](../../components/SpmWorkspace.tsx) | Terpetakan di kode |
 | S075 · Standar Prosedur Operasional (SPO) | DATA GRID | #indikator-mutu/spo | [StandardsProcedureWorkspace](../../components/StandardsProcedureWorkspace.tsx) | Terpetakan di kode |
 | S076 · Direktori tenaga kerja | DATA GRID | #sumber-daya-manusia/directory | [StaffDirectoryWorkspace](../../components/StaffDirectoryWorkspace.tsx) | Pilot sebagian |
-| S077 · Tim dan penugasan | DATA GRID | #sumber-daya-manusia/team | [StaffTeamWorkspace](../../components/StaffTeamWorkspace.tsx) | Terpetakan di kode |
+| S077 · Tim dan penugasan | DATA GRID | #sumber-daya-manusia/team | [StaffTeamWorkspace](../../components/StaffTeamWorkspace.tsx) | Pilot roster data-first teramati di kode; penerimaan terbuka |
 | S078 · OPPE | AUDIT & EVALUATION | #sumber-daya-manusia/oppe-fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Terpetakan di kode |
 | S079 · FPPE | AUDIT & EVALUATION | #sumber-daya-manusia/fppe | [OppeAuditWorkspace](../../components/OppeAuditWorkspace.tsx) | Terpetakan di kode |
 | S080 · In House Training | EVENT | #sumber-daya-manusia/training | [InHouseTrainingWorkspace](../../components/InHouseTrainingWorkspace.tsx) | Pilot sebagian |
@@ -117,10 +117,10 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S111 · Empty state & validasi | STATES | Usulan AUREKA Next / states | [AsyncStatePanel](../../components/AsyncStatePanel.tsx) | Usulan dengan dasar existing |
 | S112 · Responsive desktop, tablet & mobile | RESPONSIVE | Usulan AUREKA Next / responsive | [AdaptiveWorkspaceShell](../../components/workspace/AdaptiveWorkspaceShell.tsx), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Usulan dengan dasar existing |
 | S113 · Motion storyboard | MOTION | Usulan AUREKA Next / motion | [AdaptiveWorkspaceShell](../../components/workspace/AdaptiveWorkspaceShell.tsx), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Usulan dengan dasar existing |
-| S114 · Workspace Kepala Ruangan | EXECUTIVE | Usulan / Workspace Kepala Ruangan | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
-| S115 · Workspace Komite PMKP | EXECUTIVE | Usulan / Workspace Komite PMKP | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
-| S116 · Workspace Direktur | EXECUTIVE | Usulan / Workspace Direktur | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
-| S117 · Workspace Administrator | EXECUTIVE | Usulan / Workspace Administrator | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Usulan dengan dasar existing |
+| S114 · Workspace Kepala Ruangan | EXECUTIVE | Usulan / Workspace Kepala Ruangan | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot pintasan role melalui capability guard; gate penerimaan terbuka |
+| S115 · Workspace Komite PMKP | EXECUTIVE | Usulan / Workspace Komite PMKP | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot pintasan role melalui capability guard; gate penerimaan terbuka |
+| S116 · Workspace Direktur | EXECUTIVE | Usulan / Workspace Direktur | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot pintasan role melalui capability guard; gate penerimaan terbuka |
+| S117 · Workspace Administrator | EXECUTIVE | Usulan / Workspace Administrator | [HomeLandingWorkspace](../../components/HomeLandingWorkspace.tsx) | Pilot pintasan role melalui capability guard; gate penerimaan terbuka |
 | S118 · Workflow Studio | WORKFLOW | Usulan / Workflow Studio | [AggregateReportStudio](../../components/workspace/AggregateReportStudio.tsx), [GovernanceWorkflowStudio](../../components/governance/GovernanceWorkflowStudio.tsx) | Pilot template review baca-saja dan review PDCA/PDSA dengan aksi domain RTL berizin; studio workflow umum belum ada |
 | S119 · Category-owned Skills — PMKP | SKILLS | Usulan / Category-owned Skills — PMKP | [continuum-skill-library](../../lib/aureka/continuum-skill-library.ts), [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx) | Pilot katalog kategori; akses berdasarkan guard existing |
 | S120 · Smart Data Grid — bulk review | DATA GRID | Usulan / Smart Data Grid — bulk review | [RiskManagementWorkspace](../../components/RiskManagementWorkspace.tsx) | Usulan dengan dasar existing |
@@ -149,3 +149,11 @@ Baseline ae8c13875f6384e8e34020e266d5b8a15bb91e3f. ID layar, arketipe, dan entry
 | S143 · Session restore — perubahan scope | OVERLAY | Workspace / restore | [ArcticCategoryNavigation](../../components/navigation/ArcticCategoryNavigation.tsx), [continuum-session](../../lib/aureka/continuum-session.ts) | Pilot restore sematan; [batas](SESSION_FOCUS_S098_S102_S143.md) |
 | S144 · Smart Data Grid — filter & saved views | OVERLAY | Grid / filters | [PatientSafetyWorkspace](../../components/PatientSafetyWorkspace.tsx) | Pilot sebagian |
 | S145 · Bulk actions — review perubahan | DATA GRID | Grid / bulk | [RiskManagementWorkspace](../../components/RiskManagementWorkspace.tsx) | Pilot Register Risiko · [cakupan dan batas verifikasi](RISK_BULK_S145.md) |
+
+
+### Increment 30 November 2026 — dashboard berbasis peran
+S114–S117 memakai prioritas navigasi dari role aktual, tanpa role baru atau grant. PIC bukan otomatis Kepala Ruangan; tidak mengubah pemetaan jabatan. Filter capability menggunakan guard navigasi existing dan diperiksa lagi saat klik. Dashboard dan KPI di-remount saat konteks akun/unit/izin berubah. Semua baris tetap memerlukan bukti runtime dan penerimaan pengguna; bukan 100% coverage.
+
+
+### Status inventaris setelah pembaruan visual
+145 ID layar: 56 pilot, 63 terpetakan, 26 usulan, 0 lainnya. Kategori status adalah bukti pemetaan/implementasi parsial, bukan persentase penerimaan. Pengujian browser publik dan role ditambahkan pada PR ini; hasil menunggu CI.

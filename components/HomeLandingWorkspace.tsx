@@ -6,6 +6,7 @@ import type { NavigateFn } from '@/lib/aureka/focus'
 import HomeKpis from '@/components/HomeKpis'
 import OperationalSignalsPanel from '@/components/governance/OperationalSignalsPanel'
 import OperationsCenter from '@/components/workspace/OperationsCenter'
+import {resolveDashboardRole,type DashboardDestination} from '@/lib/aureka/dashboard-role'
 
 type Room = { id: number; name: string }
 type Props = {
@@ -19,6 +20,9 @@ type Props = {
   manager: boolean
   scopeToRoom?: boolean
   continuum?: boolean
+  dashboardRole?: string|null
+  canOpenDestination?: (destination:DashboardDestination)=>boolean
+  onOpenDestination?: (destination:DashboardDestination)=>void
   onNavigate: NavigateFn
   availableModules: string[]
   operations?: {scopeKey:string;role:string;roomId:number|null;canOpenRealcost:boolean}
@@ -27,7 +31,7 @@ type Props = {
 }
 
 export default function HomeLandingWorkspace({
-  supabase,userName,userId,rooms,isAdmin,roomId,roomName,manager,scopeToRoom=false,continuum=false,onNavigate,availableModules,onReminderRead,onAskNara,operations
+  supabase,userName,userId,rooms,isAdmin,roomId,roomName,manager,scopeToRoom=false,continuum=false,dashboardRole,canOpenDestination,onOpenDestination,onNavigate,availableModules,onReminderRead,onAskNara,operations
 }:Props) {
   // Pengingat aktif hanya ditampilkan sampai pengguna menandainya sudah dibaca.
   // Status baca disimpan per akun di database; pesan asli pada Chat Komite PMKP tetap utuh.
@@ -167,6 +171,7 @@ export default function HomeLandingWorkspace({
     return()=>{cancelled=true}
   },[supabase,userId,scopeToRoom,roomId,roomName,refreshKey])
 
+  const roleProfile=continuum&&canOpenDestination&&onOpenDestination?resolveDashboardRole(dashboardRole,canOpenDestination):null
   const firstName = userName.trim().split(/\s+/)[0] || 'Pengguna'
   const greeting = (() => {
     const h = Number(new Intl.DateTimeFormat('en-US',{hour:'2-digit',hour12:false,timeZone:'Asia/Pontianak'}).format(new Date()))
@@ -248,6 +253,11 @@ export default function HomeLandingWorkspace({
       [data-continuum-dashboard] .ccWorkCount{border:0;border-radius:6px;background:var(--aureka-dialog-muted)}
       [data-continuum-dashboard] .ccNotice{background:var(--aureka-dialog-muted);border-color:var(--aureka-canvas-divider);color:var(--aureka-color-foreground)}
       [data-continuum-dashboard] .ccReminder{border-radius:8px}
+      .ccRoleLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px}
+      .ccRoleLink{display:grid;gap:4px;text-align:left;min-width:0;min-height:68px;background:var(--aureka-dialog-surface);color:var(--aureka-color-foreground);border:1px solid var(--aureka-canvas-divider);border-radius:8px;padding:12px;cursor:pointer}
+      .ccRoleLink:hover{border-color:var(--aureka-color-primary)}
+      .ccRoleLink small{color:var(--aureka-canvas-muted);line-height:1.4;overflow-wrap:anywhere}
+      .ccRoleLink:focus-visible{outline:2px solid var(--aureka-color-primary);outline-offset:2px}
       @media(max-width:950px){[data-continuum-dashboard] .ccExecutiveDeck{grid-template-columns:minmax(0,1fr)}}
       @media(max-width:520px){[data-continuum-dashboard] .ccHeroActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}[data-continuum-dashboard] .ccActionBtn{white-space:normal;overflow-wrap:anywhere;min-width:0}}
     `}</style>
@@ -255,7 +265,7 @@ export default function HomeLandingWorkspace({
     <header className="ccHero">
       <div>
 
-        {continuum&&<p className="ccEyebrow">Dashboard · Ringkasan operasional</p>}
+        {continuum&&<p className="ccEyebrow">Dashboard · {roleProfile?.label||'Ringkasan operasional'}</p>}
         <h1>{greeting}, {firstName}.</h1>
         <div className="ccHeroActions">
           {availableModules.includes('quality')&&<button type="button" className="ccActionBtn primary" onClick={()=>onNavigate('logbook')}>Buka logbook</button>}
@@ -282,9 +292,13 @@ export default function HomeLandingWorkspace({
 
     <section className="ccSection ccPerformanceSection" aria-label="Ringkasan operasional">
       <div className="ccSectionHead"><h2>Ringkasan kinerja</h2></div>
-      <div className="ccPanel"><HomeKpis key={refreshKey} supabase={supabase} rooms={rooms} isAdmin={isAdmin||manager} roomId={roomId} showSafety={isAdmin||manager} onNavigate={onNavigate}/></div>
+      <div className="ccPanel"><HomeKpis key={JSON.stringify([userId,roomId,isAdmin,manager,refreshKey,rooms.map(r=>[r.id,r.name])])} supabase={supabase} rooms={rooms} isAdmin={isAdmin||manager} roomId={roomId} showSafety={isAdmin||manager} onNavigate={onNavigate}/></div>
     </section>
 
+    {roleProfile&&roleProfile.destinations.length>0&&<section className="ccSection" aria-label="Prioritas workspace sesuai peran" data-dashboard-role-workspace={dashboardRole}>
+      <div className="ccSectionHead"><div><h2>{roleProfile.label}</h2><p>{roleProfile.description}</p></div></div>
+      <div className="ccRoleLinks">{roleProfile.destinations.map(destination=><button key={destination.module+':'+destination.section} type="button" className="ccRoleLink" data-dashboard-destination={destination.module+':'+destination.section} onClick={()=>onOpenDestination?.(destination)}><strong>{destination.label}</strong><small>{destination.description}</small></button>)}</div>
+    </section>}
     {continuum?<div className="ccExecutiveDeck" data-continuum-executive-deck>
       {pendingSection}
       <div className="ccExecutiveTools">{signalsSection}{operationSection}</div>
