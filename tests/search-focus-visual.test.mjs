@@ -15,3 +15,12 @@ test('global header search keeps a single integrated focus treatment', () => {
   assert.match(home, /aria-controls=\{globalSearch\.trim\(\)/)
   assert.match(home, /onChange=\{e=>dispatchWorkspaceSearch\(e\.target\.value\)\}/)
 })
+
+
+test('spatial header gives brand and input distinct shrink-safe grid tracks',()=>{
+ const bundle=readFileSync(new URL('../app/aureka-global.css',import.meta.url),'utf8')
+ assert.match(bundle,/grid-template-columns:minmax\(270px,max-content\) minmax\(0,1fr\)/)
+ assert.match(bundle,/\.spatialBrandGroup \.arcticWordmark\{display:block!important;flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden/)
+ assert.match(bundle,/\.workspaceGlobalSearch\[data-open="true"\]\{display:flex!important/)
+ assert.match(bundle,/\.workspaceGlobalSearch>input\[type="search"\]\{flex:1 1 0!important;width:0!important;min-width:0!important/)
+})

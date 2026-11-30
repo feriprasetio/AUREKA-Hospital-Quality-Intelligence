@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
-test('header contains a single search launcher, dedicated appearance control and workspace scope', () => {
+test('header contains direct record input, module shortcut and dedicated appearance control', () => {
   const home = read('components/HomeClient.tsx')
   const start = home.indexOf('<header className="workspaceHeaderBar">')
   const header = home.slice(start, home.indexOf('</header>', start))

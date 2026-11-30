@@ -325,24 +325,17 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 }
 @media(prefers-reduced-motion:reduce){.workspaceRoot[data-arctic-shell="continuum"] .arcticCategoryNav *{transition:none!important;animation:none!important;}}
 
-/* Single visible search launcher; record search remains scoped to the active page.
-   No global patient index or new data access is introduced. */
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceSearchToggle {display:none !important;}
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .arcticExecutiveCommand {grid-area:find;min-width:0;}
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .arcticExecutiveCommand .arcticQuickTrigger {width:44px;height:44px;min-height:44px;display:flex;justify-content:center;align-items:center;gap:8px;color:var(--executive-on)!important;background:transparent!important;border:0!important;border-radius:8px!important;box-shadow:none!important;cursor:pointer;}
-.workspaceRoot[data-arctic-shell="continuum"] .arcticExecutiveCommand .arcticQuickTrigger>span,.workspaceRoot[data-arctic-shell="continuum"] .arcticExecutiveCommand .arcticQuickTrigger kbd {display:none;}
-.workspaceRoot[data-arctic-shell="continuum"] .arcticExecutiveCommand .arcticQuickTrigger svg {width:18px;height:18px;}
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .arcticExecutiveCommand .arcticQuickTrigger:hover {background:#ffffff18!important;}
-@media(min-width:1181px){
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .arcticExecutiveCommand {grid-area:search;}
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .arcticExecutiveCommand[data-search-open="true"] {display:none;}
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch:not([data-open="true"]) {display:none!important;}
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .arcticExecutiveCommand .arcticQuickTrigger {width:100%;min-height:40px;height:40px;justify-content:flex-start;padding:0 10px;background:#ffffff12!important;border:1px solid #ffffff27!important;font-size:13px;}
-  .workspaceRoot[data-arctic-shell="continuum"] .arcticExecutiveCommand .arcticQuickTrigger>span {display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--executive-muted);text-align:left;}
-  .workspaceRoot[data-arctic-shell="continuum"] .arcticExecutiveCommand .arcticQuickTrigger kbd {display:block;margin-left:auto;color:var(--executive-muted);border-color:#ffffff30;flex:none;}
-}
-.arcticQuickDataAction{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;text-align:left;min-height:44px;font:inherit;color:var(--aureka-color-foreground);background:var(--aureka-color-primary-soft);border:1px solid var(--aureka-canvas-divider);border-radius:9px;cursor:pointer;}
-.arcticQuickDataAction small{display:block;color:var(--aureka-canvas-muted);margin-top:4px;}
+/* Direct record input and a distinct module shortcut: never replace the input with a launcher. */
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch[data-open="true"]{display:flex!important;align-items:center!important;grid-area:search!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;gap:8px!important;box-sizing:border-box!important;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch>input[type="search"]{flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;padding:0!important;cursor:text;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialSearchIcon{display:grid!important;place-items:center;flex:0 0 28px!important;width:28px!important;min-width:0!important;height:40px!important;min-height:40px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--executive-muted)!important;padding:0!important;cursor:text;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialSearchIcon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .arcticExecutiveCommand{flex:0 0 auto;min-width:0;display:flex;align-items:center;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialModuleShortcut{display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:4px 7px;border:1px solid #ffffff30;border-radius:6px;background:transparent;color:var(--executive-muted);font:inherit;cursor:pointer;white-space:nowrap;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialModuleShortcut:hover{background:#ffffff18;color:var(--executive-on);}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialModuleShortcut kbd{font:inherit;font-size:11px;border:0;padding:0;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialModuleShortcut>span{display:none;}
+@media(pointer:coarse),(max-width:720px){html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialModuleShortcut{min-height:44px;}html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialModuleShortcut kbd{display:none;}html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar .workspaceGlobalSearch .spatialModuleShortcut>span{display:block;font-size:12px;}}
 .arcticQuickBody label{font-size:12px;font-weight:650;}
 .arcticQuickResults button{border:0;border-radius:8px;background:transparent;}
 .arcticQuickResults button strong{font-size:13px;}
@@ -365,7 +358,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .workspaceRoot[data-spatial-position] > .workspaceContent > .spatialWorkspaceContext{grid-column:1;grid-row:3;}
 .workspaceRoot[data-spatial-position] > .workspaceContent > .workspacePillNavigation{grid-column:1;grid-row:4;}
 .workspaceRoot[data-spatial-position] > .workspaceContent > .moduleEnter{grid-column:1;grid-row:5;min-width:0;max-width:100%;padding:16px clamp(12px,2vw,24px)!important;}
-.workspaceRoot[data-spatial-position] .spatialBrandGroup{grid-area:menu;display:flex;align-items:center;gap:7px;min-width:0;}
+.workspaceRoot[data-spatial-position] .spatialBrandGroup{grid-area:menu;display:flex;align-items:center;gap:7px;min-width:0;max-width:100%;}
 .workspaceRoot[data-spatial-position] .spatialHeaderToggle{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#e7f1fa;cursor:pointer;}
 .workspaceRoot[data-spatial-position] .spatialHeaderToggle:hover{background:#ffffff18;}
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar :is(.workspaceThemeButton,.workspaceFullscreenButton){display:none!important;}
@@ -374,15 +367,20 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .workspaceRoot[data-spatial-position] .spatialSettingsTrigger svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
 @media(max-width:1180px){.workspaceRoot[data-spatial-position] .spatialSettingsTrigger{padding:2px;flex-direction:column;gap:1px;}.workspaceRoot[data-spatial-position] .spatialSettingsTrigger>span{font-size:9px;line-height:1.1;}.workspaceRoot[data-spatial-position] .spatialSettingsTrigger svg{width:17px;height:17px;}}
 .workspaceRoot[data-spatial-position] .spatialHeaderToggle svg,.workspaceRoot[data-spatial-position] .spatialGlyph,.workspaceRoot[data-spatial-position] .spatialCycleButton svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none;}
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticHome{min-width:0!important;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticHome{display:flex!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:100%!important;justify-content:flex-start!important;align-items:center!important;gap:8px!important;overflow:hidden!important;padding:0 4px!important;box-sizing:border-box!important;}
+.workspaceRoot[data-spatial-position] .spatialBrandGroup .arcticHome .brandLogoWrap{flex:0 0 34px;min-width:34px;}
+.workspaceRoot[data-spatial-position] .spatialBrandGroup .arcticWordmark{display:block!important;flex:1 1 auto;min-width:0;max-width:100%;overflow:hidden;}
+.workspaceRoot[data-spatial-position] .spatialBrandGroup .arcticWordmark small{display:block;white-space:normal!important;overflow-wrap:anywhere;font-size:10px;line-height:1.15;}
+@media(max-width:420px){.workspaceRoot[data-spatial-position] .spatialBrandGroup{gap:3px;}.workspaceRoot[data-spatial-position] .spatialBrandGroup .arcticWordmark small{font-size:9px;}.workspaceRoot[data-spatial-position] .spatialBrandGroup .arcticHome{gap:5px!important;}}
+
 @media(min-width:1181px){
- html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:230px minmax(120px,1fr) repeat(3,44px) minmax(92px,auto) minmax(125px,190px)!important;grid-template-areas:"menu search nara inbox bell display profile"!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(270px,max-content) minmax(0,1fr) repeat(3,44px) minmax(92px,auto) minmax(125px,190px)!important;grid-template-areas:"menu search nara inbox bell display profile"!important;}
 }
 @media(min-width:721px) and (max-width:1180px){
- html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(95px,1fr) repeat(5,44px) minmax(60px,130px)!important;grid-template-areas:"menu find nara inbox bell display profile" "search search search search search search search"!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(235px,1fr) repeat(4,44px) minmax(60px,130px)!important;grid-template-areas:"menu nara inbox bell display profile" "search search search search search search"!important;}
 }
 @media(max-width:720px){
- html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(90px,1fr) repeat(3,44px)!important;grid-template-areas:"menu find display bell" "profile profile nara inbox" "search search search search"!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(90px,1fr) repeat(3,44px)!important;grid-template-areas:"menu menu display bell" "profile profile nara inbox" "search search search search"!important;}
 }
 .workspaceRoot[data-spatial-position] .spatialWorkspaceContext{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;flex-wrap:wrap;padding:12px clamp(12px,2vw,24px) 4px;color:var(--executive-ink);}
 .workspaceRoot[data-spatial-position] .spatialBreadcrumb{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0;flex-wrap:wrap;}
