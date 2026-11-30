@@ -1,5 +1,6 @@
 'use client'
 import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedActionsPanel'
+import IncidentImprovementTrace from '@/components/patient-safety/IncidentImprovementTrace'
 import { aggregateSafetyCultureResponses } from '@/lib/patient-safety/survey-aggregation'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 
@@ -1221,6 +1222,7 @@ export default function PatientSafetyWorkspace({
           {section.letter === 'D' ? <GradeBox data={incidentData} /> : null}
         </section>)}
         {isSuperAdmin&&incidentId&&<SourceLinkedActionsPanel key={incidentId} sourceKind="incident" sourceId={incidentId}/>}
+        {canManageWorkflow&&incidentId&&<IncidentImprovementTrace key={incidentId} incidentId={incidentId}/>}
         <div className="psFormFooter"><div className="psMuted" style={{ fontSize: 12 }}>{incidentCode ? 'Kode: ' + incidentCode : 'Laporan baru, kode dibuat otomatis saat disimpan.'}</div>
           <div className="psActions">
             {canManageWorkflow && incidentId ? <>

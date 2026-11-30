@@ -1,0 +1,3 @@
+# Incident improvement trace
+
+Exact incident-to-investigation and reactive FMEA links, authorized risk and mitigation relations, distinct active source-linked RTL and latest recorded evaluation. Counts only; no raw incident narrative or patient identifiers. Restricted to ADMIN/PMKP with workflow, incident, investigation and risk permission plus unit scope. The 90-day same-unit/type signal excludes drafts, same-day records and future dates; it is not an adjudicated recurrence measure or evidence of causal control effectiveness. No data or statuses automatically changed. SQL migration verified anonymous denial. Production has 46 draft incidents; positive authenticated end-to-end acceptance remains open.
