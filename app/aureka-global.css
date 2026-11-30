@@ -346,3 +346,114 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .arcticQuickBody label{font-size:12px;font-weight:650;}
 .arcticQuickResults button{border:0;border-radius:8px;background:transparent;}
 .arcticQuickResults button strong{font-size:13px;}
+
+/* Spatial Navigation: one registry, one component, four edges and three modes.
+   Fixed bottom bar reserves its measured space; lateral rail participates in layout. */
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] {
+  --spatial-width:248px; --spatial-canvas:#f5f7fa;
+  width:100%!important;max-width:none!important;margin:0!important;padding:0!important;gap:0!important;
+  background:var(--spatial-canvas)!important;background-image:none!important;border:0!important;border-radius:0!important;
+  grid-template-columns:minmax(0,1fr)!important;
+}
+html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position]{--spatial-canvas:#111c27;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] > .workspaceContent{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto 1fr;align-items:start!important;gap:0!important;
+ padding:0!important;margin:0!important;min-height:100dvh;overflow:visible!important;background:var(--spatial-canvas)!important;
+}
+.workspaceRoot[data-spatial-position] > .workspaceContent > .workspaceHeaderBar{grid-column:1/-1;grid-row:1;z-index:80;}
+.workspaceRoot[data-spatial-position] > .workspaceContent > .spatialNavigation{grid-column:1/-1;grid-row:2;}
+.workspaceRoot[data-spatial-position] > .workspaceContent > .spatialWorkspaceContext{grid-column:1;grid-row:3;}
+.workspaceRoot[data-spatial-position] > .workspaceContent > .workspacePillNavigation{grid-column:1;grid-row:4;}
+.workspaceRoot[data-spatial-position] > .workspaceContent > .moduleEnter{grid-column:1;grid-row:5;min-width:0;max-width:100%;padding:16px clamp(12px,2vw,24px)!important;}
+.workspaceRoot[data-spatial-position] .spatialBrandGroup{grid-area:menu;display:flex;align-items:center;gap:7px;min-width:0;}
+.workspaceRoot[data-spatial-position] .spatialHeaderToggle{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#e7f1fa;cursor:pointer;}
+.workspaceRoot[data-spatial-position] .spatialHeaderToggle:hover{background:#ffffff18;}
+.workspaceRoot[data-spatial-position] .spatialHeaderToggle svg,.workspaceRoot[data-spatial-position] .spatialGlyph,.workspaceRoot[data-spatial-position] .spatialCycleButton svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticHome{min-width:0!important;}
+@media(min-width:1181px){
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:230px minmax(120px,1fr) repeat(5,44px) minmax(125px,190px)!important;grid-template-areas:"menu search nara inbox theme fullscreen bell profile"!important;}
+}
+@media(min-width:721px) and (max-width:1180px){
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(95px,1fr) repeat(5,44px) minmax(60px,130px)!important;grid-template-areas:"menu find nara inbox theme bell profile" "search search search search search search search"!important;}
+}
+@media(max-width:720px){
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{grid-template-columns:minmax(90px,1fr) repeat(3,44px)!important;grid-template-areas:"menu find theme bell" "profile profile nara inbox" "search search search search"!important;}
+}
+.workspaceRoot[data-spatial-position] .spatialWorkspaceContext{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;flex-wrap:wrap;padding:12px clamp(12px,2vw,24px) 4px;color:var(--executive-ink);}
+.workspaceRoot[data-spatial-position] .spatialBreadcrumb{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0;flex-wrap:wrap;}
+.workspaceRoot[data-spatial-position] .spatialBreadcrumb>span{opacity:.75;}
+.workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceContext{display:flex!important;align-items:center!important;min-width:0!important;max-width:100%!important;width:auto!important;flex:0 1 auto!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+.workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceContext>span{display:none!important;}
+.workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceUnitSelect{position:relative;min-width:0;width:min(240px,100%);}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .spatialWorkspaceContext .workspaceUnitSelect select{width:100%!important;max-width:100%!important;min-height:40px!important;border:1px solid var(--executive-line)!important;background:var(--executive-nav)!important;color:var(--executive-ink)!important;border-radius:8px!important;padding:6px 30px 6px 12px!important;font-weight:650;appearance:none;}
+.workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceUnitLabel{display:none!important;}
+.workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceUnitChevron{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--executive-ink);}
+.workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceUnitChevron svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .spatialNavigation{margin:0!important;border:0!important;border-radius:0!important;min-width:0;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryMobile{display:none!important;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryBar{display:flex;gap:5px;min-width:0;padding:5px 12px;align-items:center;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip{display:flex!important;flex:1 1 auto;overflow-x:auto;gap:3px;padding:0;scrollbar-width:thin;}
+.workspaceRoot[data-spatial-position] .spatialCategoryNode{flex:0 0 auto;min-width:0;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip .spatialCategoryNode>button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;box-shadow:none!important;white-space:nowrap;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip button[aria-current="true"]{box-shadow:none!important;background:var(--executive-selected)!important;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticFullLabel{display:none!important;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticShortLabel{display:inline!important;}
+.workspaceRoot[data-spatial-position] .spatialNavigation[data-mode="compact"] :is(.arcticShortLabel,.spatialChevron){display:none!important;}
+.workspaceRoot[data-spatial-position] .spatialNavigation[data-mode="compact"] .spatialCategoryNode>button{justify-content:center;min-width:44px;}
+.workspaceRoot[data-spatial-position] .spatialNavHeading{display:flex;align-items:center;justify-content:space-between;gap:5px;flex:none;}
+.workspaceRoot[data-spatial-position] .spatialNavHeading>span{display:none;font-size:10px;font-weight:750;letter-spacing:.09em;opacity:.75;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .spatialCycleButton{display:grid;place-items:center;border:0;background:transparent;min-width:44px;min-height:44px;color:var(--executive-ink);}
+.workspaceRoot[data-spatial-position] .spatialChevron{margin-left:auto!important;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticActionsTrigger{min-width:44px;min-height:44px;flex:none;}
+.workspaceRoot[data-spatial-position] .spatialPreferences{grid-column:1/-1;display:grid;gap:8px;padding:6px;border-bottom:1px solid var(--executive-line);padding-bottom:12px;}
+.workspaceRoot[data-spatial-position] .spatialPreferences>strong{font-size:12px;}
+.workspaceRoot[data-spatial-position] .spatialChoices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;}
+.workspaceRoot[data-spatial-position] .spatialPreferences .spatialChoices button{min-height:44px;padding:6px 4px;text-align:center;display:grid;place-items:center;font-size:11px;border:1px solid var(--executive-line);}
+.workspaceRoot[data-spatial-position] .spatialPreferences .spatialChoices button[aria-pressed="true"]{background:var(--executive-selected);font-weight:750;border-color:var(--executive-focus);}
+.workspaceRoot[data-spatial-mode="compact"]{--spatial-width:64px!important;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position="left"]:not([data-spatial-mode="hidden"]) > .workspaceContent{grid-template-columns:var(--spatial-width) minmax(0,1fr)!important;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position="right"]:not([data-spatial-mode="hidden"]) > .workspaceContent{grid-template-columns:minmax(0,1fr) var(--spatial-width)!important;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]):not([data-spatial-mode="hidden"]) > .workspaceContent > .spatialNavigation{grid-column:1;grid-row:2/6;position:sticky;top:var(--aur-header-h,56px);align-self:start;min-height:calc(100dvh - var(--aur-header-h,56px));z-index:60;}
+.workspaceRoot[data-spatial-position="right"]:not([data-spatial-mode="hidden"]) > .workspaceContent > .spatialNavigation{grid-column:2;}
+.workspaceRoot[data-spatial-position="left"]:not([data-spatial-mode="hidden"]) > .workspaceContent > :is(.spatialWorkspaceContext,.workspacePillNavigation,.moduleEnter){grid-column:2;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="expanded"] .spatialNavHeading>span{display:block;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticCategoryBar{flex-direction:column;align-items:stretch;max-height:calc(100dvh - var(--aur-header-h,56px));padding:9px 8px;overflow:visible;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticCategoryStrip{flex-direction:column;align-items:stretch;overflow-x:hidden;overflow-y:auto;min-height:0;max-height:calc(100dvh - var(--aur-header-h,56px) - 110px);}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .spatialCategoryNode>button{width:100%;text-align:left;justify-content:flex-start;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="compact"] .spatialCategoryNode>button{justify-content:center;padding:6px;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticActionsTrigger{width:100%;}
+.workspaceRoot[data-spatial-position="left"] .spatialNavigation{border-right:1px solid var(--executive-line)!important;}
+.workspaceRoot[data-spatial-position="right"] .spatialNavigation{border-left:1px solid var(--executive-line)!important;}
+.workspaceRoot[data-spatial-position] .spatialChildren{padding:3px 0 5px 18px;border-left:1px solid var(--executive-line);margin-left:18px;}
+.workspaceRoot[data-spatial-position] .spatialChildren[hidden]{display:none!important;}
+.workspaceRoot[data-spatial-position] .spatialChildren>button{display:block;text-align:left;width:100%;white-space:normal!important;font-size:12px!important;font-weight:500!important;min-height:40px!important;padding:7px 8px!important;}
+.workspaceRoot[data-spatial-position] .spatialChildren>button[aria-current="page"]{background:var(--executive-selected)!important;font-weight:750!important;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticMegaMenu{position:fixed;top:calc(var(--aur-header-h,56px) + 8px);bottom:auto;left:calc(var(--spatial-width) + 8px);right:auto;transform:none;width:min(660px,calc(100vw - var(--spatial-width) - 20px));max-height:calc(100dvh - var(--aur-header-h,56px) - 20px);}
+.workspaceRoot[data-spatial-position="right"] .spatialNavigation .arcticMegaMenu{right:calc(var(--spatial-width) + 8px);left:auto;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticMegaMenu[data-actions]{width:min(370px,calc(100vw - var(--spatial-width) - 20px));}
+.workspaceRoot[data-spatial-position="top"] .spatialNavigation{position:sticky;top:var(--aur-header-h,56px);z-index:60;}
+.workspaceRoot[data-spatial-position="bottom"]:not([data-spatial-mode="hidden"]) > .workspaceContent > .spatialNavigation,.workspaceRoot[data-spatial-dock="true"] > .workspaceContent > .spatialNavigation{position:fixed;bottom:0;left:0;right:0;z-index:60;padding-bottom:env(safe-area-inset-bottom,0px)!important;border-top:1px solid var(--executive-line)!important;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme]:is([data-spatial-position="bottom"]:not([data-spatial-mode="hidden"]),[data-spatial-dock="true"]) > .workspaceContent{padding-bottom:calc(var(--spatial-nav-height,60px) + 12px)!important;}
+.workspaceRoot[data-spatial-position="bottom"] .spatialNavigation .arcticMegaMenu{top:auto;bottom:calc(100% + 8px);max-height:min(65dvh,570px);}
+.workspaceRoot[data-spatial-position="bottom"] .spatialNavigation .arcticCategoryBar{justify-content:center;}
+.workspaceRoot[data-spatial-position="bottom"] .spatialNavigation .arcticCategoryStrip{flex:0 1 auto;}
+.workspaceRoot[data-spatial-mode="hidden"]:not([data-spatial-dock="true"]) .spatialNavigation{display:none!important;}
+.workspaceRoot[data-spatial-dock="true"] .spatialNavigation{min-height:0!important;}
+.workspaceRoot[data-spatial-position] .spatialQuickDock{display:flex;justify-content:center;gap:6px;overflow-x:auto;padding:8px;}
+.workspaceRoot[data-spatial-position] .spatialQuickDock button{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:var(--executive-rail);color:var(--executive-ink);}
+.workspaceRoot[data-spatial-position] .spatialQuickDock button[aria-current="true"]{background:var(--executive-selected);box-shadow:inset 0 -2px var(--executive-focus);}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticWorkspacePins{max-width:100%;margin:0;padding:4px;overflow:auto;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticWorkspacePins{display:none;}
+@media(max-width:720px){
+ .workspaceRoot[data-spatial-position] .spatialWorkspaceContext{padding:8px 10px;}
+ .workspaceRoot[data-spatial-position] .spatialNavigation .arcticMegaMenu[data-executive-menu]{width:calc(100vw - 16px);left:8px;right:auto;}
+ .workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticMegaMenu{left:8px!important;right:8px!important;width:calc(100vw - 16px)!important;}
+ .workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryBar{padding:4px 6px;}
+ .workspaceRoot[data-spatial-position] .spatialQuickDock{justify-content:flex-start;}
+}
+@media print{
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] > .workspaceContent{display:block!important;padding:0!important;}
+ .workspaceRoot[data-spatial-position] .spatialNavigation,.workspaceRoot[data-spatial-position] .spatialWorkspaceContext{display:none!important;}
+}
+@media(prefers-reduced-motion:no-preference){.workspaceRoot[data-spatial-position] .spatialNavigation button{transition:background-color 150ms ease,color 150ms ease;}}
+html[data-motion="off"] .workspaceRoot[data-spatial-position] .spatialNavigation button{transition:none!important;}

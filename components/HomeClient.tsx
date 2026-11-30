@@ -28,6 +28,7 @@ import { clearContinuumSession } from '@/lib/aureka/continuum-session'
 import UnifiedModuleNavigation from '@/components/navigation/UnifiedModuleNavigation'
 import ArcticCategoryNavigation from '@/components/navigation/ArcticCategoryNavigation'
 import ArcticQuickNavigation from '@/components/navigation/ArcticQuickNavigation'
+import { DEFAULT_SPATIAL, SPATIAL_NAV_KEY, readSpatialPreferences, saveSpatialPreferences, cycleSpatialMode, effectiveSpatialMode, type SpatialPreferences } from '@/lib/ui/spatial-navigation'
 import ModuleErrorBoundary from '@/components/layout/ModuleErrorBoundary'
 import {useIdleLogout} from '@/components/layout/useIdleLogout'
 const PicPerformanceWorkspace=dynamic(()=>import('@/components/PicPerformanceWorkspace'),{ssr:false,loading:()=>workspaceChunkLoading('Monitoring Kinerja PIC')})
@@ -197,6 +198,18 @@ export default function HomeClient(){
  },[user?.id,role,roomsList,selectedWorkspaceRoomId,selectedQualityRoomId,room?.id,allRoomsScope])
  const mobileSidebar=useAccessibleSidebar()
  const [sidebarIsCollapsed,setSidebarCollapsed]=useState(false)
+ const [spatial,setSpatial]=useState<SpatialPreferences>(DEFAULT_SPATIAL)
+ const [spatialNarrow,setSpatialNarrow]=useState(false)
+ useEffect(()=>{
+  const media=window.matchMedia('(max-width:900px)')
+  const resize=()=>setSpatialNarrow(media.matches)
+  const refresh=()=>setSpatial(readSpatialPreferences())
+  const sync=(event:StorageEvent)=>{if(event.key===SPATIAL_NAV_KEY||event.key===null)refresh()}
+  resize();refresh();media.addEventListener('change',resize);window.addEventListener('storage',sync)
+  return()=>{media.removeEventListener('change',resize);window.removeEventListener('storage',sync)}
+ },[])
+ const updateSpatial=(next:SpatialPreferences)=>setSpatial(saveSpatialPreferences(next))
+ const spatialMode=effectiveSpatialMode(spatial,spatialNarrow)
  // Data-first opsional (default kartu). Pilihan diingat per perangkat; ?arctic=1/0 tetap berlaku.
  const [arcticPreview,setArcticPreview]=useState(false)
  const [arcticNavigation,setArcticNavigation]=useState(true)
@@ -1121,7 +1134,21 @@ export default function HomeClient(){
    </div>
   </main>
  }
- if(view==='workspace')return <main data-aureka-theme="arktik" data-arctic-shell={arcticNavigation?'continuum':undefined} data-arctic-preview={arcticPreview?'true':undefined} className={'workspaceRoot workspaceDesk'+(sidebarIsCollapsed&&!mobileSidebar.isMobile&&!arcticNavigation?' sidebarIsCollapsed':'')}>
+ const workspaceScopeControl=<div className="workspaceContext" title={(admin?(allRoomsScope?'Seluruh rumah sakit':activeWorkspaceRoom?.name||'Unit belum dipetakan'):manager?'Seluruh rumah sakit':room?.name||'Unit belum dipetakan')+' · '+currentContainer}>
+     {admin
+      ? <label className="workspaceUnitSelect" title="Cakupan ruangan untuk workspace">
+         <span className="workspaceUnitLabel" aria-hidden="true">Cakupan ruangan</span>
+         <span className="srOnly">Pilih cakupan ruangan untuk seluruh modul AUREKA</span>
+         <span className="workspaceUnitChevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
+         <select aria-label="Pilih cakupan ruangan seluruh modul AUREKA" value={allRoomsScope?'all':String(activeWorkspaceRoomId??'')} onChange={e=>{const raw=e.target.value;if(raw==='all'){updateWorkspaceRoom(null);return}const next=Number(raw);if(Number.isSafeInteger(next)&&next>0)updateWorkspaceRoom(next)}}>
+          <option value="all">Semua ruangan</option>
+          {roomsList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+         </select>
+        </label>
+      : <strong>{manager?"Seluruh rumah sakit":room?.name||"Unit belum dipetakan"}</strong>}
+     <span>{currentContainer}</span>
+    </div>
+ if(view==='workspace')return <main data-aureka-theme="arktik" data-arctic-shell={arcticNavigation?'continuum':undefined} data-arctic-preview={arcticPreview?'true':undefined} data-spatial-position={arcticNavigation?spatial.position:undefined} data-spatial-mode={arcticNavigation?spatialMode:undefined} data-spatial-dock={arcticNavigation&&spatial.mode==='hidden'&&spatial.dock?'true':undefined} className={'workspaceRoot workspaceDesk'+(sidebarIsCollapsed&&!mobileSidebar.isMobile&&!arcticNavigation?' sidebarIsCollapsed':'')}>
  <button type="button" className="workspaceSkipLink" onClick={()=>{const content=document.getElementById('workspace-main-content');content?.focus();content?.scrollIntoView({block:'start'})}}>Lewati navigasi ke area kerja</button>
  {!arcticNavigation&&<>{mobileSidebar.isMobile&&<button type="button" className="workspaceScrim" onClick={mobileSidebar.close} data-open={mobileSidebar.isOpen} aria-label="Tutup navigasi" aria-hidden="true" tabIndex={-1}/>}
  {mobileSidebar.isMobile&&typeof document!=='undefined'&&createPortal(
@@ -1170,7 +1197,7 @@ export default function HomeClient(){
  </aside></>}
  <section className="workspaceContent">
   <header className="workspaceHeaderBar">
-   {arcticNavigation&&<button type="button" className="arcticHome workspaceSidebarToggle" aria-label="AUREKA — Dashboard" title="Dashboard" onClick={()=>openMainModule('home')}>{logo('workspaceLogo')}<span className="arcticWordmark" aria-hidden="true"><b>AUREKA</b><small>Hospital Quality Intelligence</small></span></button>}
+   {arcticNavigation&&<div className="spatialBrandGroup"><button type="button" id="spatial-navigation-toggle" className="spatialHeaderToggle" title={spatial.mode==='hidden'?'Tampilkan navigasi':spatial.mode==='expanded'?'Ringkas navigasi':'Sembunyikan navigasi'} aria-label={spatial.mode==='hidden'?'Tampilkan navigasi':spatial.mode==='expanded'?'Ringkas navigasi':'Sembunyikan navigasi'} aria-expanded={spatial.mode!=='hidden'} aria-controls="arctic-spatial-navigation" onClick={()=>updateSpatial({...spatial,mode:cycleSpatialMode(spatial.mode)})}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d={spatial.position==='right'?'M15 4v16':spatial.position==='top'?'M3 10h18':spatial.position==='bottom'?'M3 14h18':'M9 4v16'}/></svg></button><button type="button" className="arcticHome workspaceSidebarToggle" aria-label="AUREKA — Dashboard" title="Dashboard" onClick={()=>openMainModule('home')}>{logo('workspaceLogo')}<span className="arcticWordmark" aria-hidden="true"><b>AUREKA</b><small>Hospital Quality Intelligence</small></span></button></div>}
    {!arcticNavigation&&mobileSidebar.isMobile&&<button type="button" ref={mobileSidebar.triggerRef} className="mobileMenuButton workspaceSidebarMenuButton" onClick={event=>mobileSidebar.open(event.currentTarget)} aria-label="Buka menu navigasi" title="Buka menu navigasi" aria-controls="aureka-primary-sidebar" aria-expanded={mobileSidebar.isOpen}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>}
    {!arcticNavigation&&!mobileSidebar.isMobile&&<button type="button" className="workspaceHeaderIcon workspaceSidebarToggle"
      onClick={()=>setSidebarCollapsed(value=>!value)}
@@ -1179,20 +1206,7 @@ export default function HomeClient(){
      aria-controls="aureka-primary-sidebar" aria-expanded={!sidebarIsCollapsed}>
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
    </button>}
-   <div className="workspaceContext" title={(admin?(allRoomsScope?'Seluruh rumah sakit':activeWorkspaceRoom?.name||'Unit belum dipetakan'):manager?'Seluruh rumah sakit':room?.name||'Unit belum dipetakan')+' · '+currentContainer}>
-     {admin
-      ? <label className="workspaceUnitSelect" title="Cakupan ruangan untuk workspace">
-         <span className="workspaceUnitLabel" aria-hidden="true">Cakupan ruangan</span>
-         <span className="srOnly">Pilih cakupan ruangan untuk seluruh modul AUREKA</span>
-         <span className="workspaceUnitChevron" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
-         <select aria-label="Pilih cakupan ruangan seluruh modul AUREKA" value={allRoomsScope?'all':String(activeWorkspaceRoomId??'')} onChange={e=>{const raw=e.target.value;if(raw==='all'){updateWorkspaceRoom(null);return}const next=Number(raw);if(Number.isSafeInteger(next)&&next>0)updateWorkspaceRoom(next)}}>
-          <option value="all">Semua ruangan · lintas unit</option>
-          {roomsList.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-         </select>
-        </label>
-      : <strong>{manager?"Seluruh rumah sakit":room?.name||"Unit belum dipetakan"}</strong>}
-     <span>{currentContainer}</span>
-    </div>
+   {!arcticNavigation&&workspaceScopeControl}
    {arcticNavigation&&<div className="arcticExecutiveCommand" data-search-open={mobileSearchOpen||!!globalSearch?'true':undefined}><ArcticQuickNavigation groups={visibleSidebarDomains} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer} onSelect={selectDomainDestination} onSearchData={()=>{setMobileSearchOpen(true);setSearchArmed(true);window.setTimeout(()=>document.getElementById('workspaceGlobalSearchInput')?.focus(),60)}}/></div>}
    <button type="button" className="workspaceHeaderIcon workspaceSearchToggle" title="Cari" aria-label="Cari data dalam modul ini" aria-expanded={mobileSearchOpen||!!globalSearch} onClick={toggleWorkspaceSearch}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.2 4.2"/></svg>
@@ -1237,7 +1251,7 @@ export default function HomeClient(){
     <span className="workspaceHeaderInitials" aria-hidden="true">{String(profile?.full_name||user?.email||'P').trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]?.toUpperCase()).join('')||'P'}</span><span className="workspaceHeaderProfileText"><b>{profile?.full_name||user?.email||'Pengguna'}</b><small>{ROLE_LABEL[role||'']||role||'Pengguna'}</small></span>
    </button>
   </header>
-  {arcticNavigation&&<ArcticCategoryNavigation groups={visibleSidebarDomains} key={continuumScopeKey} currentWorkspace={permissionsReady?continuumWorkspace:null} storageScope={permissionsReady&&user?.id&&role?continuumScopeKey:null} canOpenWorkspace={canOpenContinuumWorkspace} onOpenWorkspace={destination=>canOpenContinuumWorkspace(destination)&&navigateWorkspace(destination.module,destination.section)} activeCategoryId={activeDomainId} isActive={sidebarDestinationActive} onSelect={selectDomainDestination} onExit={()=>changeArcticNavigation(false)} previewEnabled={arcticPreview} onTogglePreview={changeArcticDataPreview} onLogout={()=>void logout()} mobileActions={[{id:'search',label:'Cari data di halaman ini',hint:'Cari catatan pada modul yang sedang dibuka',onClick:toggleWorkspaceSearch},{id:'theme',label:uiMode==='terang'?'Ganti ke tema gelap':'Ganti ke tema terang',hint:'Tampilan terang atau gelap',onClick:toggleUiMode}]} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer}/>}
+  {arcticNavigation&&<ArcticCategoryNavigation spatial={spatial} spatialMode={spatialMode} onSpatialChange={updateSpatial} groups={visibleSidebarDomains} key={continuumScopeKey} currentWorkspace={permissionsReady?continuumWorkspace:null} storageScope={permissionsReady&&user?.id&&role?continuumScopeKey:null} canOpenWorkspace={canOpenContinuumWorkspace} onOpenWorkspace={destination=>canOpenContinuumWorkspace(destination)&&navigateWorkspace(destination.module,destination.section)} activeCategoryId={activeDomainId} isActive={sidebarDestinationActive} onSelect={selectDomainDestination} onExit={()=>changeArcticNavigation(false)} previewEnabled={arcticPreview} onTogglePreview={changeArcticDataPreview} onLogout={()=>void logout()} mobileActions={[{id:'search',label:'Cari data di halaman ini',hint:'Cari catatan pada modul yang sedang dibuka',onClick:toggleWorkspaceSearch},{id:'theme',label:uiMode==='terang'?'Ganti ke tema gelap':'Ganti ke tema terang',hint:'Tampilan terang atau gelap',onClick:toggleUiMode}]} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer}/>}
   {idle.secondsLeft!=null&&typeof document!=='undefined'&&createPortal(<div className="idleWarnBackdrop"><div ref={idleDialogRef} tabIndex={-1} className="idleWarn" role="alertdialog" aria-modal="true" aria-labelledby="idle-warn-title" aria-describedby="idle-warn-desc">
    <strong id="idle-warn-title">Masih di sana?</strong>
    <p id="idle-warn-desc">Demi keamanan data pasien, AUREKA akan keluar otomatis dalam <b>{Math.floor(idle.secondsLeft/60)}:{String(idle.secondsLeft%60).padStart(2,'0')}</b>.</p>
@@ -1283,6 +1297,7 @@ export default function HomeClient(){
    </>}
    {supportTab==='broadcast'&&admin&&<div className="workspaceBroadcastPanel"><div className="workspaceBroadcastIntro"><strong>Pengumuman ke seluruh ruangan</strong><span>Pesan akan dikirim ke {roomsList.length} ruangan aktif melalui kanal komunikasi unit.</span></div><textarea value={broadcastDraft} onChange={event=>setBroadcastDraft(event.target.value)} rows={7} maxLength={4000} placeholder="Tulis pengumuman resmi untuk seluruh ruangan…" aria-label="Isi pengumuman massal"/><div className="workspaceBroadcastFooter"><span>{broadcastDraft.length}/4000 karakter</span><button type="button" disabled={broadcastSending||!broadcastDraft.trim()||!roomsList.length} onClick={()=>void sendMassAnnouncement()}>{broadcastSending?'Mengirim…':'Kirim ke seluruh ruangan'}</button></div></div>}
   </section>,document.body)}
+  {arcticNavigation&&<div className="spatialWorkspaceContext"><div className="spatialBreadcrumb"><span>{activeNavModuleLabel}</span><span aria-hidden="true">/</span><strong>{currentContainer}</strong></div>{workspaceScopeControl}</div>}
   {activeNavGroups.length>0&&<UnifiedModuleNavigation
    ariaLabel={'Navigasi '+activeRailTitle}
    title={activeRailTitle}
