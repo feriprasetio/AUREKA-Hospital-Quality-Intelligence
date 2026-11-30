@@ -77,6 +77,68 @@ const failure = <T,>(source: string, error: unknown): MetricRead<T> => ({
   error: error instanceof Error ? error.message : String((error as { message?: unknown })?.message || 'Sumber data tidak tersedia.'),
 })
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+const hasCounts = (value: unknown, keys: string[]): boolean =>
+  isRecord(value) && keys.every(key => isCount(value[key]))
+const isRate = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
+
+function validMonths(value: unknown, validated: boolean): boolean {
+  if (!Array.isArray(value)) return false
+  const seen = new Set<number>()
+  for (const row of value) {
+    if (!isRecord(row) || !isCount(row.month) || row.month < 1 || row.month > 12 ||
+      seen.has(row.month) || !isCount(row.total)) return false
+    if (validated && (!isCount(row.validated) || row.validated > row.total)) return false
+    seen.add(row.month)
+  }
+  return true
+}
+
+function validCategories(value: unknown): boolean {
+  return Array.isArray(value) && value.every(row =>
+    isRecord(row) && typeof row.label === 'string' && isCount(row.count)) &&
+    new Set(value.map(row => row.label)).size === value.length
+}
+
+// A null requested room lets the secured RPC resolve the effective unit.
+// A specific requested room must never display data returned for another unit.
+export function parseAurekaPortfolioSummary(
+  value: unknown, year: number, roomId: number | null,
+): AurekaPortfolioSummary {
+  const invalid = () => new Error('Ringkasan lintas modul tidak lengkap atau tidak sesuai cakupan.')
+  if (!isRecord(value) || value.year !== year ||
+      !(value.room_id === null || (isCount(value.room_id) && value.room_id > 0)) ||
+      (roomId !== null && value.room_id !== roomId) ||
+      typeof value.room_name !== 'string' || !value.room_name.trim()) throw invalid()
+  const { quality, clinical, incidents, risk, program } = value
+  if (!isRecord(quality) || !hasCounts(quality, ['active_indicators', 'records', 'validated']) ||
+      Number(quality.validated) > Number(quality.records) || !isRate(quality.validation_rate) ||
+      !validMonths(quality.monthly, true) || !validCategories(quality.categories)) throw invalid()
+  if (!isRecord(clinical) || !hasCounts(clinical, ['episodes', 'validated_episodes',
+      'clinical_pathway_audits', 'clinical_pathway_validated', 'clinical_death_audits', 'clinical_death_validated']) ||
+      Number(clinical.validated_episodes) > Number(clinical.episodes) ||
+      Number(clinical.clinical_pathway_validated) > Number(clinical.clinical_pathway_audits) ||
+      Number(clinical.clinical_death_validated) > Number(clinical.clinical_death_audits) ||
+      !isRate(clinical.validation_rate) || !validMonths(clinical.monthly, true) ||
+      !validCategories(clinical.categories)) throw invalid()
+  if (!isRecord(incidents) || !hasCounts(incidents, ['total', 'open', 'closed']) ||
+      Number(incidents.open) + Number(incidents.closed) > Number(incidents.total) || !validMonths(incidents.monthly, false)) throw invalid()
+  if (!isRecord(risk) || !hasCounts(risk, ['total', 'very_high', 'open', 'relationships']) ||
+      Number(risk.very_high) > Number(risk.total) || Number(risk.open) > Number(risk.total) ||
+      !validMonths(risk.monthly, false) || !validCategories(risk.levels) ||
+      !validCategories(risk.categories)) throw invalid()
+  if (!isRecord(program) || !hasCounts(program, ['recommendations', 'actions', 'open_actions', 'overdue_actions', 'completed_actions']) ||
+      Number(program.open_actions) > Number(program.actions) || Number(program.overdue_actions) > Number(program.open_actions) ||
+      Number(program.completed_actions) > Number(program.actions)) throw invalid()
+  // Open and completed actions may overlap under the existing status policy.
+  // Risk totals are current inventory, not the sum of annual monthly creations.
+  return value as unknown as AurekaPortfolioSummary
+}
+
 /**
  * Shared read-only contracts for cross-workspace indicators.
  * These functions reuse existing secured RPCs and preserve null/unavailable states.
@@ -91,11 +153,7 @@ export async function readAurekaPortfolioSummary(
   try {
     const { data, error } = await client.rpc(source, { p_year: year, p_room: roomId })
     if (error) return failure(source, error)
-    const sections = ['quality', 'clinical', 'incidents', 'risk', 'program'] as const
-    if (!data || sections.some(key => !data[key] || typeof data[key] !== 'object' || Array.isArray(data[key]))) {
-      return failure(source, new Error('Ringkasan belum memuat seluruh bagian yang diperlukan.'))
-    }
-    return { status: 'complete', data: data as AurekaPortfolioSummary, source, retrievedAt: stamp() }
+    return { status: 'complete', data: parseAurekaPortfolioSummary(data, year, roomId), source, retrievedAt: stamp() }
   } catch (error) {
     return failure(source, error)
   }
