@@ -242,10 +242,11 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   const [clinicalTab, setClinicalTab] = useState<ClinicalTab>('clinical')
   const [indicatorData, setIndicatorData] = useState<IndicatorDataset>({ profiles: [], rows: [] })
   // Official INM export always uses the validated dataset. The checkbox adds ready reports to the on-screen view.
-  const [includeReadyPreference, setIncludeReady] = useState<boolean | null>(initialDashboardFocus?Boolean(initialDashboardFocus.preview):null)
+  const [includeReadyPreference, setIncludeReady] = useState<boolean | null>(initialDashboardFocus?.preview ?? null)
   const rawReadyCount = useMemo(() => indicatorData.rows.filter((row) => String(row.status ?? '').toLowerCase() === 'ready').length, [indicatorData])
   const rawValidatedCount = useMemo(() => indicatorData.rows.filter((row) => String(row.status ?? '').toLowerCase() === 'validated').length, [indicatorData])
-  const includeReady = includeReadyPreference ?? (rawReadyCount > 0 && rawValidatedCount === 0)
+  // Keep operational visibility even when the first official records have been validated.
+  const includeReady = includeReadyPreference ?? (rawReadyCount > 0)
   const [pathwayData, setPathwayData] = useState<PathwayDataset>([])
   const [clinicalData, setClinicalData] = useState<ClinicalDataset>([])
   const [reading, setLoading] = useState(true)
@@ -674,7 +675,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
             </div>
             <div className="qraNotice" role="status" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
               <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={includeReady} onChange={(event) => setIncludeReady(event.target.checked)} /> Hitung juga laporan yang belum divalidasi</label>
-              {includeReady ? <span>Pratinjau capaian sementara. Ekspor INM memakai laporan tervalidasi.</span> : rawReadyCount > 0 && rawValidatedCount === 0 && <span>Laporan tersedia untuk pratinjau. Belum ada laporan tervalidasi.</span>}
+              {includeReady ? <span>Pratinjau operasional: laporan siap validasi dan tervalidasi. Respons yang masih perlu rekonsiliasi tetap dikecualikan. Ekspor INM memakai laporan tervalidasi.</span> : rawReadyCount > 0 && <span>{formatCount(rawReadyCount)} laporan siap validasi belum masuk tampilan resmi. Aktifkan pratinjau untuk melihat data yang dapat dihitung.</span>}
             </div>
             {arcticBriefing&&<ValidatedIndicatorBriefing key={scope} results={officialIndicatorResults} year={year} scopeLabel={selectedRoomName} validatedRecords={rawValidatedCount}/>}
             <IndicatorReviewPanel key={scope} results={officialIndicatorResults}/>
