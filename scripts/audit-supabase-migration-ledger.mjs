@@ -44,7 +44,7 @@ export function reconcileMigrations(repoMigrations, deployedMigrations) {
       continue
     }
     const nameMatches = repoNames.get(entry.name) || []
-    if (nameMatches.length === 1 && productionNames.get(entry.name) === 1) {
+    if (nameMatches.length === 1 && productionNames.get(entry.name) === 1 && !productionVersions.has(nameMatches[0].version)) {
       const file = nameMatches[0]
       mappedRepo.add(file.version)
       result.renamedVersionCandidates.push({ production: entry, repository: file })

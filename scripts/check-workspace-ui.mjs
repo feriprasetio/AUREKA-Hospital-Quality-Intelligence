@@ -1,5 +1,5 @@
 /**
- * Isolated UI regression check against the existing dev server.
+ * Isolated UI regression check against the current static export or dev server.
  * Requires Node 22 and a headless Chromium CDP endpoint (default :9222).
  * Every Supabase request is intercepted; these fixtures never reach a backend.
  * This is NOT an authentication, RLS, RPC, or production-data acceptance test.
@@ -10,6 +10,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 const appUrl = process.env.AUREKA_UI_URL || 'http://localhost:3000/'
 const cdpUrl = process.env.AUREKA_CDP_URL || 'http://localhost:9222'
 const artifacts = process.env.AUREKA_UI_ARTIFACTS || '/tmp/aureka-workspace-ui'
+// Use AUREKA_UI_FOCUSED=0 only when diagnosing a checkout with legacy navigation.
+const currentSmoke = process.env.AUREKA_UI_FOCUSED !== '0'
 mkdirSync(artifacts, { recursive: true })
 const pages = await (await fetch(cdpUrl + '/json')).json()
 const page = pages.find(item => item.type === 'page')
@@ -36,6 +38,7 @@ const personalValidationCalls = []
 let publicReadAttempts = 0
 let documentReadAttempts = 0
 let failQualityReads = false
+let failDashboardPic = false
 let failPatientReads=false
 let failInvalidRm=false
 let failQualitySave = false
@@ -194,6 +197,23 @@ const handlePausedRequest = async ({ request, requestId }) => {
       }
       return await fulfill(requestId, (grants[body.p_permission] || []).includes(testRole))
     }
+    if (resource === 'aureka_actionable_pic_month') {
+      if (failDashboardPic) return await fulfill(requestId, { message: 'Synthetic PIC read failure' }, 503)
+      const first = body.p_month + 'T08:00:00+07:00'
+      const room = body.p_room ?? 1
+      return await fulfill(requestId, {
+        month: body.p_month, generated_at: first, scope_complete: true,
+        rows: [
+          { user_id: uid, pic_name: 'PIC Melapor Uji', room_id: room, room_name: rooms[0].name, records: 1, first_input_at: first, last_input_at: first },
+          { user_id: 'pic-missing-fixture', pic_name: 'PIC Belum Melapor Uji', room_id: room, room_name: rooms[0].name, records: 0, first_input_at: null, last_input_at: null },
+        ],
+      })
+    }
+    if (resource === 'aureka_actionable_safety') return await fulfill(requestId, {
+      year: body.p_year, generated_at: '2026-11-30T08:00:00+07:00',
+      latest: { id: incidents[0].id, incident_code: incidents[0].incident_code, incident_type: 'KNC', unit_name: rooms[0].name, incident_date: incidents[0].incident_date, reported_at: null, case_category: null, status: 'draft' },
+      draft_count: 1, submitted_count: 0, fmea_candidates: body.p_include_fmea ? 0 : null,
+    })
     if (resource === 'list_import_summary_jobs') {
       return await fulfill(requestId,{room_id:body.p_room_id,year:body.p_year,rows:summaryJobScope?.room===body.p_room_id&&summaryJobScope?.year===body.p_year?summaryJobs:[]})
     }
@@ -238,7 +258,10 @@ const handlePausedRequest = async ({ request, requestId }) => {
     if(resource==='aureka_gov_program_list')return await fulfill(requestId,{priority_areas:[{id:'priority-fixture',program_year:body.p_year,code:'AP-UI',title:'Area sintetis',problem_statement:'Masalah uji',rationale:'Dasar uji',target_outcome:'Sasaran uji',priority:'tinggi',owner_room_id:1,responsible_person:'PIC Uji',due_date:body.p_year+'-12-01',status:'berjalan'}],role:testRole,can_manage:testRole==='ADMIN',can_evaluate:testRole==='ADMIN',recommendations:[{id:'rec-fixture',code:'UI-REC',source:'audit',issued_by_level:'DIREKTUR',title:'Rekomendasi sintetis',description:'Uji UI',priority:'sedang',program_year:body.p_year,given_at:'2026-11-01',status:'aktif'}],actions:[{id:'act-fixture',recommendation_id:'rec-fixture',title:'RTL sintetis',description:'Uji UI',responsible_level:'UNIT',assigned_room_id:1,room_name:rooms[0].name,due_date:'2026-12-30',status:'berjalan',improvement_method:'PDSA',cycle_plan:'Plan fixture',cycle_do:'Do fixture',cycle_study_check:'Study fixture',cycle_act:'Act fixture',last_evaluation:null}]})
     if(resource==='aureka_gov_audit_log')return await fulfill(requestId,[{id:1,actor_name:'Auditor sintetis',actor_role:'ADMIN',action:'update',object_type:'recommendation',object_id:'rec-fixture',detail:{test:'fixture'},created_at:'2026-11-28T00:00:00Z'},{id:2,actor_name:'Auditor sintetis',actor_role:'PMKP',action:'create',object_type:'recommendation',object_id:'rec-fixture',detail:{private:'never-in-activity'},created_at:'2026-11-27T00:00:00Z'},{id:3,actor_name:'Other synthetic',actor_role:'ADMIN',action:'client_error',object_type:'ui_error',object_id:'rec-fixture',detail:{test:'other-type'},created_at:'2026-11-28T01:00:00Z'}])
     if(resource==='quality_reconciliation_list_v2')return await fulfill(requestId,{profile_year:body.p_profile_year,response_groups:[{room_id:1,room_name:rooms[0].name,profile_year:2026,indicator_id:profiles[0].id,indicator_code:'1.1',indicator_title:'Respon Komplain',source_label:'Sesuai',source_code:'1',mapping_status:'pending',affected_count:3,auto_fixable:true,suggested_target_label:'Sesuai',suggested_target_code:1,options:[{label:'Sesuai',code:1}]}],warning_groups:[],recent_audit:[],summary:{response_group_count:1,response_record_count:3,auto_fixable_group_count:1,auto_fixable_record_count:3,warning_group_count:0,warning_record_count:0}})
-    if(resource==='list_assignable_staff')return await fulfill(requestId,Number(body.p_room_id)===1?staff.map(r=>({...r,already_locked_here:true})):[])
+    if(resource==='list_assignable_staff')return await fulfill(requestId,Number(body.p_room_id)===1?[
+      ...staff.map(r=>({...r,already_locked_here:true})),
+      {...staff[0],id:'available-staff-fixture',display_name:'Dokter Kandidat Uji',employee_code:'UI-STAF-002',already_locked_here:false},
+    ]:[])
     if (resource === 'aureka_get_my_account') return await fulfill(requestId, [{ username: 'workspace.ui', email: user.email }])
     if (resource === 'save_quality_logbook') {
       if (failQualitySave) return await fulfill(requestId, { message: 'Penyimpanan ditolak pada skenario uji', code: '42501' }, 403)
@@ -534,6 +557,93 @@ try {
     await login('ADMIN',false)
     await wait("document.querySelector('[data-actionable-dashboard]')")
   })
+  if (currentSmoke) {
+    await check('current dashboard distinguishes scoped values, failed reads, and observed zero', async () => {
+      const dashboard = '[data-actionable-dashboard]'
+      await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
+      await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('Draf · belum dilaporkan')")
+      assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adCard:last-child .adValue')?.textContent"), '0')
+      failDashboardPic = true
+      await clickText(dashboard + ' .adHead button', 'Segarkan data')
+      await wait("document.querySelector('[data-actionable-dashboard] .adKpis .adValue')?.textContent === 'Belum tersedia'")
+      failDashboardPic = false
+      await clickText(dashboard + ' .adHead button', 'Segarkan data')
+      await wait("document.querySelector('[data-actionable-dashboard] .adKpis .adValue')?.textContent === '1 / 2'")
+      await clickText(dashboard + ' .adList button', 'PIC belum melapor')
+      await wait("document.querySelector('.adPicMonitor tbody')?.textContent.includes('PIC Belum Melapor Uji')")
+      assert.equal(await evaluate("document.querySelector('.adPicMonitor select')?.value"), 'missing')
+      assert.equal(await evaluate("document.querySelector('.adPicMonitor tbody tr')?.textContent.includes('PIC Melapor Uji')"), false)
+    })
+    await check('canonical navigation opens the quality workspace', async () => {
+      const trigger = '[data-arctic-category="quality_patient_safety"]'
+      const entry = '.spatialChildren:not([hidden]) button[title="Indikator Mutu"], .arcticMegaMenu [data-arctic-destination="quality_indicators"]'
+      if (!await evaluate(`Boolean(document.querySelector(${JSON.stringify(entry)}))`)) await click(trigger)
+      await wait(`document.querySelector(${JSON.stringify(entry)})`)
+      await click(entry)
+      await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer === 'quality'")
+      await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
+      assert.match(await evaluate('location.hash'), /^#indikator-mutu/)
+      await layout('Indikator Mutu')
+      await evaluate("location.hash = '#beranda'")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
+    })
+    await check('staff picker selects an eligible candidate by keyboard without submitting', async () => {
+      const writes = requests.filter(request => request.resource === 'staff_team_assignments' && request.method === 'POST').length
+      await evaluate("location.hash = '#sumber-daya-manusia/team'")
+      await wait("Array.from(document.querySelectorAll('.moduleEnter button')).some(button=>button.textContent==='Lihat Tim dan Penugasan')")
+      await clickText('.moduleEnter button', 'Lihat Tim dan Penugasan')
+      await wait("document.querySelector('.stForm [role=combobox]') && !document.querySelector('.stForm [role=combobox]').disabled")
+      const picker = '.stForm [role=combobox]'
+      await evaluate(`document.querySelector(${JSON.stringify(picker)}).focus()`)
+      await fill(picker, 'UI-STAF-002')
+      await wait("document.querySelectorAll('.stPickerPopup [role=option]').length === 1")
+      await key('ArrowUp')
+      assert.equal(await evaluate("document.getElementById(document.activeElement.getAttribute('aria-activedescendant'))?.textContent.includes('Dokter Kandidat Uji')"), true)
+      await key('Enter')
+      await wait(`document.querySelector(${JSON.stringify(picker)})?.value === 'Dokter Kandidat Uji'`)
+      assert.equal(requests.filter(request => request.resource === 'staff_team_assignments' && request.method === 'POST').length, writes)
+      await evaluate("location.hash = '#beranda'")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
+    })
+    await check('data display preference is reversible and survives reload', async () => {
+      await click('#spatial-settings-trigger')
+      await wait("document.querySelector('.spatialSettingsAdvanced')")
+      await click('.spatialSettingsAdvanced summary')
+      await click('.spatialSettingsAdvanced input')
+      await wait("document.querySelector('[data-arctic-preview=true]')")
+      await clickText('.spatialSettingsFooter button', 'Selesai')
+      await send('Page.reload')
+      await wait("document.querySelector('[data-arctic-preview=true] [data-actionable-dashboard]')")
+      await click('#spatial-settings-trigger')
+      await wait("document.querySelector('.spatialSettingsAdvanced')")
+      await click('.spatialSettingsAdvanced summary')
+      await click('.spatialSettingsAdvanced input')
+      await wait("!document.querySelector('[data-arctic-preview=true]')")
+      await clickText('.spatialSettingsFooter button', 'Selesai')
+      await wait("!document.querySelector('.spatialSettingsAdvanced')")
+    })
+    await check('dashboard and navigation dialog fit light and dark device widths', async () => {
+      for (const width of [320,360,390,430,720,721,768,820,1024,1280,1440,1920]) {
+        await viewport(width)
+        await wait(`innerWidth===${width}`)
+        for (const mode of ['terang','gelap']) {
+          if (await evaluate('document.documentElement.dataset.mode') !== mode) await click('.workspaceThemeButton')
+          await wait(`document.documentElement.dataset.mode===${JSON.stringify(mode)}`)
+          await layout(`Dashboard ${mode} ${width}px`)
+          if (![320,768,1440].includes(width)) continue
+          await evaluate("document.querySelector('#spatial-settings-trigger').focus()")
+          await click('#spatial-settings-trigger')
+          await wait("document.querySelector('[role=dialog] .spatialSettingsPanel')")
+          assert.ok(await evaluate(`(()=>{const r=document.querySelector('[role=dialog]').getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.height<=innerHeight+1})()`), `Navigation dialog overflows at ${width}px in ${mode}`)
+          await key('Escape')
+          await wait("!document.querySelector('.spatialSettingsPanel') && document.activeElement.id==='spatial-settings-trigger'")
+          await screenshot(`dashboard-${mode}-${width}`)
+        }
+      }
+      await viewport(1366)
+    })
+    await click('.adTools summary')
+  } else {
   await wait("document.querySelector('.ccSectionHead')")
   await check('default card capsule layout and remembered data-first opt-in', async () => {
     await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
@@ -555,6 +665,7 @@ try {
   })
   await check('authenticated desktop frame', () => layout('Overview'))
   await screenshot('overview-1366')
+  }
   await check('durable import summary jobs use actual server state and scoped export', async () => {
     const root='[data-arctic-operations-center]'
     const panel='[data-arctic-import-summary-jobs]'
@@ -611,6 +722,43 @@ try {
     })()`)
     assert.deepEqual(result, { published: 0, saved: 1 })
   })
+  if (currentSmoke) {
+    await check('dashboard honors the configured PIC permission across eight roles', async () => {
+      const grants = new Set(['ADMIN','PMKP','MANAGEMENT','KABID','PIC'])
+      for (const role of ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS','PIC','VALIDATOR']) {
+        const requestStart = requests.length
+        await login(role, false)
+        await wait("document.querySelector('[data-actionable-dashboard] .adFooter [role=status]')?.textContent.includes('Data sesuai kewenangan')")
+        if (grants.has(role)) {
+          await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
+        } else {
+          assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('PIC sudah melapor')"), false, role)
+          assert.equal(requests.slice(requestStart).some(request=>request.resource==='aureka_actionable_pic_month'), false, role)
+        }
+        await layout('Dashboard ' + role)
+        if (role === 'PMKP') {
+          await clickText('[data-actionable-dashboard] .adKpis button', 'Indikator memenuhi standar')
+          await wait("document.querySelector('.qraActions select')")
+          assert.equal(await evaluate("document.querySelector('.qraActions select').value"), '', 'PMKP drill-down lost its hospital-wide scope')
+          assert.match(await evaluate('location.hash'), /^#indikator-mutu\/hasil-capaian/)
+          await fill('.qraActions select', '5', 'HTMLSelectElement')
+          await wait("document.querySelector('.qraActions select').value==='5'")
+          await fill('.qraActions select', '', 'HTMLSelectElement')
+          await wait("document.querySelector('.qraActions select').value===''")
+          assert.equal(await evaluate(`sessionStorage.getItem('aureka-quality-room:${uid}')`), 'all')
+          await evaluate('window.beforeQualityScopeReload = true')
+          await send('Page.reload')
+          await wait("!window.beforeQualityScopeReload && document.querySelector('.qraActions button')?.textContent.includes('Muat ulang')")
+          assert.equal(await evaluate("document.querySelector('.qraActions select').value"), '', 'PMKP all-units preference was lost on reload')
+        }
+        await click('.workspaceHeaderProfile')
+        await wait("document.querySelector('.spatialAccountActions')")
+        await clickText('.spatialAccountActions button', 'Keluar dari AUREKA')
+        await wait("document.querySelector('.aurekaPublic')")
+      }
+    })
+  }
+  if (!currentSmoke) {
   await check('Arctic incident register puts data before optional intelligence', async () => {
     await enterArctic()
     await evaluate("location.hash = '#keselamatan-pasien/incidents'")
@@ -1311,7 +1459,6 @@ try {
     await login('ADMIN')
     await wait("document.querySelector('.ccSectionHead')")
   })
-  if (process.env.AUREKA_UI_FOCUSED !== '1') {
   await goModule('quality', 'Mutu Klinis')
   await wait("document.querySelector('.aqRoomOverviewCard, .aqHideStatus')")
   if (await evaluate("Boolean(document.querySelector('.aqRoomOverviewCard'))")) {

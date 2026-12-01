@@ -23,3 +23,16 @@ test('contracts reject wrong scopes and impossible counts',()=>{
  assert.equal(parseSafetySnapshot(safe,2026).draft_count,1)
  assert.throws(()=>parseSafetySnapshot({...safe,fmea_candidates:1},2026))
 })
+
+test('PIC timestamps are consistent and ordered by actual time across offsets',()=>{
+ const early='2026-11-02T00:15:00+08:00'
+ const late='2026-11-01T17:30:00Z'
+ const rows=[row('a',1,1,early),row('a',2,1,late)]
+ const summary=summarizePic(rows).people[0]
+ assert.equal(summary.first,early)
+ assert.equal(summary.last,late)
+ assert.equal(picProgress(rows,'2026-11-01','2026-11-02')[0].value,1)
+ const response={month:'2026-11-01',generated_at:late,scope_complete:true}
+ assert.throws(()=>parsePicMonth({...response,rows:[{...row('a',1,0),first_input_at:early}]},response.month,1))
+ assert.throws(()=>parsePicMonth({...response,rows:[{...row('a',1,1,late),last_input_at:early}]},response.month,1))
+})
