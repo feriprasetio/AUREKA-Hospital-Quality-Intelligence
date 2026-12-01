@@ -71,6 +71,11 @@ type QueuePayload = {
   recent_audit?: AuditItem[]
 }
 type ManualDraft = { open: boolean; option: string; reason: string }
+type SourceChoice = '1' | '2' | '3' | 'exclude'
+const parseSourceChoice = (value: string): SourceChoice | null => {
+  const choice = value.startsWith('source:') ? value.slice(7) : ''
+  return choice === '1' || choice === '2' || choice === '3' || choice === 'exclude' ? choice : null
+}
 type WarningDraft = { reason: string }
 
 const sb = aurekaSupabase
@@ -85,7 +90,7 @@ const parseOption = (value: string): { label: string; code: number } | null => {
   } catch { return null }
 }
 const groupKey = (item: ResponseGroup) => JSON.stringify([
-  item.room_id, item.profile_year, item.indicator_id, item.source_label, item.source_code,
+  item.room_id, item.profile_year, item.indicator_id, item.source_label, item.source_code, item.mapping_status,
 ])
 const warningKey = (item: WarningGroup) => JSON.stringify([
   item.room_id, item.profile_year, item.warning_hash,
@@ -191,27 +196,35 @@ export default function QualityReconciliationWorkspace({
     const key = groupKey(item)
     let targetLabel = item.suggested_target_label ?? ''
     let targetCode = Number(item.suggested_target_code)
+    let sourceChoice: SourceChoice | null = null
     let reason = 'Pemetaan otomatis berdasarkan kecocokan label sumber yang unik dan kode konsisten.'
     if (action === 'manual') {
       const draft = manualDrafts[key]
+      sourceChoice = parseSourceChoice(draft?.option ?? '')
       const target = parseOption(draft?.option ?? '')
-      if (!target) {
-        setError('Pilih satu opsi master berkode 1, 2, atau 3 sebelum menerapkan pemetaan.')
+      if (!target && !sourceChoice) {
+        setError('Pilih opsi master atau pertahankan teks sumber dengan kode 1, 2, 3, atau eksklusi.')
+        return
+      }
+      if (sourceChoice && sourceChoice !== 'exclude' && !item.source_label.trim()) {
+        setError('Teks sumber kosong hanya dapat dipilih sebagai eksklusi.')
         return
       }
       if (String(draft?.reason ?? '').trim().length < 10) {
         setError('Alasan keputusan manual minimal 10 karakter.')
         return
       }
-      targetLabel = target.label
-      targetCode = target.code
+      if (target) {
+        targetLabel = target.label
+        targetCode = target.code
+      }
       reason = draft.reason.trim()
     } else if (!item.auto_fixable || !targetLabel || !Number.isInteger(targetCode)) {
       setError('Pemetaan otomatis tidak tersedia untuk pola sumber ini.')
       return
     }
 
-    const actionText = action === 'auto_exact' ? 'memetakan otomatis' : 'menerapkan pemetaan manual'
+    const actionText = sourceChoice === 'exclude' ? 'menetapkan eksklusi (tidak dihitung dalam numerator maupun denominator) untuk' : sourceChoice ? 'mempertahankan teks PIC dan menetapkan kode '+sourceChoice+' untuk' : action === 'auto_exact' ? 'memetakan otomatis' : 'menerapkan pemetaan manual'
     const confirmed = await aurekaConfirm(
       'AUREKA akan ' + actionText + ' ' + count(item.affected_count) + ' respons pada ' +
       item.indicator_code + ' · ' + item.room_name + '. Nilai sumber tetap disimpan dan seluruh perubahan diaudit.',
@@ -221,7 +234,18 @@ export default function QualityReconciliationWorkspace({
 
     setSavingKey(key); setError(''); setSuccess('')
     try {
-      const { data, error: rpcError } = await q().rpc('quality_reconciliation_apply_bulk', {
+      const { data, error: rpcError } = sourceChoice
+        ? await q().rpc('quality_reconciliation_classify_source_bulk', {
+          p_room_id: item.room_id,
+          p_profile_year: item.profile_year,
+          p_indicator_id: item.indicator_id,
+          p_source_label: item.source_label,
+          p_source_code: item.source_code,
+          p_mapping_status: item.mapping_status,
+          p_choice: sourceChoice,
+          p_reason: reason,
+        })
+        : await q().rpc('quality_reconciliation_apply_bulk', {
         p_room_id: item.room_id,
         p_profile_year: item.profile_year,
         p_indicator_id: item.indicator_id,
@@ -454,18 +478,32 @@ export default function QualityReconciliationWorkspace({
                       </button>}
                       {!draft.open && <button type="button" className="qrcBtn" disabled={!!savingKey} onClick={() => setManual(key, { open: true })}>Tinjau / pilih master</button>}
                       {draft.open && <>
-                        <select aria-label={"Opsi master untuk "+item.indicator_title} disabled={!!savingKey} value={draft.option} onChange={event => setManual(key, { option: event.target.value })}>
-                          <option value="">Pilih opsi master indikator…</option>
-                          {validOptions.map((option, index) => <option key={index} value={optionValue(option)}>{option.label} · kode {option.code}</option>)}
+                        <span className="qrcMuted">Teks asli PIC / Excel:</span>
+                        <div className="qrcSource" style={{overflowWrap:'anywhere',whiteSpace:'normal'}}>{item.source_label || '(kosong)'}</div>
+                        <select aria-label={"Keputusan rekonsiliasi untuk "+item.indicator_title} disabled={!!savingKey} value={draft.option} onChange={event => {
+                          const option=event.target.value
+                          const choice=parseSourceChoice(option)
+                          setManual(key, { option, ...(choice && !draft.reason.trim() ? { reason: choice==='exclude' ? 'Eksklusi berdasarkan peninjauan teks sumber PIC dan definisi denominator.' : 'Pertahankan teks sumber PIC dengan klasifikasi kode '+choice+' sesuai peninjauan PMKP.' } : {}) })
+                        }}>
+                          <option value="">Pilih opsi master atau kode teks PIC…</option>
+                          <optgroup label="Pertahankan teks asli PIC">
+                            <option value="source:1" disabled={!item.source_label.trim()}>Teks PIC · Kode 1</option>
+                            <option value="source:2" disabled={!item.source_label.trim()}>Teks PIC · Kode 2</option>
+                            <option value="source:3" disabled={!item.source_label.trim()}>Teks PIC · Kode 3</option>
+                            <option value="source:exclude">Teks PIC · Eksklusi (N dan D = 0)</option>
+                          </optgroup>
+                          {validOptions.length > 0 && <optgroup label="Opsi master indikator">{validOptions.map((option, index) => <option key={index} value={optionValue(option)}>{option.label} · kode {option.code}</option>)}</optgroup>}
                         </select>
+                        {parseSourceChoice(draft.option) === 'exclude' && <span className="qrcNotice">Eksklusi mengeluarkan seluruh respons kelompok ini dari numerator dan denominator; teks asli tetap tersimpan.</span>}
+                        {parseSourceChoice(draft.option) && parseSourceChoice(draft.option) !== 'exclude' && <span className="qrcMuted">Teks asli dipertahankan. Numerator mengikuti aturan profil indikator; denominator = 1.</span>}
                         <textarea aria-label={"Alasan keputusan untuk "+item.indicator_title} disabled={!!savingKey} value={draft.reason} onChange={event => setManual(key, { reason: event.target.value })} placeholder="Alasan keputusan PMKP (minimal 10 karakter)"/>
                         <div className="qrcInline">
-                          <button type="button" className="qrcBtn primary" disabled={!!savingKey || !parseOption(draft.option) || draft.reason.trim().length < 10} onClick={() => void applyResponseGroup(item, 'manual')}>
+                          <button type="button" className="qrcBtn primary" disabled={!!savingKey || (!parseOption(draft.option) && !parseSourceChoice(draft.option)) || draft.reason.trim().length < 10} onClick={() => void applyResponseGroup(item, 'manual')}>
                             {saving ? 'Menerapkan…' : 'Terapkan massal'}
                           </button>
                           <button type="button" className="qrcBtn" disabled={!!savingKey} onClick={() => setManual(key, { open: false })}>Batal</button>
                         </div>
-                        {validOptions.length === 0 && <span className="qrcNotice">Master indikator belum memiliki opsi berkode 1/2/3. Perbarui master terlebih dahulu; nilai sumber tidak dapat diklasifikasikan secara sah.</span>}
+                        {validOptions.length === 0 && <span className="qrcNotice">Belum ada pilihan master berkode. Gunakan klasifikasi teks PIC jika aturan numerator profil sudah jelas, atau eksklusi sesuai definisi indikator.</span>}
                       </>}
                     </div>
                   </td>
@@ -528,7 +566,7 @@ export default function QualityReconciliationWorkspace({
           <div>{recentAudit.map(item => <div className="qrcAuditItem" key={item.id}>
             <div><strong>{item.room_id} · {item.profile_year}</strong><span className="qrcMuted">{dateLabel(item.created_at)}</span></div>
             <div><strong>{actionLabel[item.action_type] ?? item.action_type}</strong><span className="qrcMuted">{item.source_label ?? 'Warning sumber'} {item.source_code ? '· kode sumber ' + item.source_code : ''}</span>
-              {item.target_label && <span className="qrcMuted">→ {item.target_label} · kode {item.target_code}</span>}
+              {item.target_label && <span className="qrcMuted">→ {item.target_label} · {item.target_code == null ? 'Eksklusi' : 'kode '+item.target_code}</span>}
               <span className="qrcMuted">Alasan: {item.decision_note}</span>
             </div>
             <span className="qrcBadge">{item.affected_record ? 'Record #' + item.affected_record.slice(0, 8) : 'Riwayat tindakan'}</span>

@@ -298,6 +298,19 @@ function extractObservation(
 ): MeasurementObservation | null {
   const core = row.core_data ?? {}
   if (core.source_import?.exclude_from_profile_year_metrics === true) return null
+  const values = core.indicator_values ?? {}
+  const response = values[String(profile.code ?? '')] ?? values[String(profile.id ?? '')]
+  // A PMKP-approved original source label is an observation in its own right,
+  // not a new published master option. The server records the N/D decision.
+  if (response && typeof response === 'object' &&
+      ['source_text_code', 'source_text_exclusion'].includes(String(response.resolution_action ?? ''))) {
+    if (response.review_status !== 'classified' || response.mapping_status !== 'mapped' ||
+        response.review_required !== false || !response.classified_by) return null
+    if (response.resolution_action === 'source_text_exclusion') return null
+    if (![1, 2, 3].includes(response.code) || response.eligible !== true ||
+        response.denominator !== true || typeof response.numerator !== 'boolean') return null
+    return { month, numerator: response.numerator ? 1 : 0, denominator: 1, value: null, targetMet: null, inputAt: row.created_at ?? row.updated_at ?? null }
+  }
   if (isOutpatientWaitingIndicator(profile.room_id, profile.code)) {
     const value = outpatientWaitingMinutes({ ...core.form_data, ...core.form_fields })
     if (value == null) return null
@@ -307,8 +320,6 @@ function extractObservation(
       value, targetMet: null, inputAt: row.created_at ?? row.updated_at ?? null,
     }
   }
-  const values = core.indicator_values ?? {}
-  const response = values[String(profile.code ?? '')] ?? values[String(profile.id ?? '')]
   if (!response || typeof response !== 'object') return null
   const reviewStatus = String(response.review_status ?? '').trim().toLowerCase()
   if (reviewStatus && !['classified', 'not_required'].includes(reviewStatus)) return null
