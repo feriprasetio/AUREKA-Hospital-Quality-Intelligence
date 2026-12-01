@@ -250,7 +250,7 @@ export default function PatientIndexTab({ isAdmin, rooms = [], dataFirst = false
       .piBridge{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;background:#eef2f7;color:#4a5b6d;white-space:nowrap}
       .piBridge.terhubung{background:#e3f4ea;color:#1f6b43}.piBridge.menunggu{background:#fff4e0;color:#8a5a12}
       .piBridge.gagal,.piBridge.konflik{background:#fde8e8;color:#9b2c2c}
-      .piToolbar{display:grid;gap:10px;padding:14px 16px;border-radius:12px;border:1px solid var(--aureka-color-border-strong);background:var(--aureka-color-surface)}
+      .piToolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 16px;border-radius:12px;border:1px solid var(--aureka-color-border-strong);background:var(--aureka-color-surface)}
       .piFilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start}
       .piSearch{flex:1 1 260px;min-width:0}.piSearch input,.piSelect select,.piDate input{width:100%;min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid #d9e4ef;background:#f5f8fc;font:inherit;font-size:13px;color:#1f2430}
       .piSelect{flex:0 1 220px;min-width:160px}
