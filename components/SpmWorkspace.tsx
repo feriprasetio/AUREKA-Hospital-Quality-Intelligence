@@ -102,6 +102,9 @@ function formatTarget(indicator: Indicator) {
   return op + ' ' + shown
 }
 function statusText(status: string) {
+  if (status === 'not_due') return 'Tidak terjadwal'
+  if (status === 'not_applicable') return 'Tidak berlaku untuk unit'
+  if (status === 'schedule_pending') return 'Jadwal perlu konfirmasi'
   if (status === 'provisional') return 'Hasil sementara'
   if (status === 'met') return 'Memenuhi'
   if (status === 'not_met') return 'Belum memenuhi'
@@ -307,7 +310,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
           input.respondents = respondents
         } else if (key !== 'respondents' || !keys.includes('score_mean')) input[key] = usable.reduce((sum,row) => sum + Number(row.input_json[key] ?? 0), 0)
       }
-      return { ...usable[0], input_json: input, room_id: null, status: usable.length === inpatientRoomIds.length && usable.every(row => row.status === 'validated') ? 'validated' : 'submitted' }
+      return { ...usable[0], input_json: input, room_id: null, status: usable.length === inpatientRoomIds.filter(id=>reportingRoomApplicable(indicator,id)).length && usable.every(row => row.status === 'validated') ? 'validated' : 'submitted' }
     }
     return measurementMap.get(measurementKey(indicator, monthNumber))
   }
@@ -350,7 +353,9 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   }, [indicators, groupFilter, search])
 
   const displayStatus = (indicator: Indicator, annual = false) => {
-    if (linkedOutsideScope(indicator)) return 'no_data'
+    if (linkedOutsideScope(indicator)) return 'not_applicable'
+    if(reportingMonths(indicator)===null)return 'schedule_pending'
+    if(!annual&&!scheduled(indicator,month)||annual&&reportingMonths(indicator)?.length===0)return 'not_due'
     const result = annual ? calculations.annual.get(indicator.id) : calculations.monthly.get(indicator.id + ':' + month)
     if (result?.status === 'invalid') return 'invalid'
     if (result?.value != null && indicator.source_mode !== 'standalone') return 'provisional'
@@ -364,7 +369,8 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const currentStats = useMemo(() => {
     const values = scopedIndicators.map(item => displayStatus(item))
     return {
-      total: scopedIndicators.length,
+      total: values.filter(v=>!['not_due','not_applicable','schedule_pending'].includes(v)).length,
+      excluded: values.filter(v=>['not_due','not_applicable','schedule_pending'].includes(v)).length,
       provisional: values.filter(value => value === 'provisional').length,
       met: values.filter(value => value === 'met').length,
       notMet: values.filter(value => value === 'not_met').length,
@@ -376,7 +382,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
 
   const annualStats = useMemo(() => {
     const values = scopedIndicators.map(item => displayStatus(item,true))
-    return { total: scopedIndicators.length, provisional: values.filter(value => value === 'provisional').length, met: values.filter(value => value === 'met').length, notMet: values.filter(value => value === 'not_met').length, noData: values.filter(value => value === 'no_data').length, invalid: values.filter(value => value === 'invalid').length, unassessed: values.filter(value => value === 'unassessed').length }
+    return { total: values.filter(v=>!['not_due','not_applicable','schedule_pending'].includes(v)).length, excluded: values.filter(v=>['not_due','not_applicable','schedule_pending'].includes(v)).length, provisional: values.filter(value => value === 'provisional').length, met: values.filter(value => value === 'met').length, notMet: values.filter(value => value === 'not_met').length, noData: values.filter(value => value === 'no_data').length, invalid: values.filter(value => value === 'invalid').length, unassessed: values.filter(value => value === 'unassessed').length }
   }, [scopedIndicators, calculations, selectedRoomId, month])
   const displayStats = tab === 'entry' ? annualStats : currentStats
 
@@ -582,8 +588,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   if (error) return <AsyncStatePanel state="error" title="Modul SPM belum siap" description={error} retrying={loading} onRetry={() => void load()} compact />
 
   const monthlyStatus=(indicator:Indicator)=>{
-    const linkedUnsupported=indicator.source_mode!=='standalone'&&indicator.group_name==='Instalasi Rawat Inap'&&activeRoomId!=null
-    return linkedOutsideScope(indicator)?'Tidak berlaku untuk unit ini':!scheduled(indicator,month)?'Tidak terjadwal':statusText(displayStatus(indicator))
+    return statusText(displayStatus(indicator))
   }
   // Do not compare unlike numerical units (percentage, duration, count) in a single sort.
   const monthlyColumns:readonly ReadGridColumn<Indicator>[]=[
@@ -639,7 +644,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       {notice && <div className="spmNotice" role="status">{notice}</div>}
 
       {tab!=='monitor' && <ContinuumSummary enabled={dataFirst} label="Ringkasan capaian SPM"><div className="spmKpis">
-        <article><span>Indikator dalam cakupan</span><strong>{displayStats.total}</strong><small>Master SPM {year}</small></article>
+        <article><span>Indikator terjadwal dalam cakupan</span><strong>{displayStats.total}</strong><small>{displayStats.excluded} tidak terjadwal, tidak berlaku atau perlu konfirmasi</small></article>
         <article className="positive"><span>Memenuhi target (numerik)</span><strong>{displayStats.met}</strong><small>{tab === 'entry' ? 'Agregat Januari–Desember' : MONTHS[month-1]}</small></article>
         <article className="negative"><span>Belum memenuhi target</span><strong>{displayStats.notMet}</strong><small>Perlu tindak lanjut</small></article>
         <article><span>Belum ada data</span><strong>{displayStats.noData}</strong><small>{displayStats.invalid} perlu koreksi · {displayStats.unassessed} tanpa target · {displayStats.provisional} hasil sementara</small></article>
@@ -673,7 +678,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         <label className="spmSearch">Cari indikator
           <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Nama atau kode indikator..." />
         </label>
-        {tab==='overview' && <label>Status capaian<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>{[['all','Semua status'],['met','Memenuhi target'],['not_met','Belum memenuhi'],['no_data','Belum ada data'],['invalid','Perlu koreksi'],['unassessed','Tanpa target'],['provisional','Hasil sementara']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
+        {tab==='overview' && <label>Status capaian<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>{[['all','Semua status'],['met','Memenuhi target'],['not_met','Belum memenuhi'],['no_data','Belum ada data'],['invalid','Perlu koreksi'],['unassessed','Tanpa target'],['provisional','Hasil sementara'],['not_due','Tidak terjadwal'],['not_applicable','Tidak berlaku'],['schedule_pending','Jadwal perlu konfirmasi']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
         <span className="spmCount">{visibleIndicators.length} dari {indicators.length} indikator</span>
       </div>}
 
@@ -692,7 +697,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
           {<ContinuumReadGrid key={JSON.stringify([year,month,activeRoomId,groupFilter,statusFilter,search])} rows={visibleIndicators} columns={monthlyColumns} display={monthlyDisplay} label="Kontrol capaian SPM" showSearch={false}>{(page,_filtered,keys)=><WorkspaceTableViewport dataFirst label="Capaian SPM bulanan" className="spmTableScroll"><ContinuumReadTable rows={page} columns={monthlyDisplay} keys={keys} rowKey={r=>r.id} marker disableDomSort empty="Tidak ada indikator sesuai filter."/></WorkspaceTableViewport>}</ContinuumReadGrid>}
           <ContinuumSummary enabled={dataFirst} label="Ringkasan kelompok pelayanan"><div className="spmGroupGrid">
             {groups.filter(name => groupFilter==='all' || name===groupFilter).map(name => {
-              const items = scopedIndicators.filter(item => item.group_name === name)
+              const items = scopedIndicators.filter(item => item.group_name === name && !['not_due','not_applicable','schedule_pending'].includes(displayStatus(item)))
               const met = items.filter(item => displayStatus(item)==='met').length
               const missing = items.filter(item => displayStatus(item)==='no_data').length
               return <button type="button" key={name} className="spmGroupCard" onClick={() => {setGroupFilter(name);setStatusFilter('all')}}>
@@ -736,7 +741,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
                           {rowMeasurement?.status === 'validated' && <small className="spmValidatedMark">Tervalidasi</small>}
                         </td>
                       })}
-                      <td><strong>{formatResult(indicator,calculations.annual.get(indicator.id)?.value)}</strong><small>{Array.from({length:12},(_,i)=>calculations.monthly.get(indicator.id+':'+(i+1))?.value).filter(v=>v!=null).length}/{reportingMonths(indicator)?.length??12} periode tersedia · {statusText(displayStatus(indicator,true))}</small></td><td>{formatTarget(indicator)}</td><td><span className="spmSource">{sourceText(indicator)}</span></td>
+                      <td><strong>{formatResult(indicator,calculations.annual.get(indicator.id)?.value)}</strong><small>{(reportingMonths(indicator)??Array.from({length:12},(_,i)=>i+1)).map(m=>calculations.monthly.get(indicator.id+':'+m)?.value).filter(v=>v!=null).length}/{reportingMonths(indicator)?.length??12} periode tersedia · {statusText(displayStatus(indicator,true))}</small></td><td>{formatTarget(indicator)}</td><td><span className="spmSource">{sourceText(indicator)}</span></td>
                     </> : <>
                       <td>{formatTarget(indicator)}</td>
                       <td>{methodLabel(indicator.calculation_config?.method)}<small>{reportingFrequency(indicator)}</small></td>
