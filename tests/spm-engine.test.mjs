@@ -93,3 +93,15 @@ test('SPM keeps an all-invalid year distinct from a year without measurements', 
   assert.equal(invalid.status, 'invalid')
   assert.equal(aggregateSpmMonths(indicator, [invalid]).status, 'invalid')
 })
+
+
+test('SPM rejects invalid bounded ratios but allows duration totals exceeding sample size', () => {
+  const ratio={calculation_config:{method:'ratio',result_unit:'proporsi'},target_value:1}
+  const bad=calculateSpmMonthly(ratio,{numerator:11,denominator:10},null,1)
+  assert.equal(bad.status,'invalid')
+  assert.equal(bad.target_met,null)
+  assert.equal(calculateSpmMonthly(ratio,{numerator:0,denominator:10},null,1).value,0)
+  assert.equal(calculateSpmMonthly({calculation_config:{method:'time_average',result_unit:'menit'}},{numerator:120,denominator:3},null,1).value,40)
+  assert.equal(calculateSpmMonthly(ratio,{numerator:true,denominator:10},null,1).status,'no_data')
+  assert.equal(calculateSpmMonthly(ratio,{numerator:-1,denominator:10},null,1).status,'invalid')
+})
