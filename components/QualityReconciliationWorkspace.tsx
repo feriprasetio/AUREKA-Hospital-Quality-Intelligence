@@ -131,6 +131,7 @@ export default function QualityReconciliationWorkspace({
   const [manualDrafts, setManualDrafts] = useState<Record<string, ManualDraft>>({})
   const [warningDrafts, setWarningDrafts] = useState<Record<string, WarningDraft>>({})
   const [showAudit, setShowAudit] = useState(false)
+  const [showSourceCorrections, setShowSourceCorrections] = useState(false)
   const [previewRequested,setPreviewRequested]=useState(false)
 
   const canManage = role === 'ADMIN' || role === 'PMKP'
@@ -146,6 +147,8 @@ export default function QualityReconciliationWorkspace({
   const totalAuto = Number(summary.auto_fixable_record_count ?? responseGroups.filter(item => item.auto_fixable).reduce((n, item) => n + item.affected_count, 0))
   const totalManual = Math.max(0, totalPending - totalAuto)
   const totalWarnings = Number(summary.warning_record_count ?? warningGroups.reduce((n, item) => n + item.affected_count, 0))
+  const pendingWarnings = warningGroups.reduce((n, item) => n + Number(item.pending_count ?? 0), 0)
+  const correctionWarnings = warningGroups.reduce((n, item) => n + Number(item.needs_source_correction_count ?? 0), 0)
 
   useEffect(() => setRoomId(initialRoomId), [initialRoomId])
   useEffect(()=>{setManualDrafts({});setWarningDrafts({});setPreviewRequested(false)},[scope])
@@ -271,7 +274,7 @@ export default function QualityReconciliationWorkspace({
   const reviewWarningGroup = async (item: WarningGroup, action: 'accept_derived_value' | 'needs_source_correction' | 'accept_verified_existing_data') => {
     if (!queue || savingKey) return
     const key = warningKey(item)
-    const reason = String(warningDrafts[key]?.reason ?? '').trim()
+    const reason = String(warningDrafts[key]?.reason ?? '').trim() || (action === 'accept_derived_value' ? 'Nilai turunan yang telah dihitung ulang dari tanggal sumber diterima setelah peninjauan.' : action === 'accept_verified_existing_data' ? 'Data sumber telah pulih dan verifikasi server menunjukkan bukti yang lengkap.' : 'Nilai sumber dipertahankan; koreksi memerlukan bukti tambahan dari workbook asli.')
     if (reason.length < 10) {
       setError('Alasan telaah warning minimal 10 karakter.')
       return
@@ -446,7 +449,7 @@ export default function QualityReconciliationWorkspace({
         <div className="qrcStat"><small>Respons menunggu peninjauan</small><strong>{count(totalPending)}</strong><span>{count(summary.response_group_count)} pola sumber</span></div>
         <div className="qrcStat"><small>Dapat dipetakan otomatis</small><strong>{count(totalAuto)}</strong><span>{count(summary.auto_fixable_group_count)} pola dengan label/kode unik</span></div>
         <div className="qrcStat"><small>Perlu keputusan manual</small><strong>{count(totalManual)}</strong><span>Konflik, ketidakjelasan, atau profil indikator belum lengkap</span></div>
-        <div className="qrcStat"><small>Warning sumber</small><strong>{count(totalWarnings)}</strong><span>{count(summary.warning_group_count)} pola warning</span></div>
+        <div className="qrcStat"><small>Warning belum ditelaah</small><strong>{count(pendingWarnings)}</strong><span>{count(correctionWarnings)} telah ditelaah, memerlukan bukti sumber</span></div>
       </div>
 
       <section className="qrcPanel">
@@ -515,17 +518,17 @@ export default function QualityReconciliationWorkspace({
 
       <section className="qrcPanel">
         <div className="qrcPanelHead">
-          <div><h3>Warning pada sumber workbook</h3><p>Warning yang bersifat informasional dapat diterima setelah verifikasi. Warning yang memerlukan data asli tetap ditandai untuk koreksi dan tidak dihapus.</p></div>
-          <span className="qrcBadge pending">{count(totalWarnings)} catatan terdampak</span>
+          <div><h3>Telaah sumber workbook</h3><p>Hanya warning baru memerlukan keputusan. Catatan yang telah ditelaah dan membutuhkan bukti tambahan disimpan terpisah.</p></div>
+          <span className="qrcBadge pending">{count(pendingWarnings)} belum ditelaah</span>
         </div>
-        {sortedWarningGroups.length === 0 ? <div className="qrcEmpty">Tidak ada warning sumber yang belum diselesaikan.</div> :
+        {pendingWarnings === 0 ? <div className="qrcEmpty">Tidak ada warning sumber yang menunggu telaah baru.</div> :
           <WorkspaceTableViewport label="Antrean warning sumber workbook" dataFirst={dataFirst} className="qrcTableWrap"><table className="qrcTable" data-ak-cards="off">
             <thead><tr><th scope="col">Unit</th><th>Warning sumber</th><th>Jumlah catatan</th><th>Status telaah</th><th>Tindakan</th></tr></thead>
-            <tbody>{sortedWarningGroups.map(item => {
+            <tbody>{sortedWarningGroups.filter(item => item.pending_count > 0).map(item => {
               const key = warningKey(item)
               const draft = warningDrafts[key]?.reason ?? ''
               const saving = savingKey === key
-              const needsCorrection = item.needs_source_correction_count > 0
+              const needsCorrection = item.pending_count === 0 && item.needs_source_correction_count > 0
               return <tr key={key}>
                 <td><strong>{item.room_name}</strong><span className="qrcMuted">{item.profile_year}</span></td>
                 <td><div className="qrcSource">{item.warning_text}</div></td>
@@ -539,15 +542,15 @@ export default function QualityReconciliationWorkspace({
                     : item.safe_derived_value
                       ? <span className="qrcMuted">Nilai turunan dihitung ulang dari tanggal sumber. Dapat diterima setelah verifikasi.</span>
                       : <span className="qrcMuted">Tidak ada koreksi otomatis yang aman. Catatan sumber tetap harus diperbaiki atau diverifikasi.</span>}
-                  <textarea aria-label={"Catatan telaah warning unit "+item.room_name} disabled={!!savingKey} value={draft} onChange={event => setWarningReason(key, event.target.value)} placeholder="Catatan telaah / alasan (minimal 10 karakter)"/>
+                  <textarea aria-label={"Catatan telaah warning unit "+item.room_name} disabled={!!savingKey} value={draft} onChange={event => setWarningReason(key, event.target.value)} placeholder="Catatan tambahan (opsional; alasan standar otomatis)"/>
                   <div className="qrcInline">
-                    {item.safe_existing_data && <button type="button" className="qrcBtn success" disabled={!!savingKey || draft.trim().length < 10} onClick={() => void reviewWarningGroup(item, 'accept_verified_existing_data')}>
+                    {item.safe_existing_data && <button type="button" className="qrcBtn success" disabled={!!savingKey || (draft.trim().length > 0 && draft.trim().length < 10)} onClick={() => void reviewWarningGroup(item, 'accept_verified_existing_data')}>
                       {saving ? 'Memproses…' : 'Konfirmasi data sumber telah pulih'}
                     </button>}
-                    {!item.safe_existing_data && item.safe_derived_value && <button type="button" className="qrcBtn success" disabled={!!savingKey || draft.trim().length < 10} onClick={() => void reviewWarningGroup(item, 'accept_derived_value')}>
+                    {!item.safe_existing_data && item.safe_derived_value && <button type="button" className="qrcBtn success" disabled={!!savingKey || (draft.trim().length > 0 && draft.trim().length < 10)} onClick={() => void reviewWarningGroup(item, 'accept_derived_value')}>
                       {saving ? 'Memproses…' : 'Terima hasil hitung ulang'}
                     </button>}
-                    {!needsCorrection && !item.safe_existing_data && <button type="button" className="qrcBtn warning" disabled={!!savingKey || draft.trim().length < 10} onClick={() => void reviewWarningGroup(item, 'needs_source_correction')}>
+                    {!needsCorrection && !item.safe_existing_data && <button type="button" className="qrcBtn warning" disabled={!!savingKey || (draft.trim().length > 0 && draft.trim().length < 10)} onClick={() => void reviewWarningGroup(item, 'needs_source_correction')}>
                       Tandai perlu koreksi sumber
                     </button>}
                   </div>
@@ -555,6 +558,10 @@ export default function QualityReconciliationWorkspace({
               </tr>
             })}</tbody>
           </table></WorkspaceTableViewport>}
+        {correctionWarnings > 0 && <>
+          <button type="button" className="qrcBtn" style={{margin:"12px 0"}} aria-expanded={showSourceCorrections} onClick={() => setShowSourceCorrections(v => !v)}>{showSourceCorrections ? "Tutup catatan sumber" : "Lihat "+count(correctionWarnings)+" warning yang telah ditelaah"}</button>
+          {showSourceCorrections && <div style={{display:"grid",gap:8}}><p className="qrcMuted">Catatan ini tidak memerlukan penulisan alasan ulang. Perubahan data hanya dapat dilakukan bila tersedia bukti sumber; angka tidak diimputasi.</p>{sortedWarningGroups.filter(item => item.needs_source_correction_count > 0).map(item => <div key={warningKey(item)} className="qrcAuditItem" style={{overflowWrap:"anywhere"}}><div><strong>{item.room_name}</strong><span className="qrcMuted">{count(item.needs_source_correction_count)} catatan</span></div><div>{item.warning_text}</div><span className="qrcBadge manual">Bukti sumber diperlukan</span></div>)}</div>}
+        </>}
       </section>
 
       <section className="qrcPanel">
