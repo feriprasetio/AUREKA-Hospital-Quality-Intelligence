@@ -1,5 +1,6 @@
 import { hashRealcostWorkbook, prepareRealcostImport, type RealcostPreparedImport } from './realcost-xlsx-import.ts'
 import { realcostWorksheetGrid, type RealcostWorksheet } from './realcost-worksheet-grid.ts'
+import { checkRealcostZipBudget } from './realcost-zip-budget.ts'
 import type { RealcostReadRequest, RealcostReadReply } from './realcost-worker-protocol.ts'
 
 const scope = globalThis as unknown as {
@@ -15,6 +16,8 @@ async function read(buffer: ArrayBuffer) {
   prepared = null
   reading = true
   try {
+    progress('Memeriksa ukuran isi workbook')
+    checkRealcostZipBudget(buffer)
     progress('Membuka workbook Excel')
     const module = await import('exceljs-hardened')
     const ExcelJS: any = (module as any).default ?? module

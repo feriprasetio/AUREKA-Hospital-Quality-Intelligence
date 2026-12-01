@@ -1271,8 +1271,8 @@ try {
     if (await evaluate(`document.querySelector(${JSON.stringify(trigger)})?.getAttribute('aria-expanded') !== 'true'`)) await click(trigger)
     await click('#sidebar-items-clinical_performance button[title="Audit Realcost"]')
     await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='clinical'")
-    const open = await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Lihat Audit Realcost')?.textContent")
-    if (open) await clickText('button','Lihat Audit Realcost')
+    await wait("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Lihat Audit Realcost'&&!b.disabled)")
+    await clickText('button','Lihat Audit Realcost')
     const input = '.moduleEnter input[type=file][accept*=".xlsx"]'
     await wait(`document.querySelector(${JSON.stringify(input)}) && !document.querySelector(${JSON.stringify(input)}).disabled`)
     const module = await import('exceljs-hardened')

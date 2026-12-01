@@ -4,6 +4,7 @@ import { REALCOST_COST_COMPONENTS } from '../lib/aureka/realcost-engine.ts'
 import { realcostWorksheetGrid } from '../lib/aureka/realcost-worksheet-grid.ts'
 import { realcostBatch } from '../lib/aureka/realcost-worker-protocol.ts'
 import { prepareRealcostImport } from '../lib/aureka/realcost-xlsx-import.ts'
+import { checkRealcostZipBudget } from '../lib/aureka/realcost-zip-budget.ts'
 import { webcrypto } from 'node:crypto'
 if (!globalThis.crypto) globalThis.crypto = webcrypto
 
@@ -50,6 +51,15 @@ test('real XLSX decoding preserves sparse source rows and formula results', asyn
   sheet.getRow(3).values = headers
   sheet.getRow(1000).values = ['2026-01-01','2026-01-02','A',0,0,0,{formula:'1+1',result:2},...REALCOST_COST_COMPONENTS.map(()=>0)]
   const encoded = await book.xlsx.writeBuffer()
+  const archive = Uint8Array.from(new Uint8Array(encoded)).buffer
+  checkRealcostZipBudget(archive)
+  const tampered = archive.slice(0)
+  const view = new DataView(tampered)
+  const eocd = view.byteLength - 22
+  const centralOffset = view.getUint32(eocd + 16, true)
+  view.setUint32(centralOffset + 24, 200 * 1024 * 1024, true)
+  assert.throws(()=>checkRealcostZipBudget(tampered),/terlalu besar/)
+  assert.throws(()=>checkRealcostZipBudget(new ArrayBuffer(22)),/tidak valid/)
   const decoded = new ExcelJS.Workbook()
   await decoded.xlsx.load(encoded)
   assert.equal(realcostWorksheetGrid(decoded.worksheets[0]),null)
