@@ -20,16 +20,27 @@ export default function SuperadminBulkValidation({year,roomId,disabled,onComplet
  const stop=useRef(false)
  const mounted=useRef(true)
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;stop.current=true}},[])
+ // The exact-response preview is expensive and must not gate eligible record validation.
  async function load(clearError=true){
   setLoading(true);if(clearError)setError('')
+  setPreview(null);setExact(null)
   try{
-   const args={p_year:year,p_room:roomId}
-   const [validation,reconciliation]=await Promise.all([aurekaSupabase.rpc('aureka_superadmin_validation_preview',args),aurekaSupabase.rpc('aureka_superadmin_exact_reconciliation_preview',args)])
-   if(validation.error)throw validation.error
-   if(reconciliation.error)throw reconciliation.error
-   const p=parseBulkValidationPreview(validation.data,year,roomId),e=parseExactPreview(reconciliation.data,year,roomId)
-   if(mounted.current){setPreview(p);setExact(e)}
-  }catch(e){if(mounted.current){setPreview(null);setExact(null);setError(toUserFacingError(e,{fallback:'Pratinjau validasi tidak tersedia.'}))}}
+   const {data,error}=await aurekaSupabase.rpc('aureka_superadmin_validation_preview',{p_year:year,p_room:roomId})
+   if(error)throw error
+   const p=parseBulkValidationPreview(data,year,roomId)
+   if(mounted.current)setPreview(p)
+  }catch(e){if(mounted.current)setError(toUserFacingError(e,{fallback:'Pratinjau validasi tidak tersedia.'}))}
+  finally{if(mounted.current)setLoading(false)}
+ }
+ async function loadExact(){
+  if(busy||loading||disabled)return
+  setLoading(true);setExact(null);setError('')
+  try{
+   const {data,error}=await aurekaSupabase.rpc('aureka_superadmin_exact_reconciliation_preview',{p_year:year,p_room:roomId})
+   if(error)throw error
+   const e=parseExactPreview(data,year,roomId)
+   if(mounted.current)setExact(e)
+  }catch(e){if(mounted.current)setError(toUserFacingError(e,{fallback:'Pratinjau rekonsiliasi tidak tersedia. Validasi record layak tetap dapat dijalankan.'}))}
   finally{if(mounted.current)setLoading(false)}
  }
  async function run(){
@@ -98,8 +109,8 @@ export default function SuperadminBulkValidation({year,roomId,disabled,onComplet
   finally{if(mounted.current){await load(false);if(mounted.current){setBusy(false);setCombined(false);onBusyChange(false);onCompleted()}}}
  }
  return <section className="qrcPanel" style={{display:'grid',gap:12,padding:16,border:'1px solid var(--line,#d7e2ea)',borderRadius:12}}>
-  <div><h3>Validasi massal Superadmin</h3><p>Validasi hanya record siap yang memiliki bukti respons atau bukti pengukuran terstruktur yang konsisten. Persetujuan teknis tidak menggantikan pemeriksaan klinis. Data asli dan jejak audit dipertahankan.</p></div>
-  <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="qrcBtn" disabled={busy||loading||disabled} onClick={()=>void load()}>{loading?'Memeriksa…':'Periksa kelayakan record'}</button>{busy&&<button type="button" className="qrcBtn" onClick={()=>{stop.current=true;setMessage('Menghentikan setelah batch aktif selesai.')}}>Hentikan setelah batch</button>}</div>
+  <div><h3>Validasi massal Superadmin</h3><p>Validasi hanya record siap yang memiliki bukti respons atau bukti pengukuran terstruktur yang konsisten. Persetujuan teknis tidak menggantikan pemeriksaan klinis. Data asli dan jejak audit dipertahankan. Periksa kelayakan record terlebih dahulu; pemeriksaan rekonsiliasi respons terpisah dan tidak wajib untuk mengesahkan record yang sudah layak.</p></div>
+  <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="qrcBtn" disabled={busy||loading||disabled} onClick={()=>void load()}>{loading?'Memeriksa…':'Periksa kelayakan record'}</button><button type="button" className="qrcBtn" disabled={busy||loading||disabled||!preview} onClick={()=>void loadExact()}>Periksa rekonsiliasi respons</button>{busy&&<button type="button" className="qrcBtn" onClick={()=>{stop.current=true;setMessage('Menghentikan setelah batch aktif selesai.')}}>Hentikan setelah batch</button>}</div>
   {preview&&<><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:8}}>{[['Total',preview.total],['Layak',preview.eligible],['Sudah tervalidasi',preview.validated],['Belum layak',preview.total-preview.validated-preview.eligible]].map(([label,n])=><div key={String(label)} style={{border:'1px solid var(--line,#d7e2ea)',borderRadius:8,padding:12}}><small>{label}</small><strong style={{display:'block',fontSize:22}}>{fmt(Number(n))}</strong></div>)}</div>
    <div style={{display:'grid',gap:5}}>{preview.states.map(s=><div key={s.state} style={{display:'flex',justifyContent:'space-between',gap:8}}><span>{labels[s.state]||s.state}</span><b>{fmt(s.count)}</b></div>)}</div>
    {exact&&<div style={{padding:12,border:'1px solid var(--line,#d7e2ea)',borderRadius:8}}><strong>{fmt(exact.eligible_responses)} respons pada {fmt(exact.eligible_records)} record cocok unik dengan master</strong><p>Rekonsiliasi respons adalah pemetaan teknis. Tidak mengubah status draft, ready, atau validated. Data kosong dan konflik tidak diberi kode tebakan.</p></div>}

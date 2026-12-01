@@ -10,7 +10,8 @@ function Distribution({rows,total}:{rows:{label:string;count:number}[];total:num
   return total>0?<div>{rows.map(r=><div className="pmaQualityRow" key={r.label}><span>{r.label}</span><b>{fmt(r.count)}</b><progress max={total} value={r.count} aria-label={r.label}/></div>)}</div>:<p className="prEmpty">Belum ada observasi yang dapat dianalisis.</p>
 }
 export default function PatientCarePatternPanel({room,year,mode}:{room:string;year:string;mode:'visite'|'pemulangan'}){
-  const [ready,setReady]=useState(false)
+  // Operational analytics include ready source records by default; official-only remains selectable.
+  const [ready,setReady]=useState(true)
   const [revision,setRevision]=useState(0)
   const request=JSON.stringify([room,year,ready,revision])
   const [state,setState]=useState<{request:string;data?:CarePattern;error?:string}|null>(null)
@@ -36,7 +37,8 @@ export default function PatientCarePatternPanel({room,year,mode}:{room:string;ye
       <label>Dataset<select value={ready?'ready':'validated'} onChange={e=>setReady(e.target.value==='ready')}><option value="validated">Tervalidasi</option><option value="ready">Pratinjau termasuk siap validasi</option></select></label>
       <button className="prButton" type="button" disabled={loading} onClick={()=>setRevision(v=>v+1)}>Muat ulang</button>
     </div>
-    {ready&&<div className="pmaNote" role="status"><b>Pratinjau sementara.</b> Record siap validasi dapat berubah. Tidak digunakan sebagai hasil resmi OPPE atau publikasi.</div>}
+    {ready&&<div className="pmaNote" role="status"><b>Pratinjau operasional.</b> Record siap validasi dan tervalidasi dibaca bersama. Respons visite yang belum lolos review tetap tidak dihitung; bukan hasil resmi OPPE atau publikasi.</div>}
+    {data&&!ready&&data.records===0&&<div className="pmaNote" role="status">Belum ada record tervalidasi dalam cakupan ini. <button type="button" className="prButton" onClick={()=>setReady(true)}>Lihat pratinjau operasional</button></div>}
     {loading&&<div className="prPanel prEmpty" role="status">Memuat agregat pola perawatan…</div>}
     {error&&<div className="prAlert" role="alert">{error}</div>}
     <ClinicalEventSummary key={year+":"+room+":"+mode} year={Number(year)} roomId={room?Number(room):null} mode={mode==='visite'?'visite':'discharge'}/>
@@ -45,7 +47,7 @@ export default function PatientCarePatternPanel({room,year,mode}:{room:string;ye
         <article><span>Catatan episode dalam cakupan</span><strong>{fmt(data.records)}</strong><small>Termasuk siap validasi: {fmt(data.ready_records)}</small></article>
         {mode==='visite'?<>
           <article><span>Catatan dengan respons visite</span><strong>{fmt(data.visit_source_records)}</strong><small>Berdasarkan profil indikator visite</small></article>
-          <article><span>Respons kategori dapat dianalisis</span><strong>{fmt(data.visit_classified)}</strong><small>Respons tidak ambigu dan telah diklasifikasi</small></article>
+          <article><span>Respons kategori dapat dianalisis</span><strong>{fmt(data.visit_classified)}</strong><small>Respons tidak ambigu yang lolos pemeriksaan status review</small></article>
         </>:<>
           <article><span>Tanggal keluar valid</span><strong>{fmt(data.discharge_dated)}</strong><small>Dari {fmt(data.discharge_source_records)} catatan dengan data keluar</small></article>
           <article><span>Jam keluar dapat dianalisis</span><strong>{fmt(data.discharge_timed)}</strong><small>Tidak menebak waktu dari tanggal saja</small></article>
