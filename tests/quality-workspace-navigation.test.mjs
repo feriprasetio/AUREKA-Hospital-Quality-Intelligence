@@ -71,8 +71,9 @@ test('selected quality unit is shared by Form Logbook and Hasil Capaian', () => 
   assert.match(logbook, /onRoomChange\?\.\(roomId\)/)
   assert.match(logbook, /if\(isAdmin\)return null/)
   assert.match(results, /onRoomChange\?: \(roomId: number \| null\) => void/)
-  assert.match(results, /onRoomChange\?\.\(roomId\)/)
-  assert.ok(results.indexOf('const initial = normalizeRoom(initialRoomId)') < results.indexOf('if (canViewAllRooms)'))
+  assert.match(results, /onChange=\{[^\n]*setRoomId\(next\); onRoomChange\?\.\(next\)/)
+  assert.doesNotMatch(results, /onRoomChange\?\.\(roomId\)/)
+  assert.match(home, /initialRoomId=\{qualityResultsRoomId\}/)
 })
 
 test('IT workbook upload is visible from the main quality audit workspace', () => {

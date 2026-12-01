@@ -8,9 +8,11 @@ const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&
 const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0
 const string=(v:unknown):v is string=>typeof v==='string'
 const date=(v:unknown):v is string=>string(v)&&Number.isFinite(Date.parse(v))
+const byTimestamp=(a:string,b:string)=>Date.parse(a)-Date.parse(b)
+const localDayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Pontianak',year:'numeric',month:'2-digit',day:'2-digit'})
 export function localDay(value:Date|string=new Date()):string{
  const d=new Date(value);if(!Number.isFinite(d.getTime()))return ''
- const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Pontianak',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d)
+ const parts=localDayFormat.formatToParts(d)
  const part=(k:string)=>parts.find(p=>p.type===k)?.value||''
  return part('year')+'-'+part('month')+'-'+part('day')
 }
@@ -18,7 +20,9 @@ export function parsePicMonth(value:unknown,month:string,room:number|null):PicMo
  if(!object(value)||value.month!==month||!date(value.generated_at)||typeof value.scope_complete!=='boolean'||!Array.isArray(value.rows))throw Error('Kontrak monitoring PIC tidak sesuai periode.')
  const keys=new Set<string>()
  for(const r of value.rows){
-  if(!object(r)||!string(r.user_id)||!count(r.room_id)||(room!==null&&r.room_id!==room)||!string(r.pic_name)||!string(r.room_name)||!count(r.records)||!(r.first_input_at===null||date(r.first_input_at))||!(r.last_input_at===null||date(r.last_input_at))||(r.records>0)!==(r.first_input_at!==null&&r.last_input_at!==null))throw Error('Data PIC tidak valid.')
+  if(!object(r)||!string(r.user_id)||!count(r.room_id)||(room!==null&&r.room_id!==room)||!string(r.pic_name)||!string(r.room_name)||!count(r.records))throw Error('Data PIC tidak valid.')
+  const first=r.first_input_at,last=r.last_input_at
+  if(r.records===0 ? first!==null||last!==null : !date(first)||!date(last)||byTimestamp(first,last)>0)throw Error('Waktu pelaporan PIC tidak valid.')
   const key=r.user_id+':'+r.room_id;if(keys.has(key))throw Error('Duplikasi penugasan PIC.');keys.add(key)
  }
  return value as PicMonth
@@ -34,13 +38,21 @@ export function summarizePic(rows:readonly PicMonthRow[]){
  for(const row of rows){const g=groups.get(row.user_id)||[];g.push(row);groups.set(row.user_id,g)}
  const people=[...groups.values()].map(items=>{
   const reported=items.filter(x=>x.records>0)
-  return {id:items[0].user_id,name:items[0].pic_name,rooms:items.map(x=>x.room_name).join(', '),records:items.reduce((n,x)=>n+x.records,0),reported:reported.length>0,complete:reported.length===items.length,first:reported.map(x=>x.first_input_at!).sort()[0]||null,last:reported.map(x=>x.last_input_at!).sort().at(-1)||null,assignments:items.length,reportedAssignments:reported.length}
+  return {id:items[0].user_id,name:items[0].pic_name,rooms:items.map(x=>x.room_name).join(', '),records:items.reduce((n,x)=>n+x.records,0),reported:reported.length>0,complete:reported.length===items.length,first:reported.map(x=>x.first_input_at!).sort(byTimestamp)[0]||null,last:reported.map(x=>x.last_input_at!).sort(byTimestamp).at(-1)||null,assignments:items.length,reportedAssignments:reported.length}
  })
  return {people,total:people.length,reported:people.filter(p=>p.reported).length,missing:people.filter(p=>!p.reported).length,partial:people.filter(p=>p.reported&&!p.complete).length}
 }
 export function picProgress(rows:readonly PicMonthRow[],month:string,today:string){
- const {people}=summarizePic(rows),start=month.slice(0,7),days=new Date(Date.UTC(Number(start.slice(0,4)),Number(start.slice(5,7)),0)).getUTCDate()
- return Array.from({length:days},(_,i)=>{const day=i+1,key=start+'-'+String(day).padStart(2,'0');return {label:String(day),value:key>today?null:people.filter(p=>p.first&&localDay(p.first)<=key).length}})
+ const start=month.slice(0,7)
+ const days=new Date(Date.UTC(Number(start.slice(0,4)),Number(start.slice(5,7)),0)).getUTCDate()
+ const firstDays=summarizePic(rows).people.flatMap(person=>person.first?[localDay(person.first)]:[]).sort()
+ let reported=0
+ return Array.from({length:days},(_,i)=>{
+  const day=i+1,key=start+'-'+String(day).padStart(2,'0')
+  if(key>today)return {label:String(day),value:null}
+  while(reported<firstDays.length&&firstDays[reported]<=key)reported++
+  return {label:String(day),value:reported}
+ })
 }
 export function summarizeTargets(values:readonly (boolean|null)[]){
  const met=values.filter(v=>v===true).length,miss=values.filter(v=>v===false).length,total=values.length,unknown=total-met-miss
