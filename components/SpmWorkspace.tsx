@@ -335,11 +335,12 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         const m = index + 1
         const saved = measurementFor(indicator, m)
         const input = saved?.input_json ?? {}
-        const monthResult = calculateSpmMonthly(indicator, input, linkedOutsideScope(indicator) ? null : sourceSummary, m)
+        const applicable = !linkedOutsideScope(indicator) && scheduled(indicator,m)
+        const monthResult = calculateSpmMonthly(indicator, applicable ? input : {}, applicable ? sourceSummary : null, m)
         monthly.set(indicator.id + ':' + m, monthResult)
         return monthResult
       })
-      annual.set(indicator.id, aggregateSpmMonths(indicator, months))
+      annual.set(indicator.id, aggregateSpmMonths(indicator, months.filter(row=>scheduled(indicator,row.month))))
     }
     return { monthly, annual }
   }, [indicators, measurementMap, sourceSummary, selectedRoomId, rooms, isManager])
@@ -599,7 +600,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const monthlyDisplay:readonly ReadTableColumn<Indicator>[]=[
     {id:'code',label:'Kode',required:true,cell:r=><code>{r.code}</code>},
     {id:'title',label:'Indikator / kelompok',required:true,cell:r=><><strong>{r.title}</strong><small>{r.group_name} · {reportingFrequency(r)}</small></>},
-    {id:'achievement',label:'Capaian',required:true,cell:indicator=>{const linkedUnsupported=linkedOutsideScope(indicator);return linkedUnsupported?'Tidak berlaku untuk unit ini':!scheduled(indicator,month)?'Tidak terjadwal':formatResult(indicator,calculations.monthly.get(indicator.id+':'+month)?.value)}},
+    {id:'achievement',label:'Capaian',required:true,cell:indicator=>{const linkedUnsupported=indicator.source_mode!=='standalone'&&indicator.group_name==='Instalasi Rawat Inap'&&activeRoomId!=null;return linkedUnsupported?'Sumber per unit belum dipetakan':linkedOutsideScope(indicator)?'Tidak berlaku untuk unit ini':!scheduled(indicator,month)?'Tidak terjadwal':formatResult(indicator,calculations.monthly.get(indicator.id+':'+month)?.value)}},
     {id:'target',label:'Target',required:true,cell:formatTarget},
     {id:'status',label:'Status',required:true,cell:monthlyStatus},
     {id:'source',label:'Sumber',cell:sourceText},
