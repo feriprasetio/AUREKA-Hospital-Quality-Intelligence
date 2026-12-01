@@ -9,3 +9,6 @@ npm-debug.log*
 
 # TypeScript incremental compiler cache
 *.tsbuildinfo
+
+# Generated static Realcost worker (built by prebuild/predev)
+/public/realcost-worker/
