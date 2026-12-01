@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useStandardQualityWorkbookUpload } from '@/lib/aureka/standard-quality-workbook-upload'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading } from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookPreviewControls, { useQualityWorkbookPreview } from '@/components/quality/QualityWorkbookPreviewControls'
@@ -461,7 +462,7 @@ export default function IgdExcelImportDialog({
       const ExcelJSModule = await import('exceljs-hardened')
       const ExcelJS: any = (ExcelJSModule as any).default ?? ExcelJSModule
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selectedFile.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selectedFile))
       if (!Array.isArray(workbook.worksheets) || workbook.worksheets.length === 0 || workbook.worksheets.length > MAX_SHEETS) {
         throw new Error('Struktur workbook tidak wajar atau jumlah sheet melebihi batas ' + MAX_SHEETS + '.')
       }
@@ -657,7 +658,7 @@ export default function IgdExcelImportDialog({
         if (sourceMonth == null) throw new Error('Nama file "' + file.name + '" harus mencantumkan nama bulan Januari–Desember agar periode sumber dapat dicatat.')
         const fileHash = await sha256(file)
         const workbook = new ExcelJS.Workbook()
-        await workbook.xlsx.load(await file.arrayBuffer())
+        await workbook.xlsx.load(await readImportWorkbookBytes(file))
         if (!Array.isArray(workbook.worksheets) || workbook.worksheets.length > MAX_SHEETS) throw new Error('File ' + file.name + ' memiliki jumlah sheet tidak wajar.')
         let detailSheets = 0
         for (const worksheet of workbook.worksheets) {
