@@ -18,7 +18,10 @@ function Preview({position,mode}:{position:SpatialPosition;mode:SpatialMode}){
   <rect x={mode!=='hidden'&&position==='left'?width+5:5} y={mode!=='hidden'&&position==='top'?29:17} width={mode!=='hidden'&&side?102-width:102} height={mode!=='hidden'&&!side?29:42} rx="3" fill="#fff"/>
  </svg>
 }
-export default function SpatialNavigationSettings({open,onClose,spatial,effectiveMode,onChange,previewEnabled,onTogglePreview}:{open:boolean;onClose:()=>void;spatial:SpatialPreferences;effectiveMode:SpatialMode;onChange:(value:SpatialPreferences)=>void;previewEnabled:boolean;onTogglePreview:(value:boolean)=>void}){
+export type SpatialAppearanceControlsProps={spatial:SpatialPreferences;effectiveMode:SpatialMode;onChange:(value:SpatialPreferences)=>void;previewEnabled:boolean;onTogglePreview:(value:boolean)=>void}
+
+/** Shared controls: header and full settings use the same live shell state. */
+export function SpatialAppearanceControls({spatial,effectiveMode,onChange,previewEnabled,onTogglePreview}:SpatialAppearanceControlsProps){
  const uiMode=useAurekaMode()
  const [appearance,setAppearance]=useState<AppearancePreferences>(DEFAULT_APPEARANCE)
  useEffect(()=>{
@@ -29,8 +32,7 @@ export default function SpatialNavigationSettings({open,onClose,spatial,effectiv
   return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener(APPEARANCE_EVENT,onAppearance)}
  },[])
  const chooseMaterial=(material:AppearancePreferences["material"])=>setAppearance(saveAppearancePreferences({...appearance,material}))
- return <AurekaModal open={open} onClose={onClose} title="Tampilan" subtitle="Atur tema, material dan navigasi. Perubahan langsung berlaku dan disimpan pada perangkat ini." size="lg" footer={<div className="spatialSettingsFooter"><button type="button" onClick={()=>onChange(DEFAULT_SPATIAL)}>Reset navigasi</button><button type="button" className="primary" onClick={onClose}>Selesai</button></div>}>
-  <div className="spatialSettingsPanel">
+ return <div className="spatialSettingsPanel">
    <fieldset><legend>Mode warna</legend><div className="arcticThemeModes" role="group" aria-label="Mode warna"><button type="button" aria-pressed={uiMode==="terang"} onClick={()=>setAurekaMode("terang")}>Terang</button><button type="button" aria-pressed={uiMode==="gelap"} onClick={()=>setAurekaMode("gelap")}>Gelap</button></div></fieldset>
    <fieldset><legend>Material visual Arktik</legend><div className="spatialModeChoices arcticMaterialChoices">{APPEARANCE_OPTIONS.material.map(material=><button type="button" key={material} aria-pressed={appearance.material===material} onClick={()=>chooseMaterial(material)}><span className="arcticMaterialSample" data-material-option={material} aria-hidden="true"><i/><span><b/><b/><b/></span></span><strong>{MATERIALS[material].label}</strong><small>{MATERIALS[material].hint}</small></button>)}</div><small>Pilihan berlaku untuk kedua mode warna. Kontras tinggi mengutamakan keterbacaan; tabel dan formulir tetap terlindungi.</small></fieldset>
    <fieldset><legend>Posisi navigasi</legend><div className="spatialPositionChoices">{SPATIAL_POSITIONS.map(position=><button type="button" key={position} aria-pressed={spatial.position===position} onClick={()=>onChange({...spatial,position})}><Preview position={position} mode="expanded"/><strong>{POSITIONS[position]}</strong></button>)}</div></fieldset>
@@ -38,6 +40,12 @@ export default function SpatialNavigationSettings({open,onClose,spatial,effectiv
    {spatial.mode!==effectiveMode&&<p role="status">Pada layar kecil, sidebar otomatis diringkas. Pilihan Expanded tetap tersimpan.</p>}
    <label className="spatialSettingsCheck"><input type="checkbox" checked={spatial.dock} onChange={e=>onChange({...spatial,dock:e.target.checked})}/><span><strong>Dock akses cepat saat Hidden</strong><small>Tampilkan shortcut kecil di bawah layar ketika menu utama disembunyikan.</small></span></label>
    <details className="spatialSettingsAdvanced"><summary>Pengaturan tampilan data lanjutan</summary><label className="spatialSettingsCheck"><input type="checkbox" checked={previewEnabled} onChange={e=>onTogglePreview(e.target.checked)}/><span><strong>Tabel data ringkas dan alat analisis</strong><small>Preferensi tampilan data saja, bukan penggantian navigasi. Data dan hak akses tetap sama.</small></span></label></details>
+   <div className="spatialSettingsFooter"><button type="button" onClick={()=>onChange(DEFAULT_SPATIAL)}>Reset navigasi</button></div>
   </div>
+}
+
+export default function SpatialNavigationSettings({open,onClose,onOpenPreferences,...controls}:SpatialAppearanceControlsProps&{open:boolean;onClose:()=>void;onOpenPreferences?:()=>void}){
+ return <AurekaModal open={open} onClose={onClose} title="Tampilan" subtitle="Atur tema, material dan navigasi. Perubahan langsung berlaku dan disimpan pada perangkat ini." size="lg" footer={<div className="spatialSettingsFooter">{onOpenPreferences&&<button type="button" onClick={onOpenPreferences}>Preferensi lengkap</button>}<button type="button" className="primary" onClick={onClose}>Selesai</button></div>}>
+  {open&&<SpatialAppearanceControls {...controls}/>}
  </AurekaModal>
 }

@@ -685,3 +685,11 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .ihtStaffPicker .stPickerOption{display:grid;gap:4px;padding:9px 12px;border-top:1px solid var(--aureka-canvas-divider);cursor:pointer}.ihtStaffPicker .stPickerOption.active{background:var(--aureka-color-primary-soft)}
 .ihtStaffPicker .stPickerHint{padding:8px 12px;color:var(--aureka-canvas-muted);font-size:12px}
 .diklatVerificationNote{margin:0;font-size:12px;line-height:1.5;color:var(--aureka-canvas-muted)}
+
+/* Full appearance settings reuse the header controls, without a second modal. */
+.stSharedAppearance{display:grid;gap:12px;min-width:0;margin-block:12px 20px;padding-block-end:18px;border-bottom:1px solid var(--aureka-canvas-divider)}
+.stSharedAppearance .spatialSettingsPanel{max-width:760px;width:100%;box-sizing:border-box}
+.stSharedAppearance .spatialSettingsFooter{justify-content:flex-start}
+.stSharedAppearance .spatialSettingsFooter button{font-size:12px}
+.stSharedAppearance .spatialSettingsAdvanced{min-width:0}
+@media(max-width:600px){.stSharedAppearance .spatialPositionChoices{grid-template-columns:repeat(2,minmax(0,1fr))}.stSharedAppearance .spatialModeChoices{grid-template-columns:minmax(0,1fr)}}
