@@ -22,3 +22,36 @@ export function parseExactBatch(v:unknown,year:number,roomId:number|null,limit:n
  if(!obj(v)||v.year!==year||v.room_id!==roomId||!count(v.responses_changed)||!count(v.records_changed)||v.records_changed>limit||v.records_changed>v.responses_changed||!count(v.remaining_responses)||!count(v.remaining_records)||v.remaining_records>v.remaining_responses)throw new Error('Hasil rekonsiliasi otomatis tidak konsisten.')
  return {responses_changed:v.responses_changed,records_changed:v.records_changed,remaining_responses:v.remaining_responses,remaining_records:v.remaining_records}
 }
+
+export type SafeValidationPipelineResult={responsesChanged:number;recordsValidated:number;stopped:boolean}
+export async function runSafeValidationPipeline(options:{
+ exact:ExactPreview; preview:BulkValidationPreview;
+ reconcile:(limit:number)=>Promise<unknown>;
+ refresh:()=>Promise<unknown>;
+ validate:(limit:number)=>Promise<unknown>;
+ stop:()=>boolean;
+ onProgress?:(phase:'exact'|'validate',done:number)=>void;
+}):Promise<SafeValidationPipelineResult>{
+ const {year,room_id:room}=options.preview
+ const exact=parseExactPreview(options.exact,year,room)
+ let responsesChanged=0,recordsValidated=0
+ // Bound rounds and count; never retry an empty batch indefinitely.
+ const rounds=Math.ceil(exact.eligible_records/150)+2
+ for(let i=0;i<rounds&&responsesChanged<exact.eligible_responses&&!options.stop();i++){
+  const result=parseExactBatch(await options.reconcile(150),year,room,150)
+  responsesChanged+=result.responses_changed
+  options.onProgress?.('exact',responsesChanged)
+  if(!result.responses_changed||!result.remaining_responses)break
+ }
+ if(options.stop())return {responsesChanged,recordsValidated,stopped:true}
+ // Always ask the server to recompute eligibility after reconciliation.
+ const current=parseBulkValidationPreview(await options.refresh(),year,room)
+ for(let i=0;i<Math.ceil(current.eligible/100)&&recordsValidated<current.eligible&&!options.stop();i++){
+  const limit=Math.min(100,current.eligible-recordsValidated)
+  const result=parseBulkValidationBatch(await options.validate(limit),year,room,limit)
+  recordsValidated+=result.validatedNow
+  options.onProgress?.('validate',recordsValidated)
+  if(!result.validatedNow||!result.remainingEligible)break
+ }
+ return {responsesChanged,recordsValidated,stopped:options.stop()}
+}
