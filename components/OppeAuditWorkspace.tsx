@@ -11,6 +11,7 @@ import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { LiquidGlass, LiquidGlassButton } from '@/components/LiquidGlass'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
+import {useLatestWorkspaceRequest} from '@/lib/ui/use-latest-workspace-request'
 import { readAllPages } from '@/lib/aureka/pagination'
 import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
 import { downloadAssessmentCsv, downloadAssessmentJson, openPrintableIndividualReport } from '@/lib/aureka/individual-assessment-export'
@@ -268,20 +269,22 @@ export default function OppeAuditWorkspace({
   const selectedRoomName = roomMap.get(Number(form.roomId)) || 'Unit belum dipetakan'
   const currentReadOnly = form.status === 'submitted' || form.status === 'validated'
 
+  const beginLoad=useLatestWorkspaceRequest(JSON.stringify([canManage,year,roomFilter,form.roomId]))
   const load = useCallback(async () => {
     if (!canManage) return
+    const current=beginLoad();if(!current)return
     setLoading(true)
     setError('')
     const fetchAll = async (buildPage: (from: number, to: number) => any, tableLabel: string) => {
       try {
-        return await readAllPages<any>(buildPage)
+        return await readAllPages<any>((from,to)=>{if(!current())throw new Error('Cakupan OPPE berubah.');return buildPage(from,to)})
       } catch (error) {
         throw new Error(tableLabel + ': ' + toUserFacingError(error, { fallback: 'data belum dapat dimuat.' }))
       }
     }
     try {
       const nextProfiles = await fetchAll((from, to) => {
-        let query = q().from('indicator_profiles').select('*').eq('profile_year', year).order('unit_name').order('code')
+        let query = q().from('indicator_profiles').select('*').eq('profile_year', year).order('unit_name').order('code').order('id')
         if (roomFilter != null) query = query.eq('room_id', roomFilter)
         return query.range(from, to)
       }, 'Master indikator')
@@ -358,10 +361,9 @@ export default function OppeAuditWorkspace({
         nextAttributions.push(...attributionRows)
       }
 
-      const nextRecords = nextRecordsRaw.map((record: any) => ({
-        ...record,
-        staff_attributions: nextAttributions.filter((attribution) => String(attribution.record_id) === String(record.id)),
-      }))
+      const byRecord=new Map<string,typeof nextAttributions>()
+      for(const attribution of nextAttributions){const key=String(attribution.record_id);const items=byRecord.get(key)||[];items.push(attribution);byRecord.set(key,items)}
+      const nextRecords=nextRecordsRaw.map((record:any)=>({...record,staff_attributions:byRecord.get(String(record.id))||[]}))
 
       const nextAssessments = await fetchAll((from, to) => {
         let query = q().from('oppe_assessments').select('*').eq('period_year', year).order('updated_at', { ascending: false }).order('id', { ascending: true })
@@ -369,6 +371,7 @@ export default function OppeAuditWorkspace({
         return query.range(from, to)
       }, 'Riwayat OPPE')
 
+      if(!current())return
       setProfiles(nextProfiles)
       setRules(nextRules as OppeRule[])
       setRecords(nextRecords as OppeQualityRecord[])
@@ -376,29 +379,32 @@ export default function OppeAuditWorkspace({
       setTeamStaff(nextTeamStaff)
       setAssessments(nextAssessments)
     } catch (err) {
-      setError(toUserFacingError(err, { fallback: 'Data OPPE gagal dimuat. Coba muat ulang.' }))
+      if(current()){setProfiles([]);setRules([]);setRecords([]);setResponseRows([]);setTeamStaff([]);setAssessments([]);setError(toUserFacingError(err,{fallback:'Data OPPE gagal dimuat. Coba muat ulang.'}))}
     } finally {
-      setLoading(false)
+      if(current())setLoading(false)
     }
-  }, [canManage, year, roomFilter, form.roomId])
+  }, [canManage, year, roomFilter, form.roomId,beginLoad])
 
   useEffect(() => { void load() }, [load])
 
+  const beginEvents=useLatestWorkspaceRequest(form.id||'')
   const loadAssessmentEvents = useCallback(async (assessmentId: string) => {
-    setEventsLoading(true)
+    const current=beginEvents();if(!current)return
+    setAssessmentEvents([]);setEventsLoading(true)
     try {
       const { data, error } = await q().from('oppe_assessment_events')
         .select('id,event_type,from_status,to_status,actor_id,source_records_count,score_snapshot_json,created_at')
         .eq('assessment_id', assessmentId)
         .order('created_at', { ascending: false })
       if (error) throw error
+      if(!current())return
       setAssessmentEvents((data || []) as Record<string, any>[])
     } catch (err) {
-      setError(toUserFacingError(err, { fallback: 'Riwayat proses OPPE gagal dimuat.' }))
+      if(current())setError(toUserFacingError(err, { fallback: 'Riwayat proses OPPE gagal dimuat.' }))
     } finally {
-      setEventsLoading(false)
+      if(current())setEventsLoading(false)
     }
-  }, [])
+  }, [beginEvents])
 
   useEffect(() => {
     if (!form.id) {

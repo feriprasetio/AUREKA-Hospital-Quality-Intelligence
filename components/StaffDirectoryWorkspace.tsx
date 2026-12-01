@@ -7,6 +7,8 @@ import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {readAllPages} from '@/lib/aureka/pagination'
+import {normalizeStaffSearch} from '@/lib/aureka/staff-picker-search'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
@@ -63,6 +65,7 @@ function parseCsv(input: string): string[][] {
       row = []
     } else field += ch
   }
+  if(quoted)throw new Error('CSV memiliki tanda kutip yang belum ditutup.')
   row.push(field)
   if (row.some((cell) => cell.trim())) rows.push(row)
   return rows
@@ -108,13 +111,12 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
     setError('')
     setLoading(true);setReportSnapshot('')
     try {
-      const { data, error: loadError } = await q().from('staff_directory')
+      const data=await readAllPages<Staff>((from,to)=>q().from('staff_directory')
         .select('id,employee_code,display_name,normalized_name,name_prefix,credentials,profession_group,position_title,source_unit,staff_group,source_sheet,source_year,directory_status,review_note,updated_at')
         .order('display_name', { ascending: true })
-        .limit(5000)
-        .abortSignal(controller.signal)
+        .order('id').range(from,to)
+        .abortSignal(controller.signal))
       if (controller.signal.aborted) return
-      if (loadError) throw loadError
       setRows((data || []) as Staff[]);setReportSnapshot(new Date().toISOString())
     } catch (cause) {
       if (controller.signal.aborted) return
@@ -137,16 +139,18 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
 
   const groups = useMemo(() => [...new Set(rows.map((row) => row.profession_group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')), [rows])
   const filtered = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase('id')
+    const terms=normalizeStaffSearch(search).split(' ').filter(Boolean)
     return rows.filter((row) => {
       if (statusFilter !== 'all' && row.directory_status !== statusFilter) return false
       if (groupFilter !== 'all' && row.profession_group !== groupFilter) return false
-      if (!term) return true
-      return [row.employee_code, row.display_name, row.profession_group, row.position_title, row.source_unit, row.staff_group]
-        .some((value) => String(value || '').toLocaleLowerCase('id').includes(term))
+      const haystack=normalizeStaffSearch([row.employee_code,row.display_name,row.normalized_name,row.profession_group,row.position_title,row.source_unit,row.staff_group].join(' '))
+      return terms.every(term=>haystack.includes(term))
     })
   }, [rows, search, statusFilter, groupFilter])
 
+  const duplicateNames=useMemo(()=>{const counts=new Map<string,number>();for(const row of rows){const key=normalizeStaffSearch(row.normalized_name);if(key)counts.set(key,(counts.get(key)||0)+1)}return new Set([...counts].filter(([,n])=>n>1).map(([key])=>key))},[rows])
+  const [duplicatesOnly,setDuplicatesOnly]=useState(false)
+  const visible=useMemo(()=>duplicatesOnly?filtered.filter(row=>duplicateNames.has(normalizeStaffSearch(row.normalized_name))):filtered,[filtered,duplicateNames,duplicatesOnly])
   const availableCount = rows.filter((row) => row.directory_status === 'available').length
   const reviewCount = rows.filter((row) => row.directory_status === 'needs_review').length
   const inactiveCount = rows.filter((row) => row.directory_status === 'inactive').length
@@ -190,7 +194,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
     try {
       const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
       if (authError || !authData.user) throw new Error('Sesi login tidak ditemukan. Silakan login ulang.')
-      const { error: updateError } = await q().from('staff_directory')
+      const { data:updated,error: updateError } = await q().from('staff_directory')
         .update({
           display_name: draft.display_name.trim(),
           normalized_name: draft.normalized_name.trim().toLocaleLowerCase('id'),
@@ -203,8 +207,9 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
           review_note: draft.review_note.trim(),
           updated_by: authData.user.id,
         })
-        .eq('id', editingStaff.id)
+        .eq('id', editingStaff.id).eq('updated_at',editingStaff.updated_at).select('id').maybeSingle()
       if (updateError) throw new Error('Metadata tenaga tidak dapat disimpan: ' + toUserFacingError(updateError, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
+      if(!updated)throw new Error('Data berubah atau tidak dapat diedit. Muat ulang sebelum menyimpan.')
       setMessage(`Metadata ${editingStaff.employee_code} berhasil diperbarui. Kode AUREKA dan ID riwayat tidak berubah.`)
       setEditingStaff(null)
       setDraft(null)
@@ -225,10 +230,11 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
       setBusy(false)
       return
     }
-    const { error: updateError } = await q().from('staff_directory')
+    const { data:updated,error: updateError } = await q().from('staff_directory')
       .update({ directory_status: next, updated_by: authData.user.id })
-      .eq('id', staff.id)
-    if (updateError) setError('Perubahan kelayakan tenaga gagal disimpan: ' + toUserFacingError(updateError, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
+      .eq('id', staff.id).eq('updated_at',staff.updated_at).select('id').maybeSingle()
+    if (!updateError&&!updated)setError('Data berubah atau tidak dapat diedit. Muat ulang sebelum melanjutkan.')
+    else if (updateError) setError('Perubahan kelayakan tenaga gagal disimpan: ' + toUserFacingError(updateError, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
     else {
       setMessage(`${staff.display_name}: ${statusLabel[next].toLowerCase()}.`)
       await load()
@@ -240,10 +246,14 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
     if (!file || busy) return
     setBusy(true); setError(''); setMessage('')
     try {
+      if(file.size>12_000_000)throw new Error('Ukuran CSV melebihi 12 MB.')
       const parsed = parseCsv(await file.text())
       if (parsed.length < 2) throw new Error('CSV tidak berisi baris data.')
       const headers = parsed[0].map((header) => header.trim().replace(/^\uFEFF/, '').toLowerCase())
       const index = new Map(headers.map((header, i) => [header, i]))
+      if(parsed.length>5001)throw new Error('Maksimal 5.000 rekam per impor.')
+      if(index.size!==headers.length)throw new Error('Nama kolom CSV ganda.')
+      if(parsed.slice(1).some(line=>line.length!==headers.length))throw new Error('Jumlah kolom salah pada salah satu baris CSV.')
       const missing = requiredFields.filter((field) => !index.has(field))
       if (missing.length) throw new Error('Kolom wajib belum lengkap: ' + missing.join(', '))
       const seenIds = new Set<string>()
@@ -257,7 +267,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
         const id = read('staff_id')
         const code = read('employee_code')
         const displayName = read('display_name')
-        if (!id || !code || !displayName || !read('normalized_name')) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || !code || !displayName || !read('normalized_name')) {
           throw new Error(`ID, kode, nama, atau kunci nama kosong pada baris CSV ${indexRow + 2}.`)
         }
         if (seenIds.has(id) || seenCodes.has(code)) throw new Error(`ID atau kode tenaga ganda pada baris CSV ${indexRow + 2}.`)
@@ -287,34 +297,9 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
       const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
       if (authError || !authData.user) throw new Error('Sesi login tidak ditemukan. Silakan login ulang.')
 
-      // Preserve canonical UUIDs when this CSV is re-imported after assignments
-      // or historical module attributions already reference the existing staff row.
-      const existingByCode = new Map<string, string>()
-      const codes = imported.map((item) => item.employee_code)
-      for (let start = 0; start < codes.length; start += 100) {
-        const batchCodes = codes.slice(start, start + 100)
-        const { data: existingRows, error: lookupError } = await q().from('staff_directory')
-          .select('id,employee_code')
-          .in('employee_code', batchCodes)
-        if (lookupError) throw new Error('Gagal mencocokkan kode Tenaga AUREKA yang sudah ada: ' + toUserFacingError(lookupError, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
-        for (const row of existingRows || []) existingByCode.set(String(row.employee_code), String(row.id))
-      }
-      const stableImported = imported.map((item) => ({
-        ...item,
-        id: existingByCode.get(item.employee_code) || item.id,
-      }))
-      const stableIds = new Set<string>()
-      for (const item of stableImported) {
-        if (stableIds.has(item.id)) throw new Error('Impor dibatalkan: satu ID tenaga akan dipakai oleh lebih dari satu kode AUREKA.')
-        stableIds.add(item.id)
-      }
-
-      for (let start = 0; start < stableImported.length; start += 100) {
-        const batch = stableImported.slice(start, start + 100).map((item) => ({ ...item, updated_by: authData.user.id }))
-        const { error: upsertError } = await q().from('staff_directory').upsert(batch, { onConflict: 'id' })
-        if (upsertError) throw new Error(`Impor berhenti pada batch ${Math.floor(start / 100) + 1}: ${upsertError.message}`)
-      }
-      setMessage(`Impor selesai: ${stableImported.length.toLocaleString('id-ID')} rekam diproses. UUID staf yang sudah memiliki penetapan tim/atribusi dipertahankan berdasarkan kode AUREKA.`)
+      const {data:result,error:importError}=await q().rpc('import_staff_directory_atomic',{p_rows:imported})
+      if(importError||result?.processed!==imported.length)throw importError||new Error('Jumlah impor belum terkonfirmasi. Muat ulang register.')
+      setMessage(`Impor atomik selesai: ${result.processed.toLocaleString('id-ID')} rekam. ID permanen dipertahankan berdasarkan kode AUREKA.`)
       await load()
     } catch (e) {
       setError(toUserFacingError(e, { fallback: 'File CSV tidak dapat diproses. Periksa format file, lalu coba kembali.' }))
@@ -387,8 +372,8 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
           className="sdHead"
           title="Direktori induk tenaga kerja"
           actions={<div className="sdActions">
-            <span className="sdStat"><b>{rows.length.toLocaleString('id-ID')}</b> total</span>
-            <span className="sdStat ok"><b>{availableCount.toLocaleString('id-ID')}</b> siap dipetakan</span>
+            <span className="sdStat"><b>{loading||!reportSnapshot?'—':rows.length.toLocaleString('id-ID')}</b> total</span>
+            <span className="sdStat ok"><b>{loading||!reportSnapshot?'—':availableCount.toLocaleString('id-ID')}</b> siap dipetakan</span>
             {reviewCount > 0 && <button type="button" className="sdStat warn" onClick={() => setStatusFilter('needs_review')}><b>{reviewCount.toLocaleString('id-ID')}</b> perlu verifikasi</button>}
             {inactiveCount > 0 && <button type="button" className="sdStat" onClick={() => setStatusFilter('inactive')}><b>{inactiveCount.toLocaleString('id-ID')}</b> nonaktif</button>}
             <input ref={fileRef} type="file" aria-label="Pilih file CSV direktori tenaga kerja" accept=".csv,text/csv" hidden onChange={(e) => void importCsv(e.target.files?.[0])}/>
@@ -396,7 +381,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
             <button type="button" className="sdBtn sdIconBtn" title="Segarkan" aria-label="Segarkan" disabled={busy || loading} onClick={() => void load()}>↻</button>
           </div>}
         />
-        {dataFirst&&!loading&&!busy&&!error&&reportSnapshot&&<AggregateReportStudio key={reportSnapshot} report={{title:'Draf status direktori tenaga kerja',source:'staff_directory',scope:'Hasil master yang dimuat dan berizin, tanpa filter pencarian',snapshot:reportSnapshot,method:'Hitungan status direktori existing.',limitation:'Maksimal 5.000 baris diminta; hasil dapat dibatasi API/RLS. Bukan sensus SDM, penilaian individu, atau jumlah tenaga aktif resmi. Tidak memuat nama atau kode pegawai.',metrics:[['Baris dimuat',rows.length],['Siap dipetakan',availableCount],['Perlu verifikasi',reviewCount],['Nonaktif',inactiveCount],['Status lain',rows.length-availableCount-reviewCount-inactiveCount]]}}/>}
+        {dataFirst&&!loading&&!busy&&!error&&reportSnapshot&&<AggregateReportStudio key={reportSnapshot} report={{title:'Draf status direktori tenaga kerja',source:'staff_directory',scope:'Hasil master yang dimuat dan berizin, tanpa filter pencarian',snapshot:reportSnapshot,method:'Hitungan status direktori existing.',limitation:'Seluruh halaman yang berhasil dibaca sesuai RLS. Bukan sensus SDM, penilaian individu, atau jumlah tenaga aktif resmi. Tidak memuat nama atau kode pegawai.',metrics:[['Baris dimuat',rows.length],['Siap dipetakan',availableCount],['Perlu verifikasi',reviewCount],['Nonaktif',inactiveCount],['Status lain',rows.length-availableCount-reviewCount-inactiveCount]]}}/>}
         <details className="arcticDomainSummary" open={!dataFirst||!listOpen}><summary>Komposisi direktori tenaga kerja</summary>
         <section className="sdBlueprintVisuals" aria-label="Komposisi direktori tenaga kerja">
           <div className="sdBlueprintCard">
@@ -412,6 +397,9 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
             {loading ? <p className="sdDesc">Memuat komposisi…</p> : professionDistribution.length ? <div className="sdBlueprintBars">{professionDistribution.map((item) => <div className="sdBlueprintBar" key={item.label}><span>{item.label}</span><div><i style={{width:(item.count/professionMax*100)+'%'}}/></div><b>{item.count.toLocaleString('id-ID')}</b></div>)}</div> : <p className="sdDesc">Belum ada data profesi.</p>}
           </div>
         </section></details>
+        {message && <div className="sdNotice" role="status" aria-live="polite">{message}</div>}
+        {error && <div className="sdError" role="alert">{error}</div>}
+        {duplicateNames.size>0&&<div className="sdNotice"><b>{duplicateNames.size} kelompok nama serupa</b> · Kesamaan nama bukan bukti identitas sama. <button type="button" className="sdBtn" aria-pressed={duplicatesOnly} onClick={()=>{setDuplicatesOnly(v=>!v);setListOpen(true);setShown(120)}}>{duplicatesOnly?'Tampilkan seluruh tenaga':'Tinjau nama serupa'}</button></div>}
         {!listOpen ? <section className="sdBlueprintActions" aria-label="Tindakan direktori tenaga kerja" style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:14}}>
           <button type="button" className="sdBtn primary" onClick={()=>setListOpen(true)}>Lihat Daftar Tenaga Kerja</button>
         </section> : <>
@@ -425,20 +413,18 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
           <select aria-label="Filter kelompok profesi" value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
             <option value="all">Semua kelompok profesi</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}
           </select>
-          <span className="sdCount">{filtered.length.toLocaleString('id-ID')} dari {rows.length.toLocaleString('id-ID')}</span>
+          <span className="sdCount">{visible.length.toLocaleString('id-ID')} dari {rows.length.toLocaleString('id-ID')}</span>
           <label className="sdSearch"><span aria-hidden="true">⌕</span><input type="search" aria-label="Cari tenaga kerja" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama, kode, profesi, jabatan…"/></label>
         </div>
-        {message && <div className="sdNotice" role="status" aria-live="polite">{message}</div>}
-        {error && <div className="sdError" role="alert">{error}</div>}
         {loading ? <div className="sdEmpty">Memuat direktori tenaga kerja…</div> : (
           <WorkspaceTableViewport label="Direktori tenaga kerja" className="sdTableWrap">
             <table className="sdTable">
               <thead><tr><th>Kode AUREKA</th><th>Nama resmi dan gelar</th><th>Kelompok profesi</th><th>Jabatan / unit kerja</th><th>Kelayakan untuk pemetaan</th><th>Aksi</th></tr></thead>
               <tbody>
-                {filtered.slice(0, shown).map((staff) => (
+                {visible.slice(0, shown).map((staff) => (
                   <tr key={staff.id}>
                     <td><div className="sdName">{staff.employee_code}</div></td>
-                    <td><div className="sdName">{staff.display_name}</div>{staff.review_note && <div className="sdSub">{staff.review_note}</div>}</td>
+                    <td><div className="sdName">{staff.display_name}</div>{duplicateNames.has(normalizeStaffSearch(staff.normalized_name))&&<div className="sdSub">Nama serupa · bedakan dengan kode</div>}{staff.review_note && <div className="sdSub">{staff.review_note}</div>}</td>
                     <td>{staff.profession_group}</td>
                     <td>{staff.position_title || '-'}<div className="sdSub">{staff.source_unit || 'Unit sumber belum dicantumkan'}</div></td>
                     <td><span className={`sdPill ${staff.directory_status}`}>{statusLabel[staff.directory_status]}</span></td>
@@ -451,8 +437,8 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
                     </div></td>
                   </tr>
                 ))}
-                {!filtered.length && <tr><td colSpan={6} className="sdEmpty">Tidak ada tenaga kerja yang cocok dengan filter ini.</td></tr>}
-                {filtered.length > shown && <tr><td colSpan={6} className="sdMoreCell"><button type="button" className="sdBtn" onClick={() => setShown(filtered.length)}>Tampilkan semua {filtered.length.toLocaleString('id-ID')} tenaga ({(filtered.length - shown).toLocaleString('id-ID')} lagi)</button></td></tr>}
+                {!visible.length && <tr><td colSpan={6} className="sdEmpty">Tidak ada tenaga kerja yang cocok dengan filter ini.</td></tr>}
+                {visible.length > shown && <tr><td colSpan={6} className="sdMoreCell"><button type="button" className="sdBtn" onClick={() => setShown(n=>n+120)}>Tampilkan 120 berikutnya ({(visible.length - shown).toLocaleString('id-ID')} lagi)</button></td></tr>}
               </tbody>
             </table>
           </WorkspaceTableViewport>
