@@ -30,6 +30,7 @@ import ArcticCategoryNavigation from '@/components/navigation/ArcticCategoryNavi
 import ArcticQuickNavigation from '@/components/navigation/ArcticQuickNavigation'
 import SpatialNavigationSettings from '@/components/navigation/SpatialNavigationSettings'
 import AurekaModal from '@/components/ui/AurekaModal'
+import UnifiedImportCenter from '@/components/UnifiedImportCenter'
 import { DEFAULT_SPATIAL, SPATIAL_NAV_KEY, readSpatialPreferences, saveSpatialPreferences, cycleSpatialMode, effectiveSpatialMode, type SpatialPreferences } from '@/lib/ui/spatial-navigation'
 import ModuleErrorBoundary from '@/components/layout/ModuleErrorBoundary'
 import {useIdleLogout} from '@/components/layout/useIdleLogout'
@@ -1156,6 +1157,7 @@ export default function HomeClient(){
      </button>):<p>Tidak ditemukan kata kunci yang cocok pada kontainer ini.</p>}
     </div>}
    </div>
+   {permissionsReady&&<UnifiedImportCenter key={String(user?.id)+'|'+role} role={role} rooms={roomsList} canOpen={canOpenContinuumWorkspace} onOpen={destination=>{navigateWorkspace(destination.module,destination.section)}}/>}
    <button type="button" className="workspaceHeaderIcon workspaceGlobalServiceButton workspaceNaraButton" title="Buka NARA AI" aria-label="Buka NARA AI" onClick={()=>active==='nara'?openMainModule('nara'):openNaraWithContext('Analisis halaman '+currentContainer+' pada cakupan '+(activeWorkspaceRoom?.name||room?.name||'unit yang diizinkan')+'. Gunakan hanya data AUREKA yang tersedia dan diizinkan oleh role saya. Sajikan ringkasan, tren, anomali, sumber dan periode data, keterbatasan, serta rekomendasi prioritas. Jangan menampilkan identitas pasien, jangan mengubah data, dan tandai bagian yang memerlukan verifikasi manusia.',activeNavModuleLabel+' · '+currentContainer)}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span className="srOnly">NARA AI</span>
    </button>
