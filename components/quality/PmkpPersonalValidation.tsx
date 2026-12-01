@@ -58,7 +58,7 @@ export default function PmkpPersonalValidation({client,userId,defaultYear,onComp
  if(!allowed)return null
  return <section className="adPanel" data-pmkp-personal-validation aria-label="Validasi khusus Statistisi PMKP">
   <div className="adPanelHead"><div><h2>Validasi data mutu AUREKA</h2><p>Statistisi PMKP · Seluruh unit rumah sakit · Tahun {year}</p></div></div>
-  <div className="adControls">
+  <div className="adControls adValidationControls">
    <label>Tahun data <input aria-label="Tahun validasi seluruh unit" type="number" min={2000} max={2100} value={Number.isFinite(year)?year:''} disabled={busy} onChange={e=>{setYear(e.currentTarget.valueAsNumber);setSummary(null);setMessage('');setError('')}}/></label>
    <button type="button" className="akBtn akBtnPrimary" data-pmkp-validate-all disabled={busy||!Number.isInteger(year)||year<2000||year>2100} onClick={()=>void run()}>{busy?'Memproses…':'Validasi semua data layak'}</button>
    {busy&&<button type="button" onClick={()=>{stop.current=true;setMessage('Menghentikan setelah batch aktif selesai…')}}>Hentikan</button>}

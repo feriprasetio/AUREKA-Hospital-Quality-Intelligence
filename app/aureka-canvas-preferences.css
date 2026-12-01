@@ -26,6 +26,7 @@ html[data-skin="arktik"] {
   --aureka-canvas-reading-width: 100%;
   --aureka-canvas-header-pad: 3px clamp(8px, 1.2vw, 16px);
   --aureka-canvas-header-min: 50px;
+  --aureka-spatial-header-y: 6px;
 }
 html[data-skin="arktik"][data-mode="gelap"] {
   --aureka-dialog-surface: #121e2e;
@@ -87,6 +88,7 @@ html[data-skin="arktik"][data-aureka-reading-width="focused"] { --aureka-canvas-
 html[data-skin="arktik"][data-aureka-header="standard"] {
   --aureka-canvas-header-pad: 12px 14px;
   --aureka-canvas-header-min: 64px;
+  --aureka-spatial-header-y: 12px;
 }
 
 /* Arctic Snow: operational reading surface, scoped to the reversible Continuum layout. */
@@ -132,7 +134,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   .spoHeader, .spoPanel, .spoStat, .spoRecord, .spoSection,
   .rfmeaPanel, .rfmeaKpi, .ihtCard, .ihtMetrics > div,
   .acdHero, .acdSection, .acdPhase, .igGlass,
-  .stMain, .stNav, .stPrefExtras,
+  .stMain, .stNav, .stPrefExtras, .adCard, .adPanel, .adTools,
   .priHero, .aqRoomOverview, .spmHero, .ifHero,
   [class$="Card"], [class$="Panel"], [class$="Kpi"], [class$="Tile"],
   [class$="KPI"], [class$="Metrics"]
@@ -413,7 +415,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   outline-offset: 2px !important;
 }
 @media (min-width: 1181px) {
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar {
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme]:not([data-spatial-position]) .workspaceHeaderBar {
     display: grid !important;
     grid-template-columns: 44px minmax(120px, 240px) minmax(110px, 1fr) repeat(5, 44px) minmax(120px, 190px) !important;
     grid-template-areas: "menu context search nara inbox theme fullscreen bell profile" !important;
@@ -425,7 +427,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar .workspaceFullscreenButton { grid-area: fullscreen !important; }
 }
 @media (min-width: 721px) and (max-width: 1180px) {
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar {
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme]:not([data-spatial-position]) .workspaceHeaderBar {
     display: grid !important;
     grid-template-columns: 44px minmax(0,1fr) repeat(5,44px) minmax(60px,130px) !important;
     grid-template-areas:
@@ -444,7 +446,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   }
 }
 @media (max-width: 720px) {
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar {
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme]:not([data-spatial-position]) .workspaceHeaderBar {
     display: grid !important;
     grid-template-columns: 44px minmax(0,1fr) repeat(3,44px) !important;
     grid-template-areas:
@@ -814,7 +816,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 /* Continuum uses the canonical header grid and preserves all service controls.
    A wordmark is reserved only where enough room exists; mobile remains logo-only. */
 @media (min-width: 1181px) {
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar {
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"]:not([data-spatial-position]) .workspaceHeaderBar {
     grid-template-columns: minmax(176px, 194px) minmax(120px, 240px) minmax(110px, 1fr) repeat(5, 44px) minmax(120px, 190px) !important;
     margin-bottom:0 !important;
   }

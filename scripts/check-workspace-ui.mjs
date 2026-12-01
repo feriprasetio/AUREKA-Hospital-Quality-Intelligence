@@ -454,7 +454,7 @@ const spatialSettings = async ({position,mode,preview}={}) => {
   await click('#spatial-settings-trigger')
   await wait("document.querySelector('.spatialSettingsPanel')")
   if(position) await clickText('.spatialPositionChoices button',position)
-  if(mode) await clickText('.spatialModeChoices button',mode)
+  if(mode) await clickText('.spatialModeChoices button',({Expanded:'Lengkap',Compact:'Ringkas',Hidden:'Tersembunyi'})[mode]||mode)
   if(typeof preview==='boolean'){
     await click('.spatialSettingsAdvanced summary')
     const selector='.spatialSettingsAdvanced input[type=checkbox]'
@@ -556,6 +556,10 @@ try {
     personalValidationCalls.length=0
     await login('ADMIN',false)
     await wait("document.querySelector('[data-pmkp-validate-all]')")
+    await viewport(320)
+    await layout('PMKP personal validation 320px')
+    assert.ok(await evaluate(`(()=>{const p=document.querySelector('.adValidationControls'),i=p.querySelector('input').getBoundingClientRect(),b=p.querySelector('button').getBoundingClientRect();return i.bottom<=b.top+1&&i.height>=44&&b.height>=44})()`),'Validation year and primary action must stack at narrow widths')
+    await viewport(1366)
     await click('[data-pmkp-validate-all]')
     await wait("document.querySelector('[role=alertdialog]')")
     assert.deepEqual(personalValidationCalls,['access','preview'])
@@ -611,22 +615,20 @@ try {
         ['#analitik-rumah-sakit', 'insights'], ['#program/recommendations', 'analytics'],
         ['#sekretariat/register', 'secretariat'], ['#sumber-daya-manusia/team', 'staff'], ['#pengaturan/profile', 'settings'],
       ]
-      for (const width of [1440, 820, 390, 320]) {
-        await viewport(width)
-        for (const [hash, module] of destinations) {
-          await evaluate(`location.hash=${JSON.stringify(hash)};window.scrollTo(0,0)`)
-          await wait(`document.querySelector('.moduleEnter')?.dataset.workspaceContainer===${JSON.stringify(module)}`, module)
-          await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
-          await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
-          await layout(`${module} ${width}px`)
+      for (const mode of ['terang','gelap']) {
+        if(await evaluate('document.documentElement.dataset.mode')!==mode) await click('.workspaceThemeButton')
+        await wait(`document.documentElement.dataset.mode===${JSON.stringify(mode)}`)
+        for (const width of [1440, 820, 390, 320]) {
+          await viewport(width)
+          for (const [hash, module] of destinations) {
+            await evaluate(`location.hash=${JSON.stringify(hash)};window.scrollTo(0,0)`)
+            await wait(`document.querySelector('.moduleEnter')?.dataset.workspaceContainer===${JSON.stringify(module)}`, module)
+            await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
+            await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+            await layout(`${module} ${mode} ${width}px`)
+          }
         }
       }
-      await click('.workspaceThemeButton')
-      await wait("document.documentElement.dataset.mode==='gelap'")
-      await layout('Preferensi Akun gelap 320px')
-      await evaluate("location.hash='#pasien/register-pasien/direktori-pasien'")
-      await wait(`document.querySelector('.piToolbar select[aria-label="Filter unit"]')`)
-      await layout('Direktori Pasien gelap 320px')
       await click('.workspaceThemeButton')
       await wait("document.documentElement.dataset.mode==='terang'")
       await viewport(1366)

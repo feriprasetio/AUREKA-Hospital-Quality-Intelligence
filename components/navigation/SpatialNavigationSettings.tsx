@@ -3,7 +3,7 @@ import AurekaModal from '@/components/ui/AurekaModal'
 import { DEFAULT_SPATIAL, SPATIAL_POSITIONS, SPATIAL_MODES, type SpatialMode, type SpatialPreferences, type SpatialPosition } from '@/lib/ui/spatial-navigation'
 
 const POSITIONS:Record<SpatialPosition,string>={left:'Kiri',top:'Atas',bottom:'Bawah',right:'Kanan'}
-const MODES:Record<SpatialMode,{label:string;hint:string}>={expanded:{label:'Expanded',hint:'Ikon dan nama modul'},compact:{label:'Compact',hint:'Ikon saja, ruang kerja lebih luas'},hidden:{label:'Hidden',hint:'Sembunyikan navigasi utama'}}
+const MODES:Record<SpatialMode,{label:string;hint:string}>={expanded:{label:'Lengkap',hint:'Ikon dan nama modul'},compact:{label:'Ringkas',hint:'Ikon saja, ruang kerja lebih luas'},hidden:{label:'Tersembunyi',hint:'Sembunyikan navigasi utama'}}
 function Preview({position,mode}:{position:SpatialPosition;mode:SpatialMode}){
  const side=position==='left'||position==='right',width=mode==='compact'?13:32
  const x=position==='right'?112-width:0,y=position==='bottom'?64-12:12
@@ -19,8 +19,8 @@ export default function SpatialNavigationSettings({open,onClose,spatial,effectiv
   <div className="spatialSettingsPanel">
    <fieldset><legend>Posisi navigasi</legend><div className="spatialPositionChoices">{SPATIAL_POSITIONS.map(position=><button type="button" key={position} aria-pressed={spatial.position===position} onClick={()=>onChange({...spatial,position})}><Preview position={position} mode="expanded"/><strong>{POSITIONS[position]}</strong></button>)}</div></fieldset>
    <fieldset><legend>Mode navigasi</legend><div className="spatialModeChoices">{SPATIAL_MODES.map(mode=><button type="button" key={mode} aria-pressed={spatial.mode===mode} onClick={()=>onChange({...spatial,mode})}><Preview position={spatial.position} mode={mode}/><strong>{MODES[mode].label}</strong><small>{MODES[mode].hint}</small></button>)}</div></fieldset>
-   {spatial.mode!==effectiveMode&&<p role="status">Pada layar kecil, sidebar otomatis diringkas. Pilihan Expanded tetap tersimpan.</p>}
-   <label className="spatialSettingsCheck"><input type="checkbox" checked={spatial.dock} onChange={e=>onChange({...spatial,dock:e.target.checked})}/><span><strong>Dock akses cepat saat Hidden</strong><small>Tampilkan shortcut kecil di bawah layar ketika menu utama disembunyikan.</small></span></label>
+   {spatial.mode!==effectiveMode&&<p role="status">Pada layar kecil, sidebar otomatis diringkas. Pilihan Lengkap tetap tersimpan.</p>}
+   <label className="spatialSettingsCheck"><input type="checkbox" checked={spatial.dock} onChange={e=>onChange({...spatial,dock:e.target.checked})}/><span><strong>Dock akses cepat saat navigasi tersembunyi</strong><small>Tampilkan shortcut kecil di bawah layar ketika menu utama disembunyikan.</small></span></label>
    <details className="spatialSettingsAdvanced"><summary>Pengaturan tampilan data lanjutan</summary><label className="spatialSettingsCheck"><input type="checkbox" checked={previewEnabled} onChange={e=>onTogglePreview(e.target.checked)}/><span><strong>Tabel data ringkas dan alat analisis</strong><small>Preferensi tampilan data saja, bukan penggantian navigasi. Data dan hak akses tetap sama.</small></span></label></details>
   </div>
  </AurekaModal>
