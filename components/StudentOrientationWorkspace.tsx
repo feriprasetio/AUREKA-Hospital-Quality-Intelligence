@@ -352,28 +352,6 @@ export default function StudentOrientationWorkspace({
       let participantRows: EducationParticipant[] = []
       let certificates: EducationCertificate[] = []
       if (currentEvent) {
-        for (let offset = 0; offset < mappedSources.length; offset += 100) {
-            if(!current())return
-            const batch = mappedSources.slice(offset, offset + 100).map((row) => ({
-              event_id: currentEvent!.id,
-              participant_type: 'student',
-              source_quality_record_id: row.source.id,
-              participant_code: row.source.id,
-              full_name: row.name,
-              institution: row.campus,
-              profession_or_program: row.profession,
-              room_id: 30,
-              participant_role: 'Peserta',
-              activity_name: currentEvent!.title,
-              period_label: row.defaultPeriod,
-              status: 'registered',
-            }))
-            const { error: syncError } = await sys().from('education_participants')
-              .upsert(batch, { onConflict: 'event_id,source_quality_record_id', ignoreDuplicates: true })
-            if(!current())return
-            if (syncError) throw syncError
-          }
-        }
         for (let offset = 0; ; offset += PAGE_SIZE) {
           const { data, error: participantError } = await sys().from('education_participants')
             .select('id,event_id,participant_type,source_quality_record_id,full_name,institution,profession_or_program,participant_role,activity_name,period_label,signed_date,materials,orientation_notes,status')
