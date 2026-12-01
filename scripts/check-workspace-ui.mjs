@@ -406,31 +406,13 @@ const layout = async label => {
   const clippedControls = await evaluate(`Array.from(document.querySelectorAll('.moduleEnter button,.moduleEnter input,.moduleEnter select,.moduleEnter textarea,.workspaceHeaderProfile')).filter(e=>e.getClientRects().length&&!e.closest('.workspaceTableViewport,[role="dialog"],.oppePrintOnly')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left<0)}).map(e=>({label:e.getAttribute('aria-label')||e.title||e.textContent.slice(0,70)||e.tagName,className:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))`)
   assert.deepEqual(clippedControls, [], label + ' has clipped controls')
 }
-const goModule = async (id, label) => {
+const goModule = async (id,label) => {
   await evaluate('window.scrollTo(0,0)')
-  if (await evaluate('innerWidth <= 720')) {
-    await click('.workspaceSidebarMenuButton')
-    await wait("document.querySelector('.sidebar.mobileOpen')")
-  }
-  const entries = {
-    home: ['command_center', 'Dashboard'],
-    quality: ['quality_patient_safety', 'Indikator Mutu'],
-    safety: ['quality_patient_safety', 'Keselamatan Pasien'],
-    risk: ['quality_patient_safety', 'Manajemen Risiko'],
-    staff: ['hospital_management', 'Sumber Daya Manusia'],
-    analytics: ['director_supervisory_board', 'Rekomendasi dan Rencana Tindak Lanjut'],
-    settings: ['settings', 'Preferensi Akun'],
-  }
-  const [group, item] = entries[id]
-  const trigger = `button[aria-controls="sidebar-items-${group}"]`
-  if (await evaluate(`document.querySelector(${JSON.stringify(trigger)})?.getAttribute('aria-expanded') !== 'true'`)) {
-    await click(trigger)
-  }
-  await click(`#sidebar-items-${group} button[title="${item}"]`)
-  await wait("!document.querySelector('.sidebar.mobileOpen')")
-  if (id === 'quality') {
-    await evaluate("location.hash = '#indikator-mutu/form-logbook'")
-  }
+  const ids={home:'dashboard',quality:'quality_indicators',safety:'patient_safety',risk:'risk_management',staff:'human_resources',analytics:'recommendations',settings:'account_preferences'}
+  await click('.arcticQuickTrigger')
+  await wait("document.querySelector('#arctic-module-query')")
+  await click('[data-arctic-quick='+ids[id]+']')
+  if(id==='quality')await evaluate("location.hash='#indikator-mutu/form-logbook'")
   await wait(`document.querySelector('.moduleEnter')?.dataset.workspaceContainer===${JSON.stringify(id)}`)
   await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
   await layout(label)
@@ -451,7 +433,7 @@ const login = async (role, legacy = true) => {
   await send('Storage.clearDataForOrigin', { origin: new URL(appUrl).origin, storageTypes: 'all' })
   const destination = new URL(appUrl)
   destination.searchParams.delete('arctic')
-  if (legacy) destination.searchParams.set('nav','legacy'); else destination.searchParams.delete('nav')
+  destination.searchParams.delete('nav')
   await send('Page.navigate', { url: destination.href })
   await wait("document.querySelector('button.aurekaPublicPrimary')")
   await wait("document.documentElement.dataset.theme==='solid'", 'React hydration before clicking the login action')
@@ -463,22 +445,44 @@ const login = async (role, legacy = true) => {
   await wait("document.querySelector('.workspaceDesk')")
 }
 
-// Capsule and supported data-first layouts default on; both remain independently reversible.
+// Canonical spatial shell is permanent; data-first is an independent preference.
+const spatialSettings = async ({position,mode,preview}={}) => {
+  await click('#spatial-settings-trigger')
+  await wait("document.querySelector('.spatialSettingsPanel')")
+  if(position) await clickText('.spatialPositionChoices button',position)
+  if(mode) await clickText('.spatialModeChoices button',mode)
+  if(typeof preview==='boolean'){
+    await click('.spatialSettingsAdvanced summary')
+    const selector='.spatialSettingsAdvanced input[type=checkbox]'
+    if(await evaluate("document.querySelector("+JSON.stringify(selector)+").checked")!==preview) await click(selector)
+  }
+  await clickText('.spatialSettingsFooter button','Selesai')
+  await wait("!document.querySelector('.spatialSettingsPanel')")
+  if(typeof preview==='boolean') await wait(preview?"document.querySelector('[data-arctic-preview=true]')":"!document.querySelector('[data-arctic-preview=true]')")
+}
 const enterArctic = async () => {
-  await click('.arcticPreviewSwitch')
-  await wait("document.querySelector('[data-arctic-shell=continuum]')")
-  await click('.arcticActionsTrigger')
-  await wait("document.querySelector('[data-arctic-data-preview]')")
-  if (await evaluate("document.querySelector('[data-arctic-data-preview]').getAttribute('aria-pressed')==='false'")) await click('[data-arctic-data-preview]')
-  else await key('Escape')
-  await wait("document.querySelector('[data-arctic-preview=true]')")
+  await spatialSettings({position:'Atas',mode:'Expanded',preview:true})
+  await wait("document.querySelector('[data-arctic-shell=continuum][data-spatial-position=top][data-arctic-preview=true]')")
 }
 const leaveArctic = async () => {
-  await click('.arcticActionsTrigger')
-  await wait("document.querySelector('.arcticMegaMenu[data-actions]')")
-  await clickText('.arcticMegaMenu button','Layout lama')
-  await wait("document.querySelector('aside.sidebar') && !document.querySelector('[data-arctic-shell],[data-arctic-preview]')")
+  await spatialSettings({preview:false})
+  await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
   assert.equal(await evaluate("new URLSearchParams(location.search).has('arctic')"),false)
+}
+const openQuickActions = async () => {
+  if(!await evaluate("Boolean(document.querySelector('.arcticMegaMenu[data-actions=true]'))")) await click('.arcticActionsTrigger')
+  await wait("document.querySelector('.spatialAdvancedShortcuts')")
+  if(!await evaluate("document.querySelector('.spatialAdvancedShortcuts').open"))await click('.spatialAdvancedShortcuts summary')
+}
+const openDashboardTools = async () => {
+  await wait("document.querySelector('[data-actionable-dashboard] .adTools')")
+  if(!await evaluate("document.querySelector('[data-actionable-dashboard] .adTools').open"))await click('[data-actionable-dashboard] .adTools summary')
+}
+const logoutWorkspace = async () => {
+  await click('.workspaceHeaderProfile')
+  await wait("document.querySelector('.spatialAccountActions')")
+  await clickText('.spatialAccountActions button','Keluar dari AUREKA')
+  await wait("document.querySelector('.aurekaPublic')")
 }
 
 let stopInterceptionPromise
@@ -685,25 +689,20 @@ try {
   await check('default card capsule layout and remembered data-first opt-in', async () => {
     await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
     assert.equal(await evaluate("Boolean(document.querySelector('aside.sidebar'))"),false)
-    assert.ok(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard] .adDeck'))"),'Visual dashboard is independent of data-first preference')
-    await click('.arcticActionsTrigger')
-    await wait("document.querySelector('[data-arctic-data-preview]')")
-    await click('[data-arctic-data-preview]')
-    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]')")
+    assert.ok(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard]'))"),'Dashboard is independent of data-first preference')
+    assert.equal(await evaluate("document.querySelector('[data-arctic-shell]').dataset.spatialPosition"),'left')
+    await spatialSettings({preview:true})
     assert.equal(await evaluate("localStorage.getItem('aureka-data-first')"),'1')
     await send('Page.reload')
-    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]') && document.querySelector('[data-actionable-dashboard] .adHead')")
-    await click('.arcticActionsTrigger')
-    await wait("document.querySelector('[data-arctic-data-preview]')")
-    await click('[data-arctic-data-preview]')
-    await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
+    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]') && document.querySelector('[data-actionable-dashboard]')")
     await leaveArctic()
-    assert.equal(await evaluate("new URLSearchParams(location.search).get('nav')"),'legacy')
+    assert.equal(await evaluate("new URLSearchParams(location.search).has('nav')"),false)
   })
   await check('authenticated desktop frame', () => layout('Overview'))
   await screenshot('overview-1366')
   }
   await check('durable import summary jobs use actual server state and scoped export', async () => {
+    await openDashboardTools()
     const root='[data-arctic-operations-center]'
     const panel='[data-arctic-import-summary-jobs]'
     await wait("document.querySelector('.adTools summary')")
@@ -841,7 +840,7 @@ try {
     await click('.workspaceThemeButton')
     await wait("document.documentElement.dataset.mode==='terang'")
     await evaluate("location.hash = '#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
     await leaveArctic()
   })
   await check('Arctic opt-in shell keeps category ownership, keyboard dismissal and rollback', async () => {
@@ -863,41 +862,41 @@ try {
     await screenshot('arctic-shell-desktop')
     await viewport(390)
     await wait("innerWidth===390")
-    await click('.arcticCategoryMobile')
-    await clickText('.arcticModuleGrid button','Dashboard')
+    await click('[data-arctic-category=command_center]')
+    await wait("document.querySelector('[data-arctic-destination=dashboard]')")
     await click('[data-arctic-destination=dashboard]')
     await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='home'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adDeck')")
-    assert.ok(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis').compareDocumentPosition(document.querySelector('[data-actionable-dashboard] .adDeck')) & Node.DOCUMENT_POSITION_FOLLOWING"),'Operational KPIs precede supporting panels')
-    assert.ok(await evaluate("document.querySelector('[data-actionable-dashboard] .adDeck').getBoundingClientRect().right<=innerWidth+1"),'Operational dashboard clipped on mobile')
+    await wait("document.querySelector('[data-actionable-dashboard]')")
+    assert.ok(await evaluate("document.querySelector('[data-actionable-dashboard] h1').textContent.includes('Dashboard mutu')"))
+    assert.ok(await evaluate("document.querySelector('[data-actionable-dashboard]').getBoundingClientRect().right<=innerWidth+1"),'Executive deck clipped on mobile')
     await screenshot('arctic-shell-mobile')
     for(const width of [320,360,390,412]){
       await viewport(width,844)
       await wait("innerWidth==="+width)
-      await click('.arcticCategoryMobile')
+      await click('[data-arctic-category=command_center]')
       await wait("document.querySelector('.arcticMegaMenu')")
-      assert.equal(await evaluate("document.querySelector('.arcticCategoryMobile').getAttribute('aria-controls')"),await evaluate("document.querySelector('.arcticMegaMenu').id"))
+      assert.equal(await evaluate("document.querySelector('[data-arctic-category=command_center]').getAttribute('aria-controls')"),await evaluate("document.querySelector('.arcticMegaMenu').id"))
       assert.ok(await evaluate("document.querySelector('.arcticMegaHead button').getBoundingClientRect().width>=44 && document.querySelector('.arcticMegaHead button').getBoundingClientRect().height>=44"),'Category close must be a 44px touch target')
-      assert.ok(await evaluate("document.querySelector('.arcticCategoryBar').scrollWidth<=document.querySelector('.arcticCategoryBar').clientWidth+1"),'Category bar overflow at '+width)
+      assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'Category bar overflow at '+width)
       await key('Escape')
       await wait("!document.querySelector('.arcticMegaMenu')")
     }
     await viewport(1366)
     await leaveArctic()
-    await wait("document.querySelector('aside.sidebar')&&!document.querySelector('[data-arctic-shell]')")
+    await wait("document.querySelector('[data-arctic-shell=continuum]')&&!document.querySelector('[data-arctic-preview=true]')")
     assert.equal(await evaluate("new URLSearchParams(location.search).has('arctic')"),false)
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await check('Arctic session pins use actual section destinations and clear on rollback', async () => {
     await enterArctic()
-    await wait("document.querySelector('[data-continuum-archetype=executive]')")
-    await click('.arcticActionsTrigger')
+    await wait("document.querySelector('[data-actionable-dashboard]')")
+    await openQuickActions()
     await wait("document.querySelector('[data-arctic-pin-current]')")
     await click('[data-arctic-pin-current]')
     await wait("document.querySelector('[data-arctic-pin=\"home:\"]')")
     await evaluate("location.hash='#keselamatan-pasien/incidents'")
     await wait("document.querySelector('[data-continuum-archetype=data-grid]') && document.querySelector('.arcticGridFooter')")
-    await click('.arcticActionsTrigger')
+    await openQuickActions()
     await wait("document.querySelector('[data-arctic-pin-current]')")
     await click('[data-arctic-pin-current]')
     await wait("document.querySelector('[data-arctic-pin=\"safety:incidents\"]')")
@@ -905,7 +904,7 @@ try {
     await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='home'")
     await click('[data-arctic-pin=\"safety:incidents\"]')
     await wait("document.querySelector('.arcticGridFooter') && location.hash==='#keselamatan-pasien/incidents'")
-    await click('.arcticActionsTrigger')
+    await openQuickActions()
     await wait("document.querySelector('[data-arctic-pin-left]')")
     await click('[data-arctic-pin-left]')
     await wait("document.querySelector('[data-arctic-pin]')?.dataset.arcticPin==='safety:incidents'")
@@ -925,16 +924,15 @@ try {
       expected.search=''
       expected.hash='#keselamatan-pasien/incidents'
       assert.equal(copied,expected.href,'Clipboard must use only the authorized canonical page, not query parameters')
-      await wait("document.querySelector('.arcticPinNotice')?.textContent.includes('Tautan halaman disalin')")
+      await wait("document.querySelector('.arcticNavigationToast')?.textContent.includes('Tautan halaman disalin')")
     }finally{
       await evaluate("(()=>{const d=window.__arcticClipboardDescriptor;if(d)Object.defineProperty(navigator,'clipboard',d);else delete navigator.clipboard;delete window.__arcticClipboard;delete window.__arcticClipboardDescriptor;history.replaceState(history.state,'',"+JSON.stringify(originalLocation)+");return true})()")
     }
-    await click('.arcticActionsTrigger')
-    await click('[data-arctic-focus-enter]')
-    await wait("document.querySelector('[data-arctic-focus=true]') && !document.querySelector('.arcticCategoryStrip') && document.querySelector('.arcticGridFooter')")
-    await click('[data-arctic-focus-exit]')
+    await spatialSettings({mode:'Hidden'})
+    await wait("document.querySelector('[data-spatial-mode=hidden]') && !document.querySelector('.arcticCategoryStrip') && document.querySelector('.arcticGridFooter')")
+    await spatialSettings({mode:'Expanded'})
     await wait("document.querySelectorAll('[data-arctic-pin]').length===2")
-    await click('.arcticActionsTrigger')
+    await openQuickActions()
     await wait("document.querySelector('[data-arctic-remember]')")
     await click('[data-arctic-remember]')
     await wait("sessionStorage.getItem('aureka:continuum:session:v1')")
@@ -945,17 +943,17 @@ try {
     await key('Escape')
     await send('Page.reload')
     await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]') && document.querySelector('.arcticGridFooter')")
-    await click('.arcticActionsTrigger')
+    await openQuickActions()
     await wait("document.querySelector('[data-arctic-restore]')")
     await click('[data-arctic-restore]')
     await wait("document.querySelectorAll('[data-arctic-pin]').length===2")
     await screenshot('arctic-session-pins')
-    await click('.arcticActionsTrigger')
+    await openQuickActions()
     assert.equal(await evaluate("document.querySelector('[data-arctic-pin-undo]')?.disabled"),true,'Restored session must not restore undo history')
     await key('Escape')
     await click('.arcticPinClose')
     await wait("document.querySelectorAll('[data-arctic-pin]').length===1")
-    await click('.arcticActionsTrigger')
+    await openQuickActions()
     await click('[data-arctic-pin-undo]')
     await wait("document.querySelectorAll('[data-arctic-pin]').length===2")
     await click('[data-arctic-pin-redo]')
@@ -967,7 +965,7 @@ try {
     assert.equal(await evaluate("document.querySelectorAll('[data-arctic-pin]').length"),0)
     await leaveArctic()
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await check('Arctic quick navigation and paginated incident grid use real scoped rows', async () => {
     await enterArctic()
@@ -1045,9 +1043,9 @@ try {
       await screenshot('arctic-incident-grid')
     } finally { incidents=original }
     await leaveArctic()
-    await wait("document.querySelector('aside.sidebar')")
+    await wait("document.querySelector('[data-arctic-shell=continuum]')&&!document.querySelector('[data-arctic-preview=true]')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await check('Arctic data-first entry keeps actual domain registers and summary access', async () => {
     await enterArctic()
@@ -1076,9 +1074,9 @@ try {
     assert.equal(await evaluate("document.querySelector('.sdPanel .arcticDomainSummary').open"),false)
     await screenshot('arctic-staff-data-first')
     await leaveArctic()
-    await wait("document.querySelector('aside.sidebar')")
+    await wait("document.querySelector('[data-arctic-shell=continuum]')&&!document.querySelector('[data-arctic-preview=true]')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await check('Shared data-first surfaces keep real rows and on-demand summaries across nine domains', async () => {
     await enterArctic()
@@ -1185,7 +1183,7 @@ try {
     await wait("document.querySelector('.hlReportingMatrix')")
     assert.equal(await evaluate("Boolean(document.querySelector('.hlReportingPanel [data-continuum-summary]'))"),false)
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await check('Profile version comparison and reconciliation preview use authorized source rows without writes',async()=>{
     await enterArctic()
@@ -1212,7 +1210,7 @@ try {
     }finally{profiles.pop();profiles[0]=original}
     await leaveArctic()
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await check('Arctic risk register keeps filters, matrix, and CSV parity', async () => {
     const table = '.rmTable tbody tr[data-risk-id]'
@@ -1378,9 +1376,9 @@ try {
     await click('.workspaceThemeButton')
     await wait("document.documentElement.dataset.mode==='terang'")
     await leaveArctic()
-    await wait("document.querySelector('aside.sidebar') && !document.querySelector('#risk-register-map')")
+    await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]') && !document.querySelector('#risk-register-map')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await check('Arctic patient directory direct entry, server paging and error recovery', async () => {
     await enterArctic()
@@ -1417,9 +1415,9 @@ try {
     await wait("document.querySelector('#pi-invalid-rm').textContent.includes('Semua episode')")
     await screenshot('arctic-patient-directory')
     await leaveArctic()
-    await wait("document.querySelector('aside.sidebar')")
+    await wait("document.querySelector('[data-arctic-shell=continuum]')&&!document.querySelector('[data-arctic-preview=true]')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await check('Pola Perawatan preserves observed zero, missing coverage, and failed filters', async () => {
     await enterArctic()
@@ -1454,25 +1452,24 @@ try {
     await clickText('.pmaReadmit button', 'Muat ulang')
     await wait("document.querySelector('.pmaReadmit .prTable tbody tr')")
     await leaveArctic()
-    await wait("document.querySelector('aside.sidebar')")
+    await wait("document.querySelector('[data-arctic-shell=continuum]')&&!document.querySelector('[data-arctic-preview=true]')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
-  await check('Arctic category and module visibility matches legacy for all eight roles', async () => {
+  await check('Canonical category and module visibility matches expanded and top navigation for all eight roles', async () => {
     for (const role of ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS','PIC','VALIDATOR']) {
       await viewport(1440)
       await login(role)
-      await wait("document.querySelector('.sidebarDomainTrigger button') && document.querySelector('.workspaceHeaderProfile')")
+      await wait("document.querySelector('[data-arctic-category]') && document.querySelector('.workspaceHeaderProfile')")
       await wait("document.querySelector('.moduleEnter') && location.hash==='#beranda'")
-      if (['ADMIN','PMKP','PIC','DIREKTUR'].includes(role)) await wait("Array.from(document.querySelectorAll('.sidebarDomainItem')).some(b=>b.textContent.includes('Sumber Daya Manusia'))")
-      const before=await evaluate(`Array.from(document.querySelectorAll('.sidebarDomain')).map(group=>({label:group.querySelector('.sidebarDomainTrigger button').title,items:Array.from(group.querySelectorAll('.sidebarDomainItem')).map(item=>({label:item.querySelector('span').textContent,disabled:item.disabled}))}))`)
-      assert.ok(before.length>0,role+' has no legacy navigation')
+      if (['ADMIN','PMKP','PIC','DIREKTUR'].includes(role)) await wait("Array.from(document.querySelectorAll('.spatialChildren button[title]')).some(b=>b.title==='Sumber Daya Manusia')")
+      const before=await evaluate(`Array.from(document.querySelectorAll('.spatialCategoryNode')).map(group=>({label:group.querySelector('[data-arctic-category]').getAttribute('aria-label'),items:Array.from(group.querySelectorAll('.spatialChildren button[title]')).map(item=>({label:item.title,disabled:item.disabled}))}))`)
+      assert.ok(before.length>0,role+' has no expanded navigation')
       await enterArctic()
       await wait("document.querySelector('[data-arctic-shell=continuum]')")
       const labels=await evaluate("Array.from(document.querySelectorAll('[data-arctic-category]')).map(b=>b.getAttribute('aria-label'))")
       assert.deepEqual(labels,before.map(g=>g.label),role+' category ownership')
-      await wait("document.querySelector('.adTools summary')")
-      if (!await evaluate("document.querySelector('.adTools').open")) await click('.adTools summary')
+      await openDashboardTools()
       await wait("document.querySelector('[data-dashboard-role-workspace]')?.getAttribute('data-dashboard-role-workspace')==="+JSON.stringify(role))
       const roleDestinations=await evaluate("Array.from(document.querySelectorAll('[data-dashboard-destination]')).map(b=>b.dataset.dashboardDestination)")
       assert.ok(roleDestinations.length>0,role+' has no permitted priority shortcuts')
@@ -1493,12 +1490,12 @@ try {
       assert.equal(fits,true,role+' desktop shell overflow')
       await screenshot('arctic-role-'+role.toLowerCase())
       await leaveArctic()
-      await wait("document.querySelector('aside.sidebar')")
-      await click('.sidebarFooter .liquidButton button')
+      await wait("document.querySelector('[data-arctic-shell=continuum]')&&!document.querySelector('[data-arctic-preview=true]')")
+      await logoutWorkspace()
       await wait("document.querySelector('.aurekaPublic')")
     }
     await login('ADMIN')
-    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   await goModule('quality', 'Mutu Klinis')
   await wait("document.querySelector('.aqRoomOverviewCard, .aqHideStatus')")
@@ -1902,7 +1899,7 @@ try {
       }
     })
     await check(`${role} logout remains functional`, async () => {
-      await click('.sidebarFooter .liquidButton button')
+      await logoutWorkspace()
       await wait("document.querySelector('.aurekaPublic')")
     })
   }

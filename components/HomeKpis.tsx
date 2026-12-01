@@ -14,20 +14,23 @@ const fmt=(v:number|null,done?:boolean):ReactNode=>v==null?(done?'-':<span class
 
 /** Empat angka utama Beranda: pelaporan bulan ini, risiko, risiko sangat tinggi, IKP terbuka. */
 export default function HomeKpis({supabase,rooms,isAdmin,roomId,showSafety,onNavigate}:{supabase:SupabaseClient;rooms:Room[];isAdmin:boolean;roomId:number|null;showSafety:boolean;onNavigate?:NavigateFn}){
- const year=new Date().getFullYear()
- const month=new Date().getMonth()+1
+ const nowLocal=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Pontianak',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date())
+ const year=Number(nowLocal.find(p=>p.type==='year')?.value)
+ const month=Number(nowLocal.find(p=>p.type==='month')?.value)
  const scopeRooms=roomId!=null?rooms.filter(r=>Number(r.id)===Number(roomId)):isAdmin?rooms:[]
  const [t,setT]=useState<Totals>({reported:null,rooms:scopeRooms.length,riskTotal:null,riskVeryHigh:null,incidentsOpen:null,dataStatus:'loading',retrievedAt:null})
  useEffect(()=>{
   let cancelled=false
+  const controller=new AbortController()
+  const signal=controller.signal
   const ids=new Set(scopeRooms.map(r=>Number(r.id)))
   void (async()=>{
    const roomName=roomId!=null?rooms.find(r=>Number(r.id)===Number(roomId))?.name:undefined
    const [reporting,summary,overdueIncidents,program]=await Promise.all([
-    readAurekaQualityRoomReportingStatus(supabase,year),
-    showSafety?readAurekaPortfolioSummary(supabase,year,roomId):Promise.resolve(null),
-    showSafety?readAurekaOverdueIncidents(supabase,{unitName:roomName,olderThanHours:48}):Promise.resolve(null),
-    showSafety?readAurekaProgramList(supabase,year):Promise.resolve(null),
+    readAurekaQualityRoomReportingStatus(supabase,year,signal),
+    showSafety?readAurekaPortfolioSummary(supabase,year,roomId,signal):Promise.resolve(null),
+    showSafety&&(roomId==null||roomName)?readAurekaOverdueIncidents(supabase,{unitName:roomName,olderThanHours:48,signal}):Promise.resolve(null),
+    showSafety?readAurekaProgramList(supabase,year,signal):Promise.resolve(null),
    ])
    if(cancelled)return
    let reported:number|null=null
@@ -42,7 +45,7 @@ export default function HomeKpis({supabase,rooms,isAdmin,roomId,showSafety,onNav
     .filter((a:any)=>a?.due_date&&!['terverifikasi','dibatalkan','selesai'].includes(String(a.status))&&new Date(String(a.due_date)+'T23:59:59')<now&&(roomId==null||Number(a.assigned_room_id)===Number(roomId)))
     .sort((a:any,b:any)=>String(a.due_date).localeCompare(String(b.due_date)))
     .map((a:any)=>({id:String(a.id),title:String(a.title||'Tanpa judul'),pj:String(a.assigned_to_name||a.room_name||'Belum ada penanggung jawab'),due:String(a.due_date)}))
-   const results=[reporting,...(showSafety?[summary,overdueIncidents,program].filter(Boolean) as any[]:[])]
+   const results=[reporting,...(showSafety?[summary,overdueIncidents,program]:[])]
    const complete=results.filter((r:any)=>r?.status==='complete').length
    const dataStatus=complete===results.length?'complete':complete===0?'unavailable':'partial'
    const retrievedAt=results.map((r:any)=>r?.retrievedAt).filter(Boolean).sort().at(-1)??null
@@ -56,7 +59,7 @@ export default function HomeKpis({supabase,rooms,isAdmin,roomId,showSafety,onNav
   })().catch(()=>{
    if(!cancelled)setT({done:true,rooms:ids.size,reported:null,overdueRtl:[],overdueIkp:null,riskTotal:null,riskVeryHigh:null,incidentsOpen:null,dataStatus:'unavailable',retrievedAt:null})
   })
-  return()=>{cancelled=true}
+  return()=>{cancelled=true;controller.abort()}
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[supabase,year,month,roomId,isAdmin,rooms.length,showSafety])
  const cards=[

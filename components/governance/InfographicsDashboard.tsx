@@ -232,8 +232,9 @@ export default function InfographicsDashboard({ rooms, role, mode = 'full', init
   }, [initialRoomId])
   useEffect(() => {
     let cancelled = false
+    const controller = new AbortController()
     setFinishedKey(null); setLoaded(null); setPresentationKey(null); setError('')
-    void readAurekaPortfolioSummary(aurekaSupabase, Number(year), roomId).then((result) => {
+    void readAurekaPortfolioSummary(aurekaSupabase, Number(year), roomId, controller.signal).then((result) => {
       if (cancelled) return
       if (result.status !== 'complete' || !result.data) {
         setLoaded(null)
@@ -245,7 +246,7 @@ export default function InfographicsDashboard({ rooms, role, mode = 'full', init
     }).catch((cause: unknown) => {
       if (!cancelled) { setLoaded(null); setError(toUserFacingError(cause, { fallback: 'Ringkasan belum dapat dimuat.' })); setFinishedKey(requestKey) }
     })
-    return () => { cancelled = true }
+    return () => { cancelled = true; controller.abort() }
   }, [year, roomId, requestKey])
 
   const validationRate = useMemo(() => n(summary?.quality.validation_rate), [summary])
