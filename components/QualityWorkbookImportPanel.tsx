@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { readPkrsWorkbookGroups, readPkrsEducation } from '@/lib/aureka/pkrs-workbook'
 import auditLayouts from '@/data/quality-audit-layout-2026.json'
@@ -288,7 +289,7 @@ export default function QualityWorkbookImportPanel({
       const module = await import('exceljs-hardened')
       const ExcelJS: any = (module as any).default ?? module
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await file.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(file))
       if (dataOnly && onStandardWorkbook && isStandardUnitWorkbook(routing.hint, roomId, workbook.worksheets.map((sheet: { name: string }) => sheet.name))) {
         onStandardWorkbook(file)
         return

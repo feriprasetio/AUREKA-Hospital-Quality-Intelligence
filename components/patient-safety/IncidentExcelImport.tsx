@@ -1,4 +1,5 @@
 'use client'
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useEffect, useMemo, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { detectMapping, isLegacyHeader, normalizeHeader, normalizeRow, mergeMissing, type ImportField, type RawCell, type RawRow } from '@/lib/patient-safety/incident-excel-import'
@@ -42,7 +43,7 @@ export default function IncidentExcelImport({supabase,rooms,fields,existing,onDo
   try{
    if(!/\.xlsx$/i.test(file.name)||file.size>10*1024*1024)throw Error('Gunakan workbook .xlsx maksimal 10 MB.')
    const mod=await import('exceljs-hardened');const ExcelJS:any=(mod as any).default??mod;const wb=new ExcelJS.Workbook()
-   await wb.xlsx.load(await file.arrayBuffer())
+   await wb.xlsx.load(await readImportWorkbookBytes(file))
    if(wb.worksheets.length>20)throw Error('Maksimal 20 worksheet per workbook.')
    const parsed:Sheet[]=[]
    for(const ws of wb.worksheets){
