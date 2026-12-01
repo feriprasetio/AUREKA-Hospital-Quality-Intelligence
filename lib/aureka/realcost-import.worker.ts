@@ -19,8 +19,8 @@ async function read(buffer: ArrayBuffer) {
     progress('Memeriksa ukuran isi workbook')
     checkRealcostZipBudget(buffer)
     progress('Membuka workbook Excel')
-    const module = await import('exceljs-hardened')
-    const ExcelJS: any = (module as any).default ?? module
+    const ExcelJS = (globalThis as unknown as { ExcelJS?: { Workbook: new () => any } }).ExcelJS
+    if (!ExcelJS) throw new Error('Mesin Excel tidak tersedia. Muat ulang aplikasi.')
     const workbook = new ExcelJS.Workbook()
     const sourceHash = await hashRealcostWorkbook(buffer)
     try { await workbook.xlsx.load(buffer) }

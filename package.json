@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "next build --webpack && node scripts/verify-import-contrast-export.mjs",
+    "predev": "node scripts/build-realcost-worker.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/build-realcost-worker.mjs",
+    "build": "next build && node scripts/verify-import-contrast-export.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:unit": "node --experimental-strip-types --test tests/*.test.mjs",

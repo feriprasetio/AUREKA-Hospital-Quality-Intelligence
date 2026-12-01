@@ -290,7 +290,7 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
       setMessage(message)
     }
     try {
-      reader = new Worker(new URL('../lib/aureka/realcost-import.worker.ts', import.meta.url), { type: 'module' })
+      reader = new Worker(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/realcost-worker/boot.js`)
       readerRef.current = reader
       readerTimer.current = setTimeout(() => fail('Pembacaan Realcost melewati batas 5 menit. Coba workbook dengan lebih sedikit worksheet atau baris.'), 300000)
       reader.onerror = () => fail('Pembaca Excel gagal dijalankan atau terhenti. Muat ulang aplikasi dan coba lagi.')
