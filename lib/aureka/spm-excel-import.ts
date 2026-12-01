@@ -198,7 +198,8 @@ export function prepareSpmExcelImport(
       }
 
       const profile = candidates[0]
-      if (parentAggregateBlock && profile.source_mode !== 'quality_denominator_linked') continue
+      if (parentAggregateBlock && profile.source_mode !== 'quality_denominator_linked' && profile.code !== 'SPM-025') continue
+      if (profile.code === 'SPM-025' && header.room_id != null) continue
       if (profile.source_mode === 'quality_linked') {
         linkedIndicatorsSkipped++
         continue

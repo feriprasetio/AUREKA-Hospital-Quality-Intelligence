@@ -29,3 +29,14 @@ test('reporting dates use WIB and CSV prevents formula injection',()=>{
  assert.equal(reportingCsvCell('=SUM(1,2)'),'"\'=SUM(1,2)"')
  assert.equal(reportingCsvCell('a"b'),'"a""b"')
 })
+
+import {reportingMonths,reportingFrequency,reportingRoomApplicable} from '../lib/aureka/spm-schedule.ts'
+test('2026 workbook schedules use period end months, not observed data',()=>{
+ for(const code of ['SPM-006','SPM-014','SPM-025','SPM-045','SPM-052','SPM-056','SPM-059','SPM-063','SPM-076','SPM-080','SPM-082'])assert.deepEqual(reportingMonths({code,profile_year:2026}),[3,6,9,12])
+ assert.deepEqual(reportingMonths({code:'SPM-077',profile_year:2026}),[2,4,6,8,10,12]);assert.deepEqual(reportingMonths({code:'SPM-078',profile_year:2026}),[4,8,12]);assert.deepEqual(reportingMonths({code:'SPM-084',profile_year:2026}),[6,12]);assert.equal(reportingFrequency({code:'SPM-001',calculation_config:{reporting_months:[12]}}),'Tahunan');assert.equal(reportingMonths({code:'SPM-011',profile_year:2026}),null)
+})
+test('off-schedule and centralized obligations are not missing PIC reports',()=>{
+ const quarterly={...i('SPM-006','Ambulans',3),code:'SPM-006'};const central={...i('SPM-025','Instalasi Rawat Inap',null),code:'SPM-025'}
+ const r=reportingSnapshot([quarterly,central],[],rooms,year,11);assert.equal(r.total.expected,0);assert.equal(r.units[0].state,'not_due');assert.equal(r.central.length,1)
+ assert.equal(reportingSnapshot([quarterly,central],[],rooms,year,12).total.expected,1);assert.equal(reportingRoomApplicable({code:'SPM-020'},22),false);assert.equal(reportingRoomApplicable({code:'SPM-026'},24),true)
+})
