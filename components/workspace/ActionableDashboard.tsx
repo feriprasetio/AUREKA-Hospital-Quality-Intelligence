@@ -7,7 +7,7 @@ import {readIndicatorResultDataset} from '@/lib/aureka/quality-result-dataset'
 import {calculateIndicatorResultsForProfiles,type IndicatorResult} from '@/lib/aureka/quality-results-engine'
 import {compareToTarget,usesContinuousAttainmentTarget} from '@/lib/aureka/indicator-engine'
 import {parseBulkValidationPreview,type BulkValidationPreview} from '@/lib/aureka/bulk-validation'
-import {missingPicAction,readyActionCounts} from '@/lib/aureka/actionable-dashboard'
+import {missingPicAction,readyActionCounts,picReportingActive} from '@/lib/aureka/actionable-dashboard'
 import {parseOperationalSignals,type OperationalSignals} from '@/lib/aureka/operational-signals'
 type Props={client:SupabaseClient;userId:string;roomId:number|null;roomName:string;canOpen:(t:DashboardTarget)=>boolean;onOpen:(t:DashboardTarget)=>void;onAskNara?:()=>void;tools?:ReactNode;ready:boolean;showPersonalValidation?:boolean}
 type Source<T>={state:'loading'|'ready'|'error'|'hidden';data?:T}
@@ -50,7 +50,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(prefKey)||'null');if(Array.isArray(saved))setPanels(defaultPanels.filter(x=>saved.includes(x)))}catch{}},[prefKey])
  function savePanels(next:Panel[]){setPanels(next);try{localStorage.setItem(prefKey,JSON.stringify(next))}catch{}}
  const allowed=(module:string,section:string)=>ready&&canOpen({module,section})
- const picAllowed=allowed('quality','pic-performance'),qualityAllowed=allowed('quality','result-unit'),safetyAllowed=allowed('safety','incidents'),fmeaAllowed=allowed('safety','fmea-reactive')
+ const picAccess=allowed('quality','pic-performance'),picActive=picReportingActive(month),picAllowed=picAccess&&picActive,qualityAllowed=allowed('quality','result-unit'),safetyAllowed=allowed('safety','incidents'),fmeaAllowed=allowed('safety','fmea-reactive')
  const key=JSON.stringify([userId,roomId,year,month,revision])
  const pic=useSource<PicMonth>(picAllowed,key,async signal=>{const r=await client.rpc('aureka_actionable_pic_month',{p_month:month,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parsePicMonth(r.data,month,roomId)})
  const quality=useSource<IndicatorResult[]>(qualityAllowed,key+':'+preview,async signal=>{const d=await readIndicatorResultDataset(client,year,roomId,signal,false,preview?'ready-and-validated':'validated');return calculateIndicatorResultsForProfiles(d.profiles,d.rows,year,preview)})
@@ -80,7 +80,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
   {label:'RTL menunggu evaluasi',count:signals.data?.program?.awaiting_evaluation,target:{module:'analytics',section:'recommendations'}},
   {label:'Audit Clinical Pathway diajukan',count:signals.data?.quality?.submitted_audits,target:{module:'clinical',section:'audit-pathway'}}
  ]
- const actions=actionItems.filter(a=>allowed(a.target.module,a.target.section))
+ const actions=actionItems.filter(a=>allowed(a.target.module,a.target.section)&&(a.target.section!=='pic-performance'||picActive))
  const activity=people?.people.filter(x=>x.last).sort((a,b)=>Date.parse(b.last!)-Date.parse(a.last!)).slice(0,5)||[]
  const card=(label:string,value:ReactNode,note:ReactNode,target:DashboardTarget,link:string,extra?:ReactNode)=><article className="adCard"><button className="adCardAction" type="button" onClick={()=>onOpen(target)}><span className="adLabel">{label}</span><strong className="adValue">{value}</strong><span className="adNote">{note}</span>{extra}<span className="adLink">{link}<span aria-hidden="true">→</span></span></button></article>
  const rate=people&&people.total&&pic.data?.scope_complete?100*people.reported/people.total:null
@@ -89,6 +89,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  <header className="adHead"><div><h1>Dashboard mutu &amp; keselamatan pasien</h1><p>{roomName} · {monthLabel} · Tahun profil {year}</p></div><div className="adControls">{allowed('insights','')&&<button type="button" onClick={()=>onOpen({module:'insights',section:''})}>Analitik lengkap</button>}{onAskNara&&<button type="button" onClick={onAskNara}>NARA</button>}<button type="button" onClick={()=>setSetting(v=>!v)} aria-expanded={setting}>Atur dashboard</button><button type="button" onClick={()=>setRevision(v=>v+1)}>Segarkan data</button></div></header>
  {showPersonalValidation&&ready&&userId&&<PmkpPersonalValidation key={userId} client={client} userId={userId} defaultYear={year} onCompleted={()=>setRevision(v=>v+1)}/>}
  {setting&&<section className="adPanel adSettings"><h2>Panel tambahan</h2><div>{options.map(([id,label])=><label key={id}><input type="checkbox" checked={panels.includes(id)} onChange={e=>savePanels(e.target.checked?[...panels,id]:panels.filter(x=>x!==id))}/>{label}</label>)}</div><button type="button" onClick={()=>savePanels(defaultPanels)}>Pulihkan default</button></section>}
+ {picAccess&&!picActive&&<section className="adPanel" data-pmkp-transition aria-label="Masa transisi pelaporan PIC"><div className="adPanelHead"><div><h2>Pelaporan terpusat oleh Superadmin</h2><p>Periode 2026 · Statistisi PMKP mengelola pelaporan seluruh unit. Monitoring kewajiban PIC individual mulai Januari 2027.</p></div><button type="button" onClick={()=>onOpen({module:'quality',section:'pic-performance'})}>Persiapan PIC →</button></div><small>Belum ada kewajiban pelaporan PIC individual pada masa transisi. Data logbook tetap diperiksa dan disahkan melalui alur validasi yang berlaku.</small></section>}
  <div className="adKpis">
  {picAllowed&&card('PIC sudah melapor',people?(people.total?format(people.reported)+' / '+format(people.total):'Belum ada akun PIC'):statusText(pic),people?(pic.data?.scope_complete?(people.total?format(people.missing)+' belum melapor · '+format(people.partial)+' parsial':'Belum ada akun PIC aktif dengan unit penugasan'):'Cakupan penugasan hanya sebagian'): 'Bukti logbook siap/tervalidasi bulan berjalan',{module:'quality',section:'pic-performance'},'Monitoring PIC',rate!==null?<span className="adProgress"><i style={{width:rate+'%'}}/></span>:null)}
  {qualityAllowed&&card('Indikator memenuhi standar',scores?(scores.percentage===null?'Belum dinilai':format(scores.percentage)+'%'):statusText(quality),scores?format(scores.met)+' / '+format(scores.total)+' aktif · '+format(scores.miss)+' belum tercapai · '+format(scores.unknown)+' belum dinilai':preview?'Pratinjau siap validasi':'Hasil tervalidasi tahun berjalan',qualityTarget(),'Lihat capaian',scores?.total?<span className="adProgress segmented"><i style={{width:100*scores.met/scores.total+'%'}}/><i style={{width:100*scores.miss/scores.total+'%'}}/><i style={{width:100*scores.unknown/scores.total+'%'}}/></span>:null)}

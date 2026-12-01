@@ -73,3 +73,11 @@ export function readyActionCounts(ready:number|null|undefined,eligibility:{eligi
  if(ready!=null&&eligible+blocked!==ready)return {eligible:null,blocked:null}
  return {eligible,blocked}
 }
+
+/** 2026 is the centrally managed PMKP transition year, not a PIC compliance period.
+ * Activation is evaluated in the hospital timezone, not the browser's timezone.
+ */
+export const PIC_REPORTING_START_MONTH='2027-01'
+export function picReportingActive(month:string):boolean{
+ return /^\d{4}-(0[1-9]|1[0-2])(?:-01)?$/.test(month)&&month.slice(0,7)>=PIC_REPORTING_START_MONTH
+}
