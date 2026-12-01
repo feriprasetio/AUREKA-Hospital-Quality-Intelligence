@@ -1,4 +1,5 @@
 'use client'
+import PmkpPersonalValidation from '@/components/quality/PmkpPersonalValidation'
 import {useEffect,useMemo,useState,type ReactNode} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {localDay,parsePicMonth,parseSafetySnapshot,picProgress,summarizePic,summarizeTargets,type DashboardTarget,type PicMonth,type SafetySnapshot} from '@/lib/aureka/actionable-dashboard'
@@ -6,7 +7,7 @@ import {readIndicatorResultDataset} from '@/lib/aureka/quality-result-dataset'
 import {calculateIndicatorResultsForProfiles,type IndicatorResult} from '@/lib/aureka/quality-results-engine'
 import {compareToTarget,usesContinuousAttainmentTarget} from '@/lib/aureka/indicator-engine'
 import {parseOperationalSignals,type OperationalSignals} from '@/lib/aureka/operational-signals'
-type Props={client:SupabaseClient;userId:string;roomId:number|null;roomName:string;canOpen:(t:DashboardTarget)=>boolean;onOpen:(t:DashboardTarget)=>void;onAskNara?:()=>void;tools?:ReactNode;ready:boolean}
+type Props={client:SupabaseClient;userId:string;roomId:number|null;roomName:string;canOpen:(t:DashboardTarget)=>boolean;onOpen:(t:DashboardTarget)=>void;onAskNara?:()=>void;tools?:ReactNode;ready:boolean;showPersonalValidation?:boolean}
 type Source<T>={state:'loading'|'ready'|'error'|'hidden';data?:T}
 const pending=<T,>(enabled:boolean):Source<T>=>({state:enabled?'loading':'hidden'})
 const format=(v:number)=>v.toLocaleString('id-ID',{maximumFractionDigits:1})
@@ -39,7 +40,7 @@ function Graph({series,max,suffix='',onPoint}:{series:{label:string;value:number
   {series.map((s,i)=><g key={i}>{points[i]&&<circle cx={x(i)} cy={y(s.value!)} r="3" fill="var(--ad-blue)"><title>{s.label}: {format(s.value!)}{suffix}</title></circle>}{(series.length<=12||i===0||i===series.length-1||(i+1)%5===0)&&<text x={x(i)} y="144" textAnchor="middle" fontSize="10" fill="currentColor" opacity=".7">{s.label}</text>}</g>)}
  </svg><div className="adGraphLinks" aria-label="Rincian grafik">{series.filter((_,i)=>series.length<=12||i===0||i===series.length-1||(i+1)%5===0).map(s=>{const i=series.indexOf(s);return onPoint?<button key={i} type="button" disabled={s.value===null} onClick={()=>onPoint(i)}>{s.label} <b>{s.value===null?'—':format(s.value)+suffix}</b></button>:<span key={i}>{s.label} <b>{s.value===null?'—':format(s.value)+suffix}</b></span>})}</div></>
 }
-export default function ActionableDashboard({client,userId,roomId,roomName,canOpen,onOpen,onAskNara,tools:extraTools,ready}:Props){
+export default function ActionableDashboard({client,userId,roomId,roomName,canOpen,onOpen,onAskNara,tools:extraTools,ready,showPersonalValidation}:Props){
  const today=localDay(),year=Number(today.slice(0,4)),month=today.slice(0,7)+'-01',monthIndex=Number(today.slice(5,7))
  const monthLabel=new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric',timeZone:'Asia/Pontianak'}).format(new Date(month+'T00:00:00+07:00'))
  const [revision,setRevision]=useState(0),[preview,setPreview]=useState(false),[setting,setSetting]=useState(false),[panels,setPanels]=useState<Panel[]>(defaultPanels)
@@ -76,6 +77,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  const sourceStates=[pic,quality,safety,signals].filter(x=>x.state!=='hidden'),complete=sourceStates.filter(s=>s.state==='ready').length
  return <section className="adDashboard" data-actionable-dashboard>
  <header className="adHead"><div><h1>Dashboard mutu &amp; keselamatan pasien</h1><p>{roomName} · {monthLabel} · Tahun profil {year}</p></div><div className="adControls">{allowed('insights','')&&<button type="button" onClick={()=>onOpen({module:'insights',section:''})}>Analitik lengkap</button>}{onAskNara&&<button type="button" onClick={onAskNara}>NARA</button>}<button type="button" onClick={()=>setSetting(v=>!v)} aria-expanded={setting}>Atur dashboard</button><button type="button" onClick={()=>setRevision(v=>v+1)}>Segarkan data</button></div></header>
+ {showPersonalValidation&&ready&&userId&&<PmkpPersonalValidation key={userId} client={client} userId={userId} defaultYear={year} onCompleted={()=>setRevision(v=>v+1)}/>}
  {setting&&<section className="adPanel adSettings"><h2>Panel tambahan</h2><div>{options.map(([id,label])=><label key={id}><input type="checkbox" checked={panels.includes(id)} onChange={e=>savePanels(e.target.checked?[...panels,id]:panels.filter(x=>x!==id))}/>{label}</label>)}</div><button type="button" onClick={()=>savePanels(defaultPanels)}>Pulihkan default</button></section>}
  <div className="adKpis">
  {picAllowed&&card('PIC sudah melapor',people?(people.total?format(people.reported)+' / '+format(people.total):'Belum ada akun PIC'):statusText(pic),people?(pic.data?.scope_complete?(people.total?format(people.missing)+' belum melapor · '+format(people.partial)+' parsial':'Belum ada akun PIC aktif dengan unit penugasan'):'Cakupan penugasan hanya sebagian'): 'Bukti logbook siap/tervalidasi bulan berjalan',{module:'quality',section:'pic-performance'},'Monitoring PIC',rate!==null?<span className="adProgress"><i style={{width:rate+'%'}}/></span>:null)}
