@@ -659,7 +659,7 @@ try {
       await evaluate("location.hash='#beranda'")
       await wait("document.querySelector('[data-pmkp-transition]')")
       // Advance only the browser clock in this synthetic session, then restore it.
-      await evaluate(`(()=>{const Native=Date;window.__nativePicDate=Native;window.Date=new Proxy(Native,{construct(t,args){return Reflect.construct(t,args.length?args:['2027-01-02T00:00:00+07:00'])},get(t,k){return k==='now'?()=>Native.parse('2027-01-02T00:00:00+07:00'):Reflect.get(t,k)}})})()`)
+      await evaluate(`(()=>{const Native=Date;window.__nativePicDate=Native;window.Date=new Proxy(Native,{construct(t,args){return Reflect.construct(t,args.length?args:['2027-01-02T00:00:00+07:00'])},get(t,k){return Reflect.get(t,k)}})})()`)
       try{
         await clickText(dashboard+' .adHead button','Segarkan data')
         await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
