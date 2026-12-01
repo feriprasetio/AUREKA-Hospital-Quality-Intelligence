@@ -164,6 +164,7 @@ const handlePausedRequest = async ({ request, requestId }) => {
     }])
     // Explicit boolean fixtures, not a live authorization assertion. The old
     // fallback [] denied every permission, including directory access for ADMIN.
+    if(resource==='aureka_operational_signals')return await fulfill(requestId,{year:body.p_year,room_id:body.p_room,as_of:'2026-12-01',scope:'authorized_records_only',quality:{records:10,ready:7,submitted_audits:0,submitted_reviews:0},episode_integrity:null,safety:{records:1,review_over_48h:0},risk:{open_due:0,open_very_high:0,mitigation_due:0},program:{overdue:0,awaiting_evaluation:0}})
     if(resource==='aureka_superadmin_validation_preview')return await fulfill(requestId,{year:body.p_year,room_id:body.p_room,total:10,eligible:2,validated:3,states:[{state:'eligible',count:2},{state:'validated',count:3},{state:'record_review_required',count:5}]})
     if (resource === 'aureka_pmkp_mass_validation') {
       personalValidationCalls.push(body.p_operation)
@@ -627,6 +628,20 @@ try {
       await click('.workspaceThemeButton')
       await wait("document.documentElement.dataset.mode==='terang'")
       await viewport(1366)
+      await evaluate("location.hash='#beranda'")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
+    })
+    await check('action queue separates ready and eligible counts and opens the draft year filter', async () => {
+      await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
+      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook menunggu validasi')?.querySelector('b')?.textContent"),'7')
+      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook siap tetapi perlu rekonsiliasi')?.querySelector('b')?.textContent"),'5')
+      await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='IKP masih draf').click()")
+      await wait("document.querySelector('#ps-register-status')?.value==='draft' && document.querySelector('#ps-register-year')?.value==='2026'")
+      await evaluate("location.hash='#beranda'")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
+      await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
+      await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal').click()")
+      await wait("location.hash.includes('/rekonsiliasi')")
       await evaluate("location.hash='#beranda'")
       await wait("document.querySelector('[data-actionable-dashboard]')")
     })

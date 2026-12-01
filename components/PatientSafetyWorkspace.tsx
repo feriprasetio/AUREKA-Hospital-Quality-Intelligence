@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type React from 'react'
 import { createPortal } from 'react-dom'
+import { localDay } from '@/lib/aureka/actionable-dashboard'
 import type { SafetyFocus } from '@/lib/aureka/focus'
 import { gradeIncident, IMPACT_OPTIONS } from '@/lib/patient-safety/grading'
 import IncidentExcelImport from '@/components/patient-safety/IncidentExcelImport'
@@ -544,7 +545,7 @@ export default function PatientSafetyWorkspace({
 
   const filteredIncidents = useMemo(() => incidents.filter(row => {
     const matchesStatus = statusFilter === 'all' || row.status === statusFilter
-    const date=row.incident_date||row.created_at
+    const date=row.incident_date||localDay(row.created_at)
     const matchesYear=registerYear===null||date?.slice(0,4)===String(registerYear)
     const matchesUnit = unitFilter === 'all' || row.unit_name === unitFilter
     const needle = search.toLowerCase().trim()
@@ -1124,7 +1125,7 @@ export default function PatientSafetyWorkspace({
         <div className="psSectionHead"><div><h4>Register Laporan IKP</h4><p>Cari, filter status/unit, dan buka laporan untuk meninjau atau melanjutkan draft.</p></div><div className="psActions"><span className="psPill" role="status">{loading ? "Memuat…" : error ? "Periksa status data" : `${filteredIncidents.length} laporan`}</span>{canManageWorkflow && <button type="button" className="psBtn" aria-controls="ps-register-qr" onClick={() => { const panel = document.getElementById("ps-register-qr"); panel?.focus({ preventScroll: true }); panel?.scrollIntoView({ block: "start" }) }}>Laporan via QR</button>}{allowExcelImport ? <button type="button" className="psBtn" onClick={() => setExcelImportOpen(true)}>Impor Excel / Template</button> : null}<button type="button" className="psBtn primary" onClick={newIncident}>＋ Laporan Baru</button></div></div>
         <div className="psFilterGrid">
           <div className="psFilter psLocalSearch"><label htmlFor="ps-register-search">Cari laporan</label><input id="ps-register-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Kode, unit, jenis, ringkasan…" /></div>
-          <div className="psFilter"><label htmlFor="ps-register-year">Tahun kejadian</label><select id="ps-register-year" value={registerYear??'all'} onChange={event=>setRegisterYear(event.target.value==='all'?null:Number(event.target.value))}><option value="all">Semua tahun</option>{Array.from(new Set([...incidents.map(row=>Number((row.incident_date||row.created_at).slice(0,4))),...(registerYear===null?[]:[registerYear])])).filter(Number.isInteger).sort((a,b)=>b-a).map(y=><option key={y} value={y}>{y}</option>)}</select></div>
+          <div className="psFilter"><label htmlFor="ps-register-year">Tahun kejadian</label><select id="ps-register-year" value={registerYear??'all'} onChange={event=>setRegisterYear(event.target.value==='all'?null:Number(event.target.value))}><option value="all">Semua tahun</option>{Array.from(new Set([...incidents.map(row=>Number((row.incident_date||localDay(row.created_at)).slice(0,4))),...(registerYear===null?[]:[registerYear])])).filter(Number.isInteger).sort((a,b)=>b-a).map(y=><option key={y} value={y}>{y}</option>)}</select></div>
           <div className="psFilter"><label htmlFor="ps-register-status">Status</label><select id="ps-register-status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">Semua status</option><option value="draft">Draf</option><option value="submitted">Dikirim</option><option value="under_review">Review</option><option value="investigation">Investigasi</option><option value="closed">Selesai</option></select></div>
           <div className="psFilter">{scopeUnitName ? <span>Unit</span> : <label htmlFor="ps-register-unit">Unit</label>}{scopeUnitName ? <div className="psPill green">{scopeUnitName}</div> : <select id="ps-register-unit" value={unitFilter} onChange={event => setUnitFilter(event.target.value)}><option value="all">Semua unit</option>{Array.from(new Set(incidents.map(row => row.unit_name).filter(Boolean))).sort().map(unit => <option key={unit}>{unit}</option>)}</select>}</div>
           
