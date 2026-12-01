@@ -164,6 +164,8 @@ const handlePausedRequest = async ({ request, requestId }) => {
     }])
     // Explicit boolean fixtures, not a live authorization assertion. The old
     // fallback [] denied every permission, including directory access for ADMIN.
+    if(resource==='aureka_operational_signals')return await fulfill(requestId,{year:body.p_year,room_id:body.p_room,as_of:'2026-12-01',scope:'authorized_records_only',quality:{records:10,ready:7,submitted_audits:0,submitted_reviews:0},episode_integrity:null,safety:{records:1,review_over_48h:0},risk:{open_due:0,open_very_high:0,mitigation_due:0},program:{overdue:0,awaiting_evaluation:0}})
+    if(resource==='aureka_superadmin_validation_preview')return await fulfill(requestId,{year:body.p_year,room_id:body.p_room,total:10,eligible:2,validated:3,states:[{state:'eligible',count:2},{state:'validated',count:3},{state:'record_review_required',count:5}]})
     if (resource === 'aureka_pmkp_mass_validation') {
       personalValidationCalls.push(body.p_operation)
       if (body.p_operation==='access') return await fulfill(requestId, testRole==='ADMIN'&&personalValidationOwner)
@@ -631,21 +633,54 @@ try {
       await evaluate("location.hash='#beranda'")
       await wait("document.querySelector('[data-actionable-dashboard]')")
     })
-    await check('current dashboard distinguishes scoped values, failed reads, and observed zero', async () => {
-      const dashboard = '[data-actionable-dashboard]'
-      await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
+    await check('action queue separates ready and eligible counts and opens the draft year filter', async () => {
+      await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
+      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook menunggu validasi')?.querySelector('b')?.textContent"),'7')
+      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook siap tetapi perlu rekonsiliasi')?.querySelector('b')?.textContent"),'5')
+      await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='IKP masih draf').click()")
+      await wait("document.querySelector('#ps-register-status')?.value==='draft' && document.querySelector('#ps-register-year')?.value==='2026'")
+      await evaluate("location.hash='#beranda'")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
+      await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
+      await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal').click()")
+      await wait("location.hash.includes('/rekonsiliasi')")
+      await evaluate("location.hash='#beranda'")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
+    })
+    await check('2026 centrally managed reporting is not treated as missing PIC compliance', async () => {
+      const dashboard='[data-actionable-dashboard]'
+      await wait("document.querySelector('[data-pmkp-transition]')")
+      assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('PIC sudah melapor')"),false)
+      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).some(b=>b.textContent.includes('PIC belum melapor'))"),false)
       await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('Draf · belum dilaporkan')")
-      assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adCard:last-child .adValue')?.textContent"), '0')
-      failDashboardPic = true
-      await clickText(dashboard + ' .adHead button', 'Segarkan data')
-      await wait("document.querySelector('[data-actionable-dashboard] .adKpis .adValue')?.textContent === 'Belum tersedia'")
-      failDashboardPic = false
-      await clickText(dashboard + ' .adHead button', 'Segarkan data')
-      await wait("document.querySelector('[data-actionable-dashboard] .adKpis .adValue')?.textContent === '1 / 2'")
-      await clickText(dashboard + ' .adList button', 'PIC belum melapor')
-      await wait("document.querySelector('.adPicMonitor tbody')?.textContent.includes('PIC Belum Melapor Uji')")
-      assert.equal(await evaluate("document.querySelector('.adPicMonitor select')?.value"), 'missing')
-      assert.equal(await evaluate("document.querySelector('.adPicMonitor tbody tr')?.textContent.includes('PIC Melapor Uji')"), false)
+      assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adCard:last-child .adValue')?.textContent"),'0')
+      const before=requests.filter(r=>r.resource==='aureka_actionable_pic_month').length
+      await clickText(dashboard+' [data-pmkp-transition] button','Persiapan PIC')
+      await wait("document.querySelector('[data-pic-transition]')")
+      assert.equal(requests.filter(r=>r.resource==='aureka_actionable_pic_month').length,before)
+      await evaluate("location.hash='#beranda'")
+      await wait("document.querySelector('[data-pmkp-transition]')")
+      // Advance only the browser clock in this synthetic session, then restore it.
+      await evaluate(`(()=>{const Native=Date;window.__nativePicDate=Native;window.Date=new Proxy(Native,{construct(t,args){return Reflect.construct(t,args.length?args:['2027-01-02T00:00:00+07:00'])},get(t,k){return Reflect.get(t,k)}})})()`)
+      try{
+        await clickText(dashboard+' .adHead button','Segarkan data')
+        await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
+        assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-transition]'))"),false)
+        failDashboardPic=true
+        await clickText(dashboard+' .adHead button','Segarkan data')
+        await wait("document.querySelector('[data-actionable-dashboard] .adKpis .adValue')?.textContent==='Belum tersedia'")
+        failDashboardPic=false
+        await clickText(dashboard+' .adHead button','Segarkan data')
+        await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
+        await clickText(dashboard+' .adList button','PIC belum melapor')
+        await wait("document.querySelector('.adPicMonitor tbody')?.textContent.includes('PIC Belum Melapor Uji')")
+        assert.equal(await evaluate("document.querySelector('.adPicMonitor select')?.value"),'missing')
+        assert.equal(await evaluate("document.querySelector('.adPicMonitor tbody tr')?.textContent.includes('PIC Melapor Uji')"),false)
+      }finally{
+        failDashboardPic=false
+        await evaluate("window.Date=window.__nativePicDate;delete window.__nativePicDate;location.hash='#beranda'")
+      }
+      await wait("document.querySelector('[data-pmkp-transition]')")
     })
     await check('canonical navigation opens the quality workspace', async () => {
       const trigger = '[data-arctic-category="quality_patient_safety"]'
@@ -800,11 +835,12 @@ try {
         await login(role, false)
         await wait("document.querySelector('[data-actionable-dashboard] .adFooter [role=status]')?.textContent.includes('Data sesuai kewenangan')")
         if (grants.has(role)) {
-          await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
+          await wait("document.querySelector('[data-pmkp-transition]')")
         } else {
-          assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('PIC sudah melapor')"), false, role)
-          assert.equal(requests.slice(requestStart).some(request=>request.resource==='aureka_actionable_pic_month'), false, role)
+          assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-transition]'))"),false,role)
         }
+        assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('PIC sudah melapor')"),false,role)
+        assert.equal(requests.slice(requestStart).some(request=>request.resource==='aureka_actionable_pic_month'),false,role)
         await layout('Dashboard ' + role)
         if (role === 'PMKP') {
           await clickText('[data-actionable-dashboard] .adKpis button', 'Indikator memenuhi standar')

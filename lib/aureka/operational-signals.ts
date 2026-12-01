@@ -29,7 +29,7 @@ export function parseOperationalSignals(v:unknown,year:number,roomId:number|null
 export type Signal={id:string;label:string;module:string;count:number|null;source:string}
 export function operationalRows(d:OperationalSignals):Signal[]{
  return [
- {id:'ready',label:'Logbook siap validasi',module:'quality',count:d.quality?.ready??null,source:'quality_records'},
+ {id:'ready',label:'Logbook menunggu validasi (status siap)',module:'quality',count:d.quality?.ready??null,source:'quality_records'},
  {id:'cp',label:'Clinical Pathway diajukan',module:'clinical',count:d.quality?.submitted_audits??null,source:'clinical_pathway_audits'},
  {id:'audit',label:'Telaah klinis diajukan',module:'clinical',count:d.quality?.submitted_reviews??null,source:'clinical_death_audits'},
  {id:'incident',label:'Insiden menunggu review >48 jam',module:'safety',count:d.safety?.review_over_48h??null,source:'incidents'},

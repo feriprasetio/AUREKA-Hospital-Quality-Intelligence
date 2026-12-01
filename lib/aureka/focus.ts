@@ -11,6 +11,7 @@ export type RiskFocus = {
 export type SafetyFocus = {
   nonce: number
   incidentId?: string
+  incidentFilter?: {status:'draft';year:number}
   tab?: 'overview' | 'incidents'
   /** Langsung buka formulir laporan IKP baru. */
   newReport?: boolean
