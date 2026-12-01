@@ -290,7 +290,7 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
       setMessage(message)
     }
     try {
-      reader = new Worker(new URL('../lib/aureka/realcost-import.worker.ts', import.meta.url))
+      reader = new Worker(new URL('../lib/aureka/realcost-import.worker.ts', import.meta.url), { type: 'module' })
       readerRef.current = reader
       readerTimer.current = setTimeout(() => fail('Pembacaan Realcost melewati batas 5 menit. Coba workbook dengan lebih sedikit worksheet atau baris.'), 300000)
       reader.onerror = () => fail('Pembaca Excel gagal dijalankan atau terhenti. Muat ulang aplikasi dan coba lagi.')
@@ -403,7 +403,10 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
           .update({ status: 'failed', failure_note: note.slice(0, 500) })
           .eq('id', importId).eq('status', 'processing')
       }
-      setMessage(note + ' Data batch yang gagal tidak ditampilkan sebagai sumber analisis aktif.')
+      releaseReader()
+      setPrepared(null)
+      setFile(null)
+      setMessage(note + ' Data batch yang gagal tidak ditampilkan sebagai sumber analisis aktif. Pilih ulang workbook untuk mencoba kembali.')
     } finally {
       setBusy(false)
     }

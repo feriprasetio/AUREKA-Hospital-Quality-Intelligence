@@ -37,7 +37,9 @@ test('tidak ada komponen atau modul lib yang mati (tidak diimpor dari aplikasi)'
   while (queue.length) {
     const f = queue.pop()
     const src = readFileSync(join(root, f), 'utf8')
-    for (const m of src.matchAll(re)) {
+    // Worker entrypoints are bundled dependencies, not ordinary ES imports.
+    const worker = /new\s+Worker\s*\(\s*new\s+URL\s*\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url\s*\)/g
+    for (const m of [...src.matchAll(re), ...src.matchAll(worker)]) {
       const r = resolve(f, m[1])
       if (r && !used.has(r)) { used.add(r); queue.push(r) }
     }

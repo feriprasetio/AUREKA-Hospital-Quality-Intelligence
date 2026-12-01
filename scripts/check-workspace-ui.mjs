@@ -163,6 +163,9 @@ const handlePausedRequest = async ({ request, requestId }) => {
         'hr.read.performance': ['DIREKTUR'],
         'hr.read.pic_performance': ['ADMIN','PMKP','MANAGEMENT','KABID','PIC'],
         'quality.read.aggregate': ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS','PIC','VALIDATOR'],
+        'realcost.read.aggregate': ['ADMIN'],
+        'realcost.read.detail': ['ADMIN'],
+        'realcost.import': ['ADMIN'],
       }
       return await fulfill(requestId, (grants[body.p_permission] || []).includes(testRole))
     }
@@ -1261,6 +1264,38 @@ try {
     }
     await login('ADMIN')
     await wait("document.querySelector('.ccSectionHead')")
+  })
+  await check('Realcost worker reads an actual synthetic XLSX and supports cancellation', async () => {
+    await viewport(1366)
+    const trigger = 'button[aria-controls="sidebar-items-clinical_performance"]'
+    if (await evaluate(`document.querySelector(${JSON.stringify(trigger)})?.getAttribute('aria-expanded') !== 'true'`)) await click(trigger)
+    await click('#sidebar-items-clinical_performance button[title="Audit Realcost"]')
+    await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='clinical'")
+    const open = await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Lihat Audit Realcost')?.textContent")
+    if (open) await clickText('button','Lihat Audit Realcost')
+    const input = '.moduleEnter input[type=file][accept*=".xlsx"]'
+    await wait(`document.querySelector(${JSON.stringify(input)}) && !document.querySelector(${JSON.stringify(input)}).disabled`)
+    const module = await import('exceljs-hardened')
+    const ExcelJS = module.default ?? module
+    const { REALCOST_COST_COMPONENTS } = await import('../lib/aureka/realcost-engine.ts')
+    const book = new ExcelJS.Workbook()
+    book.addWorksheet('Notes').getCell('A1').value = 'Synthetic note'
+    const sheet = book.addWorksheet('Raw')
+    sheet.addRow(['ADMISSION_DATE','DISCHARGE_DATE','INACBG','TARIF_INACBG','TARIF_RS','TOTAL_TARIF','LOS',...REALCOST_COST_COMPONENTS.map(c=>c.key)])
+    for (let i=0;i<500;i++) sheet.addRow(['2026-01-01','2026-01-02','A',0,0,0,1,...REALCOST_COST_COMPONENTS.map(()=>0)])
+    const encoded = Buffer.from(await book.xlsx.writeBuffer()).toString('base64')
+    const select = `(()=>{const input=document.querySelector(${JSON.stringify(input)});const data=new DataTransfer();data.items.add(new File([Uint8Array.from(atob(${JSON.stringify(encoded)}),c=>c.charCodeAt(0))],'synthetic.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`
+    await evaluate(select)
+    await wait("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Batalkan pembacaan') || document.body.innerText.includes('Pratinjau pemeriksaan workbook')")
+    const cancelled = await evaluate("(()=>{const b=Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Batalkan pembacaan');if(b){b.click();return true}return false})()")
+    if (cancelled) {
+      await wait("document.body.innerText.includes('Pembacaan workbook dibatalkan')")
+      await evaluate(select)
+    }
+    await wait("document.body.innerText.includes('Pratinjau pemeriksaan workbook')",'Realcost Web Worker preview')
+    assert.ok(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Impor 500 episode'&&!b.disabled)"))
+    await clickText('button','Batalkan pratinjau')
+    await wait("!document.body.innerText.includes('Pratinjau pemeriksaan workbook')")
   })
   if (process.env.AUREKA_UI_FOCUSED !== '1') {
   await goModule('quality', 'Mutu Klinis')

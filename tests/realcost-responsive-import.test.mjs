@@ -39,3 +39,23 @@ test('worker batch transport rejects partial or out-of-order data', async()=>{
   const wrong = new FakeReader(r=>({kind:'batch',offset:r.offset+1,episodes:[{}],identities:[{}]}))
   await assert.rejects(realcostBatch(wrong,250,1),/tidak lengkap/)
 })
+
+test('real XLSX decoding preserves sparse source rows and formula results', async () => {
+  const module = await import('exceljs-hardened')
+  const ExcelJS = module.default ?? module
+  const book = new ExcelJS.Workbook()
+  book.addWorksheet('Notes').getCell('A1').value = 'Synthetic note'
+  const sheet = book.addWorksheet('Data')
+  const headers = ['ADMISSION_DATE','DISCHARGE_DATE','INACBG','TARIF_INACBG','TARIF_RS','TOTAL_TARIF','LOS',...REALCOST_COST_COMPONENTS.map(c=>c.key)]
+  sheet.getRow(3).values = headers
+  sheet.getRow(1000).values = ['2026-01-01','2026-01-02','A',0,0,0,{formula:'1+1',result:2},...REALCOST_COST_COMPONENTS.map(()=>0)]
+  const encoded = await book.xlsx.writeBuffer()
+  const decoded = new ExcelJS.Workbook()
+  await decoded.xlsx.load(encoded)
+  assert.equal(realcostWorksheetGrid(decoded.worksheets[0]),null)
+  const grid = realcostWorksheetGrid(decoded.worksheets[1])
+  const result = await prepareRealcostImport(grid,'Data')
+  assert.equal(result.findings.valid_rows,1)
+  assert.equal(result.episodes[0].source_row,1000)
+  assert.equal(result.episodes[0].los,2)
+})
