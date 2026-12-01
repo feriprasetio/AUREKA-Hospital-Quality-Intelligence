@@ -17,6 +17,7 @@ type SignatureAsset = {
   authorized_at:string|null
   authorized_user_id:string|null
 }
+type RecoveryStatus={asset_id:string;quarantined:boolean;owner_ready:boolean;replacement_exists:boolean}
 type LegalArtifact = {
   artifact_id:string
   artifact_code:string
@@ -33,7 +34,7 @@ type LegalArtifact = {
     signature_type:string
   }>
 }
-type Props = { role:string|null; userId:string; userName:string }
+type Props = { role:string|null; userId:string; userName:string; onManageAccounts?:()=>void }
 
 const allowedRoles=['ADMIN','PMKP','MANAGEMENT','DIREKTUR','KABID','DEWAN_PENGAWAS']
 const statusLabels:Record<SignatureAsset['status'],string>={
@@ -52,9 +53,13 @@ function qrUrl(code:string){
   return typeof window==='undefined'?'':documentVerificationQrUrl(code,window.location.origin,basePath())
 }
 
-export default function LegalAssetsWorkspace({role,userId,userName}:Props){
+export default function LegalAssetsWorkspace({role,userId,userName,onManageAccounts}:Props){
   const [assets,setAssets]=useState<SignatureAsset[]>([])
   const [artifacts,setArtifacts]=useState<LegalArtifact[]>([])
+  const [recovery,setRecovery]=useState<RecoveryStatus[]>([])
+  const [assetError,setAssetError]=useState('')
+  const [artifactError,setArtifactError]=useState('')
+  const [recoveryError,setRecoveryError]=useState('')
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState('')
   const [error,setError]=useState('')
@@ -63,20 +68,22 @@ export default function LegalAssetsWorkspace({role,userId,userName}:Props){
   const isOwner=(asset:SignatureAsset)=>role===asset.required_role&&normalize(userName)===normalize(asset.signer_name)
 
   const load=useCallback(async()=>{
-    setLoading(true);setError('')
+    setLoading(true);setAssetError('');setArtifactError('');setRecoveryError('')
+    setAssets([]);setArtifacts([]);setRecovery([])
     try{
-      const [assetResult,artifactResult]=await Promise.all([
+      const [assetResult,artifactResult,recoveryResult]=await Promise.allSettled([
         aurekaSupabase.rpc('aureka_list_legal_signature_assets'),
-        aurekaSupabase.rpc('aureka_list_legal_artifacts')
+        aurekaSupabase.rpc('aureka_list_legal_artifacts'),
+        aurekaSupabase.rpc('aureka_signature_asset_recovery_status')
       ])
-      if(assetResult.error)throw assetResult.error
-      if(artifactResult.error)throw artifactResult.error
-      setAssets((assetResult.data||[]) as SignatureAsset[])
-      setArtifacts((artifactResult.data||[]) as LegalArtifact[])
-    }catch(e){
-      setError(e instanceof Error?e.message:'Register Legal dan Asset gagal dimuat.')
+      if(assetResult.status==='fulfilled'&&!assetResult.value.error)setAssets((assetResult.value.data||[]) as SignatureAsset[])
+      else setAssetError('Register aset belum dapat dibaca. Muat ulang dan periksa kewenangan akun.')
+      if(artifactResult.status==='fulfilled'&&!artifactResult.value.error)setArtifacts((artifactResult.value.data||[]) as LegalArtifact[])
+      else setArtifactError('Indeks dokumen belum dapat dibaca; register aset tetap tersedia.')
+      if(recoveryResult.status==='fulfilled'&&!recoveryResult.value.error)setRecovery((recoveryResult.value.data||[]) as RecoveryStatus[])
+      else setRecoveryError('Status pemulihan belum tersedia. Muat ulang sebelum mengunggah pengganti.')
     }finally{setLoading(false)}
-  },[])
+  },[userId,role])
   useEffect(()=>{if(canRead)void load();else setLoading(false)},[canRead,load])
 
   const activate=async(asset:SignatureAsset)=>{
@@ -93,7 +100,8 @@ export default function LegalAssetsWorkspace({role,userId,userName}:Props){
   }
 
   const replaceQuarantined=async(asset:SignatureAsset,file:File)=>{
-    if(!isOwner(asset)||asset.status!=='revoked'||busy)return
+    const status=recovery.find(r=>r.asset_id===asset.asset_id)
+    if(!(role==='ADMIN'||isOwner(asset))||asset.status!=='revoked'||!status?.quarantined||status.replacement_exists||busy)return
     if(!['image/png','image/webp'].includes(file.type)||file.size>262144||file.size<16){setError('Gunakan gambar PNG atau WebP maksimal 256 KB.');return}
     setBusy(asset.asset_code);setError('');setNotice('')
     try{
@@ -123,9 +131,9 @@ export default function LegalAssetsWorkspace({role,userId,userName}:Props){
     </header>
 
     <div className="legalMetrics">
-      <div><span>Aset tanda tangan</span><strong>{assets.length}</strong></div>
-      <div><span>Telah diotorisasi</span><strong>{activeCount}</strong></div>
-      <div><span>Rekam persetujuan</span><strong>{signedCount}</strong></div>
+      <div><span>Aset terdaftar</span><strong>{loading||assetError?'—':assets.length}</strong></div>
+      <div><span>Aktif dan terotorisasi</span><strong>{loading||assetError?'—':activeCount}</strong></div>
+      <div><span>Perlu pemulihan</span><strong>{loading||recoveryError?'—':recovery.filter(r=>r.quarantined&&!r.replacement_exists).length}</strong></div>
     </div>
 
     {error&&<div className="legalAlert legalAlertError" role="alert">{error}</div>}
@@ -133,23 +141,27 @@ export default function LegalAssetsWorkspace({role,userId,userName}:Props){
 
     <div className="legalPanel">
       <div className="legalPanelHeading"><div><h2>Aset tanda tangan pejabat</h2></div><span className="legalCount">{assets.length} aset</span></div>
-      {loading?<p className="legalMuted">Memuat register aset...</p>:assets.length===0?<p className="legalMuted">Belum ada aset tanda tangan yang terdaftar.</p>:<div className="legalAssetGrid">
-        {assets.map(asset=><article className="legalAssetCard" key={asset.asset_id}>
-          <div className="legalAssetTop"><div><span className="legalAssetCode">{asset.asset_code}</span><h3>{asset.signer_name}</h3><p>{asset.signer_position}</p></div><span className={'legalStatus legalStatus-'+asset.status}>{statusLabels[asset.status]}</span></div>
-          <div className="legalSignaturePreview">{asset.image_data_base64?<img src={'data:'+asset.image_mime_type+';base64,'+asset.image_data_base64} alt={'Aset tanda tangan '+asset.signer_name}/>:<p className="legalMuted">Pratinjau gambar dibatasi untuk pemilik aset yang berwenang.</p>}</div>
+      {recoveryError&&<p className="legalAlert legalAlertError" role="alert">{recoveryError}</p>}
+      {loading?<p className="legalMuted">Memuat register aset...</p>:assetError?<p className="legalAlert legalAlertError" role="alert">{assetError}</p>:assets.length===0?<p className="legalMuted">Belum ada aset tanda tangan yang terdaftar.</p>:<div className="legalAssetGrid">
+        {assets.map(asset=>{const state=recovery.find(r=>r.asset_id===asset.asset_id);return <article className="legalAssetCard" key={asset.asset_id}>
+          <div className="legalAssetTop"><div><span className="legalAssetCode">{asset.asset_code}</span><h3>{asset.signer_name}</h3><p>{asset.signer_position}</p></div><span className={'legalStatus legalStatus-'+asset.status}>{state?.quarantined?'Karantina keamanan':statusLabels[asset.status]}</span></div>
+          <div className="legalSignaturePreview">{asset.status!=='revoked'&&asset.image_data_base64?<img src={'data:'+asset.image_mime_type+';base64,'+asset.image_data_base64} alt={'Aset tanda tangan '+asset.signer_name}/>:<div className="legalPreviewState"><strong>{state?.quarantined?'Sumber lama dikarantina':asset.status==='revoked'?'Aset tidak dapat digunakan':'Pratinjau privat'}</strong><p className="legalMuted">{state?.quarantined?'Gambar lama tidak ditampilkan atau digunakan kembali karena pernah terekspos.':'Pratinjau gambar dibatasi untuk pemilik aset yang berwenang.'}</p></div>}</div>
           <dl className="legalAssetMeta"><div><dt>Role persyaratan</dt><dd>{asset.required_role}</dd></div><div><dt>Hash SHA-256 aset</dt><dd>{asset.image_sha256.slice(0,18)}…</dd></div><div><dt>Waktu otorisasi</dt><dd>{fmt(asset.authorized_at)}</dd></div></dl>
           {asset.status==='pending_authorization'&&<div className="legalOwnerAction">
             {isOwner(asset)?<><p>Akun Anda cocok dengan identitas dan role pejabat pada register. Aktivasi akan dicatat dalam audit trail.</p><button type="button" onClick={()=>void activate(asset)} disabled={busy!==''}>{busy===asset.asset_code?'Memproses...':'Otorisasi sebagai pemilik'}</button></>:<p>Menunggu otorisasi oleh akun AUREKA milik pejabat yang tercantum. Akun pengguna harus aktif, menyelesaikan perubahan password awal, dan memiliki nama serta role yang cocok persis.</p>}
           </div>}
           {asset.status==='active'&&<div className="legalActiveNote">Diotorisasi pemilik.</div>}
-          {asset.status==='revoked'&&<div className="legalRevokedNote">Aset dicabut. {isOwner(asset)&&['SIG-PMKP-CHAIR','SIG-HOSPITAL-DIRECTOR'].includes(asset.asset_code)&&!assets.some(a=>a.required_role===asset.required_role&&normalize(a.signer_name)===normalize(asset.signer_name)&&a.status!=='revoked')&&<div className="legalOwnerAction"><p>Gunakan sumber gambar baru yang belum pernah dipublikasikan. Berkas hanya dikirim ke penyimpanan privat AUREKA.</p><label>Unggah aset pengganti <input type="file" accept="image/png,image/webp" disabled={busy!==''} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void replaceQuarantined(asset,file)}}/></label></div>}</div>}
-        </article>)}
+          {state&&(state.quarantined||asset.status==='pending_authorization')&&<div className="legalRecovery"><strong>Pemulihan aset</strong><p>{state.replacement_exists?'Pengganti sudah terdaftar; gunakan versi pengganti.':state.quarantined?'Sumber baru diperlukan.':'Sumber privat tersedia, menunggu aktivasi.'}</p><p>{state.owner_ready?'Akun pemilik siap melakukan otorisasi.':'Belum ada akun pemilik aktif dengan nama dan role yang sesuai persis, atau password awal belum diselesaikan.'}</p>{role==='ADMIN'&&!state.owner_ready&&onManageAccounts&&<button type="button" onClick={onManageAccounts}>Kelola akun pejabat →</button>}</div>}
+          {asset.status==='revoked'&&<div className="legalRevokedNote">{state?.quarantined?'Aset lama tidak dapat diaktifkan kembali.':'Aset dicabut.'}
+            {(role==='ADMIN'||isOwner(asset))&&state?.quarantined&&!state.replacement_exists&&<div className="legalOwnerAction"><p>Unggah sumber asli baru dari pejabat dengan izin pemilik. PNG/WebP, maksimal 256 KB. Unggahan privat berstatus menunggu otorisasi; Super Admin tidak mengesahkan atas nama pemilik.</p><label>Unggah aset pengganti <input type="file" accept="image/png,image/webp" disabled={busy!==''} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void replaceQuarantined(asset,file)}}/></label></div>}
+          </div>}
+        </article>})}
       </div>}
     </div>
 
     <div className="legalPanel">
-      <div className="legalPanelHeading"><div><h2>Lembar Persetujuan Pengguna</h2></div><span className="legalCount">{artifacts.length} dokumen</span></div>
-      {loading?<p className="legalMuted">Memuat indeks dokumen...</p>:artifacts.length===0?<p className="legalMuted">Belum ada artefak dokumen terbit yang terindeks pada register ini.</p>:<div className="legalArtifactList">
+      <div className="legalPanelHeading"><div><h2>Lembar Persetujuan Pengguna</h2></div><span className="legalCount">{loading||artifactError?"—":artifacts.length} dokumen · {loading||artifactError?"—":signedCount} persetujuan</span></div>
+      {loading?<p className="legalMuted">Memuat indeks dokumen...</p>:artifactError?<p className="legalAlert legalAlertError" role="alert">{artifactError}</p>:artifacts.length===0?<p className="legalMuted">Belum ada artefak dokumen terbit yang terindeks pada register ini.</p>:<div className="legalArtifactList">
         {artifacts.map(artifact=><article className="legalArtifact" key={artifact.artifact_id}>
           <div className="legalArtifactHead"><div><span>{artifact.artifact_code}</span><h3>{artifact.title}</h3><p>{artifact.artifact_type} · {fmt(artifact.created_at)}</p><small>SHA-256: {artifact.sha256}</small></div></div>
           {artifact.signatures.length>0?<div className="legalSignatureRows">{artifact.signatures.map(sig=><div className="legalSignatureRow" key={sig.verification_code}>
