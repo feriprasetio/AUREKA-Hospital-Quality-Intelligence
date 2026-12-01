@@ -599,6 +599,36 @@ try {
     await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   if (currentSmoke) {
+    await check('all primary workspaces fit desktop, tablet and phone viewports', async () => {
+      const destinations = [
+        ['#beranda', 'home'], ['#nara-ai', 'nara'], ['#pasien/register-pasien/direktori-pasien', 'patients'],
+        ['#indikator-mutu/form-logbook', 'quality'], ['#peningkatan-kinerja-klinis/clinical-pathway', 'clinical'],
+        ['#keselamatan-pasien/incidents', 'safety'], ['#manajemen-risiko/register', 'risk'],
+        ['#analitik-rumah-sakit', 'insights'], ['#program/recommendations', 'analytics'],
+        ['#sekretariat/register', 'secretariat'], ['#sumber-daya-manusia/team', 'staff'], ['#pengaturan/profile', 'settings'],
+      ]
+      for (const width of [1440, 820, 390, 320]) {
+        await viewport(width)
+        for (const [hash, module] of destinations) {
+          await evaluate(`location.hash=${JSON.stringify(hash)};window.scrollTo(0,0)`)
+          await wait(`document.querySelector('.moduleEnter')?.dataset.workspaceContainer===${JSON.stringify(module)}`, module)
+          await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
+          await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+          await layout(`${module} ${width}px`)
+        }
+      }
+      await click('.workspaceThemeButton')
+      await wait("document.documentElement.dataset.mode==='gelap'")
+      await layout('Preferensi Akun gelap 320px')
+      await evaluate("location.hash='#pasien/register-pasien/direktori-pasien'")
+      await wait(`document.querySelector('.piToolbar select[aria-label="Filter unit"]')`)
+      await layout('Direktori Pasien gelap 320px')
+      await click('.workspaceThemeButton')
+      await wait("document.documentElement.dataset.mode==='terang'")
+      await viewport(1366)
+      await evaluate("location.hash='#beranda'")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
+    })
     await check('current dashboard distinguishes scoped values, failed reads, and observed zero', async () => {
       const dashboard = '[data-actionable-dashboard]'
       await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")

@@ -613,7 +613,7 @@ button.ovCell:not(:disabled):hover{transform:scale(1.07);box-shadow:0 8px 18px r
 .userHandle{color:var(--accent2);font-weight:850}
 .userDetailCheck{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#38463f}
 .userDetailCheck input{width:16px;height:16px;accent-color:var(--accent)}
-.acctGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.acctGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
 /* kartu nama adalah <button> anak langsung sidebar: batalkan gaya tombol menu */
 .sidebar>.profileChipBtn{display:flex;align-items:center;gap:10px;width:100%;margin:auto 0 14px;padding:12px 13px;border-radius:18px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.62);color:var(--ink);font-weight:400;font-size:inherit;text-align:left}
 .sidebar>.profileChipBtn:hover{background:rgba(255,255,255,.62);border-color:rgba(var(--accent-rgb),.35);color:var(--ink);font-weight:400}
