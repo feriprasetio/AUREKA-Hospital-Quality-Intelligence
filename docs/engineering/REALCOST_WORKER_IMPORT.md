@@ -1,0 +1,7 @@
+# Realcost responsive XLSX import
+
+The existing Next.js Turbopack app build remains unchanged. The default bundler emitted an uncompiled TypeScript media asset for a native worker; a global webpack switch also failed on an unrelated ExcelJS Node-only optional dependency. The worker instead uses an isolated prebuild/predev script: emit its native ES modules via the locked TypeScript compiler, copy the locked ExcelJS browser distribution, and generate a classic worker bootstrap. Generated files live in public/realcost-worker and are not committed. The bootstrap queues messages until the worker module has loaded. No new package or CDN is used. Generated out/ is excluded from TypeScript source inputs.
+
+The worker owns decoded workbook and prepared data; UI receives preview metadata and a bounded batch on request. Existing 15 MiB compressed, 50 worksheets, 50,000 rows and 150 columns per worksheet limits are retained. A central-directory budget rejects >256 MiB declared expanded data, >128 MiB individual entry, or >4096 entries before decoding; unusual ZIP layouts are rejected explicitly. These bounds are not a guarantee against browser OOM or a substitute for hardened decoding.
+
+Evidence gates: synthetic ExcelJS roundtrip, sparse row retention, formula values, malformed/oversize ZIP metadata, batch checks, and isolated Chromium file selection/preview. No production clinical data or patient identifiers are used in tests. Firefox acceptance with the original workbook remains separate.

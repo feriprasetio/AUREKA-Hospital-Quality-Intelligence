@@ -194,6 +194,9 @@ const handlePausedRequest = async ({ request, requestId }) => {
         'hr.read.performance': ['DIREKTUR'],
         'hr.read.pic_performance': ['ADMIN','PMKP','MANAGEMENT','KABID','PIC'],
         'quality.read.aggregate': ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS','PIC','VALIDATOR'],
+        'realcost.read.aggregate': ['ADMIN'],
+        'realcost.read.detail': ['ADMIN'],
+        'realcost.import': ['ADMIN'],
       }
       return await fulfill(requestId, (grants[body.p_permission] || []).includes(testRole))
     }
@@ -557,6 +560,40 @@ try {
     await login('ADMIN',false)
     await wait("document.querySelector('[data-actionable-dashboard]')")
   })
+  await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+  await check('Realcost worker reads an actual synthetic XLSX and supports cancellation', async () => {
+    await viewport(1366)
+    // Canonical hash is independent of sidebar/capsule spatial preference.
+    await evaluate("location.hash='#peningkatan-kinerja-klinis/realcost'")
+    await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='clinical'")
+    await wait("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Lihat Audit Realcost'&&!b.disabled)")
+    await clickText('button','Lihat Audit Realcost')
+    const input = '.moduleEnter input[type=file][accept*=".xlsx"]'
+    await wait(`document.querySelector(${JSON.stringify(input)}) && !document.querySelector(${JSON.stringify(input)}).disabled`)
+    const module = await import('exceljs-hardened')
+    const ExcelJS = module.default ?? module
+    const { REALCOST_COST_COMPONENTS } = await import('../lib/aureka/realcost-engine.ts')
+    const book = new ExcelJS.Workbook()
+    book.addWorksheet('Notes').getCell('A1').value = 'Synthetic note'
+    const sheet = book.addWorksheet('Raw')
+    sheet.addRow(['ADMISSION_DATE','DISCHARGE_DATE','INACBG','TARIF_INACBG','TARIF_RS','TOTAL_TARIF','LOS',...REALCOST_COST_COMPONENTS.map(c=>c.key)])
+    for (let i=0;i<500;i++) sheet.addRow(['2026-01-01','2026-01-02','A',0,0,0,1,...REALCOST_COST_COMPONENTS.map(()=>0)])
+    const encoded = Buffer.from(await book.xlsx.writeBuffer()).toString('base64')
+    const select = `(()=>{const input=document.querySelector(${JSON.stringify(input)});const data=new DataTransfer();data.items.add(new File([Uint8Array.from(atob(${JSON.stringify(encoded)}),c=>c.charCodeAt(0))],'synthetic.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`
+    await evaluate(select)
+    await wait("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Batalkan pembacaan') || document.body.innerText.includes('Pratinjau pemeriksaan workbook')")
+    const cancelled = await evaluate("(()=>{const b=Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Batalkan pembacaan');if(b){b.click();return true}return false})()")
+    if (cancelled) {
+      await wait("document.body.innerText.includes('Pembacaan workbook dibatalkan')")
+      await evaluate(select)
+    }
+    await wait("document.body.innerText.includes('Pratinjau pemeriksaan workbook')",'Realcost Web Worker preview')
+    assert.ok(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Impor 500 episode'&&!b.disabled)"))
+    await clickText('button','Batalkan pratinjau')
+    await wait("!document.body.innerText.includes('Pratinjau pemeriksaan workbook')")
+    await evaluate("location.hash='#beranda'")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+  })
   if (currentSmoke) {
     await check('current dashboard distinguishes scoped values, failed reads, and observed zero', async () => {
       const dashboard = '[data-actionable-dashboard]'
@@ -648,14 +685,14 @@ try {
   await check('default card capsule layout and remembered data-first opt-in', async () => {
     await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
     assert.equal(await evaluate("Boolean(document.querySelector('aside.sidebar'))"),false)
-    assert.ok(await evaluate("Boolean(document.querySelector('[data-continuum-dashboard] [data-continuum-executive-deck]'))"),'Visual dashboard is independent of data-first preference')
+    assert.ok(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard] .adDeck'))"),'Visual dashboard is independent of data-first preference')
     await click('.arcticActionsTrigger')
     await wait("document.querySelector('[data-arctic-data-preview]')")
     await click('[data-arctic-data-preview]')
     await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]')")
     assert.equal(await evaluate("localStorage.getItem('aureka-data-first')"),'1')
     await send('Page.reload')
-    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]') && document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-arctic-shell=continuum][data-arctic-preview=true]') && document.querySelector('[data-actionable-dashboard] .adHead')")
     await click('.arcticActionsTrigger')
     await wait("document.querySelector('[data-arctic-data-preview]')")
     await click('[data-arctic-data-preview]')
@@ -669,6 +706,8 @@ try {
   await check('durable import summary jobs use actual server state and scoped export', async () => {
     const root='[data-arctic-operations-center]'
     const panel='[data-arctic-import-summary-jobs]'
+    await wait("document.querySelector('.adTools summary')")
+    if (!await evaluate("document.querySelector('.adTools').open")) await click('.adTools summary')
     await wait(root&&"document.querySelector('[data-arctic-operations-center]')")
     await clickText(root+' button','Buka pusat operasi')
     if(await evaluate("Boolean(document.querySelector('[data-arctic-operations-center] select'))")){
@@ -802,7 +841,7 @@ try {
     await click('.workspaceThemeButton')
     await wait("document.documentElement.dataset.mode==='terang'")
     await evaluate("location.hash = '#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
     await leaveArctic()
   })
   await check('Arctic opt-in shell keeps category ownership, keyboard dismissal and rollback', async () => {
@@ -828,9 +867,9 @@ try {
     await clickText('.arcticModuleGrid button','Dashboard')
     await click('[data-arctic-destination=dashboard]')
     await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='home'")
-    await wait("document.querySelector('[data-continuum-dashboard] [data-continuum-executive-deck]')")
-    assert.equal(await evaluate("document.querySelector('[data-continuum-executive-deck]').firstElementChild.getAttribute('aria-label')"),'Antrean pekerjaan')
-    assert.ok(await evaluate("document.querySelector('[data-continuum-executive-deck]').getBoundingClientRect().right<=innerWidth+1"),'Executive deck clipped on mobile')
+    await wait("document.querySelector('[data-actionable-dashboard] .adDeck')")
+    assert.ok(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis').compareDocumentPosition(document.querySelector('[data-actionable-dashboard] .adDeck')) & Node.DOCUMENT_POSITION_FOLLOWING"),'Operational KPIs precede supporting panels')
+    assert.ok(await evaluate("document.querySelector('[data-actionable-dashboard] .adDeck').getBoundingClientRect().right<=innerWidth+1"),'Operational dashboard clipped on mobile')
     await screenshot('arctic-shell-mobile')
     for(const width of [320,360,390,412]){
       await viewport(width,844)
@@ -847,7 +886,7 @@ try {
     await leaveArctic()
     await wait("document.querySelector('aside.sidebar')&&!document.querySelector('[data-arctic-shell]')")
     assert.equal(await evaluate("new URLSearchParams(location.search).has('arctic')"),false)
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Arctic session pins use actual section destinations and clear on rollback', async () => {
     await enterArctic()
@@ -928,7 +967,7 @@ try {
     assert.equal(await evaluate("document.querySelectorAll('[data-arctic-pin]').length"),0)
     await leaveArctic()
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Arctic quick navigation and paginated incident grid use real scoped rows', async () => {
     await enterArctic()
@@ -1008,7 +1047,7 @@ try {
     await leaveArctic()
     await wait("document.querySelector('aside.sidebar')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Arctic data-first entry keeps actual domain registers and summary access', async () => {
     await enterArctic()
@@ -1039,7 +1078,7 @@ try {
     await leaveArctic()
     await wait("document.querySelector('aside.sidebar')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Shared data-first surfaces keep real rows and on-demand summaries across nine domains', async () => {
     await enterArctic()
@@ -1146,7 +1185,7 @@ try {
     await wait("document.querySelector('.hlReportingMatrix')")
     assert.equal(await evaluate("Boolean(document.querySelector('.hlReportingPanel [data-continuum-summary]'))"),false)
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Profile version comparison and reconciliation preview use authorized source rows without writes',async()=>{
     await enterArctic()
@@ -1173,7 +1212,7 @@ try {
     }finally{profiles.pop();profiles[0]=original}
     await leaveArctic()
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Arctic risk register keeps filters, matrix, and CSV parity', async () => {
     const table = '.rmTable tbody tr[data-risk-id]'
@@ -1341,7 +1380,7 @@ try {
     await leaveArctic()
     await wait("document.querySelector('aside.sidebar') && !document.querySelector('#risk-register-map')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Arctic patient directory direct entry, server paging and error recovery', async () => {
     await enterArctic()
@@ -1380,7 +1419,7 @@ try {
     await leaveArctic()
     await wait("document.querySelector('aside.sidebar')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Pola Perawatan preserves observed zero, missing coverage, and failed filters', async () => {
     await enterArctic()
@@ -1417,7 +1456,7 @@ try {
     await leaveArctic()
     await wait("document.querySelector('aside.sidebar')")
     await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await check('Arctic category and module visibility matches legacy for all eight roles', async () => {
     for (const role of ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS','PIC','VALIDATOR']) {
@@ -1432,6 +1471,8 @@ try {
       await wait("document.querySelector('[data-arctic-shell=continuum]')")
       const labels=await evaluate("Array.from(document.querySelectorAll('[data-arctic-category]')).map(b=>b.getAttribute('aria-label'))")
       assert.deepEqual(labels,before.map(g=>g.label),role+' category ownership')
+      await wait("document.querySelector('.adTools summary')")
+      if (!await evaluate("document.querySelector('.adTools').open")) await click('.adTools summary')
       await wait("document.querySelector('[data-dashboard-role-workspace]')?.getAttribute('data-dashboard-role-workspace')==="+JSON.stringify(role))
       const roleDestinations=await evaluate("Array.from(document.querySelectorAll('[data-dashboard-destination]')).map(b=>b.dataset.dashboardDestination)")
       assert.ok(roleDestinations.length>0,role+' has no permitted priority shortcuts')
@@ -1457,7 +1498,7 @@ try {
       await wait("document.querySelector('.aurekaPublic')")
     }
     await login('ADMIN')
-    await wait("document.querySelector('.ccSectionHead')")
+    await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   await goModule('quality', 'Mutu Klinis')
   await wait("document.querySelector('.aqRoomOverviewCard, .aqHideStatus')")

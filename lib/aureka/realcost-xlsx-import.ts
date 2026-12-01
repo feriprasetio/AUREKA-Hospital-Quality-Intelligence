@@ -181,7 +181,7 @@ async function hashBuffer(buffer: ArrayBuffer): Promise<string> {
 
 export { hashBuffer as hashRealcostWorkbook }
 
-function headerPosition(grid: unknown[][]): { rowIndex: number; headers: string[] } | null {
+export function headerPosition(grid: unknown[][]): { rowIndex: number; headers: string[] } | null {
   const required = [
     'ADMISSION_DATE', 'DISCHARGE_DATE', 'INACBG', 'TARIF_INACBG', 'TARIF_RS',
     'TOTAL_TARIF', 'LOS', ...REALCOST_COST_COMPONENTS.map(item => item.key),
@@ -195,7 +195,7 @@ function headerPosition(grid: unknown[][]): { rowIndex: number; headers: string[
   return null
 }
 
-export async function prepareRealcostImport(grid: unknown[][], sheetName: string): Promise<RealcostPreparedImport> {
+export async function prepareRealcostImport(grid: unknown[][], sheetName: string, onProgress?: (processed: number, total: number) => void): Promise<RealcostPreparedImport> {
   if (!Array.isArray(grid) || grid.length < 2) throw new Error('Worksheet tidak memiliki baris header dan data.')
   const header = headerPosition(grid)
   if (!header) {
@@ -220,6 +220,7 @@ export async function prepareRealcostImport(grid: unknown[][], sheetName: string
   let duplicateEpisodeKeys = 0
 
   for (let rowIndex = header.rowIndex + 1; rowIndex < grid.length; rowIndex++) {
+    if (rowIndex % 500 === 0) onProgress?.(rowIndex, grid.length)
     const values = grid[rowIndex] ?? []
     if (!values.some(value => realcostText(value) !== '')) continue
     sourceRows++

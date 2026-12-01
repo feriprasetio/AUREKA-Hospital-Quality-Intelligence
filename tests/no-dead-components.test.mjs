@@ -32,12 +32,24 @@ test('tidak ada komponen atau modul lib yang mati (tidak diimpor dari aplikasi)'
   const all = [...walk('app'), ...walk('components'), ...walk('lib')]
   // Titik masuk: layout + setiap halaman (app/**/page.tsx, mis. app/lapor/page.tsx).
   const used = new Set(['app/layout.tsx', ...all.filter((f) => /^app\/(.+\/)?page\.tsx$/.test(f))])
+  // Generated static worker is an application entrypoint only when both the
+  // worker creation and build hook point to the same deployed directory.
+  const realcostUi = readFileSync(join(root, 'components/RealcostAuditWorkspace.tsx'), 'utf8')
+  const builder = readFileSync(join(root, 'scripts/build-realcost-worker.mjs'), 'utf8')
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.match(realcostUi, /new Worker\([^\n]*\/realcost-worker\/boot\.js/)
+  assert.equal(pkg.scripts.prebuild, 'node scripts/build-realcost-worker.mjs')
+  assert.match(builder, /lib\/aureka\/realcost-import\.worker\.ts/)
+  assert.match(builder, /public\/realcost-worker/)
+  used.add('lib/aureka/realcost-import.worker.ts')
   const queue = [...used]
   const re = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g
   while (queue.length) {
     const f = queue.pop()
     const src = readFileSync(join(root, f), 'utf8')
-    for (const m of src.matchAll(re)) {
+    // Worker entrypoints are bundled dependencies, not ordinary ES imports.
+    const worker = /new\s+Worker\s*\(\s*new\s+URL\s*\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url\s*\)/g
+    for (const m of [...src.matchAll(re), ...src.matchAll(worker)]) {
       const r = resolve(f, m[1])
       if (r && !used.has(r)) { used.add(r); queue.push(r) }
     }
