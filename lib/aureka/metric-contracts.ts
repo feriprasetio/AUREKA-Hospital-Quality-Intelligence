@@ -148,10 +148,12 @@ export async function readAurekaPortfolioSummary(
   client: SupabaseClient,
   year: number,
   roomId: number | null,
+  signal?: AbortSignal,
 ): Promise<MetricRead<AurekaPortfolioSummary>> {
   const source = 'aureka_gov_infographics_summary_secure'
   try {
-    const { data, error } = await client.rpc(source, { p_year: year, p_room: roomId })
+    const request = client.rpc(source, { p_year: year, p_room: roomId })
+    const { data, error } = await (signal ? request.abortSignal(signal) : request)
     if (error) return failure(source, error)
     return { status: 'complete', data: parseAurekaPortfolioSummary(data, year, roomId), source, retrievedAt: stamp() }
   } catch (error) {
@@ -168,10 +170,12 @@ function parseReportingInteger(value: unknown): number | null {
 export async function readAurekaQualityRoomReportingStatus(
   client: SupabaseClient,
   year: number,
+  signal?: AbortSignal,
 ): Promise<MetricRead<QualityRoomReportingRow[]>> {
   const source = 'aureka_quality_room_reporting_status'
   try {
-    const { data, error } = await client.rpc(source, { p_year: year })
+    const request = client.rpc(source, { p_year: year })
+    const { data, error } = await (signal ? request.abortSignal(signal) : request)
     if (error) return failure(source, error)
     if (!Array.isArray(data)) return failure(source, new Error('Status pelaporan tidak berbentuk daftar.'))
     const rows: QualityRoomReportingRow[] = []
@@ -204,7 +208,7 @@ export async function readAurekaQualityRoomReportingStatus(
 
 export async function readAurekaOverdueIncidents(
   client: SupabaseClient,
-  options: { unitName?: string | null; olderThanHours?: number } = {},
+  options: { unitName?: string | null; olderThanHours?: number; signal?: AbortSignal } = {},
 ): Promise<MetricRead<number>> {
   const source = 'aureka_patient_safety.incidents'
   try {
@@ -215,7 +219,7 @@ export async function readAurekaOverdueIncidents(
       .in('status', ['submitted', 'under_review'])
       .lt('created_at', cutoff)
     if (options.unitName) query = query.eq('unit_name', options.unitName)
-    const { count, error } = await query
+    const { count, error } = await (options.signal ? query.abortSignal(options.signal) : query)
     if (error) return failure(source, error)
     if (count == null) return failure(source, new Error('Jumlah insiden tertunda tidak tersedia.'))
     return { status: 'complete', data: count, source, retrievedAt: stamp() }
@@ -227,10 +231,12 @@ export async function readAurekaOverdueIncidents(
 export async function readAurekaProgramList(
   client: SupabaseClient,
   year: number,
+  signal?: AbortSignal,
 ): Promise<MetricRead<AurekaProgramList>> {
   const source = 'aureka_gov_program_list'
   try {
-    const { data, error } = await client.rpc(source, { p_year: year })
+    const request = client.rpc(source, { p_year: year })
+    const { data, error } = await (signal ? request.abortSignal(signal) : request)
     if (error) return failure(source, error)
     if (!data || typeof data !== 'object') return failure(source, new Error('Daftar program tidak mengembalikan payload.'))
     return { status: 'complete', data: data as AurekaProgramList, source, retrievedAt: stamp() }
