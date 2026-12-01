@@ -10,6 +10,8 @@ import ContinuumReadTable,{type ReadTableColumn} from '@/components/workspace/Co
 import type {ReadGridColumn} from '@/lib/aureka/read-grid'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import SpmExcelImportDialog from '@/components/SpmExcelImportDialog'
+import SpmReportingMonitor from '@/components/SpmReportingMonitor'
+import {latestClosedReportingPeriod,SPM_INPATIENT_ROOMS} from '@/lib/aureka/spm-reporting'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { readAllPages } from '@/lib/aureka/pagination'
 import {parseSpmSharedSource,type SpmSharedSource} from '@/lib/aureka/spm-source-contract'
@@ -50,7 +52,7 @@ type Measurement = {
   room_id: number | null
 }
 type Room = { id: number; name: string; code: string }
-type Tab = 'overview' | 'entry' | 'config'
+type Tab = 'overview' | 'entry' | 'config' | 'monitor'
 
 const q = () => aurekaSupabase.schema('aureka_quality')
 const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
@@ -132,6 +134,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const [groupFilter, setGroupFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [monitorOpened,setMonitorOpened] = useState(false)
   const [indicators, setIndicators] = useState<Indicator[]>([])
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [rooms, setRooms] = useState<Room[]>([])
@@ -156,6 +159,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const configDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(configuring),onClose:()=>{if(!saving)setConfiguring(null)},closeOnEscape:!saving,lockScroll:true})
 
   const isManager = ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR'].includes(role || '')
+  const fullMonitorScope = isManager || role === 'DEWAN_PENGAWAS'
   const canConfigure = role === 'ADMIN' || role === 'PMKP'
   const canImport = role === 'ADMIN' || role === 'PMKP'
   const canEdit = (indicator: Indicator) => {
@@ -280,13 +284,13 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     return Array.from(seen.entries()).sort((a,b) => a[1] - b[1]).map(([name]) => name)
   }, [indicators])
 
-  const inpatientRoomIds = [22,23,24,25,26,27]
+  const inpatientRoomIds: readonly number[] = SPM_INPATIENT_ROOMS
   const activeRoomId = selectedRoomId
   const linkedOutsideScope = (indicator: Indicator) => indicator.group_name === 'Instalasi Rawat Inap' && indicator.source_mode !== 'standalone' && activeRoomId != null
   const measurementKey = (indicator: Indicator, monthNumber: number) => indicator.id + ':' + monthNumber + ':' + ((indicator.group_name === 'Instalasi Rawat Inap' ? activeRoomId : null) ?? 'all')
   const measurementFor = (indicator: Indicator, monthNumber: number): Measurement | undefined => {
     if (indicator.group_name === 'Instalasi Rawat Inap' && activeRoomId == null) {
-      const unitRows = inpatientRoomIds.map(roomId => measurementMap.get(indicator.id + ':' + monthNumber + ':' + roomId)).filter(Boolean) as Measurement[]
+      const unitRows = inpatientRoomIds.filter(id=>rooms.some(room=>Number(room.id)===id)).map(roomId => measurementMap.get(indicator.id + ':' + monthNumber + ':' + roomId)).filter(Boolean) as Measurement[]
       if (indicator.source_mode !== 'standalone' || !unitRows.length) return isManager ? measurementMap.get(indicator.id + ':' + monthNumber + ':all') : undefined
       const usable = unitRows.filter(row => calculateSpmMonthly(indicator,row.input_json,null,monthNumber).value != null)
       if (!usable.length || indicator.calculation_config?.method === 'manual_value') return undefined
@@ -331,7 +335,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       annual.set(indicator.id, aggregateSpmMonths(indicator, months))
     }
     return { monthly, annual }
-  }, [indicators, measurementMap, sourceSummary, selectedRoomId])
+  }, [indicators, measurementMap, sourceSummary, selectedRoomId, rooms, isManager])
 
   const scopedIndicators = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('id-ID')
@@ -346,6 +350,10 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     const result = annual ? calculations.annual.get(indicator.id) : calculations.monthly.get(indicator.id + ':' + month)
     if (result?.status === 'invalid') return 'invalid'
     if (result?.value != null && indicator.source_mode !== 'standalone') return 'provisional'
+    if (result?.value != null && indicator.group_name==='Instalasi Rawat Inap' && activeRoomId==null) {
+      const periods=annual?Array.from({length:12},(_,i)=>i+1).filter(m=>calculations.monthly.get(indicator.id+':'+m)?.value!=null):[month]
+      if(periods.some(m=>inpatientRoomIds.some(id=>{const row=measurementMap.get(indicator.id+':'+m+':'+id);return !row||calculateSpmMonthly(indicator,row.input_json,null,m).value==null}))) return 'provisional'
+    }
     return result?.status ?? 'no_data'
   }
   const visibleIndicators = tab === 'overview' && statusFilter !== 'all' ? scopedIndicators.filter(item => displayStatus(item) === statusFilter) : scopedIndicators
@@ -365,7 +373,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const annualStats = useMemo(() => {
     const values = scopedIndicators.map(item => displayStatus(item,true))
     return { total: scopedIndicators.length, provisional: values.filter(value => value === 'provisional').length, met: values.filter(value => value === 'met').length, notMet: values.filter(value => value === 'not_met').length, noData: values.filter(value => value === 'no_data').length, invalid: values.filter(value => value === 'invalid').length, unassessed: values.filter(value => value === 'unassessed').length }
-  }, [scopedIndicators, calculations, selectedRoomId])
+  }, [scopedIndicators, calculations, selectedRoomId, month])
   const displayStats = tab === 'entry' ? annualStats : currentStats
 
   const openEdit = (indicator: Indicator) => {
@@ -610,7 +618,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
               aria-label="Tahun pengukuran SPM"
             />
           </label>
-          {tab === 'overview' && <label>Bulan
+          {(tab === 'overview' || tab === 'monitor') && <label>Bulan
             <select value={month} disabled={saving || !!editing} onChange={event => setMonth(Number(event.target.value))}>
               {MONTHS.map((name,index) => <option key={name} value={index+1}>{name}</option>)}
             </select>
@@ -623,24 +631,25 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       {!loading&&sourceSummary&&<div className="spmNotice" role="status">Data visite dan pasien jatuh terhubung dengan Indikator Mutu. Hasil lintas unit bersifat sementara; denominator pasien jatuh berbasis record episode, belum pasien unik.</div>}
       {notice && <div className="spmNotice" role="status">{notice}</div>}
 
-      <ContinuumSummary enabled={dataFirst} label="Ringkasan capaian SPM"><div className="spmKpis">
+      {tab!=='monitor' && <ContinuumSummary enabled={dataFirst} label="Ringkasan capaian SPM"><div className="spmKpis">
         <article><span>Indikator dalam cakupan</span><strong>{displayStats.total}</strong><small>Master SPM {year}</small></article>
         <article className="positive"><span>Memenuhi target (numerik)</span><strong>{displayStats.met}</strong><small>{tab === 'entry' ? 'Agregat Januari–Desember' : MONTHS[month-1]}</small></article>
         <article className="negative"><span>Belum memenuhi target</span><strong>{displayStats.notMet}</strong><small>Perlu tindak lanjut</small></article>
         <article><span>Belum ada data</span><strong>{displayStats.noData}</strong><small>{displayStats.invalid} perlu koreksi · {displayStats.unassessed} tanpa target · {displayStats.provisional} hasil sementara</small></article>
-      </div></ContinuumSummary>
+      </div></ContinuumSummary>}
 
       <nav className="spmTabs" aria-label="Navigasi Standar Pelayanan Minimal">
         {([
           ['overview','Capaian bulanan'],
+          ['monitor','Monitoring pelaporan'],
           ['entry','Rekap & input tahunan'],
           ['config','Master indikator'],
         ] as Array<[Tab,string]>).map(([id,label]) =>
-          <button type="button" key={id} className={tab===id?'active':''} aria-current={tab===id?'page':undefined} disabled={saving} onClick={() => setTab(id)}>{label}</button>
+          <button type="button" key={id} className={tab===id?'active':''} aria-current={tab===id?'page':undefined} disabled={saving} onClick={() => {if(id==='monitor'&&!monitorOpened){const latest=latestClosedReportingPeriod();if(year===initialYear&&latest.year===year)setMonth(latest.month);setMonitorOpened(true)}setTab(id)}}>{label}</button>
         )}
       </nav>
 
-      <div className="spmFilters">
+      {tab!=='monitor' && <div className="spmFilters">
         <label>Kelompok pelayanan
           <select value={groupFilter} disabled={saving || !!editing} onChange={event => setGroupFilter(event.target.value)}>
             <option value="all">Seluruh kelompok pelayanan</option>
@@ -659,7 +668,9 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         </label>
         {tab==='overview' && <label>Status capaian<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>{[['all','Semua status'],['met','Memenuhi target'],['not_met','Belum memenuhi'],['no_data','Belum ada data'],['invalid','Perlu koreksi'],['unassessed','Tanpa target'],['provisional','Hasil sementara']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
         <span className="spmCount">{visibleIndicators.length} dari {indicators.length} indikator</span>
-      </div>
+      </div>}
+
+      {tab==='monitor' && <SpmReportingMonitor key={year+":"+month} year={year} month={month} indicators={indicators} measurements={measurements} rooms={rooms} canConfigure={canConfigure} fullScope={fullMonitorScope} onRefresh={()=>void load()} onOpenIndicator={(i,roomId)=>{setGroupFilter(i.group_name);setSearch(i.code);setStatusFilter('all');if(i.group_name==='Instalasi Rawat Inap')setSelectedRoomId(roomId);setTab('overview')}} onConfigure={i=>{const item=indicators.find(row=>row.id===i.id);if(item)openConfig(item)}}/>}
 
       {tab === 'overview' && (
         <div className="spmOverview">
