@@ -16,3 +16,16 @@ test('quality results retain ready preview even after partial official validatio
  assert.match(s,/initialDashboardFocus\?\.preview \?\? null/)
  assert.match(s,/const officialIndicatorResults = useMemo\(\(\) => calculateIndicatorResultsForProfiles\(\s*indicatorData\.profiles, indicatorData\.rows, year,\s*\)/)
 })
+
+test('record eligibility is independently available when the expensive exact preview fails',()=>{
+ const s=read('components/quality/SuperadminBulkValidation.tsx')
+ const start=s.indexOf('async function load(clearError=true)')
+ const end=s.indexOf('async function loadExact()',start)
+ assert.ok(start>=0&&end>start)
+ const validation=s.slice(start,end)
+ assert.match(validation,/aureka_superadmin_validation_preview/)
+ assert.doesNotMatch(validation,/aureka_superadmin_exact_reconciliation_preview|Promise\.all/)
+ const exact=s.slice(end,s.indexOf('async function run()',end))
+ assert.match(exact,/aureka_superadmin_exact_reconciliation_preview/)
+ assert.doesNotMatch(exact,/setPreview\(null\)/)
+})
