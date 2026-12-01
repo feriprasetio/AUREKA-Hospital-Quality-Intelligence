@@ -491,10 +491,8 @@ try {
   await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   await check('Realcost worker reads an actual synthetic XLSX and supports cancellation', async () => {
     await viewport(1366)
-    await wait("document.querySelector('[data-arctic-category=clinical_performance]')")
-    await click('[data-arctic-category=clinical_performance]')
-    await wait("document.querySelector('[data-arctic-destination=realcost_audit]')")
-    await click('[data-arctic-destination=realcost_audit]')
+    // Canonical hash is independent of sidebar/capsule spatial preference.
+    await evaluate("location.hash='#peningkatan-kinerja-klinis/realcost'")
     await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='clinical'")
     await wait("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Lihat Audit Realcost'&&!b.disabled)")
     await clickText('button','Lihat Audit Realcost')
