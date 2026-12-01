@@ -11,10 +11,18 @@ export default function StaffDirectoryPicker({candidates,selectedId,onSelect,dis
  function choose(staff:Staff){onSelect(staff.id);setQuery('');setOpen(false);setActive(-1)}
  function dismiss(){setOpen(false);setQuery('');setActive(-1)}
  const expanded=open&&!disabled
+ useEffect(()=>{
+  if(expanded&&active>=0)document.getElementById(id+'-option-'+active)?.scrollIntoView({block:'nearest'})
+ },[active,expanded,id])
  return <div className="stDirectoryPicker" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))dismiss()}}>
-  <input id={id} role="combobox" autoComplete="off" aria-label="Pilih tenaga dari direktori, ketik nama" aria-autocomplete="list" aria-expanded={expanded} aria-controls={id+'-options'} aria-activedescendant={expanded&&active>=0&&shown[active]?id+'-option-'+active:undefined} placeholder="Ketik nama tenaga dari direktori…" value={expanded?query:selected?.display_name||''} disabled={disabled} onFocus={()=>{setOpen(true);setQuery(selected?.display_name||'');setActive(-1)}} onClick={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);onSelect('');setOpen(true);setActive(-1)}} onKeyDown={e=>{
-   if(e.key==='Escape'){e.preventDefault();dismiss()}
-   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setOpen(true);setActive(i=>shown.length?Math.max(0,Math.min(shown.length-1,i+(e.key==='ArrowDown'?1:-1))):-1)}
+  <input id={id} role="combobox" autoComplete="off" aria-label="Pilih tenaga dari direktori, ketik nama" aria-autocomplete="list" aria-expanded={expanded} aria-controls={expanded?id+'-options':undefined} aria-activedescendant={expanded&&active>=0&&shown[active]?id+'-option-'+active:undefined} placeholder="Ketik nama tenaga dari direktori…" value={expanded?query:selected?.display_name||''} disabled={disabled} onFocus={()=>{setOpen(true);setQuery(selected?.display_name||'');setActive(-1)}} onClick={()=>setOpen(true)} onChange={e=>{setQuery(e.target.value);onSelect('');setOpen(true);setActive(-1)}} onKeyDown={e=>{
+   if(e.key==='Escape'&&expanded){e.preventDefault();dismiss()}
+   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault()
+    setOpen(true)
+    const forward=e.key==='ArrowDown'
+    setActive(i=>shown.length?(i<0?(forward?0:shown.length-1):Math.max(0,Math.min(shown.length-1,i+(forward?1:-1)))):-1)
+   }
    else if(e.key==='Enter'&&expanded&&active>=0&&shown[active]){e.preventDefault();choose(shown[active])}
   }}/>
   {selected&&!expanded&&<button type="button" className="stPickerClear" aria-label="Hapus pilihan tenaga" disabled={disabled} onClick={()=>{onSelect('');setQuery('');setActive(-1)}}>×</button>}
