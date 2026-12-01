@@ -13,9 +13,9 @@ mkdirSync(out, { recursive: true })
 // Use the locked TypeScript compiler, without changing the app bundler.
 // Native ES modules are emitted with .js relative import specifiers.
 const tsc = spawnSync(process.platform === 'win32' ? 'tsc.cmd' : 'tsc', [
-  '--target', 'ES2022', '--module', 'esnext', '--moduleResolution', 'bundler',
+  '--ignoreConfig', '--target', 'ES2022', '--module', 'esnext', '--moduleResolution', 'bundler',
   '--strict', '--skipLibCheck', '--rewriteRelativeImportExtensions',
-  '--rootDir', 'lib/aureka', '--outDir', out, entry,
+  '--lib', 'ES2022,DOM', '--rootDir', 'lib/aureka', '--outDir', out, entry,
 ], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' })
 if (tsc.error || tsc.status !== 0) throw tsc.error ?? new Error('Realcost worker TypeScript emit failed')
 const excelRoot = dirname(require.resolve('exceljs-hardened/package.json'))
