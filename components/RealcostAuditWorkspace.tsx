@@ -12,12 +12,8 @@ import {
   type RealcostDashboard,
   type RealcostEpisode,
 } from '@/lib/aureka/realcost-engine'
-import {
-  hashRealcostWorkbook,
-  prepareRealcostImport,
-  type RealcostPatientIdentity,
-  type RealcostPreparedImport,
-} from '@/lib/aureka/realcost-xlsx-import'
+import type { RealcostPatientIdentity, RealcostPreparedImport } from '@/lib/aureka/realcost-xlsx-import'
+import { realcostBatch, type RealcostReadReply, type RealcostReadRequest } from '@/lib/aureka/realcost-worker-protocol'
 
 type Props = { sb: SupabaseClient; dataFirst?: boolean }
 type ImportMeta = {
@@ -96,18 +92,6 @@ function Bar({ value, max, label, detail }: { value: number; max: number; label:
   </div>
 }
 
-function readGrid(worksheet: any): unknown[][] {
-  const result: unknown[][] = []
-  for (let rowNumber = 1; rowNumber <= worksheet.rowCount; rowNumber++) {
-    const row: unknown[] = []
-    for (let column = 1; column <= worksheet.columnCount; column++) {
-      row.push(worksheet.getCell(rowNumber, column).value)
-    }
-    result.push(row)
-  }
-  return result
-}
-
 export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const db = useMemo(() => sb.schema('aureka_quality'), [sb])
@@ -124,7 +108,17 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [prepared, setPrepared] = useState<RealcostPreparedImport | null>(null)
+  const [prepared, setPrepared] = useState<{ findings: RealcostPreparedImport['findings']; sourceHash: string } | null>(null)
+  const readerRef = useRef<Worker | null>(null)
+  const readerTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [readStage, setReadStage] = useState('')
+  const releaseReader = useCallback(() => {
+    if (readerTimer.current !== null) clearTimeout(readerTimer.current)
+    readerTimer.current = null
+    readerRef.current?.terminate()
+    readerRef.current = null
+  }, [])
+  useEffect(() => () => releaseReader(), [releaseReader])
   const [file, setFile] = useState<File | null>(null)
   const [detailRows, setDetailRows] = useState<RealcostEpisode[]>([])
   const [detailCount, setDetailCount] = useState(0)
@@ -262,54 +256,72 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
     return ()=>{detailRequest.current++}
   }, [detailMode, detailTab, detailPage, classFilter, detailSearch, loadDetails])
 
+  const cancelFileRead = () => {
+    releaseReader()
+    setPrepared(null)
+    setFile(null)
+    setBusy(false)
+    setReadStage('')
+    setMessage('Pembacaan workbook dibatalkan. Tidak ada data yang disimpan.')
+  }
+
   const beginFileRead = async (event: ChangeEvent<HTMLInputElement>) => {
     const selected = event.currentTarget.files?.[0] ?? null
     event.currentTarget.value = ''
-    if (!selected) return
-    setFile(selected)
+    if (!selected || busy || !canImport) return
+    releaseReader()
+    setFile(null)
     setPrepared(null)
+    setProgress(0)
     setMessage('')
     if (!/\.xlsx$/i.test(selected.name)) { setMessage('Hanya workbook .xlsx yang didukung.'); return }
     if (selected.size <= 0 || selected.size > MAX_FILE_BYTES) { setMessage('Ukuran file harus lebih besar dari 0 dan maksimal 15 MB.'); return }
+    setFile(selected)
     setBusy(true)
-    try {
-      const module = await import('exceljs-hardened')
-      const ExcelJS: any = (module as any).default ?? module
-      const workbook = new ExcelJS.Workbook()
-      const buffer = await selected.arrayBuffer()
-      await workbook.xlsx.load(buffer)
-      if (!workbook.worksheets?.length || workbook.worksheets.length > 50) throw new Error('Workbook kosong atau jumlah worksheet tidak wajar.')
-      if (workbook.worksheets.some((sheet: any) => sheet.rowCount > 50000 || sheet.columnCount > 150)) throw new Error('Dimensi worksheet melewati batas aman (50.000 baris dan 150 kolom).')
-
-      let parsed: RealcostPreparedImport | null = null
-      let chosenSheet = ''
-      const candidateErrors: string[] = []
-      for (const worksheet of workbook.worksheets) {
-        try {
-          parsed = await prepareRealcostImport(readGrid(worksheet), worksheet.name)
-          chosenSheet = worksheet.name
-          break
-        } catch (error) {
-          candidateErrors.push(worksheet.name + ': ' + (error instanceof Error ? error.message : 'struktur tidak dikenali'))
-        }
-      }
-      if (!parsed) throw new Error('Sheet sumber Realcost tidak ditemukan. ' + candidateErrors.slice(0, 3).join(' | '))
-      if (parsed.findings.invalid_rows > 0) {
-        parsed.findings.errors.unshift('Impor diblokir sampai seluruh baris sumber diperbaiki. Baris yang tidak valid tidak diabaikan otomatis.')
-      }
-      setPrepared(parsed)
-      setMessage('Workbook ' + selected.name + ' berhasil dibaca. Periksa hasil validasi sebelum impor.')
-      if (chosenSheet !== parsed.findings.sheet_name) setMessage('Nama sheet sumber tidak konsisten. Muat ulang workbook.')
-    } catch (error) {
+    setReadStage('Menyiapkan pembaca workbook')
+    let reader: Worker | null = null
+    const fail = (message: string) => {
+      if (reader && readerRef.current !== reader) return
+      releaseReader()
       setPrepared(null)
-      setMessage(error instanceof Error ? error.message : 'Workbook Realcost tidak dapat dibaca.')
-    } finally {
+      setFile(null)
+      setReadStage('')
       setBusy(false)
+      setMessage(message)
     }
+    try {
+      reader = new Worker(new URL('../lib/aureka/realcost-import.worker.ts', import.meta.url))
+      readerRef.current = reader
+      readerTimer.current = setTimeout(() => fail('Pembacaan Realcost melewati batas 5 menit. Coba workbook dengan lebih sedikit worksheet atau baris.'), 300000)
+      reader.onerror = () => fail('Pembaca Excel gagal dijalankan atau terhenti. Muat ulang aplikasi dan coba lagi.')
+      reader.onmessageerror = () => fail('Hasil pembacaan workbook tidak dapat diterima.')
+      reader.onmessage = (event: MessageEvent<RealcostReadReply>) => {
+        if (readerRef.current !== reader) return
+        const reply = event.data
+        if (reply.kind === 'progress') { setReadStage(reply.label); return }
+        if (reply.kind === 'error') { fail(reply.message); return }
+        if (reply.kind !== 'ready') return
+        if (readerTimer.current !== null) clearTimeout(readerTimer.current)
+        readerTimer.current = null
+        // Only findings reach React; validated patient rows remain in the worker
+        // and are transferred in bounded batches after explicit confirmation.
+        reader!.onmessage = null
+        reader!.onerror = null
+        reader!.onmessageerror = null
+        setPrepared({ findings: reply.findings, sourceHash: reply.sourceHash })
+        setReadStage('')
+        setBusy(false)
+        setMessage('Workbook ' + selected.name + ' berhasil dibaca. Periksa hasil validasi sebelum impor.')
+      }
+      const buffer = await selected.arrayBuffer()
+      if (readerRef.current !== reader) return
+      reader.postMessage({ kind: 'read', buffer } satisfies RealcostReadRequest, [buffer])
+    } catch { fail('Pembaca workbook gagal dimulai. Gunakan browser yang mendukung Web Worker dan coba lagi.') }
   }
 
   const importWorkbook = async () => {
-    if (!prepared || !file || busy || !canImport) return
+    const reader = readerRef.current
+    if (!prepared || !file || busy || !canImport || !reader) return
     if (prepared.findings.invalid_rows > 0) {
       setMessage('Impor dihentikan karena terdapat baris tidak valid atau kunci episode berulang.')
       return
@@ -321,7 +333,7 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
     try {
       const { data: userResult, error: userError } = await sb.auth.getUser()
       if (userError || !userResult.user) throw new Error('Sesi login tidak tersedia.')
-      const sourceHash = await hashRealcostWorkbook(await file.arrayBuffer())
+      const sourceHash = prepared.sourceHash
       const { data: duplicate, error: duplicateError } = await db.from('realcost_imports')
         .select('id')
         .eq('source_sha256', sourceHash)
@@ -345,12 +357,12 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
       if (createError || !createdImport) throw createError ?? new Error('Metadata impor tidak dapat dibuat.')
       importId = createdImport.id as string
 
-      const episodeRows = prepared.episodes
-      const identityRows = prepared.identities
-      const batches = Math.ceil(episodeRows.length / BATCH_SIZE)
-      for (let start = 0; start < episodeRows.length; start += BATCH_SIZE) {
-        const episodeBatch = episodeRows.slice(start, start + BATCH_SIZE)
-        const identityBatch = identityRows.slice(start, start + BATCH_SIZE)
+      const episodeCount = prepared.findings.valid_rows
+      const batches = Math.ceil(episodeCount / BATCH_SIZE)
+      for (let start = 0; start < episodeCount; start += BATCH_SIZE) {
+        const batch = await realcostBatch(reader, start, Math.min(BATCH_SIZE, episodeCount - start))
+        const episodeBatch = batch.episodes
+        const identityBatch = batch.identities
         const { error: batchError } = await sb.rpc('aureka_stage_realcost_batch', {
           p_import_id: importId,
           p_offset: start,
@@ -361,16 +373,17 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
         setProgress(Math.min(95, Math.round(((start / BATCH_SIZE + 1) / batches) * 95)))
       }
       const { error: completeError } = await db.from('realcost_imports').update({
-        imported_rows: episodeRows.length,
+        imported_rows: episodeCount,
         status: 'completed',
         completed_at: new Date().toISOString(),
         failure_note: '',
-      }).eq('id', importId).eq('status', 'processing').eq('imported_rows', episodeRows.length).select('id').single()
+      }).eq('id', importId).eq('status', 'processing').eq('imported_rows', episodeCount).select('id').single()
       if (completeError) throw completeError
       setProgress(100)
+      releaseReader()
       setPrepared(null)
       setFile(null)
-      setMessage('Impor berhasil. ' + episodeRows.length.toLocaleString('id-ID') + ' episode telah divalidasi dan disimpan.')
+      setMessage('Impor berhasil. ' + episodeCount.toLocaleString('id-ID') + ' episode telah divalidasi dan disimpan.')
       await loadDashboard()
     } catch (error) {
       const note = error instanceof Error ? error.message : 'Impor Realcost gagal.'
@@ -379,6 +392,7 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
           .select('id').eq('id', importId).eq('status', 'completed').maybeSingle()
         if (finished) {
           setProgress(100)
+          releaseReader()
           setPrepared(null)
           setFile(null)
           setMessage('Impor sudah tersimpan. Daftar akan dimuat kembali.')
@@ -482,13 +496,14 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
     <section style={cardStyle()}>
       <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--ink, #0b1f33)' }}>Impor sumber data Realcost (.xlsx)</div>
       <p style={{ ...mutedStyle(), margin: '6px 0 12px' }}>
-        Workbook dibaca di browser. Berkas mentah tidak diunggah sebagai file; data episode disimpan terstruktur, sedangkan identitas pasien ditempatkan pada tabel terpisah dengan kontrol akses.
+        Workbook diproses di latar pembaca browser agar halaman tetap responsif. Berkas mentah tidak diunggah sebagai file; data episode disimpan terstruktur, sedangkan identitas pasien ditempatkan pada tabel terpisah dengan kontrol akses.
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
         <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy} onChange={beginFileRead} style={{ maxWidth: '100%' }} />
         <span style={mutedStyle()}>Maksimal 15 MB · Semua worksheet diperiksa untuk menemukan tabel episode.</span>
       </div>
-      {busy && <div style={{ ...mutedStyle(), marginTop: 10 }}>Proses: {progress > 0 ? progress + '%' : 'membaca dan memvalidasi workbook'} </div>}
+      {busy && <div role="status" style={{ ...mutedStyle(), marginTop: 10 }}>Proses: {readStage || (progress > 0 ? progress + '%' : 'menyiapkan penyimpanan batch')}</div>}
+      {busy && readStage && <button type="button" style={{ ...buttonStyle(), marginTop: 10 }} onClick={cancelFileRead}>Batalkan pembacaan</button>}
       {prepared && <div style={{ marginTop: 14, display: 'grid', gap: 10 }}>
         <div style={{ fontWeight: 650 }}>Pratinjau pemeriksaan workbook</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))', gap: 8 }}>
@@ -514,7 +529,7 @@ export default function RealcostAuditWorkspace({ sb, dataFirst = false }: Props)
           {prepared.findings.warnings.slice(0, 10).map((item, index) => <div key={index} style={{ ...mutedStyle(), marginTop: 4 }}>{item}</div>)}
         </div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" style={buttonStyle()} disabled={busy} onClick={() => { setPrepared(null); setFile(null); setMessage('Pratinjau impor dibatalkan.') }}>Batalkan pratinjau</button>
+          <button type="button" style={buttonStyle()} disabled={busy} onClick={() => { releaseReader(); setPrepared(null); setFile(null); setMessage('Pratinjau impor dibatalkan.') }}>Batalkan pratinjau</button>
           <button type="button" style={buttonStyle(true, busy || prepared.findings.invalid_rows > 0 || prepared.findings.valid_rows === 0)} disabled={busy || prepared.findings.invalid_rows > 0 || prepared.findings.valid_rows === 0} onClick={() => void importWorkbook()}>
             {busy ? 'Mengimpor...' : 'Impor ' + number(prepared.findings.valid_rows) + ' episode'}
           </button>

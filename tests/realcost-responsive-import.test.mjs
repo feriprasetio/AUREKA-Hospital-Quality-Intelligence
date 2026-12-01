@@ -1,0 +1,41 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { REALCOST_COST_COMPONENTS } from '../lib/aureka/realcost-engine.ts'
+import { realcostWorksheetGrid } from '../lib/aureka/realcost-worksheet-grid.ts'
+import { realcostBatch } from '../lib/aureka/realcost-worker-protocol.ts'
+import { prepareRealcostImport } from '../lib/aureka/realcost-xlsx-import.ts'
+import { webcrypto } from 'node:crypto'
+if (!globalThis.crypto) globalThis.crypto = webcrypto
+
+test('non-source worksheet is not materialized; sparse row and column numbers are retained', async () => {
+  let scans = 0
+  const irrelevant = {name:'Notes',rowCount:50000,columnCount:150,getRow:()=>({values:[]}),eachRow:()=>{scans++}}
+  assert.equal(realcostWorksheetGrid(irrelevant),null)
+  assert.equal(scans,0)
+  const headers = ['ADMISSION_DATE','DISCHARGE_DATE','INACBG','TARIF_INACBG','TARIF_RS','TOTAL_TARIF','LOS',...REALCOST_COST_COMPONENTS.map(c=>c.key)]
+  const h = [undefined,...headers]
+  const v = [undefined,'2026-01-01','2026-01-02','A',0,0,0,1,...REALCOST_COST_COMPONENTS.map(()=>0)]
+  const rows = new Map([[3,{values:h}],[50000,{values:v}]])
+  const sheet = {name:'Data',rowCount:50000,columnCount:150,getRow:n=>rows.get(n)??{values:[]},eachRow:fn=>{for(const [n,row] of rows)fn(row,n)}}
+  const grid = realcostWorksheetGrid(sheet)
+  assert.equal(grid.length,50000)
+  assert.equal(Object.keys(grid).length,2)
+  const parsed = await prepareRealcostImport(grid,'Data')
+  assert.equal(parsed.findings.header_row,3)
+  assert.equal(parsed.findings.valid_rows,1)
+  assert.equal(parsed.episodes[0].source_row,50000)
+  assert.throws(()=>realcostWorksheetGrid({...sheet,columnCount:151}),/Dimensi/)
+})
+
+class FakeReader extends EventTarget {
+  constructor(reply){ super(); this.reply=reply }
+  postMessage(request){ queueMicrotask(()=>this.dispatchEvent(new MessageEvent('message',{data:this.reply(request)}))) }
+}
+test('worker batch transport rejects partial or out-of-order data', async()=>{
+  const ok = new FakeReader(r=>({kind:'batch',offset:r.offset,episodes:[{id:'x'}],identities:[{episode_id:'x'}]}))
+  assert.equal((await realcostBatch(ok,250,1)).offset,250)
+  const partial = new FakeReader(r=>({kind:'batch',offset:r.offset,episodes:[],identities:[]}))
+  await assert.rejects(realcostBatch(partial,250,1),/tidak lengkap/)
+  const wrong = new FakeReader(r=>({kind:'batch',offset:r.offset+1,episodes:[{}],identities:[{}]}))
+  await assert.rejects(realcostBatch(wrong,250,1),/tidak lengkap/)
+})
