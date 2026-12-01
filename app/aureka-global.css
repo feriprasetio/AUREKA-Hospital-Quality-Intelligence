@@ -677,3 +677,11 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 
 /* Private signature recovery: status, not a blank image placeholder. */
 .legalSignaturePreview .legalPreviewState{display:grid;gap:5px;text-align:center;max-width:100%;padding:9px;color:#233d52}.legalPreviewState strong{font-size:13px}.legalPreviewState .legalMuted{color:#496178;margin:0}.legalRecovery{display:grid;gap:6px;padding:10px 12px;margin-top:10px;border:1px solid var(--aureka-dialog-edge);border-radius:8px;background:var(--aureka-dialog-surface);color:var(--aureka-color-foreground);font-size:12px;line-height:1.5}.legalRecovery p{margin:0}.legalRecovery button{justify-self:start;border:1px solid var(--aureka-control-edge);border-radius:7px;background:var(--aureka-dialog-surface);color:inherit;padding:8px 12px;font:inherit;cursor:pointer}.legalOwnerAction input[type=file]{display:block;width:100%;max-width:100%;margin-block:8px;color:inherit}.legalOwnerAction label{display:block;overflow-wrap:anywhere}
+
+/* Diklat: searchable staff selection and stable document-status guidance. */
+.ihtStaffPicker{flex:1 1 280px;min-width:0;max-width:650px;position:relative}
+.ihtStaffPicker .stDirectoryPicker{position:relative;width:100%}.ihtStaffPicker .stDirectoryPicker input{width:100%;box-sizing:border-box}
+.ihtStaffPicker .stPickerPopup{border:1px solid var(--aureka-dialog-edge);border-radius:9px;background:var(--aureka-dialog-surface);color:var(--aureka-color-foreground);max-height:280px;overflow:auto}
+.ihtStaffPicker .stPickerOption{display:grid;gap:4px;padding:9px 12px;border-top:1px solid var(--aureka-canvas-divider);cursor:pointer}.ihtStaffPicker .stPickerOption.active{background:var(--aureka-color-primary-soft)}
+.ihtStaffPicker .stPickerHint{padding:8px 12px;color:var(--aureka-canvas-muted);font-size:12px}
+.diklatVerificationNote{margin:0;font-size:12px;line-height:1.5;color:var(--aureka-canvas-muted)}

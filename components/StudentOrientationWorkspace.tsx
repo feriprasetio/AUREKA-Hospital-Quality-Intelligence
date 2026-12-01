@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {matchesOrientationSnapshot} from '@/lib/aureka/training-detail-scope'
+import { normalizeCertificateLayout } from '@/lib/aureka/certificate-template-layout'
 import CertificateTemplateEditor from '@/components/CertificateTemplateEditor'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import { loadCertificateLayout, pdfPoint, type CertificateLayout, type CertificateElementId } from '@/lib/aureka/certificate-template'
@@ -202,7 +204,7 @@ function createCertificatePdf(row: OrientationRow, number: string, verificationC
   let y = materialsPoint.y - 18
   saved.materials.slice(0, 7).forEach((material, index) => {
     commands.push('BT /F1 10 Tf 0 0 0 rg ' + Math.round(materialsPoint.x + 18) + ' ' + y + ' Td (' + pdfEscape((index + 1) + '. ' + material) + ') Tj ET')
-    y -= 17
+    y -= 10
   })
   commands.push(
     text('program_info', 'Program/Profesi: ' + row.profession + '  |  Institusi: ' + row.campus, 9, '0.25 0.32 0.4', { x: 50, y: 84 }, 'F1', 'center', 0),
@@ -300,31 +302,10 @@ export default function StudentOrientationWorkspace({
       if (eventError) throw eventError
       let currentEvent = (eventRows?.[0] || null) as EducationEvent | null
 
-      if (!currentEvent && canManage) {
-        const { data: created, error: createError } = await sys().from('education_events')
-          .insert({
-            event_type: 'orientasi_mahasiswa',
-            title: 'Orientasi Mahasiswa ' + selectedYear,
-            topic: 'Orientasi mahasiswa praktik',
-            organizer: 'Tim Koordinasi Pendidikan',
-            room_id: 30,
-            start_at: yearStart,
-            end_at: selectedYear + '-12-31T23:59:59+07:00',
-            venue: 'UPT RSUD Sultan Syarif Mohamad Alkadrie Kota Pontianak',
-            learning_objectives: [...MATERIALS],
-            certificate_template: { title: 'SERTIFIKAT ORIENTASI MAHASISWA', page: 'A4-landscape' },
-            status: 'published',
-          })
-          .select('id,title,event_code,event_type,start_at,end_at,status')
-          .single()
-        if(!current())return
-        if (createError) throw createError
-        currentEvent = created as EducationEvent
-      }
       if(!current())return
 
       const sourceRows: SourceRecord[] = []
-      for (let offset = 0; offset < 10000; offset += PAGE_SIZE) {
+      for (let offset = 0; ; offset += PAGE_SIZE) {
         const { data, error: sourceError } = await quality().from('quality_records')
           .select('id,profile_year,record_date,core_data,status')
           .eq('room_id', 30)
@@ -332,7 +313,7 @@ export default function StudentOrientationWorkspace({
           .eq('measurement_grain', 'activity')
           .neq('status', 'archived')
           .is('archived_at', null)
-          .order('record_date', { ascending: false })
+          .order('record_date', { ascending: false }).order('id')
           .range(offset, offset + PAGE_SIZE - 1)
         if(!current())return
         if (sourceError) throw sourceError
@@ -357,11 +338,21 @@ export default function StudentOrientationWorkspace({
         }]
       })
 
+      if(canManage&&mappedSources.length){
+        const {data:sync,error:syncError}=await sys().rpc('sync_orientation_participants',{p_year:selectedYear})
+        if(!current())return
+        if(syncError||!sync?.event_id)throw syncError||new Error('Sinkronisasi register belum terkonfirmasi.')
+        if(!currentEvent||currentEvent.id!==sync.event_id){
+          const {data:synced,error:syncedError}=await sys().from('education_events').select('id,title,event_code,event_type,start_at,end_at,status').eq('id',sync.event_id).single()
+          if(!current())return
+          if(syncedError||!synced)throw syncedError||new Error('Kegiatan orientasi belum tersedia.')
+          currentEvent=synced as EducationEvent
+        }
+      }
       let participantRows: EducationParticipant[] = []
       let certificates: EducationCertificate[] = []
       if (currentEvent) {
-        if (canManage && mappedSources.length) {
-          for (let offset = 0; offset < mappedSources.length; offset += 100) {
+        for (let offset = 0; offset < mappedSources.length; offset += 100) {
             if(!current())return
             const batch = mappedSources.slice(offset, offset + 100).map((row) => ({
               event_id: currentEvent!.id,
@@ -383,12 +374,12 @@ export default function StudentOrientationWorkspace({
             if (syncError) throw syncError
           }
         }
-        for (let offset = 0; offset < 10000; offset += PAGE_SIZE) {
+        for (let offset = 0; ; offset += PAGE_SIZE) {
           const { data, error: participantError } = await sys().from('education_participants')
             .select('id,event_id,participant_type,source_quality_record_id,full_name,institution,profession_or_program,participant_role,activity_name,period_label,signed_date,materials,orientation_notes,status')
             .eq('event_id', currentEvent.id)
             .eq('participant_type', 'student')
-            .order('full_name', { ascending: true })
+            .order('full_name', { ascending: true }).order('id')
             .range(offset, offset + PAGE_SIZE - 1)
           if(!current())return
           if (participantError) throw participantError
@@ -396,11 +387,11 @@ export default function StudentOrientationWorkspace({
           participantRows.push(...page)
           if (page.length < PAGE_SIZE) break
         }
-        for (let offset = 0; offset < 10000; offset += PAGE_SIZE) {
+        for (let offset = 0; ; offset += PAGE_SIZE) {
           const { data, error: certificateError } = await sys().from('education_certificates')
             .select('id,event_id,participant_id,certificate_number,verification_code,issue_date,object_path,file_sha256,revoked_at,render_snapshot')
             .eq('event_id', currentEvent.id)
-            .is('revoked_at', null)
+            .is('revoked_at', null).order('id')
             .range(offset, offset + PAGE_SIZE - 1)
           if(!current())return
           if (certificateError) throw certificateError
@@ -457,7 +448,7 @@ export default function StudentOrientationWorkspace({
 
   const participantCount = useMemo(() => new Set(rows.map((row) => row.name.trim().toLocaleLowerCase('id'))).size, [rows])
   const savedCount = rows.filter((row) => !!row.saved).length
-    const certificateCount = rows.filter((row) => !!row.certificate?.certificate_number).length
+    const certificateCount = rows.filter((row) => !!row.certificate?.render_snapshot).length
   const selectedRow = scopeReady&&selectedSourceId ? rows.find((row) => row.source.id === selectedSourceId) || null : null
 
   const beginEdit = (row: OrientationRow) => {
@@ -551,6 +542,12 @@ export default function StudentOrientationWorkspace({
     setError('')
     setMessage('')
     try {
+      if(row.certificate?.render_snapshot){
+        const frozen=row.certificate.render_snapshot
+        if(!matchesOrientationSnapshot(frozen,event.id,row.saved.id))throw new Error('Snapshot sertifikat tidak sesuai peserta.')
+        const pdf=createCertificatePdf({...row,...frozen.data},row.certificate.certificate_number,row.certificate.verification_code,normalizeCertificateLayout(frozen.layout,'student_orientation'))
+        const url=URL.createObjectURL(pdf);preview.location.href=url;window.setTimeout(()=>URL.revokeObjectURL(url),60_000);return
+      }
       const layout = await loadCertificateLayout('student_orientation')
       if(!current())throw new Error('Konteks orientasi berubah.')
       const { data, error: reserveError } = await sys().rpc('reserve_student_orientation_certificate', {
@@ -569,7 +566,7 @@ export default function StudentOrientationWorkspace({
       const certificateId = str(reserved?.id)
       const certificateNumber = str(reserved?.certificate_number)
       const verificationCode = str(reserved?.verification_code)
-      if (!certificateId || !certificateNumber) throw new Error('Nomor sertifikat tidak dikembalikan oleh server.')
+      if (!certificateId || !certificateNumber || !verificationCode) throw new Error('Nomor sertifikat tidak dikembalikan oleh server.')
 
       // Certificate identity remains in PostgreSQL; PDF is generated locally
       // and never uploaded or archived as a binary object.
@@ -582,8 +579,9 @@ export default function StudentOrientationWorkspace({
       })
       if(!current())throw new Error('Konteks orientasi berubah. Muat ulang status sertifikat.')
       if(freezeError)throw freezeError
-      const snapshot = (frozen?.snapshot || proposedSnapshot) as typeof proposedSnapshot
-      const pdf = createCertificatePdf({...row,...snapshot.data}, certificateNumber, verificationCode, snapshot.layout)
+      if(!matchesOrientationSnapshot(frozen?.snapshot,event.id,row.saved.id))throw new Error('Snapshot server belum terkonfirmasi atau tidak sesuai peserta.')
+      const snapshot = frozen.snapshot as typeof proposedSnapshot
+      const pdf = createCertificatePdf({...row,...snapshot.data}, certificateNumber, verificationCode, normalizeCertificateLayout(snapshot.layout,'student_orientation'))
       const url = URL.createObjectURL(pdf)
       preview.location.href = url
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
@@ -615,7 +613,7 @@ export default function StudentOrientationWorkspace({
       <style>{styles}</style>
       <section className="soPanel">
         <div className="soHead">
-          <div><h2 className="soTitle">Orientasi Mahasiswa</h2></div>
+          <div><h2 className="soTitle">Orientasi Mahasiswa</h2><p className="soDesc">Register ditautkan ke logbook Tim Koordinasi Pendidikan. QR hanya memverifikasi register, bukan tanda tangan elektronik tersertifikasi; aset tanda tangan pejabat belum terotorisasi.</p></div>
           <div className="soActions">
             <select aria-label="Tahun data orientasi" disabled={saving||issuing} value={selectedYear} onChange={(event) => { request.current++;setLoadedYear(null);setLoadFailed(false);setLoading(true);setSelectedYear(Number(event.target.value)); setSelectedSourceId(null); setDraft(null) }}>
               {[2025, 2026, 2027, 2028, 2029].map((year) => <option key={year} value={year}>{year}</option>)}
@@ -630,7 +628,7 @@ export default function StudentOrientationWorkspace({
       <details className="arcticDomainSummary" open={!dataFirst||!showList}><summary>Ringkasan orientasi mahasiswa</summary>
       <section className="soKpis" aria-label="Ringkasan orientasi mahasiswa">
         <div className="soKpi"><span>Rekam mahasiswa dari logbook</span><strong>{scopeReady?rows.length.toLocaleString('id-ID'):'—'}</strong></div>
-        <div className="soKpi"><span>Mahasiswa unik</span><strong>{scopeReady?participantCount.toLocaleString('id-ID'):'—'}</strong></div>
+        <div className="soKpi"><span>Nama berbeda (indikatif)</span><strong>{scopeReady?participantCount.toLocaleString('id-ID'):'—'}</strong></div>
         <div className="soKpi"><span>Register tersimpan</span><strong>{scopeReady?savedCount.toLocaleString('id-ID'):'—'}</strong></div>
         <div className="soKpi"><span>Sertifikat PDF diterbitkan</span><strong>{scopeReady?certificateCount.toLocaleString('id-ID'):'—'}</strong></div>
       </section></details>
@@ -681,7 +679,7 @@ export default function StudentOrientationWorkspace({
                       <td>
                         <div className="soActions">
                           <button type="button" className="soBtn" disabled={!scopeReady||!canManage || !event || !!row.certificate||saving||issuing} onClick={() => beginEdit(row)}>{row.saved ? 'Ubah' : 'Lengkapi'}</button>
-                          <button type="button" className="soBtn primary" disabled={!scopeReady||!canManage || !event || !row.saved?.signed_date || !row.saved?.materials?.length || issuing||saving} onClick={() => void issueCertificate(row)}>{row.certificate?.certificate_number ? 'Buka PDF' : 'Terbitkan PDF'}</button>
+                          <button type="button" className="soBtn primary" disabled={!scopeReady||!canManage || !event || !row.saved?.signed_date || !row.saved?.materials?.length || issuing||saving} onClick={() => void issueCertificate(row)}>{row.certificate?.render_snapshot ? 'Buka PDF' : row.certificate?'Lanjutkan penerbitan':'Terbitkan PDF'}</button>
                         </div>
                         {row.certificate?.certificate_number && <span className="soMeta">{row.certificate.certificate_number}</span>}
                       </td>

@@ -18,3 +18,8 @@ export function matchesTrainingSnapshot(snapshot:unknown,eventId:string,particip
  if(!record(snapshot.data.event)||!record(snapshot.data.participant))return false
  return snapshot.event_id===eventId&&snapshot.participant_id===participantId&&snapshot.data.event.id===eventId&&snapshot.data.participant.id===participantId&&snapshot.data.participant.event_id===eventId
 }
+
+export function matchesOrientationSnapshot(snapshot:unknown,eventId:string,participantId:string):boolean{
+ if(!record(snapshot)||snapshot.kind!=='student_orientation'||!record(snapshot.layout)||!record(snapshot.data)||!record(snapshot.data.saved))return false
+ return snapshot.event_id===eventId&&snapshot.participant_id===participantId&&snapshot.data.saved.id===participantId&&snapshot.data.saved.event_id===eventId&&typeof snapshot.data.name==='string'
+}
