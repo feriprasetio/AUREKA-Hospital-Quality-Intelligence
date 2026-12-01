@@ -236,10 +236,6 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     }
   }, [roomId, rooms, initialRoomId, canViewAllRooms])
 
-  useEffect(() => {
-    if (canViewAllRooms) onRoomChange?.(roomId)
-    else if (roomId != null) onRoomChange?.(roomId)
-  }, [roomId, onRoomChange, canViewAllRooms])
   const [year, setYear] = useState(initialDashboardFocus?.year ?? Number(new Intl.DateTimeFormat('en-US',{year:'numeric',timeZone:'Asia/Pontianak'}).format(new Date())))
   const [targetFilter,setTargetFilter]=useState<TargetStatus>(initialDashboardFocus?.status??'all')
   const [targetMonth,setTargetMonth]=useState(initialDashboardFocus?.month??0)

@@ -60,7 +60,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  const latest=safety.data?.latest
  const qualityTarget=(status:'all'|'met'|'miss'|'unknown'='all',m?:number):DashboardTarget=>({module:'quality',section:'result-unit',qualityFocus:{year,month:m,status,preview}})
  const actionItems:{label:string;count:number|null|undefined;target:DashboardTarget}[]=[
-  {label:'PIC belum melapor',count:people?.total&&pic.data?.scope_complete?people.missing:null,target:{module:'quality',section:'pic-performance',picFilter:'missing'}},
+  {label:'PIC belum melapor',count:pic.data?.scope_complete?people?.missing:null,target:{module:'quality',section:'pic-performance',picFilter:'missing'}},
   {label:'Logbook siap validasi',count:signals.data?.quality?.ready,target:{module:'quality',section:'audit-indicators'}},
   {label:'Indikator belum memenuhi standar',count:scores?.miss,target:qualityTarget('miss')},
   {label:'Indikator belum dapat dinilai',count:scores?.unknown,target:qualityTarget('unknown')},
@@ -69,8 +69,8 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
   {label:'RTL menunggu evaluasi',count:signals.data?.program?.awaiting_evaluation,target:{module:'analytics',section:'recommendations'}},
   {label:'Audit Clinical Pathway diajukan',count:signals.data?.quality?.submitted_audits,target:{module:'clinical',section:'audit-pathway'}}
  ]
- const actions=actionItems.filter(a=>canOpen(a.target))
- const activity=people?.people.filter(x=>x.last).sort((a,b)=>String(b.last).localeCompare(String(a.last))).slice(0,5)||[]
+ const actions=actionItems.filter(a=>allowed(a.target.module,a.target.section))
+ const activity=people?.people.filter(x=>x.last).sort((a,b)=>Date.parse(b.last!)-Date.parse(a.last!)).slice(0,5)||[]
  const card=(label:string,value:ReactNode,note:ReactNode,target:DashboardTarget,link:string,extra?:ReactNode)=><article className="adCard"><button className="adCardAction" type="button" onClick={()=>onOpen(target)}><span className="adLabel">{label}</span><strong className="adValue">{value}</strong><span className="adNote">{note}</span>{extra}<span className="adLink">{link}<span aria-hidden="true">→</span></span></button></article>
  const rate=people&&people.total&&pic.data?.scope_complete?100*people.reported/people.total:null
  const sourceStates=[pic,quality,safety,signals].filter(x=>x.state!=='hidden'),complete=sourceStates.filter(s=>s.state==='ready').length

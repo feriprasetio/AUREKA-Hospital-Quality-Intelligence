@@ -57,3 +57,13 @@ test('migration auditor rejects invalid filenames and ledger inputs', () => {
   assert.throws(() => parseRepoMigrations(['not_valid.sql']), /Invalid migration filename/)
   assert.throws(() => reconcileMigrations([], [{ version: '42', name: 'x' }]), /Invalid deployed migration entry/)
 })
+
+test('a repository version already claimed in production cannot also be a timestamp alias', () => {
+  const result = reconcileMigrations(parseRepoMigrations(['20261122100000_expected.sql']), [
+    { version: '20261121100000', name: 'expected' },
+    { version: '20261122100000', name: 'different' },
+  ])
+  assert.equal(result.summary.renamedVersionCandidates, 0)
+  assert.equal(result.summary.ambiguous, 1)
+  assert.equal(result.summary.versionConflicts, 1)
+})
