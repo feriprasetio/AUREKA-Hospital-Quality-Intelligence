@@ -883,6 +883,7 @@ export type IndicatorDiagnosis = {
  */
 export function diagnoseIndicator(profile: IndicatorProfileForResults, rows: ResultRecord[], year: number): IndicatorDiagnosis {
   const d: IndicatorDiagnosis = { total: 0, draft: 0, noDate: 0, otherYear: 0, noValue: 0, notCountable: 0, needsProfileSetup: 0, optionMismatch: 0, invalidNumbers: 0, needsReview: 0, counted: 0, reasons: [] }
+  let explicitExclusions = 0
   const kind = resolveMeasurementKind(profile)
   const direction = indicatorDirection(profile)
   const unitRows = profile.room_id == null ? rows : rows.filter((row) => Number(row.room_id) === Number(profile.room_id))
@@ -917,6 +918,7 @@ export function diagnoseIndicator(profile: IndicatorProfileForResults, rows: Res
       const hasNd = finiteNumber(r.numerator) != null || finiteNumber(r.denominator) != null
       const option = findOption(profile, r)
       const mapping = String(r.mapping_status ?? '').trim()
+      if (r.resolution_action === 'source_text_exclusion' && reviewStatus === 'classified' && r.eligible === false && r.denominator === false) { explicitExclusions++; continue }
       if (hasUnapprovedReview) d.needsReview++
       else if (hasNd && (kind === 'ratio')) d.invalidNumbers++
       else if (hasNd && kind !== 'ratio') d.needsProfileSetup++
@@ -928,6 +930,7 @@ export function diagnoseIndicator(profile: IndicatorProfileForResults, rows: Res
     }
     d.counted++
   }
+  if (explicitExclusions) d.reasons.push(`${explicitExclusions} catatan dieksklusi oleh PMKP; tidak dihitung dalam numerator maupun denominator.`)
   if (!d.total) d.reasons.push('Belum ada catatan logbook untuk unit ini pada tahun ' + year + '.')
   if (d.draft) d.reasons.push(`${d.draft} catatan masih draf (belum dikirim), jadi belum dihitung.`)
   if (d.noDate) d.reasons.push(`${d.noDate} catatan tidak punya tanggal pelayanan yang terbaca.`)

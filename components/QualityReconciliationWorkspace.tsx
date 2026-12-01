@@ -480,7 +480,7 @@ export default function QualityReconciliationWorkspace({
                       {draft.open && <>
                         <span className="qrcMuted">Teks asli PIC / Excel:</span>
                         <div className="qrcSource" style={{overflowWrap:'anywhere',whiteSpace:'normal'}}>{item.source_label || '(kosong)'}</div>
-                        <select aria-label={"Keputusan rekonsiliasi untuk "+item.indicator_title} disabled={!!savingKey} value={draft.option} onChange={event => {
+                        <select aria-label={"Opsi master untuk "+item.indicator_title} disabled={!!savingKey} value={draft.option} onChange={event => {
                           const option=event.target.value
                           const choice=parseSourceChoice(option)
                           setManual(key, { option, ...(choice && !draft.reason.trim() ? { reason: choice==='exclude' ? 'Eksklusi berdasarkan peninjauan teks sumber PIC dan definisi denominator.' : 'Pertahankan teks sumber PIC dengan klasifikasi kode '+choice+' sesuai peninjauan PMKP.' } : {}) })
