@@ -4,6 +4,94 @@
  * No generic wildcard stripping borders off buttons/inputs/modal surfaces.
  * The workspace presents informational sections directly against the Arktik canvas.
  */
+/* Arktik material tokens: one palette per mode, independent of layout/density.
+   Canvas is static; translucency never relies on a filter on a navigation ancestor. */
+html[data-skin="arktik"] {
+  --arctic-material-base:#f4f8fc;
+  --arctic-ice-rgb:159,204,245;
+  --arctic-cyan-rgb:162,221,225;
+  --arctic-lavender-rgb:190,201,243;
+  --arctic-navy-start:#142c40;
+  --arctic-navy-end:#294c68;
+  --arctic-navy-aurora:#355d79;
+  --arctic-material-solid:#f5f7fa;
+  --arctic-material-panel-solid:#fbfdff;
+  --arctic-material-nav-solid:#fff;
+  --arctic-material-panel-a:rgba(255,255,255,.94);
+  --arctic-material-panel-b:rgba(247,252,255,.76);
+  --arctic-material-panel-c:rgba(244,250,255,.64);
+  --arctic-material-nav-a:rgba(255,255,255,.97);
+  --arctic-material-nav-b:rgba(232,243,252,.86);
+  --arctic-material-edge:rgba(72,111,150,.23);
+  --arctic-material-highlight:rgba(255,255,255,.94);
+  --arctic-material-shadow:0 3px 12px rgba(23,55,85,.065);
+  --arctic-material-field:#f8fbfe;
+  --arctic-material-data:#fff;
+  --arctic-material-data-header:#edf3f9;
+  --arctic-canvas-acrylic:radial-gradient(ellipse at 8% 0%,rgba(var(--arctic-ice-rgb),.64),transparent 48%),radial-gradient(ellipse at 97% 35%,rgba(var(--arctic-cyan-rgb),.45),transparent 46%),radial-gradient(ellipse at 35% 100%,rgba(var(--arctic-lavender-rgb),.36),transparent 54%),linear-gradient(145deg,var(--arctic-material-base),var(--arctic-material-base));
+  --arctic-canvas-aurora:radial-gradient(ellipse at 5% 0%,rgba(var(--arctic-ice-rgb),.93),transparent 55%),radial-gradient(ellipse at 99% 38%,rgba(var(--arctic-cyan-rgb),.75),transparent 55%),radial-gradient(ellipse at 35% 100%,rgba(var(--arctic-lavender-rgb),.66),transparent 61%),linear-gradient(145deg,var(--arctic-material-base),var(--arctic-material-base));
+  --arctic-panel-acrylic:linear-gradient(145deg,var(--arctic-material-panel-a),var(--arctic-material-panel-b));
+  --arctic-panel-aurora:linear-gradient(145deg,var(--arctic-material-panel-a),var(--arctic-material-panel-c));
+  --arctic-nav-acrylic:linear-gradient(155deg,var(--arctic-material-nav-a),var(--arctic-material-nav-b));
+  --arctic-nav-aurora:linear-gradient(155deg,var(--arctic-material-nav-a),var(--arctic-material-panel-c));
+  --arctic-header-acrylic:linear-gradient(112deg,var(--arctic-navy-start) 0%,var(--arctic-navy-end) 62%,var(--arctic-navy-start) 100%);
+  --arctic-header-aurora:linear-gradient(112deg,var(--arctic-navy-start) 0%,var(--arctic-navy-aurora) 63%,var(--arctic-navy-end) 100%);
+  --arctic-canvas-paint:var(--arctic-canvas-acrylic);
+  --arctic-panel-paint:var(--arctic-panel-acrylic);
+  --arctic-nav-paint:var(--arctic-nav-acrylic);
+  --arctic-header-paint:var(--arctic-header-acrylic);
+  --arctic-active-shadow:var(--arctic-material-shadow);
+  --arctic-active-highlight:var(--arctic-material-highlight);
+}
+html[data-skin="arktik"][data-mode="gelap"] {
+  --arctic-material-base:#111c2b;
+  --arctic-ice-rgb:43,90,143;
+  --arctic-cyan-rgb:28,91,100;
+  --arctic-lavender-rgb:60,64,119;
+  --arctic-navy-start:#101e2d;
+  --arctic-navy-end:#203b54;
+  --arctic-navy-aurora:#2a4d67;
+  --arctic-material-solid:#111c27;
+  --arctic-material-panel-solid:#121e2e;
+  --arctic-material-nav-solid:#1b2835;
+  --arctic-material-panel-a:rgba(32,49,68,.92);
+  --arctic-material-panel-b:rgba(22,36,54,.79);
+  --arctic-material-panel-c:rgba(20,35,52,.69);
+  --arctic-material-nav-a:rgba(23,38,54,.97);
+  --arctic-material-nav-b:rgba(17,31,46,.89);
+  --arctic-material-edge:rgba(158,195,227,.27);
+  --arctic-material-highlight:rgba(196,224,246,.12);
+  --arctic-material-shadow:0 3px 12px rgba(0,0,0,.16);
+  --arctic-material-field:#172738;
+  --arctic-material-data:#121e2e;
+  --arctic-material-data-header:#1b2b3e;
+}
+html[data-skin="arktik"][data-aureka-material="aurora"] {
+  --arctic-canvas-paint:var(--arctic-canvas-aurora);
+  --arctic-panel-paint:var(--arctic-panel-aurora);
+  --arctic-nav-paint:var(--arctic-nav-aurora);
+  --arctic-header-paint:var(--arctic-header-aurora);
+}
+html[data-skin="arktik"][data-aureka-material="solid"],
+html[data-skin="arktik"][data-aureka-contrast="high"] {
+  --arctic-canvas-paint:var(--arctic-material-solid);
+  --arctic-panel-paint:var(--arctic-material-panel-solid);
+  --arctic-nav-paint:var(--arctic-material-nav-solid);
+  --arctic-header-paint:var(--arctic-navy-start);
+  --arctic-active-shadow:0 0 0 transparent;
+  --arctic-active-highlight:transparent;
+}
+@media(forced-colors:active) {
+  html[data-skin="arktik"] {
+    --arctic-canvas-paint:Canvas;
+    --arctic-panel-paint:Canvas;
+    --arctic-nav-paint:Canvas;
+    --arctic-header-paint:Canvas;
+    --arctic-active-shadow:0 0 0 transparent;
+    --arctic-active-highlight:transparent;
+  }
+}
+
 html[data-skin="arktik"] {
   --aureka-dialog-surface: #fbfdff;
   --aureka-dialog-muted: #edf3f9;

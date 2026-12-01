@@ -224,7 +224,7 @@ html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot.workspac
   --executive-focus:#91c9ff;
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .workspaceHeaderBar {
-  background:var(--executive-navy) !important; background-image:none !important;
+  background:var(--arctic-header-paint,var(--executive-navy)) !important;
   color:var(--executive-on) !important; border-bottom:1px solid #ffffff18 !important;
   border-radius:0 !important; margin:0 !important; padding:6px 16px !important;
   min-height:56px !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
@@ -267,7 +267,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   }
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"] .arcticCategoryNav {
-  background:var(--executive-nav) !important; color:var(--executive-ink) !important;
+  background:var(--arctic-nav-paint,var(--executive-nav)) !important; color:var(--executive-ink) !important;
   border:0 !important; border-bottom:1px solid var(--executive-line) !important;
   border-radius:0 !important; margin:0 0 12px !important; padding:0 !important; box-shadow:none !important;
 }
@@ -343,15 +343,15 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 /* Spatial Navigation: one registry, one component, four edges and three modes.
    Fixed bottom bar reserves its measured space; lateral rail participates in layout. */
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] {
-  --spatial-width:248px; --spatial-canvas:#f5f7fa;
+  --spatial-width:248px; --spatial-canvas:var(--arctic-material-solid,#f5f7fa);
   width:100%!important;max-width:none!important;margin:0!important;padding:0!important;gap:0!important;
-  background:var(--spatial-canvas)!important;background-image:none!important;border:0!important;border-radius:0!important;
+  background:var(--arctic-canvas-paint,var(--spatial-canvas))!important;background-repeat:no-repeat!important;background-size:100% 100%!important;border:0!important;border-radius:0!important;
   grid-template-columns:minmax(0,1fr)!important;
 }
 html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position]{--spatial-canvas:#111c27;}
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] > .workspaceContent{
  display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto minmax(0,1fr);align-content:start;align-items:start!important;gap:0!important;
- padding:0!important;margin:0!important;min-height:100dvh;overflow:visible!important;background:var(--spatial-canvas)!important;
+ padding:0!important;margin:0!important;min-height:100dvh;overflow:visible!important;background:transparent!important;
 }
 .workspaceRoot[data-spatial-position] > .workspaceContent > .workspaceHeaderBar{grid-column:1/-1;grid-row:1;z-index:80;}
 .workspaceRoot[data-spatial-position] > .workspaceContent > .spatialNavigation{grid-column:1/-1;grid-row:2;}
@@ -602,3 +602,75 @@ html[data-mode="gelap"] .arcticNavigationToast{background:var(--aureka-dialog-su
 .staffTeam .stPickerOption strong{font-size:13px;font-weight:650}.staffTeam .stPickerOption small{font-size:11px;line-height:1.4;overflow-wrap:anywhere;color:var(--aureka-canvas-muted,#64748b)}
 .staffTeam .stPickerOption.active,.staffTeam .stPickerOption[aria-selected="true"]{background:var(--aureka-header-hover,#e8f0f7)}
 .staffTeam .stPickerOption:active{outline:2px solid var(--aureka-color-primary,#236398);outline-offset:-2px}
+
+/* Arctic Acrylic 2.0: opt-in presentation materials, no changes to dimensions,
+   stacking context or protected risk-cell semantics. One painted workspace canvas. */
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] > .workspaceContent > .moduleEnter {
+  background:transparent!important;background-image:none!important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter .adDashboard :is(.adCard,.adPanel,.adTools) {
+  background:var(--arctic-panel-paint)!important;
+  border:1px solid var(--arctic-material-edge)!important;
+  border-radius:10px!important;
+  box-shadow:var(--arctic-active-shadow),inset 0 1px 0 var(--arctic-active-highlight)!important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter :is(.adPicMonitor,.arcticReportStudio,.continuumReadGridTools) {
+  background:var(--arctic-material-panel-solid)!important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter :is(.workspaceTableFrame,.workspaceTableViewport,.tableWrap,.rmTableWrap,.psTableWrap,.adTableWrap,[data-continuum-table-frame],[data-continuum-table]) {
+  background:var(--arctic-material-data)!important;
+  background-image:none!important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter table:not([data-arctic-risk-table]):not(.arcticReportMetrics) {
+  background-color:var(--arctic-material-data)!important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter table:not([data-arctic-risk-table]):not(.arcticReportMetrics) > thead > tr > th {
+  background-color:var(--arctic-material-data-header)!important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea) {
+  background-color:var(--arctic-material-field)!important;
+}
+/* Do not apply backdrop-filter to header, rail, canvas or table ancestors:
+   fixed navigation menus must remain viewport-relative. Blur only the bounded menu itself. */
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .arcticCategoryNav {
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .arcticMegaMenu {
+  background:var(--arctic-material-panel-solid)!important;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (prefers-reduced-transparency:no-preference) {
+    html[data-skin="arktik"]:not([data-aureka-material="solid"]):not([data-aureka-contrast="high"]):not([data-motion="off"]) body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .arcticMegaMenu {
+      background:var(--arctic-nav-paint)!important;
+      -webkit-backdrop-filter:blur(10px) saturate(115%);backdrop-filter:blur(10px) saturate(115%);
+    }
+  }
+}
+@media(prefers-reduced-transparency:reduce) {
+  html[data-skin="arktik"] {
+    --arctic-canvas-paint:var(--arctic-material-solid);
+    --arctic-panel-paint:var(--arctic-material-panel-solid);
+    --arctic-nav-paint:var(--arctic-material-nav-solid);
+    --arctic-header-paint:var(--arctic-navy-start);
+    --arctic-active-shadow:0 0 0 transparent;
+    --arctic-active-highlight:transparent;
+  }
+}
+@media print {
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position],
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter .adDashboard :is(.adCard,.adPanel,.adTools),
+  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter :is([data-continuum-table-frame],[data-continuum-table],table:not([data-arctic-risk-table]),.arcticReportStudio) {
+    background:#fff!important;color:#172c40!important;box-shadow:none!important;
+  }
+}
+.arcticThemeModes{display:flex;gap:8px;flex-wrap:wrap}
+.arcticThemeModes>button{flex:1 1 100px;min-height:40px;border:1px solid var(--aureka-dialog-edge);border-radius:8px;background:var(--aureka-dialog-surface);color:inherit;font:inherit;cursor:pointer}
+.arcticThemeModes>button[aria-pressed="true"]{border-color:var(--aureka-color-primary);box-shadow:inset 0 0 0 1px var(--aureka-color-primary);font-weight:700}
+.arcticMaterialSample{display:block;width:100%;aspect-ratio:112/64;border:1px solid var(--arctic-material-edge);border-radius:6px;overflow:hidden;background:var(--sample-canvas);padding:0!important}
+.arcticMaterialSample[data-material-option="solid"]{--sample-canvas:var(--arctic-material-solid);--sample-panel:var(--arctic-material-panel-solid);--sample-header:var(--arctic-navy-start)}
+.arcticMaterialSample[data-material-option="acrylic"]{--sample-canvas:var(--arctic-canvas-acrylic);--sample-panel:var(--arctic-panel-acrylic);--sample-header:var(--arctic-header-acrylic)}
+.arcticMaterialSample[data-material-option="aurora"]{--sample-canvas:var(--arctic-canvas-aurora);--sample-panel:var(--arctic-panel-aurora);--sample-header:var(--arctic-header-aurora)}
+.arcticMaterialSample>i{display:block;height:16%;background:var(--sample-header)}
+.arcticMaterialSample>span{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5%;height:74%;padding:6%}
+.arcticMaterialSample b{background:var(--sample-panel);border:1px solid var(--arctic-material-edge);border-radius:4px;box-shadow:inset 0 1px 0 var(--arctic-material-highlight)}
+@media(max-width:480px){.arcticMaterialChoices{grid-template-columns:minmax(0,1fr)!important}.arcticMaterialSample{max-width:144px;align-self:center}}

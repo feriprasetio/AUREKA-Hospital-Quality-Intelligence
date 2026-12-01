@@ -1073,6 +1073,10 @@ const APPEARANCE_FIELDS: {
     options: [{value:'xs',label:'XS'},{value:'s',label:'S'},{value:'m',label:'M'},{value:'l',label:'L'}],
   },
   {
+    key: 'material', title: 'Material Arktik', detail: 'Acrylic adalah standar. Solid untuk fokus data; Aurora untuk gradasi yang lebih nyata. Tabel dan status klinis tetap terbaca.',
+    options: [{value:'solid',label:'Solid'},{value:'acrylic',label:'Arctic Acrylic'},{value:'aurora',label:'Arctic Aurora'}],
+  },
+  {
     key: 'surface', title: 'Permukaan konten', detail: 'Canvas langsung di atas latar AUREKA adalah standar baru. Samar menambah warna tipis tanpa kartu solid.',
     options: [{value:'canvas',label:'Tanpa kartu'},{value:'soft',label:'Samar'}],
   },

@@ -12,9 +12,9 @@ import {
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
-test('appearance preferences validate all nine typed options and cannot inject attributes', () => {
+test('appearance preferences validate all ten typed options and cannot inject attributes', () => {
   assert.equal(APPEARANCE_KEY, 'aureka:appearance:v2')
-  assert.equal(Object.keys(APPEARANCE_OPTIONS).length, 9)
+  assert.equal(Object.keys(APPEARANCE_OPTIONS).length, 10)
   assert.deepEqual(APPEARANCE_OPTIONS.textSize, ['xs','s','m','l'])
   assert.equal(DEFAULT_APPEARANCE.surface, 'canvas')
   assert.equal(DEFAULT_APPEARANCE.header, 'minimal')
@@ -62,7 +62,8 @@ test('appearance preferences apply only validated known root attributes', () => 
   assert.equal(attrs.get('data-aureka-density'),'comfortable')
   assert.equal(attrs.get('data-aureka-surface'),'canvas')
   assert.equal(attrs.get('data-motion'),'off')
-  assert.equal(attrs.size,10)
+  assert.equal(attrs.get('data-aureka-material'),'acrylic')
+  assert.equal(attrs.size,11)
 })
 
 test('header has no density portal and workspace follows global density state', () => {
@@ -75,7 +76,7 @@ test('header has no density portal and workspace follows global density state', 
   assert.match(settings,/APPEARANCE_FIELDS/)
   assert.match(settings,/resetAppearancePreferences\(\)/)
   assert.match(settings,/saveAppearancePreferences/)
-  for(const key of ['textSize','surface','density','contrast','dividers','tableDensity','header','readingWidth','motion']) {
+  for(const key of ['textSize','surface','material','density','contrast','dividers','tableDensity','header','readingWidth','motion']) {
     assert.match(settings,new RegExp("key: '"+key+"'"))
   }
 })
@@ -106,4 +107,38 @@ test('pre-paint bootstrap supports the same persisted options and legacy migrati
   assert.match(layout,/data-aureka-surface/)
   assert.match(layout,/aureka-text-size/)
   assert.match(layout,/__html: APPEARANCE_BOOTSTRAP/)
+})
+
+test('Arctic materials migrate old preferences and reject arbitrary CSS',()=>{
+ assert.deepEqual(APPEARANCE_OPTIONS.material,['solid','acrylic','aurora'])
+ assert.equal(DEFAULT_APPEARANCE.material,'acrylic')
+ assert.equal(parseAppearancePreferences({material:'url(evil)'}).material,'acrylic')
+ for(const material of APPEARANCE_OPTIONS.material){
+  const storage={getItem:key=>key===APPEARANCE_KEY?JSON.stringify({material,textSize:'s'}):null}
+  const attrs=new Map()
+  const p=applyAppearancePreferences(readAppearancePreferences(storage),{setAttribute:(k,v)=>attrs.set(k,v)})
+  assert.equal(p.textSize,'s')
+  assert.equal(attrs.get('data-aureka-material'),material)
+ }
+ assert.equal(readAppearancePreferences({getItem:()=>JSON.stringify({density:'compact'})}).material,'acrylic')
+ const layout=read('app/layout.tsx'),menu=read('components/navigation/SpatialNavigationSettings.tsx')
+ assert.match(layout,/material:\['solid','acrylic','aurora'\]/)
+ assert.match(layout,/material:'acrylic'/)
+ assert.match(menu,/APPEARANCE_OPTIONS.material.map/)
+ assert.match(menu,/saveAppearancePreferences/)
+ assert.match(menu,/useAurekaMode/)
+})
+test('single static canvas exposes both palettes without changing geometry or clinical cells',()=>{
+ const css=read('app/aureka-global.css'),tokens=read('app/aureka-canvas-preferences.css')
+ assert.match(tokens,/--arctic-canvas-acrylic:radial-gradient/)
+ assert.match(tokens,/--arctic-canvas-aurora:radial-gradient/)
+ assert.match(tokens,/\[data-mode="gelap"\][\s\S]*--arctic-ice-rgb:43,90,143/)
+ assert.match(tokens,/\[data-aureka-material="solid"\],[\s\S]*\[data-aureka-contrast="high"\]/)
+ assert.match(css,/background:var\(--arctic-canvas-paint,var\(--spatial-canvas\)\)/)
+ assert.match(css,/overflow:visible!important;background:transparent!important/)
+ assert.match(css,/background:var\(--arctic-header-paint,var\(--executive-navy\)\)/)
+ assert.match(css,/background:var\(--arctic-nav-paint,var\(--executive-nav\)\)/)
+ assert.match(css,/table:not\(\[data-arctic-risk-table\]\):not\(\.arcticReportMetrics\)/)
+ assert.match(css,/prefers-reduced-transparency:reduce/)
+ assert.match(css,/\.arcticCategoryNav \{\s*-webkit-backdrop-filter:none!important;backdrop-filter:none!important/)
 })
