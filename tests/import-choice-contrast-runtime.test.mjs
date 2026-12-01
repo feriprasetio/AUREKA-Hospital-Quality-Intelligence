@@ -45,7 +45,7 @@ test('modal CSS carries independent narrow fallback for the same choice', () => 
 
 test('static export verification is mandatory for every Next production build', () => {
   const pkg=JSON.parse(read('package.json'))
-  assert.match(pkg.scripts.build,/next build && node scripts\/verify-import-contrast-export.mjs/)
+  assert.match(pkg.scripts.build,/next build(?: --webpack)? && node scripts\/verify-import-contrast-export.mjs/)
   const script=read('scripts/verify-import-contrast-export.mjs')
   for(const term of [
     "'aqImportChoicePrimary'","'--aureka-action-fg'","'aqWorkbookChoices'",
