@@ -31,6 +31,10 @@ let stopRequests
 const requestsStopped = new Promise(resolve => { stopRequests = resolve })
 const isCancelledInterception = error => stopping && /Fetch domain is not enabled|Invalid InterceptionId|Invalid interceptionId|Invalid request id|No resource with given identifier|Target closed|Session closed/.test(error.message)
 let testRole = 'ADMIN'
+let personalValidationOwner = false
+let personalValidationReconciled = false
+let personalValidationValidated = false
+const personalValidationCalls = []
 let publicReadAttempts = 0
 let documentReadAttempts = 0
 let failQualityReads = false
@@ -160,6 +164,30 @@ const handlePausedRequest = async ({ request, requestId }) => {
     }])
     // Explicit boolean fixtures, not a live authorization assertion. The old
     // fallback [] denied every permission, including directory access for ADMIN.
+    if (resource === 'aureka_pmkp_mass_validation') {
+      personalValidationCalls.push(body.p_operation)
+      if (body.p_operation==='access') return await fulfill(requestId, testRole==='ADMIN'&&personalValidationOwner)
+      if (testRole!=='ADMIN'||!personalValidationOwner) return await fulfill(requestId,{message:'Synthetic forbidden'},403)
+      const year=body.p_year
+      if(body.p_operation==='preview'){
+        const validated=personalValidationValidated?2:0
+        const eligible=personalValidationValidated?0:personalValidationReconciled?2:1
+        const states=[{state:'validated',count:validated},{state:'eligible',count:eligible},{state:'response_pending',count:2-validated-eligible}]
+        return await fulfill(requestId,{validation:{year,room_id:null,total:2,eligible,validated,states},exact:{year,room_id:null,eligible_responses:personalValidationReconciled?0:1,eligible_records:personalValidationReconciled?0:1}})
+      }
+      if(body.p_operation==='reconcile'){
+        assert.equal(body.p_limit,1)
+        personalValidationReconciled=true
+        return await fulfill(requestId,{year,room_id:null,responses_changed:1,records_changed:1,remaining_responses:0,remaining_records:0})
+      }
+      if(body.p_operation==='validate'){
+        assert.ok(personalValidationReconciled)
+        assert.equal(body.p_limit,2)
+        personalValidationValidated=true
+        return await fulfill(requestId,{year,room_id:null,validated_now:2,remaining_eligible:0})
+      }
+      return await fulfill(requestId,{message:'Unexpected operation'},400)
+    }
     if (resource === 'aureka_has_permission') {
       const grants = {
         'hr.read.directory': ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','PIC'],
@@ -515,6 +543,27 @@ try {
     assert.equal(documentReadAttempts, 2)
   })
   await login('ADMIN', false)
+  await wait("document.querySelector('[data-actionable-dashboard]')")
+  await check('personal PMKP validation is hidden for non-owner ADMIN and runs audited pipeline only for owner',async()=>{
+    await wait(()=>personalValidationCalls.includes('access'))
+    assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-personal-validation]'))"),false)
+    assert.deepEqual(personalValidationCalls,['access'])
+    personalValidationOwner=true
+    personalValidationCalls.length=0
+    await login('ADMIN',false)
+    await wait("document.querySelector('[data-pmkp-validate-all]')")
+    await click('[data-pmkp-validate-all]')
+    await wait("document.querySelector('[role=alertdialog]')")
+    assert.deepEqual(personalValidationCalls,['access','preview'])
+    await clickText('[role=alertdialog] button','Setujui dan jalankan')
+    await wait("document.querySelector('[data-pmkp-personal-validation] [role=status]')?.textContent.includes('2 record tervalidasi')")
+    await wait("!document.querySelector('[data-pmkp-validate-all]').disabled")
+    assert.deepEqual(personalValidationCalls,['access','preview','reconcile','preview','validate','preview'])
+    assert.equal(personalValidationValidated,true)
+    personalValidationOwner=false
+    await login('ADMIN',false)
+    await wait("document.querySelector('[data-actionable-dashboard]')")
+  })
   await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   await check('Realcost worker reads an actual synthetic XLSX and supports cancellation', async () => {
     await viewport(1366)

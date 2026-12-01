@@ -1,0 +1,27 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
+test('personal validation shortcut is server authorized and limited to all-unit quality scope',()=>{
+ const ui=read('components/quality/PmkpPersonalValidation.tsx')
+ const sql=read('supabase/migrations/20261201050621_pmkp_owner_mass_validation.sql')
+ const home=read('components/HomeClient.tsx')
+ const dash=read('components/workspace/ActionableDashboard.tsx')
+ assert.match(home,/showPersonalValidation=\{admin\}/)
+ assert.match(dash,/showPersonalValidation&&ready&&userId&&<PmkpPersonalValidation/)
+ assert.match(ui,/p_operation:'access'/)
+ assert.match(ui,/data===true/)
+ assert.match(ui,/if\(!allowed\)return null/)
+ assert.match(ui,/await aurekaConfirm/)
+ assert.match(ui,/finalizeEligibleRecords/)
+ assert.match(sql,/security invoker/)
+ assert.match(sql,/auth\.uid\(\) is not null/)
+ assert.match(sql,/is_superadmin\(\)/)
+ assert.match(sql,/password_rotation_complete\(\)/)
+ assert.match(sql,/pmkp_mass_validation_owner_sha256/)
+ assert.match(sql,/if not coalesce\(allowed,false\) then raise exception/)
+ assert.match(sql,/aureka_superadmin_validate_ready_batch\(p_year,null,p_limit,p_reason\)/)
+ assert.match(sql,/from public, anon, authenticated, service_role/)
+ assert.match(sql,/to authenticated;/)
+ assert.doesNotMatch(sql,/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
+})

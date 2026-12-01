@@ -36,10 +36,11 @@ export async function finalizeEligibleRecords(
  initial:BulkValidationPreview, exact:ExactPreview, io:FinalizationIO,
 ):Promise<FinalizationProgress>{
  const {year,room_id:roomId}=initial
+ const exactForScope=parseExactPreview(exact,year,roomId)
  const progress:FinalizationProgress={phase:'exact',responses:0,records:0}
  const publish=()=>io.onProgress({...progress})
- const maxRounds=Math.ceil(exact.eligible_records/150)+2
- let remaining=exact.eligible_records
+ const maxRounds=Math.ceil(exactForScope.eligible_records/150)+2
+ let remaining=exactForScope.eligible_records
  publish()
  for(let round=0;round<maxRounds&&remaining>0&&!io.shouldStop();round++){
   const limit=Math.min(150,remaining)
