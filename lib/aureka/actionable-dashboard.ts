@@ -1,5 +1,5 @@
 export type TargetStatus='all'|'met'|'miss'|'unknown'
-export type DashboardTarget={module:string;section:string;incidentId?:string;picFilter?:'all'|'reported'|'missing';qualityFocus?:{year:number;month?:number;status?:TargetStatus;preview?:boolean};fmeaYear?:number}
+export type DashboardTarget={module:string;section:string;incidentId?:string;picFilter?:'all'|'reported'|'missing';qualityFocus?:{year:number;month?:number;status?:TargetStatus;preview?:boolean};fmeaYear?:number;incidentFilter?:{status:'draft';year:number}}
 export type PicMonthRow={user_id:string;room_id:number;pic_name:string;room_name:string;records:number;first_input_at:string|null;last_input_at:string|null}
 export type PicMonth={month:string;generated_at:string;scope_complete:boolean;rows:PicMonthRow[]}
 export type SafetyLatest={id:string;incident_code:string;incident_type:string;unit_name:string;incident_date:string|null;status:string;reported_at:string|null;case_category:string|null}
@@ -59,3 +59,17 @@ export function summarizeTargets(values:readonly (boolean|null)[]){
  return {total,met,miss,unknown,percentage:total&&met+miss?100*met/total:null}
 }
 export function matchesTarget(value:boolean|null,filter:TargetStatus){return filter==='all'||(filter==='met'&&value===true)||(filter==='miss'&&value===false)||(filter==='unknown'&&value===null)}
+
+/** Zero assignments is not evidence that reporting obligations were fulfilled. */
+export function missingPicAction(scopeComplete:boolean|undefined,people:{total:number;missing:number}|null):number|null{
+ return scopeComplete&&people&&people.total>0?people.missing:null
+}
+export function readyActionCounts(ready:number|null|undefined,eligibility:{eligible:number;states:readonly {state:string;count:number}[]}|null){
+ // Ready is a workflow state, not the outcome of technical validation.
+ if(!eligibility)return {eligible:null,blocked:null}
+ const eligible=eligibility.eligible
+ const blocked=eligibility.states.filter(s=>!['eligible','validated','not_ready'].includes(s.state)).reduce((n,s)=>n+s.count,0)
+ // Independent reads can be inconsistent during concurrent imports or validation.
+ if(ready!=null&&eligible+blocked!==ready)return {eligible:null,blocked:null}
+ return {eligible,blocked}
+}

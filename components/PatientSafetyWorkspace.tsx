@@ -354,6 +354,7 @@ export default function PatientSafetyWorkspace({
   const [search, setSearch] = useState('')
   useEffect(() => { const receive = (event: Event) => { const detail = (event as CustomEvent<{ query?: string }>).detail; const query = String(detail?.query ?? ''); setSearch(query) }; window.addEventListener('aureka:workspace-search', receive); return () => window.removeEventListener('aureka:workspace-search', receive) }, [])
   const [statusFilter, setStatusFilter] = useState('all')
+  const [registerYear,setRegisterYear]=useState<number|null>(null)
   const [registerPage,setRegisterPage]=useState(1)
   const [registerPageSize,setRegisterPageSize]=useState(25)
   const [registerSort,setRegisterSort]=useState<IncidentGridSort[]>([])
@@ -543,12 +544,14 @@ export default function PatientSafetyWorkspace({
 
   const filteredIncidents = useMemo(() => incidents.filter(row => {
     const matchesStatus = statusFilter === 'all' || row.status === statusFilter
+    const date=row.incident_date||row.created_at
+    const matchesYear=registerYear===null||date?.slice(0,4)===String(registerYear)
     const matchesUnit = unitFilter === 'all' || row.unit_name === unitFilter
     const needle = search.toLowerCase().trim()
     const matchesSearch = !needle || [row.incident_code, row.unit_name, row.incident_type, row.summary].join(' ').toLowerCase().includes(needle)
-    return matchesStatus && matchesUnit && matchesSearch && (!arcticGrid||matchesIncidentAdvanced(row,advancedFilter))
-  }), [incidents, statusFilter, unitFilter, search, arcticGrid, advancedFilter])
-  useEffect(()=>{setRegisterPage(1)},[statusFilter,unitFilter,search,registerPageSize,scopeRoomId,registerSort,arcticGrid,advancedFilter])
+    return matchesYear && matchesStatus && matchesUnit && matchesSearch && (!arcticGrid||matchesIncidentAdvanced(row,advancedFilter))
+  }), [incidents, statusFilter, registerYear, unitFilter, search, arcticGrid, advancedFilter])
+  useEffect(()=>{setRegisterPage(1)},[statusFilter,registerYear,unitFilter,search,registerPageSize,scopeRoomId,registerSort,arcticGrid,advancedFilter])
   const sortedRegister=useMemo(()=>arcticGrid?sortIncidentGrid(filteredIncidents,registerSort):filteredIncidents,[filteredIncidents,arcticGrid,registerSort])
   const page=incidentGridPage(sortedRegister,registerPage,registerPageSize)
   const registerPages=page.pages
@@ -679,6 +682,7 @@ export default function PatientSafetyWorkspace({
     }
     appliedFocus.current = focus.nonce
     if (focus.tab) setTab(focus.tab)
+    if(focus.incidentFilter){setStatusFilter(focus.incidentFilter.status);setRegisterYear(focus.incidentFilter.year);setSearch('');setAdvancedFilter(EMPTY_INCIDENT_ADVANCED)}
     if (focus.newReport) newIncident()
   }, [focus, incidents])
   const newIncident = () => {
@@ -1120,6 +1124,7 @@ export default function PatientSafetyWorkspace({
         <div className="psSectionHead"><div><h4>Register Laporan IKP</h4><p>Cari, filter status/unit, dan buka laporan untuk meninjau atau melanjutkan draft.</p></div><div className="psActions"><span className="psPill" role="status">{loading ? "Memuat…" : error ? "Periksa status data" : `${filteredIncidents.length} laporan`}</span>{canManageWorkflow && <button type="button" className="psBtn" aria-controls="ps-register-qr" onClick={() => { const panel = document.getElementById("ps-register-qr"); panel?.focus({ preventScroll: true }); panel?.scrollIntoView({ block: "start" }) }}>Laporan via QR</button>}{allowExcelImport ? <button type="button" className="psBtn" onClick={() => setExcelImportOpen(true)}>Impor Excel / Template</button> : null}<button type="button" className="psBtn primary" onClick={newIncident}>＋ Laporan Baru</button></div></div>
         <div className="psFilterGrid">
           <div className="psFilter psLocalSearch"><label htmlFor="ps-register-search">Cari laporan</label><input id="ps-register-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Kode, unit, jenis, ringkasan…" /></div>
+          <div className="psFilter"><label htmlFor="ps-register-year">Tahun kejadian</label><select id="ps-register-year" value={registerYear??'all'} onChange={event=>setRegisterYear(event.target.value==='all'?null:Number(event.target.value))}><option value="all">Semua tahun</option>{Array.from(new Set([...incidents.map(row=>Number((row.incident_date||row.created_at).slice(0,4))),...(registerYear===null?[]:[registerYear])])).filter(Number.isInteger).sort((a,b)=>b-a).map(y=><option key={y} value={y}>{y}</option>)}</select></div>
           <div className="psFilter"><label htmlFor="ps-register-status">Status</label><select id="ps-register-status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">Semua status</option><option value="draft">Draf</option><option value="submitted">Dikirim</option><option value="under_review">Review</option><option value="investigation">Investigasi</option><option value="closed">Selesai</option></select></div>
           <div className="psFilter">{scopeUnitName ? <span>Unit</span> : <label htmlFor="ps-register-unit">Unit</label>}{scopeUnitName ? <div className="psPill green">{scopeUnitName}</div> : <select id="ps-register-unit" value={unitFilter} onChange={event => setUnitFilter(event.target.value)}><option value="all">Semua unit</option>{Array.from(new Set(incidents.map(row => row.unit_name).filter(Boolean))).sort().map(unit => <option key={unit}>{unit}</option>)}</select>}</div>
           

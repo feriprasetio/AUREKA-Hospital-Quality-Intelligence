@@ -164,6 +164,7 @@ const handlePausedRequest = async ({ request, requestId }) => {
     }])
     // Explicit boolean fixtures, not a live authorization assertion. The old
     // fallback [] denied every permission, including directory access for ADMIN.
+    if(resource==='aureka_superadmin_validation_preview')return await fulfill(requestId,{year:body.p_year,room_id:body.p_room,total:10,eligible:2,validated:3,states:[{state:'eligible',count:2},{state:'validated',count:3},{state:'record_review_required',count:5}]})
     if (resource === 'aureka_pmkp_mass_validation') {
       personalValidationCalls.push(body.p_operation)
       if (body.p_operation==='access') return await fulfill(requestId, testRole==='ADMIN'&&personalValidationOwner)
