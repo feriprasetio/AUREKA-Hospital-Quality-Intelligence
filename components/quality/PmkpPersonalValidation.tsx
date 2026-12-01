@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {aurekaConfirm} from '@/components/ui/aurekaConfirm'
 import {toUserFacingError} from '@/lib/ui/error-feedback'
-import {parseBulkValidationPreview,parseExactPreview,runSafeValidationPipeline,type BulkValidationPreview,type ExactPreview} from '@/lib/aureka/bulk-validation'
+import {parseBulkValidationPreview,parseExactPreview,finalizeEligibleRecords,type BulkValidationPreview,type ExactPreview} from '@/lib/aureka/bulk-validation'
 
 const fmt=(n:number)=>n.toLocaleString('id-ID')
 const reason='Persetujuan massal Statistisi PMKP melalui tombol khusus; pemeriksaan kelayakan teknis server.'
@@ -42,15 +42,16 @@ export default function PmkpPersonalValidation({client,userId,defaultYear,onComp
    if(!validation.eligible&&!exact.eligible_responses){setMessage('Tidak ada data yang memenuhi syarat proses massal. Record yang belum layak tetap ditahan.');return}
    const accepted=await aurekaConfirm('Seluruh unit, tahun '+year+'. '+fmt(exact.eligible_responses)+' respons cocok unik dan '+fmt(validation.eligible)+' record saat ini layak divalidasi. Setelah rekonsiliasi, server memeriksa kembali kelayakan. Draft, konflik, dan bukti belum lengkap tidak disahkan. Saya menyetujui tindakan ini atas kewenangan saya sebagai Statistisi PMKP.',{title:'Validasi seluruh data mutu yang layak?',confirmLabel:'Setujui dan jalankan',cancelLabel:'Batal'})
    if(!accepted||!mounted.current||stop.current){if(mounted.current)setMessage('Dibatalkan; tidak ada batch yang dijalankan.');return}
-   const result=await runSafeValidationPipeline({exact,preview:validation,
-    stop:()=>stop.current||!mounted.current,
-    reconcile:limit=>request('reconcile',year,limit),
-    refresh:async()=>(await preview(year)).validation,
-    validate:limit=>request('validate',year,limit),
-    onProgress:(phase,n)=>{if(phase==='exact')reconciled=n;else validated=n;if(mounted.current)setMessage(fmt(reconciled)+' respons direkonsiliasi · '+fmt(validated)+' record tervalidasi.')}})
+   const result=await finalizeEligibleRecords(validation,exact,{
+    shouldStop:()=>stop.current||!mounted.current,
+    exactBatch:limit=>request('reconcile',year,limit),
+    validationPreview:async()=>(await preview(year)).validation,
+    validateBatch:limit=>request('validate',year,limit),
+    onProgress:progress=>{reconciled=progress.responses;validated=progress.records;if(mounted.current)setMessage(fmt(reconciled)+' respons direkonsiliasi · '+fmt(validated)+' record tervalidasi.')}})
    if(!mounted.current)return
-   setMessage(fmt(result.responsesChanged)+' respons direkonsiliasi · '+fmt(result.recordsValidated)+' record tervalidasi. '+(result.stopped?'Dihentikan setelah batch aktif.':'Pemrosesan batch selesai.'))
-   setSummary(await preview(year))
+   setMessage(fmt(result.responses)+' respons direkonsiliasi · '+fmt(result.records)+' record tervalidasi. '+(stop.current?'Dihentikan setelah batch aktif.':'Pemrosesan batch selesai.'))
+   const latest=await preview(year)
+   if(mounted.current)setSummary(latest)
   }catch(e){if(mounted.current)setError(fmt(reconciled)+' respons dan '+fmt(validated)+' record telah dikonfirmasi sebelum gangguan. '+toUserFacingError(e,{fallback:'Proses terhenti. Periksa pratinjau terbaru sebelum mencoba lagi.'}))}
   finally{running.current=false;if(mounted.current){setBusy(false);if(reconciled||validated)onCompleted()}}
  }

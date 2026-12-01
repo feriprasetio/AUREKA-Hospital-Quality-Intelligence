@@ -13,7 +13,7 @@ test('personal validation shortcut is server authorized and limited to all-unit 
  assert.match(ui,/data===true/)
  assert.match(ui,/if\(!allowed\)return null/)
  assert.match(ui,/await aurekaConfirm/)
- assert.match(ui,/runSafeValidationPipeline/)
+ assert.match(ui,/finalizeEligibleRecords/)
  assert.match(sql,/security invoker/)
  assert.match(sql,/auth\.uid\(\) is not null/)
  assert.match(sql,/is_superadmin\(\)/)

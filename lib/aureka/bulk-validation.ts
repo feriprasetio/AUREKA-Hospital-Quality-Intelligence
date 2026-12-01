@@ -23,35 +23,44 @@ export function parseExactBatch(v:unknown,year:number,roomId:number|null,limit:n
  return {responses_changed:v.responses_changed,records_changed:v.records_changed,remaining_responses:v.remaining_responses,remaining_records:v.remaining_records}
 }
 
-export type SafeValidationPipelineResult={responsesChanged:number;recordsValidated:number;stopped:boolean}
-export async function runSafeValidationPipeline(options:{
- exact:ExactPreview; preview:BulkValidationPreview;
- reconcile:(limit:number)=>Promise<unknown>;
- refresh:()=>Promise<unknown>;
- validate:(limit:number)=>Promise<unknown>;
- stop:()=>boolean;
- onProgress?:(phase:'exact'|'validate',done:number)=>void;
-}):Promise<SafeValidationPipelineResult>{
- const {year,room_id:room}=options.preview
- const exact=parseExactPreview(options.exact,year,room)
- let responsesChanged=0,recordsValidated=0
- // Bound rounds and count; never retry an empty batch indefinitely.
- const rounds=Math.ceil(exact.eligible_records/150)+2
- for(let i=0;i<rounds&&responsesChanged<exact.eligible_responses&&!options.stop();i++){
-  const result=parseExactBatch(await options.reconcile(150),year,room,150)
-  responsesChanged+=result.responses_changed
-  options.onProgress?.('exact',responsesChanged)
-  if(!result.responses_changed||!result.remaining_responses)break
+
+export type FinalizationProgress={phase:'exact'|'validate';responses:number;records:number}
+type FinalizationIO={
+ exactBatch:(limit:number)=>Promise<unknown>;
+ validationPreview:()=>Promise<unknown>;
+ validateBatch:(limit:number)=>Promise<unknown>;
+ shouldStop:()=>boolean;
+ onProgress:(progress:FinalizationProgress)=>void;
+}
+export async function finalizeEligibleRecords(
+ initial:BulkValidationPreview, exact:ExactPreview, io:FinalizationIO,
+):Promise<FinalizationProgress>{
+ const {year,room_id:roomId}=initial
+ const exactForScope=parseExactPreview(exact,year,roomId)
+ const progress:FinalizationProgress={phase:'exact',responses:0,records:0}
+ const publish=()=>io.onProgress({...progress})
+ const maxRounds=Math.ceil(exactForScope.eligible_records/150)+2
+ let remaining=exactForScope.eligible_records
+ publish()
+ for(let round=0;round<maxRounds&&remaining>0&&!io.shouldStop();round++){
+  const limit=Math.min(150,remaining)
+  const batch=parseExactBatch(await io.exactBatch(limit),year,roomId,limit)
+  progress.responses+=batch.responses_changed
+  remaining=Math.min(Math.max(0,remaining-batch.records_changed),batch.remaining_records)
+  publish()
+  if(!batch.records_changed||!batch.remaining_responses)break
  }
- if(options.stop())return {responsesChanged,recordsValidated,stopped:true}
- // Always ask the server to recompute eligibility after reconciliation.
- const current=parseBulkValidationPreview(await options.refresh(),year,room)
- for(let i=0;i<Math.ceil(current.eligible/100)&&recordsValidated<current.eligible&&!options.stop();i++){
-  const limit=Math.min(100,current.eligible-recordsValidated)
-  const result=parseBulkValidationBatch(await options.validate(limit),year,room,limit)
-  recordsValidated+=result.validatedNow
-  options.onProgress?.('validate',recordsValidated)
-  if(!result.validatedNow||!result.remainingEligible)break
+ if(io.shouldStop())return {...progress}
+ // A fresh preview is essential: reconciliation can change eligibility.
+ const fresh=parseBulkValidationPreview(await io.validationPreview(),year,roomId)
+ const budget=Math.min(fresh.eligible,Math.max(0,initial.total-initial.validated))
+ progress.phase='validate';publish()
+ while(progress.records<budget&&!io.shouldStop()){
+  const limit=Math.min(100,budget-progress.records)
+  const batch=parseBulkValidationBatch(await io.validateBatch(limit),year,roomId,limit)
+  progress.records+=batch.validatedNow
+  publish()
+  if(!batch.validatedNow||!batch.remainingEligible)break
  }
- return {responsesChanged,recordsValidated,stopped:options.stop()}
+ return {...progress}
 }

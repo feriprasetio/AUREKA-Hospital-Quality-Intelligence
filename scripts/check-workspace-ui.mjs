@@ -176,7 +176,7 @@ const handlePausedRequest = async ({ request, requestId }) => {
         return await fulfill(requestId,{validation:{year,room_id:null,total:2,eligible,validated,states},exact:{year,room_id:null,eligible_responses:personalValidationReconciled?0:1,eligible_records:personalValidationReconciled?0:1}})
       }
       if(body.p_operation==='reconcile'){
-        assert.equal(body.p_limit,150)
+        assert.equal(body.p_limit,1)
         personalValidationReconciled=true
         return await fulfill(requestId,{year,room_id:null,responses_changed:1,records_changed:1,remaining_responses:0,remaining_records:0})
       }
