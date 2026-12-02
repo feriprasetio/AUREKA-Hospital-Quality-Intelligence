@@ -37,7 +37,7 @@ export default function PatientCarePatternPanel({room,year,mode}:{room:string;ye
       <label>Status data<select value={ready?'ready':'validated'} onChange={e=>setReady(e.target.value==='ready')}><option value="validated">Tervalidasi</option><option value="ready">Termasuk siap validasi</option></select></label>
       <button className="prButton" type="button" disabled={loading} onClick={()=>setRevision(v=>v+1)}>Muat ulang</button>
     </div>
-    {ready&&<div className="pmaNote" role="status"><b>Data sementara.</b> Termasuk catatan siap validasi; bukan hasil resmi OPPE.</div>}
+    {ready&&<div className="pmaNote" role="status"><b>Data sementara.</b> Termasuk catatan siap validasi; bukan hasil resmi OPPE atau publikasi.</div>}
     {data&&!ready&&data.records===0&&<div className="pmaNote" role="status">Belum ada data tervalidasi pada pilihan ini. <button type="button" className="prButton" onClick={()=>setReady(true)}>Lihat data sementara</button></div>}
     {loading&&<div className="prPanel prEmpty" role="status">Memuat pola perawatan…</div>}
     {error&&<div className="prAlert" role="alert">{error}</div>}

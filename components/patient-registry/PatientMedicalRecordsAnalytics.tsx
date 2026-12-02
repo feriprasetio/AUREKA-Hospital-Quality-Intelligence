@@ -134,7 +134,7 @@ export default function PatientMedicalRecordsAnalytics({
         <div className="prFilterActions">
           {showSummary && <button type="button" className="prButton" disabled={!scopeAvailable || loading} onClick={() => setRevision(value => value + 1)}>{loading ? 'Memuat…' : 'Muat ulang'}</button>}
           {view === 'overview'
-            ? <button type="button" className="prButton primary" onClick={onOpenPatterns}>Lihat rincian</button>
+            ? <button type="button" className="prButton primary" onClick={onOpenPatterns}>Lihat Pola Perawatan</button>
             : <button type="button" className="prButton" onClick={onBack}>Ringkasan</button>}
         </div>
       </div>
