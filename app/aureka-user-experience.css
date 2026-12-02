@@ -1,0 +1,193 @@
+/*
+ * Shared presentation contract: small, scoped primitives; never hide data, controls or alerts.
+ * Keep global navigation and theme ownership in their existing stylesheets.
+ */
+.workspaceRoot :is(.workspaceModuleHeaderCopy,.workspaceModuleHeaderTools,.workspaceModuleActions,.workspaceTableFrame) {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspaceRoot .workspaceModuleActions { flex-wrap: wrap; gap: 8px; }
+.workspaceRoot .workspaceUserHelp {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-secondary, #40556b);
+  font-size: var(--aureka-canvas-small-size, 13px);
+  line-height: 1.6;
+}
+.workspaceRoot .workspaceUserHelp > summary {
+  display: list-item;
+  cursor: pointer;
+  padding: 7px 0;
+  color: var(--text-secondary, #40556b);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.workspaceRoot .workspaceUserHelp > summary:focus-visible {
+  outline: 2px solid var(--aureka-color-primary, #16507a);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.workspaceRoot .workspaceUserHelp > p { margin: 6px 0 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.workspaceRoot .patientRegistry, .workspaceRoot .patientRecordAnalytics {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspaceRoot .patientRegistry .prPanel {
+  min-width: 0;
+  max-width: 100%;
+  padding: 16px;
+  background: var(--surface-card, #fff);
+  border: 1px solid var(--border-subtle, #dce4eb);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+.workspaceRoot .patientRegistry .prPanel > :is(h3,h4) {
+  margin: 0 0 8px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.workspaceRoot .patientRegistry .prFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.workspaceRoot .patientRegistry .prFilters > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--aureka-canvas-small-size, 13px);
+  font-weight: 600;
+  color: var(--text-secondary, #40556b);
+  line-height: 1.45;
+}
+.workspaceRoot .patientRegistry .prFilters > label:first-child { flex: 1 1 240px; max-width: 420px; }
+.workspaceRoot .patientRegistry .prFilters > label > :is(select,input) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 500;
+  background: var(--surface-input, #fff);
+  color: var(--text-primary, #0b1f33);
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  border-radius: 8px;
+}
+.workspaceRoot .patientRegistry .prFilterActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.workspaceRoot .patientRegistry .prButton {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 8px 13px;
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  border-radius: 8px;
+  background: var(--surface-input, #fff);
+  color: var(--text-primary, #0b1f33);
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: center;
+  cursor: pointer;
+}
+.workspaceRoot .patientRegistry .prButton.primary {
+  background: var(--aureka-color-primary, #16507a);
+  border-color: var(--aureka-color-primary, #16507a);
+  color: var(--aureka-color-on-primary, #fff);
+}
+.workspaceRoot .patientRegistry .prButton:disabled { cursor: not-allowed; opacity: .6; }
+.workspaceRoot .patientRegistry :is(.prButton,.prFilters select,.prFilters input):focus-visible {
+  outline: 2px solid var(--aureka-color-primary, #16507a);
+  outline-offset: 2px;
+}
+.workspaceRoot .patientRegistry .prTableWrap:not(.workspaceTableViewport) {
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border-subtle, #dce4eb);
+  border-radius: 10px;
+}
+.workspaceRoot .patientRegistry .prTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+.workspaceRoot .patientRegistry .prTable :is(th,td) {
+  text-align: start;
+  vertical-align: top;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.workspaceRoot .patientRegistry .prTable th {
+  background: var(--surface-soft, #f3f6f9);
+  color: var(--text-primary, #0b1f33);
+  font-weight: 650;
+}
+.workspaceRoot .patientRegistry .prEmpty {
+  color: var(--text-secondary, #40556b);
+  padding: 12px;
+  line-height: 1.55;
+}
+.workspaceRoot .patientRegistry .prAlert {
+  border: 1px solid var(--aureka-color-danger, #dc2626);
+  border-radius: 8px;
+  color: var(--text-primary, #0b1f33);
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.workspaceRoot .patientRecordAnalytics > header > p {
+  max-width: 75ch;
+  font-size: var(--aureka-canvas-small-size, 13px);
+  line-height: 1.6;
+  color: var(--text-secondary, #40556b);
+}
+.workspaceRoot .patientRecordAnalytics .pmaKpis {
+  gap: 12px;
+}
+.workspaceRoot .patientRecordAnalytics .pmaKpis article {
+  background: var(--surface-card, #fff);
+  border-color: var(--border-subtle, #dce4eb);
+  padding: 14px;
+}
+.workspaceRoot .patientRecordAnalytics .pmaKpis :is(span,small) {
+  font-size: var(--aureka-canvas-small-size, 12px);
+  color: var(--text-secondary, #40556b);
+  overflow-wrap: anywhere;
+}
+.workspaceRoot .patientRecordAnalytics .pmaKpis strong { color: var(--text-primary, #0b1f33); }
+.workspaceRoot .patientRecordAnalytics .pmaNote {
+  background: var(--surface-soft, #f3f6f9);
+  color: var(--text-secondary, #40556b);
+  border-color: var(--border-subtle, #dce4eb);
+  font-size: var(--aureka-canvas-small-size, 12px);
+}
+@media (max-width: 640px) {
+  .workspaceRoot .patientRegistry .prFilters > label,
+  .workspaceRoot .patientRegistry .prFilters > label:first-child {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .workspaceRoot .patientRegistry .prFilterActions { width: 100%; }
+  .workspaceRoot .patientRegistry .prFilterActions > button { flex: 1 1 128px; }
+  .workspaceRoot .patientRegistry .prFilters > label > :is(select,input) { font-size: 16px; min-height: 44px; }
+  .workspaceRoot .patientRegistry .prButton { min-height: 44px; }
+  .workspaceRoot .patientRegistry .prPanel { padding: 12px; }
+}

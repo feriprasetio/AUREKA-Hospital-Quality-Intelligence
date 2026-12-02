@@ -36,6 +36,8 @@
 @import './quality-workbook-preview.css';
 @import './aureka-canvas-preferences.css';
 @import './arctic-continuum-shell.css';
+/* Shared responsive controls and patient-registry presentation. */
+@import './aureka-user-experience.css';
 /* Final global contrast contract: after all legacy themes and density styles. */
 @import './aureka-contrast-guardrails.css';
 
