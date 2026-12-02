@@ -191,3 +191,72 @@
   .workspaceRoot .patientRegistry .prButton { min-height: 44px; }
   .workspaceRoot .patientRegistry .prPanel { padding: 12px; }
 }
+
+/* Shared wrapping and label contract for existing module toolbars.
+   Leave conditional visibility, table cells and complex editor grids alone. */
+.workspaceRoot :is(.qraActions,.spmHeroFilters,.spmFilters,.qrcToolbar,.oppeFilters,.acdToolbarFields,.sdFilters,.soToolbar,.psFilterGrid,.aqFilterActions,.qemActions) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.workspaceRoot :is(.qraActions,.spmHeroFilters,.spmFilters,.qrcToolbar,.sdFilters,.soToolbar,.qemActions,.aqFilterActions) {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.workspaceRoot :is(.qraActions,.spmHeroFilters,.spmFilters,.qrcToolbar,.oppeFilters,.acdToolbarFields) > label:not([hidden]) {
+  min-width: 0;
+  max-width: 100%;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.workspaceRoot :is(.qraActions,.spmHeroFilters,.spmFilters,.qrcToolbar,.oppeFilters,.acdToolbarFields,.sdFilters,.soToolbar,.psFilterGrid,.aqFilters) :is(select,input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.workspaceRoot :is(.psActions,.rmActions,.cpActions,.oppeHeaderActions,.acdActions,.sdActions,.ihtActions,.soActions,.spoHeaderActions,.spoActions,.qrcActions,.spmOverviewActions) {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.workspaceRoot :is(.psActions,.rmActions,.cpActions,.oppeHeaderActions,.acdActions,.sdActions,.ihtActions,.soActions,.spoHeaderActions,.spoActions,.qrcActions,.spmOverviewActions) > :is(button,a) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.workspaceRoot .workspaceTableFrame,
+.workspaceRoot .workspaceTableViewport {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspaceRoot .workspaceTableViewport:focus-visible {
+  outline-offset: -2px;
+}
+.workspaceRoot .workspaceModuleHeaderCopy :is(h1,h2,h3),
+.workspaceRoot .workspaceIntelligenceHeading h2 {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.workspaceRoot .workspaceIntelligenceMetrics > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspaceRoot .patientRecordAnalytics .prTableWrap:not(.workspaceTableViewport) > table { min-width: 440px; }
+.workspaceRoot .patientRecordAnalytics :is(.pmaQualityRow,.pmaBand) :is(span,b) {
+  color: var(--text-primary, #0b1f33);
+}
+@media (max-width: 640px) {
+  .workspaceRoot :is(.qraActions,.spmHeroFilters,.spmFilters,.qrcToolbar,.sdFilters,.soToolbar) > :is(label,select,input) {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .workspaceRoot :is(.qraActions,.spmHeroFilters,.spmFilters,.qrcToolbar,.oppeFilters,.acdToolbarFields,.sdFilters,.soToolbar,.psFilterGrid,.aqFilters) :is(select,input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .workspaceRoot :is(.qraActions,.spmHeroFilters,.qrcToolbar,.aqFilterActions,.soActions) > button { min-height: 44px; }
+}

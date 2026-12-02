@@ -1302,7 +1302,7 @@ export default function OppeAuditWorkspace({
 
             {form.id && (
               <section className="oppeGlass oppeSection">
-                <div className="oppeSectionHead"><div><div className="oppeEyebrow">Audit trail</div><h4>Riwayat proses OPPE</h4><p>Jejak status disimpan terpisah dan tidak dapat diubah melalui antarmuka ini.</p></div><button type="button" className="oppeBtn" disabled={eventsLoading} onClick={() => void loadAssessmentEvents(form.id!)}>{eventsLoading ? 'Memuat…' : 'Perbarui riwayat'}</button></div>
+                <div className="oppeSectionHead"><div><h4>Riwayat proses OPPE</h4><p>Riwayat ini tidak dapat diedit.</p></div><button type="button" className="oppeBtn" disabled={eventsLoading} onClick={() => void loadAssessmentEvents(form.id!)}>{eventsLoading ? 'Memuat…' : 'Perbarui riwayat'}</button></div>
                 <div className="oppeEventList">
                   {assessmentEvents.map((event) => (
                     <article className="oppeEventItem" key={event.id}>

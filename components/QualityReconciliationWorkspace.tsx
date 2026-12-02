@@ -417,15 +417,15 @@ export default function QualityReconciliationWorkspace({
       <div>
 
         <h2>Validasi dan Rekonsiliasi</h2>
-        <p>Tinjau dan validasi klasifikasi respons indikator yang membutuhkan keputusan, rekonsiliasi pemetaan sumber Excel yang bermasalah, serta periksa riwayat setiap tindakan. Nilai sumber asli dan audit trail tetap dipertahankan.</p>
+        <p>Periksa respons indikator dan data Excel yang perlu diperbaiki. Data asli dan riwayat perubahan tetap tersimpan.</p>
       </div>
       <div className="qrcToolbar">
-        <label className="qrcField">Tahun profil
+        <label className="qrcField">Tahun
           <select value={year} disabled={!!savingKey} onChange={event => setYear(Number(event.target.value))}>
             {[2024, 2025, 2026, 2027, 2028, 2029].map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        <label className="qrcField">Cakupan unit
+        <label className="qrcField">Unit
           <select value={roomId == null ? 'all' : String(roomId)} disabled={!!savingKey} onChange={event => setRoomId(event.target.value === 'all' ? null : Number(event.target.value))}>
             <option value="all">Semua unit yang dapat diakses</option>
             {rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
@@ -440,7 +440,7 @@ export default function QualityReconciliationWorkspace({
     {error && <div className="qrcError" role="alert">{error}</div>}
     {success && <div className="qrcSuccess" role="status">{success}</div>}
 
-    {awaitingScope ? <AsyncStatePanel state="loading" title="Memuat antrean rekonsiliasi" description="Membaca kelompok warning dari seluruh unit yang berada dalam cakupan akses." compact/> : null}
+    {awaitingScope ? <AsyncStatePanel state="loading" title="Memuat antrean rekonsiliasi" description="Memuat catatan yang perlu diperiksa." compact/> : null}
     {!awaitingScope && !queue && !loadError && !error ? <AsyncStatePanel state="empty" title="Belum ada antrean rekonsiliasi" description="Tidak ada data yang dapat ditampilkan." compact/> : null}
 
     {queue && <>
@@ -497,8 +497,8 @@ export default function QualityReconciliationWorkspace({
                           </optgroup>
                           {validOptions.length > 0 && <optgroup label="Opsi master indikator">{validOptions.map((option, index) => <option key={index} value={optionValue(option)}>{option.label} · kode {option.code}</option>)}</optgroup>}
                         </select>
-                        {parseSourceChoice(draft.option) === 'exclude' && <span className="qrcNotice">Eksklusi mengeluarkan seluruh respons kelompok ini dari numerator dan denominator; teks asli tetap tersimpan.</span>}
-                        {parseSourceChoice(draft.option) && parseSourceChoice(draft.option) !== 'exclude' && <span className="qrcMuted">Teks asli dipertahankan. Numerator mengikuti aturan profil indikator; denominator = 1.</span>}
+                        {parseSourceChoice(draft.option) === 'exclude' && <span className="qrcNotice">Eksklusi: tidak dihitung sebagai pembilang maupun penyebut. Teks asli tetap tersimpan.</span>}
+                        {parseSourceChoice(draft.option) && parseSourceChoice(draft.option) !== 'exclude' && <span className="qrcMuted">Teks asli tetap tersimpan. Pembilang mengikuti profil indikator; penyebut = 1.</span>}
                         <textarea aria-label={"Alasan keputusan untuk "+item.indicator_title} disabled={!!savingKey} value={draft.reason} onChange={event => setManual(key, { reason: event.target.value })} placeholder="Alasan keputusan PMKP (minimal 10 karakter)"/>
                         <div className="qrcInline">
                           <button type="button" className="qrcBtn primary" disabled={!!savingKey || (!parseOption(draft.option) && !parseSourceChoice(draft.option)) || draft.reason.trim().length < 10} onClick={() => void applyResponseGroup(item, 'manual')}>

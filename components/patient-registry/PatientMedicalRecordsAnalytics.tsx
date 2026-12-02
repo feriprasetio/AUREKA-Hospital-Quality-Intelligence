@@ -160,7 +160,7 @@ export default function PatientMedicalRecordsAnalytics({
         {view === 'los' && <div className="pmaGrid">
           <section className="prPanel">
             <h3>Distribusi lama rawat</h3>
-            <p>LOS hanya dihitung pada episode rawat inap dengan tanggal masuk dan keluar yang dapat dihitung.</p>
+            <details className="workspaceUserHelp"><summary>Ketentuan lama rawat</summary><p>Lama rawat hanya dihitung pada catatan rawat inap dengan tanggal masuk dan keluar yang dapat dihitung.</p></details>
             <p>Kelengkapan data lama rawat {fmtCoverage(patientRecordCoverage(data.los_count, data.discharged_inpatients))} · {fmt(data.discharged_inpatients - data.los_count)} catatan dengan tanggal keluar tanpa lama rawat.</p>
             {data.los_count > 0 && data.los_bands.map(b => <div className="pmaBand" key={b.label}>
               <span>{b.label}</span><progress max={data.los_count} value={b.count} aria-label={b.label} /><b>{fmt(b.count)}</b>
@@ -169,7 +169,7 @@ export default function PatientMedicalRecordsAnalytics({
           </section>
           <section className="prPanel">
             <h3>Pelayanan menurut unit</h3>
-            <p>Jumlah catatan episode dan rata-rata LOS per unit yang termasuk cakupan akses saat ini.</p>
+            <p>Jumlah catatan dan rata-rata lama rawat menurut unit.</p>
             {data.units?.length
               ? <div className="prTableWrap"><table className="prTable"><thead><tr><th>Unit</th><th>Catatan episode</th><th>Rawat inap</th><th>Masih dirawat</th><th>Rata-rata LOS</th><th>Jumlah LOS</th></tr></thead>
                 <tbody>{data.units.map(u => <tr key={u.unit}><td>{u.unit}</td><td>{fmt(u.episodes)}</td><td>{fmt(u.inpatient)}</td><td>{fmt(u.active)}</td><td>{u.average_los == null ? '—' : fmt(u.average_los,2)+' hari'}</td><td>{fmt(u.los_count)}</td></tr>)}</tbody></table></div>
