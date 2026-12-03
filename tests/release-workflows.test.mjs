@@ -195,3 +195,11 @@ test('production release requires successful reusable security scans before depl
   assert.match(scan, /gitleaks.*git/)
   assert.match(scan, /codeql-action\/analyze@[0-9a-f]{40}/)
 })
+
+
+test('Pages deploy uses the artifact name emitted by the successful build, including failed-job reruns', () => {
+  assert.ok(production.includes('artifact_name: ${{ steps.pages_artifact.outputs.name }}'))
+  assert.ok(production.includes('name: ${{ steps.pages_artifact.outputs.name }}'))
+  assert.ok(production.includes('artifact_name: ${{ needs.build.outputs.artifact_name }}'))
+  assert.doesNotMatch(production, /artifact_name: aureka-pages-/)
+})
