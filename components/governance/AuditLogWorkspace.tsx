@@ -73,7 +73,7 @@ export default function AuditLogWorkspace({dataFirst=false}:{dataFirst?:boolean}
       {activityAnchor&&!pending&&!error&&reportSnapshot&&<AuditObjectActivity key={reportSnapshot+activityAnchor.id} rows={rows} anchorId={activityAnchor.id} objectLabel={OBJECT_LABEL[activityAnchor.object_type]||activityAnchor.object_type} snapshot={reportSnapshot} labelAction={actionLabel} onClose={()=>setActivityId(null)}/>}
       {error && <div className="rmNotice error" role="alert"><span>Perlu perhatian</span><p>{error}</p></div>}
       {pending ? <div className="rmLoading"><span className="rmSpinner" />Memuat…</div> : !error && (
-        dataFirst?<><p>Menampilkan maksimal 500 catatan dari RPC existing. Pencarian tidak mencakup rincian sensitif atau data di luar hasil yang dimuat.</p><ContinuumReadGrid key={type} rows={rows} columns={AUDIT_COLUMNS} display={display} label="Kontrol audit log">{table}</ContinuumReadGrid></>:table(rows)
+        dataFirst?<><p>Maksimal 500 catatan terakhir. Pencarian hanya mencakup catatan yang ditampilkan.</p><ContinuumReadGrid key={type} rows={rows} columns={AUDIT_COLUMNS} display={display} label="Kontrol audit log">{table}</ContinuumReadGrid></>:table(rows)
       )}
     </section>
   )

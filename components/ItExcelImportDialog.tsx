@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useStandardQualityWorkbookUpload } from '@/lib/aureka/standard-quality-workbook-upload'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading, QualityWorkbookLogbookMapping } from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookInlineColumnMapping, { type InlineWorkbookField } from '@/components/quality/QualityWorkbookInlineColumnMapping'
@@ -185,7 +186,7 @@ export default function ItExcelImportDialog({
       const ExcelJSModule = await import('exceljs-hardened')
       const ExcelJS: any = (ExcelJSModule as any).default ?? ExcelJSModule
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selectedFile.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selectedFile))
       const worksheet = workbook.getWorksheet('Logbook')
       if (!worksheet) throw new Error('Sheet "Logbook" tidak ditemukan pada workbook.')
       if (worksheet.rowCount > 5003) throw new Error('Logbook melewati batas baris 5003 yang diizinkan.')
@@ -385,7 +386,7 @@ export default function ItExcelImportDialog({
                 event.currentTarget.value = ''
               }}
             />
-            <div className="itPrivacy">Maksimal 15 MB dan 500 laporan. Identitas sumber disimpan dengan hash SHA-256, nama workbook, sheet, nomor baris, dan nomor laporan.</div>
+            <div className="itPrivacy">Maksimal 15 MB dan 500 laporan.</div>
           </div>
 
           {parsing && <div className="itMessage">Membaca workbook dan memeriksa setiap baris…</div>}

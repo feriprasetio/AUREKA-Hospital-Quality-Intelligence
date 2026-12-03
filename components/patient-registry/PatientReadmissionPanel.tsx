@@ -63,7 +63,7 @@ export default function PatientReadmissionPanel({ room, year }: { room: string; 
       <button type="button" className="prButton" disabled={loading} onClick={() => setRevision(value => value + 1)}>
         {loading ? 'Memuat…' : 'Muat ulang'}
       </button>
-      <p>Diurutkan dari kunjungan terakhir. Ini perkiraan dari Logbook (episode yang punya tanggal keluar), bukan pengganti indikator readmisi resmi SIMRS. Telusuri kasusnya untuk menilai apakah readmisi direncanakan atau tidak.</p>
+      <p>Perkiraan rawat inap ulang berdasarkan logbook, bukan angka resmi SIMRS.</p><details className="workspaceUserHelp"><summary>Cara membaca daftar</summary><p>Daftar diurutkan menurut kunjungan terakhir dan menggunakan catatan dengan tanggal keluar. Perlu telaah kasus untuk memastikan apakah rawat inap ulang direncanakan.</p></details>
       {loading && !rows.length ? <p className="prEmpty">Memuat…</p> : rows.length ? <div className="prTableWrap"><table className="prTable">
         <thead><tr><th>No. RM</th><th>Nama</th><th>Readmisi</th><th>Readmisi terakhir</th><th>Unit terakhir</th><th>Diagnosis terakhir</th><th>Total episode</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.no_rm}><td><b>{r.no_rm}</b></td><td>{r.nama_pasien || '—'}</td><td><span className="pmaReadmitBadge">{r.readmisi_30}×</span></td><td>{fmtDate(r.readmisi_terakhir)}</td><td>{r.unit_terakhir || '—'}</td><td>{r.diagnosis_terakhir || '—'}</td><td>{r.total_episode}</td></tr>)}</tbody>

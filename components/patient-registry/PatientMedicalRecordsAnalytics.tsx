@@ -109,14 +109,14 @@ export default function PatientMedicalRecordsAnalytics({
       <header>
 
         <h2>{view === 'case-mix' ? 'Case Mix Klinis' : view === 'visite' ? 'Pola Visite Dokter' : view === 'pemulangan' ? 'Pola Pemulangan' : view === 'readmisi' ? 'Readmisi' : view === 'los' ? 'Lama Rawat (LOS)' : view === 'icd' ? 'Diagnosis ICD-10' : 'Pola Perawatan'}</h2>
-        <p>Analisis longitudinal dari episode yang sudah tercatat: LOS, diagnosis/ICD-10, kelengkapan identitas rekam medis, tren episode, dan pemanfaatan layanan. Halaman ini hanya membaca data agregat, bukan tempat input atau validasi logbook.</p>
+        <p>{view === 'overview' ? 'Ringkasan diagnosis, lama rawat, kunjungan ulang, dan pelayanan pasien.' : view === 'icd' ? 'Lihat diagnosis dan kode ICD-10 yang tercatat.' : view === 'los' ? 'Lihat lama rawat pasien menurut unit pelayanan.' : view === 'readmisi' ? 'Lihat pasien yang kembali menjalani rawat inap dalam 30 hari.' : view === 'visite' ? 'Lihat pola waktu kunjungan dokter.' : view === 'pemulangan' ? 'Lihat pola hari dan jam pemulangan pasien.' : 'Lihat kelompok diagnosis dan lama rawat pasien.'}</p>
       </header>
 
       <div className="prPanel prFilters">
         {canViewAllRooms && !lockRoomScope
           ? <label>Unit pelayanan
               <select value={room} onChange={e => setRoom(e.target.value)}>
-                <option value="">Semua unit yang dapat diakses</option>
+                <option value="">Semua unit</option>
                 {rooms.map(r => <option key={r.id} value={String(r.id)}>{r.name}</option>)}
               </select>
             </label>
@@ -126,18 +126,17 @@ export default function PatientMedicalRecordsAnalytics({
                 {!rooms.some(r => String(r.id) === room) && <option value={room}>Unit penugasan</option>}
               </select>
             </label>}
-        <label>Tahun profil
+        <label>Tahun
           <select value={year} onChange={e => setYear(e.target.value)}>
             {[2025,2026,2027,2028,2029].map(y => <option key={y} value={String(y)}>{y}</option>)}
           </select>
         </label>
-        {showSummary && <button type="button" className="prButton" disabled={!scopeAvailable || loading} onClick={() => setRevision(value => value + 1)}>{loading ? 'Memuat…' : 'Muat ulang'}</button>}
-      </div>
-
-      <div>
-        {view === 'overview'
-          ? <button type="button" className="prButton primary" onClick={onOpenPatterns}>Lihat Pola Perawatan</button>
-          : <button type="button" className="prButton" onClick={onBack}>Kembali ke Pola Perawatan</button>}
+        <div className="prFilterActions">
+          {showSummary && <button type="button" className="prButton" disabled={!scopeAvailable || loading} onClick={() => setRevision(value => value + 1)}>{loading ? 'Memuat…' : 'Muat ulang'}</button>}
+          {view === 'overview'
+            ? <button type="button" className="prButton primary" onClick={onOpenPatterns}>Lihat Pola Perawatan</button>
+            : <button type="button" className="prButton" onClick={onBack}>Ringkasan</button>}
+        </div>
       </div>
 
       {!scopeAvailable && <p className="prEmpty" role="status">Cakupan unit belum tersedia.</p>}
@@ -150,27 +149,27 @@ export default function PatientMedicalRecordsAnalytics({
       {showSummary && loading && !data ? <div className="prPanel prEmpty">Memuat ringkasan rekam medis…</div> : null}
       {showSummary && data && <>
         <div className="pmaKpis">
-          <article><span>Catatan episode pasien</span><strong>{fmt(data.episodes)}</strong><small>Record dengan grain patient_episode</small></article>
-          <article><span>Pasien unik</span><strong>{fmt(data.unique_patients)}</strong><small>Berdasarkan No. RM valid</small></article>
-          <article><span>Rata-rata LOS</span><strong>{data.average_los == null ? '—' : fmt(data.average_los, 2)}</strong><small>Hari · {fmt(data.los_count)}/{fmt(data.discharged_inpatients)} catatan rawat inap dengan tanggal keluar</small></article>
+          <article><span>Catatan perawatan</span><strong>{fmt(data.episodes)}</strong><small>Catatan perawatan dari logbook</small></article>
+          <article><span>Jumlah pasien berbeda</span><strong>{fmt(data.unique_patients)}</strong><small>Berdasarkan No. RM valid</small></article>
+          <article><span>Rata-rata lama rawat</span><strong>{data.average_los == null ? '—' : fmt(data.average_los, 2)}</strong><small>Hari · {fmt(data.los_count)}/{fmt(data.discharged_inpatients)} catatan rawat inap dengan tanggal keluar</small></article>
           <article><span>Masih dirawat</span><strong>{fmt(data.active_inpatients)}</strong><small>Tanggal keluar belum terisi</small></article>
-          <article><span>Record dengan kandidat ICD-10</span><strong>{fmt(data.icd10_coded)}</strong><small>{fmtCoverage(patientRecordCoverage(data.icd10_coded, data.episodes))}</small></article>
+          <article><span>Catatan dengan kode ICD-10 usulan</span><strong>{fmt(data.icd10_coded)}</strong><small>{fmtCoverage(patientRecordCoverage(data.icd10_coded, data.episodes))}</small></article>
           <article><span>No. RM kosong / tidak valid</span><strong>{fmt(data.invalid_mrn)}</strong><small>{fmtCoverage(patientRecordCoverage(data.valid_mrn, data.episodes))} · No. RM valid</small></article>
         </div>
 
         {view === 'los' && <div className="pmaGrid">
           <section className="prPanel">
-            <h3>Distribusi LOS</h3>
-            <p>LOS hanya dihitung pada episode rawat inap dengan tanggal masuk dan keluar yang dapat dihitung.</p>
-            <p>Cakupan LOS {fmtCoverage(patientRecordCoverage(data.los_count, data.discharged_inpatients))} · {fmt(data.discharged_inpatients - data.los_count)} catatan dengan tanggal keluar tanpa LOS.</p>
+            <h3>Distribusi lama rawat</h3>
+            <details className="workspaceUserHelp"><summary>Ketentuan lama rawat</summary><p>Lama rawat hanya dihitung pada catatan rawat inap dengan tanggal masuk dan keluar yang dapat dihitung.</p></details>
+            <p>Kelengkapan data lama rawat {fmtCoverage(patientRecordCoverage(data.los_count, data.discharged_inpatients))} · {fmt(data.discharged_inpatients - data.los_count)} catatan dengan tanggal keluar tanpa lama rawat.</p>
             {data.los_count > 0 && data.los_bands.map(b => <div className="pmaBand" key={b.label}>
               <span>{b.label}</span><progress max={data.los_count} value={b.count} aria-label={b.label} /><b>{fmt(b.count)}</b>
             </div>)}
             {!data.los_count && <p className="prEmpty">Belum ada LOS yang dapat dihitung.</p>}
           </section>
           <section className="prPanel">
-            <h3>Pemanfaatan layanan menurut unit</h3>
-            <p>Jumlah catatan episode dan rata-rata LOS per unit yang termasuk cakupan akses saat ini.</p>
+            <h3>Pelayanan menurut unit</h3>
+            <p>Jumlah catatan dan rata-rata lama rawat menurut unit.</p>
             {data.units?.length
               ? <div className="prTableWrap"><table className="prTable"><thead><tr><th>Unit</th><th>Catatan episode</th><th>Rawat inap</th><th>Masih dirawat</th><th>Rata-rata LOS</th><th>Jumlah LOS</th></tr></thead>
                 <tbody>{data.units.map(u => <tr key={u.unit}><td>{u.unit}</td><td>{fmt(u.episodes)}</td><td>{fmt(u.inpatient)}</td><td>{fmt(u.active)}</td><td>{u.average_los == null ? '—' : fmt(u.average_los,2)+' hari'}</td><td>{fmt(u.los_count)}</td></tr>)}</tbody></table></div>
@@ -180,9 +179,11 @@ export default function PatientMedicalRecordsAnalytics({
 
       </>}
 
-      {showSummary && <div className="pmaNote">
-        <b>Catatan interpretasi.</b> Sumbernya adalah catatan patient_episode dari Form Logbook Indikator Mutu. Satu kunjungan yang tercatat di beberapa unit dapat muncul lebih dari sekali. LOS memakai nilai tersimpan atau selisih tanggal masuk dan keluar, serta hanya mencakup catatan dengan tanggal keluar.
-      </div>}
+      {showSummary && <details className="workspaceUserHelp">
+        <summary>Cara membaca angka</summary>
+        <p>Sumber: Logbook Indikator Mutu. Satu kunjungan dapat tercatat di beberapa unit. Lama rawat menggunakan nilai tersimpan atau selisih tanggal masuk dan keluar, dan hanya mencakup catatan dengan tanggal keluar.</p>
+        <p>Halaman ini untuk analisis, bukan untuk memasukkan atau memvalidasi data.</p>
+      </details>}
     </section>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useStandardQualityWorkbookUpload } from '@/lib/aureka/standard-quality-workbook-upload'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading } from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookPreviewControls, { useQualityWorkbookPreview } from '@/components/quality/QualityWorkbookPreviewControls'
@@ -419,7 +420,7 @@ export default function PenyakitDalamInpatientExcelImportDialog({
       const module = await import('exceljs-hardened')
       const ExcelJS: any = (module as any).default ?? module
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selectedFile.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selectedFile))
       if (!workbook.worksheets?.length || workbook.worksheets.length > 50) {
         throw new Error('Workbook kosong atau jumlah worksheet tidak wajar.')
       }
@@ -784,7 +785,7 @@ export default function PenyakitDalamInpatientExcelImportDialog({
 
         {findings && <div className="imBox imWarn">
           <strong>Perlakuan kualitas data:</strong>
-          <div style={{ marginTop: 5 }}>Tanggal Keluar kosong dipertahankan sebagai episode rawat berjalan; LOS turunan menjadi null. LOS yang tidak sama dengan selisih tanggal diperingatkan; nilai LOS sumber tetap disimpan pada provenance.</div>
+          <div style={{ marginTop: 5 }}>Tanggal keluar kosong dicatat sebagai rawat berjalan. Periksa peringatan jika LOS berbeda dari selisih tanggal.</div>
           <div style={{ marginTop: 5 }}>Kategori Pasien dan Status Pulang yang kosong/error tidak diimputasi. No. RM yang berulang tidak digabung. Kunci idempotensi menggunakan nomor baris fisik Excel.</div>
           <div style={{ marginTop: 5 }}>Sel kosong pada indikator audit klinis spesifik tidak diubah menjadi nilai nol atau ketidakpatuhan. Seluruh respons hasil impor tetap pending review.</div>
           <div style={{ marginTop: 5 }}>Alias yang disetujui secara eksplisit hanya untuk pilihan Linen dan Obat terhadap dua master aktif; master 25.9 dan 25.10 tidak diubah.</div>
@@ -829,7 +830,7 @@ export default function PenyakitDalamInpatientExcelImportDialog({
         </div>}
 
         {result && <div className="imBox imSuccess">
-          <strong>Ringkasan impor dari server</strong>
+          <strong>Ringkasan impor</strong>
           <div style={{ marginTop: 6 }}>{result.imported} episode baru tersimpan · {result.skipped} dilewati karena sudah ada · {result.received} diterima server.</div>
           <div className="aqSub">Data pasien tersimpan sebagai Ready for Review; respons indikator tetap pending review dan belum menjadi hasil tervalidasi.</div>
         </div>}

@@ -605,8 +605,8 @@ export default function StudentOrientationWorkspace({
 
       <details className="arcticDomainSummary" open={!dataFirst||!showList}><summary>Ringkasan orientasi mahasiswa</summary>
       <section className="soKpis" aria-label="Ringkasan orientasi mahasiswa">
-        <div className="soKpi"><span>Rekam mahasiswa dari logbook</span><strong>{scopeReady?rows.length.toLocaleString('id-ID'):'—'}</strong></div>
-        <div className="soKpi"><span>Nama berbeda (indikatif)</span><strong>{scopeReady?participantCount.toLocaleString('id-ID'):'—'}</strong></div>
+        <div className="soKpi"><span>Catatan mahasiswa</span><strong>{scopeReady?rows.length.toLocaleString('id-ID'):'—'}</strong></div>
+        <div className="soKpi"><span>Jumlah nama berbeda (perkiraan)</span><strong>{scopeReady?participantCount.toLocaleString('id-ID'):'—'}</strong></div>
         <div className="soKpi"><span>Register tersimpan</span><strong>{scopeReady?savedCount.toLocaleString('id-ID'):'—'}</strong></div>
         <div className="soKpi"><span>Sertifikat PDF diterbitkan</span><strong>{scopeReady?certificateCount.toLocaleString('id-ID'):'—'}</strong></div>
       </section></details>

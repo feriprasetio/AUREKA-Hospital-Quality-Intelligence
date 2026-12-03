@@ -2,6 +2,7 @@
 import QualityWorkbookPreviewControls, { useQualityWorkbookPreview } from '@/components/quality/QualityWorkbookPreviewControls'
 
 import { useCallback, useMemo, useState } from 'react'
+import { readImportWorkbookBytes, importFileSha256, parseAtomicImportReceipt, type AtomicImportReceipt } from '@/lib/aureka/unified-import'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
@@ -29,16 +30,11 @@ type Props = {
   onImported: () => void | Promise<void>
 }
 
-type ImportResult = {
-  written: number
-  inserted: number
-  updated: number
-}
+type ImportResult = AtomicImportReceipt
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024
 const MAX_ROWS = 5000
 const MAX_COLUMNS = 120
-const BATCH_SIZE = 100
 
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']
 
@@ -80,6 +76,7 @@ export default function SpmExcelImportDialog({
   const [error, setError] = useState('')
   const [result, setResult] = useState<ImportResult | null>(null)
   const [progress, setProgress] = useState('')
+  const [reviewedWarnings,setReviewedWarnings]=useState(false)
 
   const existingKeys = useMemo(() => new Set(
     measurements.map(row => measurementKey(String(row.indicator_id), Number(row.period_month), row.room_id == null ? null : Number(row.room_id))),
@@ -94,6 +91,7 @@ export default function SpmExcelImportDialog({
     setError('')
     setResult(null)
     setProgress('')
+    setReviewedWarnings(false)
   }, [])
 
   const close = useCallback(() => {
@@ -112,6 +110,7 @@ export default function SpmExcelImportDialog({
     setResult(null)
     setError('')
     setProgress('')
+    setReviewedWarnings(false)
 
     if (!/\.xlsx$/i.test(selected.name)) {
       setError('Pilih file .xlsx. Format .xls, .xlsm, dan .csv tidak diterima.')
@@ -127,7 +126,7 @@ export default function SpmExcelImportDialog({
       const ExcelJSModule = await import('exceljs-hardened')
       const ExcelJS: any = (ExcelJSModule as any).default ?? ExcelJSModule
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selected.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selected))
       const worksheet = workbook.getWorksheet('Logbook')
       if (!worksheet) throw new Error('Sheet "Logbook" tidak ditemukan. Workbook harus memiliki sheet Logbook.')
       if (worksheet.rowCount > MAX_ROWS) throw new Error('Sheet Logbook melebihi batas ' + MAX_ROWS + ' baris.')
@@ -176,64 +175,26 @@ export default function SpmExcelImportDialog({
   }
 
   const saveImport = async () => {
-    if (!preview?.rows.length || importing || result) return
+    if (!preview?.rows.length || !file || importing || result || ((preview.warnings.length>0 || preview.ignored_unmatched_rows>0) && !reviewedWarnings)) return
     setImporting(true)
     setError('')
-    setProgress('Memverifikasi sesi dan hak akses…')
-    let written = 0
-    let inserted = 0
-    let updated = 0
+    setProgress('Memverifikasi file dan menyimpan seluruh transaksi…')
     try {
-      const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
-      if (authError || !authData.user?.id) throw authError || new Error('Sesi login tidak tersedia. Silakan masuk kembali.')
-
-      const batches: SpmPreparedMeasurement[][] = []
-      for (let index = 0; index < preview.rows.length; index += BATCH_SIZE) {
-        batches.push(preview.rows.slice(index, index + BATCH_SIZE))
-      }
-
-      for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
-        const batch = batches[batchIndex]
-        setProgress('Menyimpan batch ' + (batchIndex + 1) + ' dari ' + batches.length + '…')
-        const payload = batch.map(row => ({
-          indicator_id: row.indicator_id,
-          profile_year: year,
-          room_id: row.room_id,
-          period_month: row.period_month,
-          input_json: row.input_json,
-          status: 'submitted',
-          notes: row.notes,
-          entered_by: authData.user!.id,
-          updated_by: authData.user!.id,
-          updated_at: new Date().toISOString(),
-        }))
-        const { error: saveError } = await aurekaSupabase
-          .schema('aureka_quality')
-          .from('spm_monthly_measurements')
-          .upsert(payload, { onConflict: 'indicator_id,profile_year,period_month,room_id' })
-        if (saveError) throw new Error('Batch ' + (batchIndex + 1) + ' gagal disimpan: ' + saveError.message)
-
-        for (const row of batch) {
-          if (existingKeys.has(measurementKey(row.indicator_id, row.period_month, row.room_id))) updated++
-          else inserted++
-        }
-        written += batch.length
-      }
-
-      setResult({ written, inserted, updated })
-      setProgress('Impor berhasil disimpan.')
-      await onImported()
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String((cause as any)?.message ?? cause)
-      setError(
-        written > 0
-          ? 'Sebagian impor tersimpan (' + written + ' dari ' + preview.rows.length + ' baris). ' + message + ' Muat ulang SPM sebelum melanjutkan impor berikutnya.'
-          : message,
-      )
-      if (written > 0) await onImported()
-    } finally {
-      setImporting(false)
-    }
+      const hash=await importFileSha256(file)
+      const {data,error:saveError}=await aurekaSupabase.schema('aureka_quality').rpc('unified_spm_import',{
+        p_year:year,p_file_sha256:hash,p_rows:preview.rows.map(row=>({
+          indicator_id:row.indicator_id,room_id:row.room_id,period_month:row.period_month,input_json:row.input_json,notes:row.notes,
+        })),
+      })
+      if(saveError)throw saveError
+      const receipt=parseAtomicImportReceipt(data,preview.rows.length)
+      setResult(receipt)
+      setProgress(receipt.replayed?'File dan nilai yang sama sudah pernah diproses; tidak ditulis ulang.':'Commit selesai dan jumlah data terverifikasi.')
+      try { await onImported() } catch { setProgress('Commit selesai. Muat ulang halaman untuk memperbarui tampilan.') }
+    } catch(cause) {
+      setError(String((cause as any)?.message ?? cause)+' Jika koneksi terputus, periksa Pusat Impor; pengulangan file dan payload identik tidak menulis ulang data.')
+      setProgress('')
+    } finally {setImporting(false)}
   }
 
   if (!open || typeof document === 'undefined') return null
@@ -310,6 +271,7 @@ export default function SpmExcelImportDialog({
               </details>
             )}
 
+            {(preview.warnings.length>0 || preview.ignored_unmatched_rows>0) && <label style={{display:'flex',gap:8,alignItems:'start'}}><input type="checkbox" checked={reviewedWarnings} onChange={e=>setReviewedWarnings(e.target.checked)}/><span>Saya telah memeriksa catatan sumber dan memahami bahwa hanya nilai yang lolos pratinjau akan diimpor.</span></label>}
             <div className="spmImportPreview">
               <div><strong>Pratinjau nilai</strong><span>Periksa nilai sumber sebelum menyimpan.</span></div>
               <div className="spmImportTableScroll">
@@ -335,7 +297,7 @@ export default function SpmExcelImportDialog({
             </div>
 
             <p className="spmHelp">
-              Impor akan menulis ke tahun {year}. Bila indikator dan bulan sudah memiliki data, nilai lama akan diganti oleh nilai workbook. Status data hasil impor menjadi Menunggu Verifikasi.
+              Seluruh nilai disimpan dalam satu transaksi untuk tahun {year}. Data yang telah divalidasi tidak dapat ditimpa. Nilai identik tidak ditulis ulang; perubahan yang sah berstatus Menunggu Verifikasi.
             </p>
           </>
         )}
@@ -346,6 +308,8 @@ export default function SpmExcelImportDialog({
             <div><span>Total tersimpan</span><b>{result.written.toLocaleString('id-ID')}</b></div>
             <div><span>Data baru</span><b>{result.inserted.toLocaleString('id-ID')}</b></div>
             <div><span>Data diperbarui</span><b>{result.updated.toLocaleString('id-ID')}</b></div>
+            <div><span>Nilai identik / tidak diubah</span><b>{result.unchanged.toLocaleString('id-ID')}</b></div>
+            <small>Bukti transaksi: {result.batch_id}</small>
             <p>Nilai sudah dimuat ulang pada SPM tahun {year}. Status pengukuran hasil impor adalah Menunggu Verifikasi.</p>
           </div>
         )}
@@ -355,7 +319,7 @@ export default function SpmExcelImportDialog({
             {result ? 'Tutup' : 'Batal'}
           </button>
           {!result && (
-            <button type="button" className="spmPrimary" onClick={() => void saveImport()} disabled={!preview?.rows.length || parsing || importing}>
+            <button type="button" className="spmPrimary" onClick={() => void saveImport()} disabled={!preview?.rows.length || parsing || importing || ((preview.warnings.length>0 || preview.ignored_unmatched_rows>0) && !reviewedWarnings)}>
               {importing ? 'Mengimpor…' : 'Impor & perbarui data'}
             </button>
           )}
