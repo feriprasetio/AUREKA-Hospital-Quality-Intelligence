@@ -23,7 +23,14 @@ jobs:
           persist-credentials: false
       - name: Install pinned Gitleaks CLI
         run: |
-          GOBIN="$RUNNER_TEMP/bin" GOTOOLCHAIN=auto go install github.com/zricethezav/gitleaks/v8@v8.30.0
+          for attempt in 1 2 3; do
+            if GOBIN="$RUNNER_TEMP/bin" GOTOOLCHAIN=auto go install github.com/zricethezav/gitleaks/v8@v8.30.0; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 10))"; fi
+          done
+          echo "::error::Pinned Gitleaks installation failed after three attempts."
+          exit 1
       - name: Scan checked-out files
         run: |
           set +e
