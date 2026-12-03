@@ -10,6 +10,9 @@ import ContinuumReadTable,{type ReadTableColumn} from '@/components/workspace/Co
 import type {ReadGridColumn} from '@/lib/aureka/read-grid'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import SpmExcelImportDialog from '@/components/SpmExcelImportDialog'
+import SpmReportingMonitor from '@/components/SpmReportingMonitor'
+import {reportingMonths,reportingFrequency,centralInpatient,reportingRoomApplicable,SPM_REPORTING_PRESETS} from '@/lib/aureka/spm-schedule'
+import {latestClosedReportingPeriod,SPM_INPATIENT_ROOMS} from '@/lib/aureka/spm-reporting'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { readAllPages } from '@/lib/aureka/pagination'
 import {parseSpmSharedSource,type SpmSharedSource} from '@/lib/aureka/spm-source-contract'
@@ -50,7 +53,7 @@ type Measurement = {
   room_id: number | null
 }
 type Room = { id: number; name: string; code: string }
-type Tab = 'overview' | 'entry' | 'config'
+type Tab = 'overview' | 'entry' | 'config' | 'monitor'
 
 const q = () => aurekaSupabase.schema('aureka_quality')
 const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
@@ -99,6 +102,10 @@ function formatTarget(indicator: Indicator) {
   return op + ' ' + shown
 }
 function statusText(status: string) {
+  if (status === 'not_due') return 'Tidak terjadwal'
+  if (status === 'not_applicable') return 'Tidak berlaku untuk unit'
+  if (status === 'schedule_pending') return 'Jadwal perlu konfirmasi'
+  if (status === 'provisional') return 'Hasil sementara'
   if (status === 'met') return 'Memenuhi'
   if (status === 'not_met') return 'Belum memenuhi'
   if (status === 'unassessed') return 'Target belum ditetapkan'
@@ -130,6 +137,8 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const [tab, setTab] = useState<Tab>('overview')
   const [groupFilter, setGroupFilter] = useState('all')
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [monitorOpened,setMonitorOpened] = useState(false)
   const [indicators, setIndicators] = useState<Indicator[]>([])
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [rooms, setRooms] = useState<Room[]>([])
@@ -154,11 +163,14 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const configDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(configuring),onClose:()=>{if(!saving)setConfiguring(null)},closeOnEscape:!saving,lockScroll:true})
 
   const isManager = ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR'].includes(role || '')
+  const fullMonitorScope = isManager || role === 'DEWAN_PENGAWAS'
   const canConfigure = role === 'ADMIN' || role === 'PMKP'
   const canImport = role === 'ADMIN' || role === 'PMKP'
   const canEdit = (indicator: Indicator) => {
+    if (indicator.source_mode === 'quality_linked' || linkedOutsideScope(indicator)) return false
+    if (indicator.group_name==='Instalasi Rawat Inap'&&activeRoomId!=null&&!reportingRoomApplicable(indicator,activeRoomId))return false
     const accessRoomId = indicator.group_name === 'Instalasi Rawat Inap' ? activeRoomId : indicator.owner_room_id
-    if (indicator.group_name === 'Instalasi Rawat Inap' && accessRoomId == null) return isManager && indicator.source_mode === 'quality_denominator_linked'
+    if (indicator.group_name === 'Instalasi Rawat Inap' && accessRoomId == null) return isManager && (indicator.source_mode === 'quality_denominator_linked'||centralInpatient(indicator))
     return isManager || (role === 'PIC' && accessRoomId != null && rooms.some(room => Number(room.id) === Number(accessRoomId)))
   }
 
@@ -277,23 +289,28 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     return Array.from(seen.entries()).sort((a,b) => a[1] - b[1]).map(([name]) => name)
   }, [indicators])
 
-  const inpatientRoomIds = [22,23,24,25,26,27]
+  const inpatientRoomIds: readonly number[] = SPM_INPATIENT_ROOMS
   const activeRoomId = selectedRoomId
+  const linkedOutsideScope = (indicator: Indicator) => indicator.group_name === 'Instalasi Rawat Inap' && activeRoomId != null && (indicator.source_mode !== 'standalone'||!reportingRoomApplicable(indicator,activeRoomId))
+  const scheduled=(indicator:Indicator,m:number)=>reportingMonths(indicator)?.includes(m)??true
   const measurementKey = (indicator: Indicator, monthNumber: number) => indicator.id + ':' + monthNumber + ':' + ((indicator.group_name === 'Instalasi Rawat Inap' ? activeRoomId : null) ?? 'all')
   const measurementFor = (indicator: Indicator, monthNumber: number): Measurement | undefined => {
     if (indicator.group_name === 'Instalasi Rawat Inap' && activeRoomId == null) {
-      const unitRows = inpatientRoomIds.map(roomId => measurementMap.get(indicator.id + ':' + monthNumber + ':' + roomId)).filter(Boolean) as Measurement[]
-      if (!unitRows.length) return measurementMap.get(indicator.id + ':' + monthNumber + ':all')
+      if(centralInpatient(indicator))return isManager?measurementMap.get(indicator.id+':'+monthNumber+':all'):undefined
+      const unitRows = inpatientRoomIds.filter(id=>reportingRoomApplicable(indicator,id)&&rooms.some(room=>Number(room.id)===id)).map(roomId => measurementMap.get(indicator.id + ':' + monthNumber + ':' + roomId)).filter(Boolean) as Measurement[]
+      if (indicator.source_mode !== 'standalone' || !unitRows.length) return isManager ? measurementMap.get(indicator.id + ':' + monthNumber + ':all') : undefined
+      const usable = unitRows.filter(row => calculateSpmMonthly(indicator,row.input_json,null,monthNumber).value != null)
+      if (!usable.length || indicator.calculation_config?.method === 'manual_value') return undefined
       const input: Record<string, number> = {}
       const keys = inputKeys(indicator)
       for (const key of keys) {
         if (key === 'score_mean') {
-          const respondents = unitRows.reduce((sum,row) => sum + Number(row.input_json.respondents ?? 0), 0)
-          input.score_mean = respondents > 0 ? unitRows.reduce((sum,row) => sum + Number(row.input_json.score_mean ?? 0) * Number(row.input_json.respondents ?? 0), 0) / respondents : 0
+          const respondents = usable.reduce((sum,row) => sum + Number(row.input_json.respondents ?? 0), 0)
+          input.score_mean = respondents > 0 ? usable.reduce((sum,row) => sum + Number(row.input_json.score_mean ?? 0) * Number(row.input_json.respondents ?? 0), 0) / respondents : 0
           input.respondents = respondents
-        } else input[key] = unitRows.reduce((sum,row) => sum + Number(row.input_json[key] ?? 0), 0)
+        } else if (key !== 'respondents' || !keys.includes('score_mean')) input[key] = usable.reduce((sum,row) => sum + Number(row.input_json[key] ?? 0), 0)
       }
-      return { ...unitRows[0], input_json: input, room_id: null }
+      return { ...usable[0], input_json: input, room_id: null, status: usable.length === inpatientRoomIds.filter(id=>reportingRoomApplicable(indicator,id)).length && usable.every(row => row.status === 'validated') ? 'validated' : 'submitted' }
     }
     return measurementMap.get(measurementKey(indicator, monthNumber))
   }
@@ -318,16 +335,17 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         const m = index + 1
         const saved = measurementFor(indicator, m)
         const input = saved?.input_json ?? {}
-        const monthResult = calculateSpmMonthly(indicator, input, sourceSummary, m)
+        const applicable = !linkedOutsideScope(indicator) && scheduled(indicator,m)
+        const monthResult = calculateSpmMonthly(indicator, applicable ? input : {}, applicable ? sourceSummary : null, m)
         monthly.set(indicator.id + ':' + m, monthResult)
         return monthResult
       })
-      annual.set(indicator.id, aggregateSpmMonths(indicator, months))
+      annual.set(indicator.id, aggregateSpmMonths(indicator, months.filter(row=>scheduled(indicator,row.month))))
     }
     return { monthly, annual }
-  }, [indicators, measurementMap, sourceSummary, selectedRoomId])
+  }, [indicators, measurementMap, sourceSummary, selectedRoomId, rooms, isManager])
 
-  const visibleIndicators = useMemo(() => {
+  const scopedIndicators = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('id-ID')
     return indicators.filter(item =>
       (groupFilter === 'all' || item.group_name === groupFilter) &&
@@ -335,22 +353,38 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     )
   }, [indicators, groupFilter, search])
 
+  const displayStatus = (indicator: Indicator, annual = false) => {
+    if (linkedOutsideScope(indicator)) return 'not_applicable'
+    if(reportingMonths(indicator)===null)return 'schedule_pending'
+    if(!annual&&!scheduled(indicator,month)||annual&&reportingMonths(indicator)?.length===0)return 'not_due'
+    const result = annual ? calculations.annual.get(indicator.id) : calculations.monthly.get(indicator.id + ':' + month)
+    if (result?.status === 'invalid') return 'invalid'
+    if (result?.value != null && indicator.source_mode !== 'standalone') return 'provisional'
+    if (result?.value != null && indicator.group_name==='Instalasi Rawat Inap' && activeRoomId==null && !centralInpatient(indicator)) {
+      const periods=annual?Array.from({length:12},(_,i)=>i+1).filter(m=>calculations.monthly.get(indicator.id+':'+m)?.value!=null):[month]
+      if(periods.some(m=>inpatientRoomIds.filter(id=>reportingRoomApplicable(indicator,id)).some(id=>{const row=measurementMap.get(indicator.id+':'+m+':'+id);return !row||calculateSpmMonthly(indicator,row.input_json,null,m).value==null}))) return 'provisional'
+    }
+    return result?.status ?? 'no_data'
+  }
+  const visibleIndicators = tab === 'overview' && statusFilter !== 'all' ? scopedIndicators.filter(item => displayStatus(item) === statusFilter) : scopedIndicators
   const currentStats = useMemo(() => {
-    const values = indicators.map(item => calculations.monthly.get(item.id + ':' + month)?.status ?? 'no_data')
+    const values = scopedIndicators.map(item => displayStatus(item))
     return {
-      total: indicators.length,
+      total: values.filter(v=>!['not_due','not_applicable','schedule_pending'].includes(v)).length,
+      excluded: values.filter(v=>['not_due','not_applicable','schedule_pending'].includes(v)).length,
+      provisional: values.filter(value => value === 'provisional').length,
       met: values.filter(value => value === 'met').length,
       notMet: values.filter(value => value === 'not_met').length,
       noData: values.filter(value => value === 'no_data').length,
       invalid: values.filter(value => value === 'invalid').length,
       unassessed: values.filter(value => value === 'unassessed').length,
     }
-  }, [indicators, calculations, month])
+  }, [scopedIndicators, calculations, month, selectedRoomId])
 
   const annualStats = useMemo(() => {
-    const values = indicators.map(item => calculations.annual.get(item.id)?.status ?? 'no_data')
-    return { total: indicators.length, met: values.filter(value => value === 'met').length, notMet: values.filter(value => value === 'not_met').length, noData: values.filter(value => value === 'no_data').length, invalid: values.filter(value => value === 'invalid').length, unassessed: values.filter(value => value === 'unassessed').length }
-  }, [indicators, calculations])
+    const values = scopedIndicators.map(item => displayStatus(item,true))
+    return { total: values.filter(v=>!['not_due','not_applicable','schedule_pending'].includes(v)).length, excluded: values.filter(v=>['not_due','not_applicable','schedule_pending'].includes(v)).length, provisional: values.filter(value => value === 'provisional').length, met: values.filter(value => value === 'met').length, notMet: values.filter(value => value === 'not_met').length, noData: values.filter(value => value === 'no_data').length, invalid: values.filter(value => value === 'invalid').length, unassessed: values.filter(value => value === 'unassessed').length }
+  }, [scopedIndicators, calculations, selectedRoomId, month])
   const displayStats = tab === 'entry' ? annualStats : currentStats
 
   const openEdit = (indicator: Indicator) => {
@@ -360,6 +394,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     inputKeys(indicator).forEach(key => { values[key] = initial[key] == null ? '' : String(initial[key]) })
     setEditValues(values)
     setEditNotes(saved?.notes ?? '')
+    if (!canEdit(indicator)) return
     setEditing(indicator)
     setNotice('')
   }
@@ -372,7 +407,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         ? 'Numerator tidak boleh melebihi denominator dari Indikator Mutu.' : ''
     }
     if (['ratio', 'time_average', 'no_event_rate'].includes(method) && !(input.denominator > 0)) return 'Denominator harus lebih besar dari nol.'
-    if (method === 'no_event_rate' && input.numerator > input.denominator) return 'Numerator tidak boleh melebihi denominator.'
+    if (calculateSpmMonthly(indicator,input,sourceSummary,periodMonth).status === 'invalid') return 'Nilai pengukuran tidak sesuai dengan formula atau satuan indikator.'
     if (method === 'score_to_percent') {
       if (!(input.respondents > 0)) return 'Jumlah responden harus lebih besar dari nol.'
       const scale = Number(indicator.calculation_config?.scale_max ?? 4)
@@ -382,7 +417,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   }
 
   const saveMeasurement = async () => {
-    if (!editing || saving || loading || error || !canEdit(editing)) return
+    if (!editing || saving || loading || error || !canEdit(editing)||!scheduled(editing,month)) return
     const next: Record<string, number> = {}
     for (const key of inputKeys(editing)) {
       const value = asNumber(editValues[key])
@@ -430,12 +465,13 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     if (saving || loading || error) return
     const payload: Array<Record<string, unknown>> = []
     const savedDraftKeys: string[] = []
-    for (const indicator of visibleIndicators) {
+    for (const indicator of indicators) {
       if (!canEdit(indicator) || indicator.source_mode === 'quality_linked') continue
       const isInpatient = indicator.group_name === 'Instalasi Rawat Inap'
       const roomId = isInpatient ? activeRoomId : null
-      if (isInpatient && (roomId == null) !== (indicator.source_mode === 'quality_denominator_linked')) continue
+      if (isInpatient && (roomId == null) !== (indicator.source_mode === 'quality_denominator_linked'||centralInpatient(indicator))) continue
       for (let m = 1; m <= 12; m++) {
+        if(!scheduled(indicator,m))continue
         const keys = inputKeys(indicator)
         const draftKeys = keys.map(key => annualDraftKey(indicator, m, key))
         if (!draftKeys.some(key => key in annualDrafts)) continue
@@ -483,6 +519,8 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     if (!canConfigure) return
     const cfg = indicator.calculation_config ?? {}
     setConfigForm({
+      owner_room_id: String(indicator.owner_room_id ?? ''),
+      reporting_months: reportingMonths(indicator)?.join(',') ?? 'unknown',
       method: String(cfg.method ?? 'ratio'),
       multiplier: String(cfg.multiplier ?? 1),
       scale_max: String(cfg.scale_max ?? 4),
@@ -515,6 +553,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     const calculationConfig = {
       ...(configuring.calculation_config ?? {}),
       method,
+      reporting_months:configForm.reporting_months==='unknown'?null:configForm.reporting_months===''?[]:configForm.reporting_months.split(',').map(Number),
       multiplier,
       scale_max: asNumber(configForm.scale_max) ?? 4,
       aggregation: configForm.aggregation,
@@ -524,6 +563,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     setNotice('')
     try {
       const { error: configError } = await q().from('spm_indicators').update({
+        ...(configuring.group_name !== 'Instalasi Rawat Inap' ? {owner_room_id: configForm.owner_room_id ? Number(configForm.owner_room_id) : null} : {}),
         calculation_config: calculationConfig,
         target_operator: configForm.target_operator,
         target_value: targetValue,
@@ -549,8 +589,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   if (error) return <AsyncStatePanel state="error" title="Modul SPM belum siap" description={error} retrying={loading} onRetry={() => void load()} compact />
 
   const monthlyStatus=(indicator:Indicator)=>{
-    const linkedUnsupported=indicator.source_mode!=='standalone'&&indicator.group_name==='Instalasi Rawat Inap'&&activeRoomId!=null
-    return linkedUnsupported?'Belum dapat dinilai':statusText(calculations.monthly.get(indicator.id+':'+month)?.status??'no_data')
+    return statusText(displayStatus(indicator))
   }
   // Do not compare unlike numerical units (percentage, duration, count) in a single sort.
   const monthlyColumns:readonly ReadGridColumn<Indicator>[]=[
@@ -560,11 +599,13 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   ]
   const monthlyDisplay:readonly ReadTableColumn<Indicator>[]=[
     {id:'code',label:'Kode',required:true,cell:r=><code>{r.code}</code>},
-    {id:'title',label:'Indikator / kelompok',required:true,cell:r=><><strong>{r.title}</strong><small>{r.group_name}</small></>},
-    {id:'achievement',label:'Capaian',required:true,cell:indicator=>{const linkedUnsupported=indicator.source_mode!=='standalone'&&indicator.group_name==='Instalasi Rawat Inap'&&activeRoomId!=null;return linkedUnsupported?'Sumber per unit belum dipetakan':formatResult(indicator,calculations.monthly.get(indicator.id+':'+month)?.value)}},
+    {id:'title',label:'Indikator / kelompok',required:true,cell:r=><><strong>{r.title}</strong><small>{r.group_name} · {reportingFrequency(r)}</small></>},
+    {id:'achievement',label:'Capaian',required:true,cell:indicator=>{const linkedUnsupported=indicator.source_mode!=='standalone'&&indicator.group_name==='Instalasi Rawat Inap'&&activeRoomId!=null;return linkedUnsupported?'Sumber per unit belum dipetakan':linkedOutsideScope(indicator)?'Tidak berlaku untuk unit ini':!scheduled(indicator,month)?'Tidak terjadwal':formatResult(indicator,calculations.monthly.get(indicator.id+':'+month)?.value)}},
     {id:'target',label:'Target',required:true,cell:formatTarget},
     {id:'status',label:'Status',required:true,cell:monthlyStatus},
-    {id:'source',label:'Sumber',cell:sourceText}
+    {id:'source',label:'Sumber',cell:sourceText},
+    {id:'verification',label:'Verifikasi',required:true,cell:r=>{if(r.source_mode!=='standalone')return 'Sumber terhubung'; const saved=measurementFor(r,month);return saved?.status==='validated'?'Tervalidasi':saved?.status==='submitted'?'Menunggu verifikasi':saved?.status==='draft'?'Draf':'-'}},
+    {id:'action',label:'Aksi',required:true,cell:r=>canEdit(r)&&scheduled(r,month)?<button className="spmAction" type="button" onClick={()=>openEdit(r)}>{measurementFor(r,month)?'Ubah data':'Isi data'}</button>:<span className="spmLocked">Baca-saja</span>}
   ]
   return (
     <section className="spmWorkspace">
@@ -590,7 +631,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
               aria-label="Tahun pengukuran SPM"
             />
           </label>
-          {tab === 'overview' && <label>Bulan
+          {(tab === 'overview' || tab === 'monitor') && <label>Bulan
             <select value={month} disabled={saving || !!editing} onChange={event => setMonth(Number(event.target.value))}>
               {MONTHS.map((name,index) => <option key={name} value={index+1}>{name}</option>)}
             </select>
@@ -603,33 +644,34 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       {!loading&&sourceSummary&&<div className="spmNotice" role="status"><strong>Data sementara:</strong> capaian visite merupakan gabungan lintas unit; penyebut pasien jatuh masih dihitung per catatan rawat inap, bukan per pasien berbeda. <details className="workspaceUserHelp"><summary>Rincian sumber perhitungan</summary><p>Visite memakai 11 profil indikator mutu. {sourceSummary.visite.reduce((n,m)=>n+m.ready_records,0).toLocaleString('id-ID')} catatan siap ditinjau dan {sourceSummary.visite.reduce((n,m)=>n+m.validated_records,0).toLocaleString('id-ID')} catatan tervalidasi masuk perhitungan. Rekap ini bukan capaian per unit.</p></details></div>}
       {notice && <div className="spmNotice" role="status">{notice}</div>}
 
-      <ContinuumSummary enabled={dataFirst} label="Ringkasan capaian SPM"><div className="spmKpis">
-        <article><span>Total indikator</span><strong>{displayStats.total}</strong><small>Master SPM {year}</small></article>
-        <article className="positive"><span>Memenuhi standar</span><strong>{displayStats.met}</strong><small>{tab === 'entry' ? 'Agregat Januari–Desember' : MONTHS[month-1]}</small></article>
-        <article className="negative"><span>Belum memenuhi</span><strong>{displayStats.notMet}</strong><small>Perlu tindak lanjut</small></article>
-        <article><span>Belum ada data</span><strong>{displayStats.noData}</strong><small>{displayStats.invalid} perlu koreksi · {displayStats.unassessed} tanpa target</small></article>
-      </div></ContinuumSummary>
+      {tab!=='monitor' && <ContinuumSummary enabled={dataFirst} label="Ringkasan capaian SPM"><div className="spmKpis">
+        <article><span>Indikator terjadwal dalam cakupan</span><strong>{displayStats.total}</strong><small>{displayStats.excluded} tidak terjadwal, tidak berlaku atau perlu konfirmasi</small></article>
+        <article className="positive"><span>Memenuhi target (numerik)</span><strong>{displayStats.met}</strong><small>{tab === 'entry' ? 'Agregat Januari–Desember' : MONTHS[month-1]}</small></article>
+        <article className="negative"><span>Belum memenuhi target</span><strong>{displayStats.notMet}</strong><small>Perlu tindak lanjut</small></article>
+        <article><span>Belum ada data</span><strong>{displayStats.noData}</strong><small>{displayStats.invalid} perlu koreksi · {displayStats.unassessed} tanpa target · {displayStats.provisional} hasil sementara</small></article>
+      </div></ContinuumSummary>}
 
       <nav className="spmTabs" aria-label="Navigasi Standar Pelayanan Minimal">
         {([
-          ['overview','Ringkasan'],
-          ['entry','Input & Monitoring'],
-          ['config','Konfigurasi Perhitungan'],
+          ['overview','Capaian bulanan'],
+          ['monitor','Monitoring pelaporan'],
+          ['entry','Rekap & input tahunan'],
+          ['config','Master indikator'],
         ] as Array<[Tab,string]>).map(([id,label]) =>
-          <button type="button" key={id} className={tab===id?'active':''} onClick={() => setTab(id)}>{label}</button>
+          <button type="button" key={id} className={tab===id?'active':''} aria-current={tab===id?'page':undefined} disabled={saving} onClick={() => {if(id==='monitor'&&!monitorOpened){const latest=latestClosedReportingPeriod();if(year===initialYear&&latest.year===year)setMonth(latest.month);setMonitorOpened(true)}setTab(id)}}>{label}</button>
         )}
       </nav>
 
-      <div className="spmFilters">
+      {tab!=='monitor' && <div className="spmFilters">
         <label>Kelompok pelayanan
           <select value={groupFilter} disabled={saving || !!editing} onChange={event => setGroupFilter(event.target.value)}>
             <option value="all">Seluruh kelompok pelayanan</option>
             {groups.map(name => <option key={name} value={name}>{name}</option>)}
           </select>
         </label>
-        {groupFilter === 'Instalasi Rawat Inap' && <label>Unit rawat inap
+        {(groupFilter === 'Instalasi Rawat Inap' || groupFilter === 'all') && rooms.some(room=>inpatientRoomIds.includes(Number(room.id))) && <label>Cakupan rawat inap
           <select value={selectedRoomId ?? 'all'} disabled={saving || !!editing} onChange={event => setSelectedRoomId(event.target.value === 'all' ? null : Number(event.target.value))}>
-            {(isManager || rooms.filter(room => inpatientRoomIds.includes(Number(room.id))).length > 1) && <option value="all">Semua unit — rekap instalasi</option>}
+            {(isManager || rooms.filter(room => inpatientRoomIds.includes(Number(room.id))).length > 1) && <option value="all">Rekap unit yang dapat diakses</option>}
             <option value="" disabled>Pilih unit rawat inap</option>
             {rooms.filter(room => inpatientRoomIds.includes(Number(room.id))).map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
           </select>
@@ -637,26 +679,29 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         <label className="spmSearch">Cari indikator
           <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Nama atau kode indikator..." />
         </label>
+        {tab==='overview' && <label>Status capaian<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>{[['all','Semua status'],['met','Memenuhi target'],['not_met','Belum memenuhi'],['no_data','Belum ada data'],['invalid','Perlu koreksi'],['unassessed','Tanpa target'],['provisional','Hasil sementara'],['not_due','Tidak terjadwal'],['not_applicable','Tidak berlaku'],['schedule_pending','Jadwal perlu konfirmasi']].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>}
         <span className="spmCount">{visibleIndicators.length} dari {indicators.length} indikator</span>
-      </div>
+      </div>}
+
+      {tab==='monitor' && <SpmReportingMonitor key={year+":"+month} year={year} month={month} indicators={indicators} measurements={measurements} rooms={rooms} canConfigure={canConfigure} fullScope={fullMonitorScope} onRefresh={()=>void load()} onOpenIndicator={(i,roomId)=>{setGroupFilter(i.group_name);setSearch(i.code);setStatusFilter('all');if(i.group_name==='Instalasi Rawat Inap')setSelectedRoomId(roomId||null);setTab('overview')}} onConfigure={i=>{const item=indicators.find(row=>row.id===i.id);if(item)openConfig(item)}}/>}
 
       {tab === 'overview' && (
         <div className="spmOverview">
           <div className="spmOverviewIntro">
-            <div><strong>Capaian {MONTHS[month-1]} {year}</strong><span>Status dihitung dari data yang tersedia. Data kosong tidak dianggap 0% atau memenuhi target.</span></div>
+            <div><strong>Capaian {MONTHS[month-1]} {year}</strong><span>Status target numerik berbeda dari status verifikasi. Data kosong tidak dianggap 0%. Rekap rawat inap hanya mencakup unit yang dapat diakses.</span></div>
 
           </div>
           <div className="spmOverviewActions" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" className="spmPrimary" onClick={() => {setGroupFilter('all');setTab('entry')}}>Lihat Rekapan SPM</button>
             {canConfigure && <button type="button" className="spmSecondary" onClick={() => setTab('config')}>Lihat Konfigurasi Perhitungan</button>}
           </div>
-          {dataFirst&&<ContinuumReadGrid key={JSON.stringify([year,month,activeRoomId,groupFilter])} rows={visibleIndicators} columns={monthlyColumns} display={monthlyDisplay} label="Kontrol capaian SPM" showSearch={false}>{(page,_filtered,keys)=><WorkspaceTableViewport dataFirst label="Capaian SPM bulanan" className="spmTableScroll"><ContinuumReadTable rows={page} columns={monthlyDisplay} keys={keys} rowKey={r=>r.id} marker disableDomSort empty="Tidak ada indikator sesuai filter."/></WorkspaceTableViewport>}</ContinuumReadGrid>}
+          {<ContinuumReadGrid key={JSON.stringify([year,month,activeRoomId,groupFilter,statusFilter,search])} rows={visibleIndicators} columns={monthlyColumns} display={monthlyDisplay} label="Kontrol capaian SPM" showSearch={false}>{(page,_filtered,keys)=><WorkspaceTableViewport dataFirst label="Capaian SPM bulanan" className="spmTableScroll"><ContinuumReadTable rows={page} columns={monthlyDisplay} keys={keys} rowKey={r=>r.id} marker disableDomSort empty="Tidak ada indikator sesuai filter."/></WorkspaceTableViewport>}</ContinuumReadGrid>}
           <ContinuumSummary enabled={dataFirst} label="Ringkasan kelompok pelayanan"><div className="spmGroupGrid">
             {groups.filter(name => groupFilter==='all' || name===groupFilter).map(name => {
-              const items = indicators.filter(item => item.group_name === name)
-              const met = items.filter(item => calculations.monthly.get(item.id+':'+month)?.status==='met').length
-              const missing = items.filter(item => calculations.monthly.get(item.id+':'+month)?.status==='no_data').length
-              return <button type="button" key={name} className="spmGroupCard" onClick={() => {setGroupFilter(name);setTab('entry')}}>
+              const items = scopedIndicators.filter(item => item.group_name === name && !['not_due','not_applicable','schedule_pending'].includes(displayStatus(item)))
+              const met = items.filter(item => displayStatus(item)==='met').length
+              const missing = items.filter(item => displayStatus(item)==='no_data').length
+              return <button type="button" key={name} className="spmGroupCard" onClick={() => {setGroupFilter(name);setStatusFilter('all')}}>
                 <span>{name}</span><strong>{met} / {items.length}</strong><small>{missing} belum ada data</small>
                 <span className="spmMiniTrack"><i style={{width:(items.length ? met/items.length*100 : 0)+'%'}} /></span>
               </button>
@@ -676,7 +721,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
             <table>
               <thead><tr>
                 <th>Kode</th><th>Indikator / kelompok</th>
-                {tab==='entry' ? <>{MONTHS.map(name => <th key={name}>{name.slice(0,3)}</th>)}<th>Target</th><th>Sumber</th></> : <><th>Target</th><th>Metode aktif</th><th>Definisi N / D</th><th>Sumber</th><th>Aksi</th></>}
+                {tab==='entry' ? <>{MONTHS.map(name => <th key={name}>{name.slice(0,3)}</th>)}<th>Capaian tahunan</th><th>Target</th><th>Sumber</th></> : <><th>Target</th><th>Metode aktif</th><th>Definisi N / D</th><th>Penanggung jawab</th><th>Sumber</th><th>Aksi</th></>}
               </tr></thead>
               <tbody>
                 {visibleIndicators.map(indicator => {
@@ -689,25 +734,26 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
                         const monthNumber = index + 1
                         const rowMeasurement = measurementFor(indicator, monthNumber)
                         const keys = inputKeys(indicator)
-                        const roomMissing = indicator.group_name === 'Instalasi Rawat Inap' && activeRoomId == null && indicator.source_mode !== 'quality_denominator_linked'
-                        const linkedRoomUnsupported = indicator.source_mode !== 'standalone' && indicator.group_name === 'Instalasi Rawat Inap' && activeRoomId != null
+                        const roomMissing = indicator.group_name === 'Instalasi Rawat Inap' && activeRoomId == null && indicator.source_mode !== 'quality_denominator_linked'&&!centralInpatient(indicator)
+                        const linkedRoomUnsupported = linkedOutsideScope(indicator)
                         return <td className="spmAnnualCell" key={name}>
-                          {keys.length === 0 ? <span className="spmLocked">Otomatis</span> : linkedRoomUnsupported ? <span className="spmLocked" title="Denominator per unit belum tersedia">Sumber per unit belum dipetakan</span> : keys.map(key => <input key={key} aria-label={indicator.code + ' ' + name + ' ' + key} type="number" min="0" step="any" placeholder={key==='numerator'?'N':key==='denominator'?'D':key==='score_mean'?'Skor':key==='respondents'?'n':'Nilai'} disabled={saving || !canChange || roomMissing} value={annualDrafts[annualDraftKey(indicator, monthNumber, key)] ?? String(rowMeasurement?.input_json?.[key] ?? '')} onChange={event => setAnnualDrafts(current => ({...current,[annualDraftKey(indicator, monthNumber, key)]:event.target.value}))} />)}
-                          {!linkedRoomUnsupported && (() => { const result = calculations.monthly.get(indicator.id + ':' + monthNumber); return result ? <small className="spmAnnualResult">{formatResult(indicator,result.value)} · {statusText(result.status)}</small> : null })()}
+                          {!scheduled(indicator,monthNumber)?<span className="spmLocked">Tidak terjadwal</span>:keys.length === 0 ? <span className="spmLocked">Otomatis</span> : linkedRoomUnsupported ? <span className="spmLocked" title="Denominator per unit belum tersedia">Sumber per unit belum dipetakan</span> : keys.map(key => <input key={key} aria-label={indicator.code + ' ' + name + ' ' + key} type="number" min="0" step="any" placeholder={key==='numerator'?'N':key==='denominator'?'D':key==='score_mean'?'Skor':key==='respondents'?'n':'Nilai'} disabled={saving || !canChange || roomMissing} value={annualDrafts[annualDraftKey(indicator, monthNumber, key)] ?? String(rowMeasurement?.input_json?.[key] ?? '')} onChange={event => setAnnualDrafts(current => ({...current,[annualDraftKey(indicator, monthNumber, key)]:event.target.value}))} />)}
+                          {!linkedRoomUnsupported && scheduled(indicator,monthNumber) && (() => { const result = calculateSpmMonthly(indicator,Object.fromEntries(keys.map(key=>[key,annualDrafts[annualDraftKey(indicator,monthNumber,key)] ?? rowMeasurement?.input_json?.[key]])),sourceSummary,monthNumber); return result ? <small className="spmAnnualResult">{formatResult(indicator,result.value)} · {indicator.source_mode!=='standalone' && result.value!=null?'Hasil sementara':statusText(result.status)}</small> : null })()}
                           {rowMeasurement?.status === 'validated' && <small className="spmValidatedMark">Tervalidasi</small>}
                         </td>
                       })}
-                      <td>{formatTarget(indicator)}</td><td><span className="spmSource">{sourceText(indicator)}</span></td>
+                      <td><strong>{formatResult(indicator,calculations.annual.get(indicator.id)?.value)}</strong><small>{(reportingMonths(indicator)??Array.from({length:12},(_,i)=>i+1)).map(m=>calculations.monthly.get(indicator.id+':'+m)?.value).filter(v=>v!=null).length}/{reportingMonths(indicator)?.length??12} periode tersedia · {statusText(displayStatus(indicator,true))}</small></td><td>{formatTarget(indicator)}</td><td><span className="spmSource">{sourceText(indicator)}</span></td>
                     </> : <>
                       <td>{formatTarget(indicator)}</td>
-                      <td>{methodLabel(indicator.calculation_config?.method)}</td>
+                      <td>{methodLabel(indicator.calculation_config?.method)}<small>{reportingFrequency(indicator)}</small></td>
                       <td className="spmDefinition"><span>N: {indicator.numerator_definition || '-'}</span><span>D: {indicator.denominator_definition || '-'}</span></td>
+                      <td>{indicator.group_name==='Instalasi Rawat Inap'?'Cakupan unit rawat inap':rooms.find(room=>Number(room.id)===Number(indicator.owner_room_id))?.name ?? 'Belum ditetapkan'}</td>
                       <td><span className="spmSource">{sourceText(indicator)}</span></td>
                       <td>{canConfigure ? <button type="button" className="spmAction" onClick={() => openConfig(indicator)}>Atur formula</button> : <span className="spmLocked">Baca-saja</span>}</td>
                     </>}
                   </tr>
                 })}
-                {!visibleIndicators.length && <tr><td colSpan={tab==='entry'?16:7} className="spmEmpty">Tidak ada indikator yang cocok dengan filter.</td></tr>}
+                {!visibleIndicators.length && <tr><td colSpan={tab==='entry'?17:8} className="spmEmpty">Tidak ada indikator yang cocok dengan filter.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -756,6 +802,8 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
             <header><div><span>Konfigurasi perhitungan</span><h2>{configuring.title}</h2><small>{configuring.code} · perubahan dicatat dalam audit log</small></div><button type="button" onClick={() => setConfiguring(null)} aria-label="Tutup">×</button></header>
             {configuring.source_mode!=='standalone' && <div className="spmLockedBox">Sumber data indikator ini dikunci sesuai integrasi mutu yang telah ditetapkan. Target dan pengali tetap dapat disesuaikan oleh Admin/PMKP.</div>}
             <div className="spmConfigGrid">
+              <label className="spmField">Frekuensi pelaporan<select value={configForm.reporting_months} onChange={event=>setConfigForm(current=>({...current,reporting_months:event.target.value}))}><option value="unknown">Perlu konfirmasi</option><option value="">Tidak wajib</option>{SPM_REPORTING_PRESETS.map(p=><option key={p.label} value={p.months.join(',')}>{p.label}</option>)}{configForm.reporting_months!=='unknown'&&configForm.reporting_months!==''&&!SPM_REPORTING_PRESETS.some(p=>p.months.join(',')===configForm.reporting_months)&&<option value={configForm.reporting_months}>Jadwal khusus ({configForm.reporting_months})</option>}</select></label>
+              {configuring.group_name!=='Instalasi Rawat Inap' && <label className="spmField">Unit penanggung jawab<select value={configForm.owner_room_id} onChange={event=>setConfigForm(current=>({...current,owner_room_id:event.target.value}))}><option value="">Belum ditetapkan</option>{rooms.map(room=><option key={room.id} value={room.id}>{room.name}</option>)}</select></label>}
               <label className="spmField">Metode perhitungan
                 <select value={configForm.method} disabled={configuring.source_mode!=='standalone'} onChange={event => setConfigForm(current => ({...current,method:event.target.value}))}>
                   {METHODS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}

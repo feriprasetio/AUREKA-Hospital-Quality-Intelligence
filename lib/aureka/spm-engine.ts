@@ -32,6 +32,7 @@ export type SpmMonthlyResult = {
 
 function finite(value: unknown): number | null {
   if (value == null || String(value).trim() === '') return null
+  if (typeof value !== 'number' && typeof value !== 'string') return null
   const normalized = typeof value === 'string' ? value.trim().replace(',', '.') : value
   const result = Number(normalized)
   return Number.isFinite(result) ? result : null
@@ -58,7 +59,7 @@ function result(
   source: 'manual' | 'quality',
   invalid = false,
 ): SpmMonthlyResult {
-  const targetMet = compareSpmTarget(value, indicator.target_operator, indicator.target_value)
+  const targetMet = invalid ? null : compareSpmTarget(value, indicator.target_operator, indicator.target_value)
   const status: SpmMonthlyResult['status'] =
     invalid ? 'invalid' : value == null ? 'no_data' : targetMet == null ? 'unassessed' : targetMet ? 'met' : 'not_met'
   return { month, numerator, denominator, value, target_met: targetMet, status, source, input }
@@ -103,7 +104,7 @@ export function calculateSpmMonthly(
     const numerator = finite(values.numerator)
     const denominator = finite(values.denominator)
     if (numerator == null || denominator == null || denominator <= 0 || numerator < 0 || numerator > denominator) {
-      return result(indicator, month, values, numerator, denominator, null, 'manual', numerator != null && denominator != null && numerator > denominator)
+      return result(indicator, month, values, numerator, denominator, null, 'manual', (numerator != null && numerator < 0) || (denominator != null && denominator < 0) || (numerator != null && denominator != null && numerator > denominator))
     }
     return result(indicator, month, values, numerator, denominator, numerator / denominator * multiplier, 'manual')
   }
@@ -113,7 +114,7 @@ export function calculateSpmMonthly(
     const respondents = finite(values.respondents)
     const scaleMax = finite(config.scale_max) ?? 4
     if (score == null || respondents == null || respondents <= 0 || scaleMax <= 0 || score < 0 || score > scaleMax) {
-      return result(indicator, month, values, null, respondents, null, 'manual', score != null && scaleMax > 0 && score > scaleMax)
+      return result(indicator, month, values, null, respondents, null, 'manual', (score != null && (score < 0 || score > scaleMax)) || (respondents != null && respondents < 0) || scaleMax <= 0)
     }
     const numerator = score * respondents
     const denominator = scaleMax * respondents
@@ -122,13 +123,16 @@ export function calculateSpmMonthly(
 
   if (method === 'manual_value') {
     const value = finite(values.value)
-    return result(indicator, month, values, value, value == null ? null : 1, value, 'manual')
+    return result(indicator, month, values, value, value == null ? null : 1, value != null && value < 0 ? null : value, 'manual', value != null && value < 0)
   }
 
   const numerator = finite(values.numerator)
   const denominator = finite(values.denominator)
-  if (numerator == null || denominator == null || denominator <= 0 || numerator < 0) {
-    return result(indicator, month, values, numerator, denominator, null, 'manual')
+  const unit = String(config.result_unit ?? indicator.unit_of_measure ?? '').toLowerCase()
+  const bounded = method === 'ratio' && ['proporsi','proportion','persen','percentage','%'].includes(unit)
+  const invalid = (numerator != null && numerator < 0) || (denominator != null && denominator < 0) || (bounded && numerator != null && denominator != null && numerator > denominator)
+  if (numerator == null || denominator == null || denominator <= 0 || invalid) {
+    return result(indicator, month, values, numerator, denominator, null, 'manual', invalid)
   }
   return result(indicator, month, values, numerator, denominator, numerator / denominator * multiplier, 'manual')
 }
