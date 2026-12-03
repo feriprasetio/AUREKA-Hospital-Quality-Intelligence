@@ -613,7 +613,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         <div>
 
           <h1>{tab === 'entry' ? 'Logbook Standar Pelayanan Minimal' : 'Standar Pelayanan Minimal'}</h1>
-          <p>Pemantauan standar pelayanan, pencatatan bulanan, dan evaluasi capaian tahunan rumah sakit.</p>
+          <p>Pantau pemenuhan standar pelayanan rumah sakit.</p>
         </div>
         <div className="spmHeroFilters">
           <label>Tahun
@@ -641,7 +641,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       </header>
 
       {sourceWarning && <div className="spmNotice warning">{sourceWarning}</div>}
-      {!loading&&sourceSummary&&<div className="spmNotice" role="status">Data visite dan pasien jatuh terhubung dengan Indikator Mutu. Hasil lintas unit bersifat sementara; denominator pasien jatuh berbasis record episode, belum pasien unik.</div>}
+      {!loading&&sourceSummary&&<div className="spmNotice" role="status"><strong>Data sementara:</strong> capaian visite merupakan gabungan lintas unit; penyebut pasien jatuh masih dihitung per catatan rawat inap, bukan per pasien berbeda. <details className="workspaceUserHelp"><summary>Rincian sumber perhitungan</summary><p>Visite memakai 11 profil indikator mutu. {sourceSummary.visite.reduce((n,m)=>n+m.ready_records,0).toLocaleString('id-ID')} catatan siap ditinjau dan {sourceSummary.visite.reduce((n,m)=>n+m.validated_records,0).toLocaleString('id-ID')} catatan tervalidasi masuk perhitungan. Rekap ini bukan capaian per unit.</p></details></div>}
       {notice && <div className="spmNotice" role="status">{notice}</div>}
 
       {tab!=='monitor' && <ContinuumSummary enabled={dataFirst} label="Ringkasan capaian SPM"><div className="spmKpis">
@@ -768,12 +768,12 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
               <div className="spmLinkedBox">
                 <span>Denominator otomatis dari Indikator Mutu</span>
                 <strong>{fmtNumber(sourceSummary?.falls?.find(item => Number(item.month)===month)?.denominator,0)} record</strong>
-                <small>Jumlah record episode pada unit sumber rawat inap berstatus Siap Ditinjau atau Tervalidasi; belum dideduplikasi menjadi pasien unik.</small>
+                <small>Jumlah catatan rawat inap siap ditinjau atau tervalidasi, bukan jumlah pasien berbeda.</small>
               </div>
               <label className="spmField">Jumlah pasien yang tidak mengalami kejadian jatuh yang berakibat kecacatan atau kematian (numerator)
                 <input type="number" min="0" step="1" value={editValues.numerator ?? ''} onChange={event => setEditValues(current => ({...current,numerator:event.target.value}))} required />
               </label>
-              <p className="spmHelp">Numerator diinput manual pada SPM. Denominator sementara diambil dari jumlah record episode rawat inap yang dicatat pada Indikator Mutu; kesetaraan kohort pasien unik harus diverifikasi. Nilai numerator tidak boleh melebihi denominator.</p>
+              <p className="spmHelp">Isi pembilang secara manual. Penyebut sementara berasal dari catatan rawat inap pada Indikator Mutu dan perlu diperiksa terhadap jumlah pasien berbeda. Pembilang tidak boleh melebihi penyebut.</p>
             </> : <>
               {inputKeys(editing).map(key => {
                 const label = key==='numerator' ? editing.numerator_definition || 'Numerator (N)'

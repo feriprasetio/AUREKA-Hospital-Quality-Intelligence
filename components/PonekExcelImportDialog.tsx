@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useStandardQualityWorkbookUpload } from '@/lib/aureka/standard-quality-workbook-upload'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading } from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookPreviewControls, { useQualityWorkbookPreview } from '@/components/quality/QualityWorkbookPreviewControls'
@@ -395,7 +396,7 @@ export default function PonekExcelImportDialog({
       const module = await import('exceljs-hardened')
       const ExcelJS: any = (module as any).default ?? module
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selectedFile.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selectedFile))
 
       if (!workbook.worksheets?.length || workbook.worksheets.length > 50) {
         throw new Error('Workbook kosong atau jumlah worksheet tidak wajar.')
@@ -762,7 +763,7 @@ export default function PonekExcelImportDialog({
         </div>}
 
         {result && <div className="poBox poSuccess">
-          <strong>Ringkasan impor dari server</strong>
+          <strong>Ringkasan impor</strong>
           <div style={{ marginTop: 6 }}>{result.imported} episode baru tersimpan · {result.skipped} dilewati karena sudah ada · {result.received} diterima server.</div>
           <div className="aqSub">Semua episode tetap Ready for Review; respons indikator menunggu klasifikasi numerator/denominator.</div>
         </div>}

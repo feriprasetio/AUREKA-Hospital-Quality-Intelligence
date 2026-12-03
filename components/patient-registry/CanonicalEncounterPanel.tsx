@@ -63,7 +63,7 @@ export default function CanonicalEncounterPanel({records,roomId}:{records:Source
    </>}
    {notice&&<p role="status">{notice}</p>}
    {selected&&<button type="button" className="prButton" disabled={busy} onClick={()=>setRevision(n=>n+1)}>Muat ulang</button>}
-   <small>Rekonsiliasi hanya untuk record tervalidasi dengan identitas dan tanggal konsisten. Identifier disimpan dalam bentuk hash. Hasil statistik lama tidak dihitung ulang otomatis.</small>
+   <small>Rekonsiliasi hanya untuk catatan tervalidasi dengan identitas dan tanggal konsisten. Statistik lama tidak dihitung ulang otomatis.</small>
   </div>}
  </div>
 }

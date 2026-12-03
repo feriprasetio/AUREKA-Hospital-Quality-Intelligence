@@ -41,7 +41,7 @@ type StaffDraft = Pick<Staff,
 >
 
 const statusLabel: Record<Staff['directory_status'], string> = {
-  available: 'Siap dipetakan',
+  available: 'Siap ditugaskan',
   needs_review: 'Perlu verifikasi',
   inactive: 'Nonaktif',
 }
@@ -419,7 +419,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
         {loading ? <div className="sdEmpty">Memuat direktori tenaga kerja…</div> : (
           <WorkspaceTableViewport label="Direktori tenaga kerja" className="sdTableWrap">
             <table className="sdTable">
-              <thead><tr><th>Kode AUREKA</th><th>Nama resmi dan gelar</th><th>Kelompok profesi</th><th>Jabatan / unit kerja</th><th>Kelayakan untuk pemetaan</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>Kode AUREKA</th><th>Nama resmi dan gelar</th><th>Kelompok profesi</th><th>Jabatan / unit kerja</th><th>Kesiapan penugasan</th><th>Aksi</th></tr></thead>
               <tbody>
                 {visible.slice(0, shown).map((staff) => (
                   <tr key={staff.id}>

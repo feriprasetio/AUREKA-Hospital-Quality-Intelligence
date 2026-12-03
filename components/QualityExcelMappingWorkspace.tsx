@@ -738,7 +738,7 @@ export default function QualityExcelMappingWorkspace({
                           <option key={column.index} value={String(column.index)}>{describeExcelSourceColumn(column)}</option>)}
                       </select>
                       {wanted && !selected && detectedColumns.length > 0 &&
-                        <span className="qemMissing">Sumber sebelumnya ({wanted}{mapping?.transform_json?.source_sheet ? ' · sheet ' + mapping.transform_json.source_sheet : ''}) tidak cocok dengan sheet ini. Pilih kolom aktual melalui dropdown.</span>}
+                        <span className="qemMissing">Kolom sebelumnya ({wanted}{mapping?.transform_json?.source_sheet ? ' · sheet ' + mapping.transform_json.source_sheet : ''}) tidak ditemukan. Pilih kolom yang sesuai.</span>}
                       {selected && <span className="qemMuted">Kolom {selected.letter} · kemunculan header {selected.occurrence}</span>}
                     </>
                   })()}</td>
@@ -903,7 +903,7 @@ export default function QualityExcelMappingWorkspace({
               <QualityOptionEditor text={profileDraft.options_text}
                 onChange={value => setProfileDraft(current => ({ ...current, options_text: value }))} />
             </div>
-            <p className="qemMuted" style={{ gridColumn: '1 / -1' }}>Header sumber tidak perlu diisi sebagai kode atau teks. Untuk memilih kolom Excel, buka tab Pengaturan per Unit, unggah workbook, lalu pilih kolom melalui dropdown. Metadata instrumen lainnya dipertahankan otomatis.</p>
+            <p className="qemMuted" style={{ gridColumn: '1 / -1' }}>Untuk memilih kolom Excel, buka Pengaturan per Unit, unggah file, lalu pilih kolom. Pengaturan indikator lainnya tetap tersimpan.</p>
             <label style={{ gridColumn: '1 / -1' }}>Alasan perubahan / catatan audit<textarea value={profileDraft.reason} onChange={event => setProfileDraft(current => ({ ...current, reason: event.target.value }))} placeholder="Jelaskan dasar perubahan definisi/header/opsi indikator (minimal 10 karakter)."/></label>
           </div>}
           <div className="qemActions"><button type="button" className="qemButton primary" disabled={fileBusy || !ready || !selectedProfile || profileDraft.reason.trim().length < 10} onClick={() => void saveProfile()}>{saving ? 'Menyimpan profil…' : 'Simpan revisi profil indikator'}</button></div>
