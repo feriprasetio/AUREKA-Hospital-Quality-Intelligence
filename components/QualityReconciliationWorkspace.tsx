@@ -105,6 +105,7 @@ const dateLabel = (value: string) => {
 const actionLabel: Record<string, string> = {
   response_auto_mapped: 'Pemetaan otomatis',
   response_manually_mapped: 'Pemetaan manual PMKP',
+  response_deleted: 'Isian indikator dihapus',
   warning_accepted_derived_value: 'Nilai turunan diterima',
   warning_marked_source_correction: 'Ditandai perlu koreksi sumber',
 }
@@ -266,6 +267,47 @@ export default function QualityReconciliationWorkspace({
       await load()
     } catch (cause) {
       setError(toUserFacingError(cause, { fallback: 'Pemetaan massal gagal. Tidak ada perubahan parsial yang disimpan.' }))
+    } finally {
+      setSavingKey('')
+    }
+  }
+
+  const deleteResponseGroup = async (item: ResponseGroup) => {
+    if (!canManage || !queue || savingKey) return
+    const key = groupKey(item)
+    const draft = manualDrafts[key]
+    const reason = String(draft?.reason ?? '').trim()
+    if (draft?.option !== 'delete' || reason.length < 10 || reason.length > 2000) {
+      setError('Pilih hapus isian dan masukkan alasan penghapusan 10–2000 karakter.')
+      return
+    }
+    if (!Number.isSafeInteger(item.affected_count) || item.affected_count < 1) return
+    setSavingKey(key); setError(''); setSuccess('')
+    try {
+      const confirmed = await aurekaConfirm(
+        'Hapus ' + count(item.affected_count) + ' isian indikator ' + item.indicator_code + ' · ' + item.room_name +
+        ' dengan pola sumber ini? Logbook pasien dan isian indikator lainnya tetap tersimpan. Data kosong bukan eksklusi denominator dan dapat memengaruhi kelengkapan serta capaian mutu. Nilai lama dan alasan disimpan dalam audit.',
+        { title: 'Hapus isian indikator?', confirmLabel: 'Hapus ' + count(item.affected_count) + ' isian', danger: true },
+      )
+      if (!confirmed) return
+      const { data, error: rpcError } = await q().rpc('quality_reconciliation_delete_bulk', {
+        p_room_id: item.room_id,
+        p_profile_year: item.profile_year,
+        p_indicator_id: item.indicator_id,
+        p_source_label: item.source_label,
+        p_source_code: item.source_code,
+        p_mapping_status: item.mapping_status,
+        p_expected_count: item.affected_count,
+        p_reason: reason,
+      })
+      if (rpcError) throw rpcError
+      const changed = Number((data as { affected_count?: number } | null)?.affected_count)
+      if (changed !== item.affected_count) throw new Error('Jumlah hasil tidak sesuai. Muat ulang dan periksa riwayat audit.')
+      setSuccess(count(changed) + ' isian indikator dihapus pada ' + item.indicator_code + ' · ' + item.room_name + '. Logbook tetap tersimpan.')
+      setManualDrafts(current => { const next = { ...current }; delete next[key]; return next })
+      await load()
+    } catch (cause) {
+      setError(toUserFacingError(cause, { fallback: 'Penghapusan belum dapat dikonfirmasi. Muat ulang antrean dan periksa riwayat audit sebelum mencoba kembali.' }))
     } finally {
       setSavingKey('')
     }
@@ -486,9 +528,9 @@ export default function QualityReconciliationWorkspace({
                         <select aria-label={"Opsi master untuk "+item.indicator_title} disabled={!!savingKey} value={draft.option} onChange={event => {
                           const option=event.target.value
                           const choice=parseSourceChoice(option)
-                          setManual(key, { option, ...(choice && !draft.reason.trim() ? { reason: choice==='exclude' ? 'Eksklusi berdasarkan peninjauan teks sumber PIC dan definisi denominator.' : 'Pertahankan teks sumber PIC dengan klasifikasi kode '+choice+' sesuai peninjauan PMKP.' } : {}) })
+                          setManual(key, { option, ...(option === 'delete' || draft.option === 'delete' ? { reason: '' } : choice && !draft.reason.trim() ? { reason: choice==='exclude' ? 'Eksklusi berdasarkan peninjauan teks sumber PIC dan definisi denominator.' : 'Pertahankan teks sumber PIC dengan klasifikasi kode '+choice+' sesuai peninjauan PMKP.' } : {}) })
                         }}>
-                          <option value="">Pilih opsi master atau kode teks PIC…</option>
+                          <option value="">Pilih tindakan rekonsiliasi…</option>
                           <optgroup label="Pertahankan teks asli PIC">
                             <option value="source:1" disabled={!item.source_label.trim()}>Teks PIC · Kode 1</option>
                             <option value="source:2" disabled={!item.source_label.trim()}>Teks PIC · Kode 2</option>
@@ -496,17 +538,21 @@ export default function QualityReconciliationWorkspace({
                             <option value="source:exclude">Teks PIC · Eksklusi (N dan D = 0)</option>
                           </optgroup>
                           {validOptions.length > 0 && <optgroup label="Opsi master indikator">{validOptions.map((option, index) => <option key={index} value={optionValue(option)}>{option.label} · kode {option.code}</option>)}</optgroup>}
+                          <optgroup label="Hapus isian bermasalah"><option value="delete">Hapus isian indikator dari logbook</option></optgroup>
                         </select>
+                        {draft.option === 'delete' && <span className="qrcNotice">Mengosongkan {count(item.affected_count)} isian dengan pola sumber ini. Logbook tetap ada; nilai sebelumnya diaudit. Bukan eksklusi denominator.</span>}
                         {parseSourceChoice(draft.option) === 'exclude' && <span className="qrcNotice">Eksklusi: tidak dihitung sebagai pembilang maupun penyebut. Teks asli tetap tersimpan.</span>}
                         {parseSourceChoice(draft.option) && parseSourceChoice(draft.option) !== 'exclude' && <span className="qrcMuted">Teks asli tetap tersimpan. Pembilang mengikuti profil indikator; penyebut = 1.</span>}
-                        <textarea aria-label={"Alasan keputusan untuk "+item.indicator_title} disabled={!!savingKey} value={draft.reason} onChange={event => setManual(key, { reason: event.target.value })} placeholder="Alasan keputusan PMKP (minimal 10 karakter)"/>
+                        <textarea aria-label={"Alasan keputusan untuk "+item.indicator_title} disabled={!!savingKey} value={draft.reason} onChange={event => setManual(key, { reason: event.target.value })} maxLength={2000} placeholder={draft.option === 'delete' ? "Alasan penghapusan (minimal 10 karakter)" : "Alasan keputusan PMKP (minimal 10 karakter)"}/>
                         <div className="qrcInline">
-                          <button type="button" className="qrcBtn primary" disabled={!!savingKey || (!parseOption(draft.option) && !parseSourceChoice(draft.option)) || draft.reason.trim().length < 10} onClick={() => void applyResponseGroup(item, 'manual')}>
+                          {draft.option === 'delete' ? <button type="button" className="akBtn akBtnDanger" disabled={!!savingKey || draft.reason.trim().length < 10 || draft.reason.trim().length > 2000} onClick={() => void deleteResponseGroup(item)}>
+                            {saving ? 'Memproses…' : 'Hapus ' + count(item.affected_count) + ' isian'}
+                          </button> : <button type="button" className="qrcBtn primary" disabled={!!savingKey || (!parseOption(draft.option) && !parseSourceChoice(draft.option)) || draft.reason.trim().length < 10} onClick={() => void applyResponseGroup(item, 'manual')}>
                             {saving ? 'Menerapkan…' : 'Terapkan massal'}
-                          </button>
+                          </button>}
                           <button type="button" className="qrcBtn" disabled={!!savingKey} onClick={() => setManual(key, { open: false })}>Batal</button>
                         </div>
-                        {validOptions.length === 0 && <span className="qrcNotice">Belum ada pilihan master berkode. Gunakan klasifikasi teks PIC jika aturan numerator profil sudah jelas, atau eksklusi sesuai definisi indikator.</span>}
+                        {validOptions.length === 0 && draft.option !== 'delete' && <span className="qrcNotice">Belum ada pilihan master berkode. Gunakan klasifikasi teks PIC jika aturan numerator profil sudah jelas, atau eksklusi sesuai definisi indikator.</span>}
                       </>}
                     </div>
                   </td>
