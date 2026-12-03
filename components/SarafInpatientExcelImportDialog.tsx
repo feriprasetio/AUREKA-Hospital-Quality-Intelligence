@@ -834,7 +834,7 @@ export default function SarafInpatientExcelImportDialog({
         </div>}
 
         {result && <div className="suBox suSuccess">
-          <strong>Ringkasan impor dari server</strong>
+          <strong>Ringkasan impor</strong>
           <div style={{ marginTop: 6 }}>{result.imported} episode baru tersimpan · {result.skipped} dilewati karena sudah ada · {result.received} diterima server.</div>
           <div className="aqSub">Episode mengikuti proses validasi mutu.</div>
         </div>}

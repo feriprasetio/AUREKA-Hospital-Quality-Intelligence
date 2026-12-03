@@ -40,6 +40,6 @@ export default function ClinicalEventReviewPanel({recordId,encounterId,roomId}:{
  {row.can_withdraw&&<button type="button" className="prButton" disabled={busy} onClick={()=>void decide(row,'withdraw')}>Tarik kejadian</button>}</div>)}
  </>}
  {notice&&<p role="status">{notice}</p>}<button type="button" className="prButton" disabled={busy||!current} onClick={()=>setRev(x=>x+1)}>Muat ulang</button></>}
- <small>Referensi disimpan sebagai hash. Persetujuan manusia tidak sama dengan verifikasi otomatis ke SIMRS; hanya kejadian disetujui dengan tautan sumber aktif masuk agregat.</small>
+ <small>Hanya kejadian yang disetujui dengan sumber aktif masuk perhitungan. Persetujuan bukan verifikasi SIMRS.</small>
  </section>
 }

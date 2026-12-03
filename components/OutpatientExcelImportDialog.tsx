@@ -211,7 +211,7 @@ export default function OutpatientExcelImportDialog({open,roomId,year,authorized
         </QualityWorkbookLogbookMapping>
     {!authorized&&<div className="oiBox oiError">Impor workbook hanya tersedia bagi Admin/Komite PMKP.</div>}
     {!eligible&&<div className="oiBox oiError">Pilih Instalasi Rawat Jalan dan tahun profil yang sesuai.</div>}
-    <div className="oiBox">Workbook mendukung dua bentuk: (1) logbook matriks PMKP: tanggal pada kolom mendatar, klinik sebagai kelompok baris, dan dokter pada baris di bawahnya; atau (2) tabel dengan kolom Tanggal pengamatan, Klinik, Dokter, dan Waktu Tunggu Rawat Jalan (Menit). Sistem mengabaikan rumus rekap klinik, memetakan dokter ke roster, lalu menampilkan pratinjau sebelum impor. File diproses di browser; hanya pengukuran valid yang dikirim ke Supabase.</div>
+    <div className="oiBox">Workbook mendukung dua bentuk: (1) logbook matriks PMKP: tanggal pada kolom mendatar, klinik sebagai kelompok baris, dan dokter pada baris di bawahnya; atau (2) tabel dengan kolom Tanggal pengamatan, Klinik, Dokter, dan Waktu Tunggu Rawat Jalan (Menit). Sistem mengabaikan rumus rekap klinik, memetakan dokter ke roster, lalu menampilkan pratinjau sebelum impor.</div>
     <label className="aqField"><span>Workbook Excel (.xlsx), maksimal 15 MB</span><input key={fileKey} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={!eligible||!authorized||parsing||importing} onChange={e=>{const f=e.target.files?.[0];if(f)void parseWorkbook(f);e.currentTarget.value=''}}/></label>
     {file&&<div className="oiMuted">Berkas: {file.name} · {(file.size/1024/1024).toFixed(2)} MB</div>}
     {parsing&&<div className="oiBox">Membaca workbook dan memeriksa data…</div>}

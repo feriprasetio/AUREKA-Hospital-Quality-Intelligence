@@ -754,7 +754,7 @@ export default function NicuExcelImportDialog({
         </div>}
 
         {result && <div className="piBox piSuccess">
-          <strong>Ringkasan impor dari server</strong>
+          <strong>Ringkasan impor</strong>
           <div style={{ marginTop: 6 }}>{result.imported} episode baru tersimpan · {result.skipped} dilewati karena sudah ada · {result.received} diterima server.</div>
           <div className="aqSub">Episode mengikuti proses validasi mutu.</div>
         </div>}
