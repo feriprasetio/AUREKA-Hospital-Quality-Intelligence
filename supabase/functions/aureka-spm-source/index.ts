@@ -1,3 +1,4 @@
+import { readBoundedJsonObject } from './bounded-json.ts'
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0'
 import {buildSpmVisitSource,hydrateSpmSource} from './spm-shared-source.ts'
 import type {IndicatorProfileForResults,ResultRecord} from './quality-results-engine.ts'
@@ -14,8 +15,10 @@ Deno.serve(async(req:Request)=>{
  const caller=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}})
  const {data:{user},error:authError}=await caller.auth.getUser(auth.replace(/^Bearer\s+/i,''))
  if(authError||!user)return reply(401,{error:'Sesi tidak valid.'})
- const body=await req.json(),year=body?.year
- if(!Number.isInteger(year)||year<1900||year>2200)return reply(400,{error:'Tahun tidak valid.'})
+ const parsed=await readBoundedJsonObject(req,4096)
+ if(!parsed.ok)return reply(parsed.status,{error:parsed.status===413?'Permintaan terlalu besar.':'Format permintaan tidak valid.'})
+ const {year}=parsed.value
+ if(typeof year!=='number'||!Number.isInteger(year)||year<1900||year>2200)return reply(400,{error:'Tahun tidak valid.'})
  const {data:allowed,error:gateError}=await caller.rpc('aureka_spm_shared_source_access',{p_year:year})
  if(gateError||allowed!==true)return reply(403,{error:'Cakupan atau definisi sumber SPM belum disahkan.'})
  const server=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}})

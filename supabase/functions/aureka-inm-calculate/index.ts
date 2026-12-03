@@ -1,3 +1,4 @@
+import { readBoundedJsonObject } from './bounded-json.ts'
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0'
 import {readIndicatorResultDataset} from './quality-result-dataset.ts'
 import {calculateIndicatorResultsForProfiles} from './quality-results-engine.ts'
@@ -15,9 +16,10 @@ Deno.serve(async(req:Request)=>{
   const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}})
   const {data:{user},error:authError}=await userClient.auth.getUser(auth.replace(/^Bearer\s+/i,''))
   if(authError||!user)return reply(401,{error:'Sesi tidak valid.'})
-  const body=await req.json()
-  if(!body||!Number.isInteger(body.year)||body.year<2000||body.year>2099||!Number.isInteger(body.month)||body.month<1||body.month>12)return reply(400,{error:'Periode INM tidak valid.'})
-  const year=body.year as number,month=body.month as number
+  const parsed=await readBoundedJsonObject(req,4096)
+  if(!parsed.ok)return reply(parsed.status,{error:parsed.status===413?'Permintaan terlalu besar.':'Format permintaan tidak valid.'})
+  const {year,month}=parsed.value
+  if(typeof year!=='number'||!Number.isInteger(year)||year<2000||year>2099||typeof month!=='number'||!Number.isInteger(month)||month<1||month>12)return reply(400,{error:'Periode INM tidak valid.'})
   const scope=async()=>{
    const {data,error}=await userClient.rpc('aureka_inm_server_scope',{p_year:year})
    if(error||typeof data?.fingerprint!=='string'||!Number.isSafeInteger(data?.profiles)||!Number.isSafeInteger(data?.records))throw new Error('scope')

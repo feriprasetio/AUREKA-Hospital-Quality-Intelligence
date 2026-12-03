@@ -1,3 +1,4 @@
+import { readBoundedJsonObject } from './bounded-json.ts'
 // Tanya AUREKA — asisten tanya-jawab berbasis data AUREKA (Gemini, Groq, NVIDIA; opsional DeepSeek/LLM7).
 // Kunci API disimpan sebagai secret Supabase (GROQ_API_KEY atau GEMINI_API_KEY), tidak pernah dikirim ke browser.
 // Data diambil dengan JWT pengguna sehingga RLS berlaku: AI hanya melihat data yang boleh dilihat pengguna itu.
@@ -799,9 +800,9 @@ async function handle(req: Request): Promise<Response> {
 
   const contentLength = Number(req.headers.get("content-length") || 0);
   if (contentLength > 32768) return reply(413, { error: "Permintaan terlalu besar." });
-  let body: { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
-  try { body = await req.json(); } catch { return reply(400, { error: "Format permintaan tidak valid." }); }
-  if (!body || typeof body !== "object" || Array.isArray(body)) return reply(400, { error: "Format permintaan tidak valid." });
+  const parsed = await readBoundedJsonObject(req, 32768);
+  if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." });
+  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
   // Atomic per-user quota is shared by every Edge Function instance; fail closed if unavailable.
   const { data: overLimit, error: limitError } = await db.rpc("aureka_consume_user_rate_limit", { p_bucket: "tanya" });
   if (limitError || typeof overLimit !== "boolean") {

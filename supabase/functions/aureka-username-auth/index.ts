@@ -1,3 +1,4 @@
+import { readBoundedJsonObject } from './bounded-json.ts'
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
 const origin = "https://feriprasetio.github.io";
@@ -16,12 +17,10 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply(405, { error: "Method not allowed" });
   if (req.headers.get("Origin") && req.headers.get("Origin") !== origin) return reply(403, { error: "Origin not allowed" });
   try {
-    if (Number(req.headers.get("Content-Length") || 0) > 4096) return reply(413, { error: "Request too large" });
-    const raw = await req.text();
-    if (raw.length > 4096) return reply(413, { error: "Request too large" });
-    let body;
-    try { body = JSON.parse(raw); } catch { return reply(400, { error: "Invalid request" }); }
-    const action = body?.action;
+    const parsed = await readBoundedJsonObject(req, 4096);
+    if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Request too large" : "Invalid request" });
+    const body = parsed.value;
+    const action = typeof body.action === "string" ? body.action : "";
     const username = typeof body?.username === "string" ? body.username.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
     if (!["login", "recover", "resend"].includes(action) || !/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username) ||
