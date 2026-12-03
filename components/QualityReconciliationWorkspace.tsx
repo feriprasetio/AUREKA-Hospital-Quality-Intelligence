@@ -71,6 +71,11 @@ type QueuePayload = {
   recent_audit?: AuditItem[]
 }
 type ManualDraft = { open: boolean; option: string; reason: string }
+type SourceChoice = '1' | '2' | '3' | 'exclude'
+const parseSourceChoice = (value: string): SourceChoice | null => {
+  const choice = value.startsWith('source:') ? value.slice(7) : ''
+  return choice === '1' || choice === '2' || choice === '3' || choice === 'exclude' ? choice : null
+}
 type WarningDraft = { reason: string }
 
 const sb = aurekaSupabase
@@ -85,7 +90,7 @@ const parseOption = (value: string): { label: string; code: number } | null => {
   } catch { return null }
 }
 const groupKey = (item: ResponseGroup) => JSON.stringify([
-  item.room_id, item.profile_year, item.indicator_id, item.source_label, item.source_code,
+  item.room_id, item.profile_year, item.indicator_id, item.source_label, item.source_code, item.mapping_status,
 ])
 const warningKey = (item: WarningGroup) => JSON.stringify([
   item.room_id, item.profile_year, item.warning_hash,
@@ -100,6 +105,7 @@ const dateLabel = (value: string) => {
 const actionLabel: Record<string, string> = {
   response_auto_mapped: 'Pemetaan otomatis',
   response_manually_mapped: 'Pemetaan manual PMKP',
+  response_deleted: 'Isian indikator dihapus',
   warning_accepted_derived_value: 'Nilai turunan diterima',
   warning_marked_source_correction: 'Ditandai perlu koreksi sumber',
 }
@@ -126,6 +132,7 @@ export default function QualityReconciliationWorkspace({
   const [manualDrafts, setManualDrafts] = useState<Record<string, ManualDraft>>({})
   const [warningDrafts, setWarningDrafts] = useState<Record<string, WarningDraft>>({})
   const [showAudit, setShowAudit] = useState(false)
+  const [showSourceCorrections, setShowSourceCorrections] = useState(false)
   const [previewRequested,setPreviewRequested]=useState(false)
 
   const canManage = role === 'ADMIN' || role === 'PMKP'
@@ -141,6 +148,8 @@ export default function QualityReconciliationWorkspace({
   const totalAuto = Number(summary.auto_fixable_record_count ?? responseGroups.filter(item => item.auto_fixable).reduce((n, item) => n + item.affected_count, 0))
   const totalManual = Math.max(0, totalPending - totalAuto)
   const totalWarnings = Number(summary.warning_record_count ?? warningGroups.reduce((n, item) => n + item.affected_count, 0))
+  const pendingWarnings = warningGroups.reduce((n, item) => n + Number(item.pending_count ?? 0), 0)
+  const correctionWarnings = warningGroups.reduce((n, item) => n + Number(item.needs_source_correction_count ?? 0), 0)
 
   useEffect(() => setRoomId(initialRoomId), [initialRoomId])
   useEffect(()=>{setManualDrafts({});setWarningDrafts({});setPreviewRequested(false)},[scope])
@@ -191,27 +200,35 @@ export default function QualityReconciliationWorkspace({
     const key = groupKey(item)
     let targetLabel = item.suggested_target_label ?? ''
     let targetCode = Number(item.suggested_target_code)
+    let sourceChoice: SourceChoice | null = null
     let reason = 'Pemetaan otomatis berdasarkan kecocokan label sumber yang unik dan kode konsisten.'
     if (action === 'manual') {
       const draft = manualDrafts[key]
+      sourceChoice = parseSourceChoice(draft?.option ?? '')
       const target = parseOption(draft?.option ?? '')
-      if (!target) {
-        setError('Pilih satu opsi master berkode 1, 2, atau 3 sebelum menerapkan pemetaan.')
+      if (!target && !sourceChoice) {
+        setError('Pilih opsi master atau pertahankan teks sumber dengan kode 1, 2, 3, atau eksklusi.')
+        return
+      }
+      if (sourceChoice && sourceChoice !== 'exclude' && !item.source_label.trim()) {
+        setError('Teks sumber kosong hanya dapat dipilih sebagai eksklusi.')
         return
       }
       if (String(draft?.reason ?? '').trim().length < 10) {
         setError('Alasan keputusan manual minimal 10 karakter.')
         return
       }
-      targetLabel = target.label
-      targetCode = target.code
+      if (target) {
+        targetLabel = target.label
+        targetCode = target.code
+      }
       reason = draft.reason.trim()
     } else if (!item.auto_fixable || !targetLabel || !Number.isInteger(targetCode)) {
       setError('Pemetaan otomatis tidak tersedia untuk pola sumber ini.')
       return
     }
 
-    const actionText = action === 'auto_exact' ? 'memetakan otomatis' : 'menerapkan pemetaan manual'
+    const actionText = sourceChoice === 'exclude' ? 'menetapkan eksklusi (tidak dihitung dalam numerator maupun denominator) untuk' : sourceChoice ? 'mempertahankan teks PIC dan menetapkan kode '+sourceChoice+' untuk' : action === 'auto_exact' ? 'memetakan otomatis' : 'menerapkan pemetaan manual'
     const confirmed = await aurekaConfirm(
       'AUREKA akan ' + actionText + ' ' + count(item.affected_count) + ' respons pada ' +
       item.indicator_code + ' · ' + item.room_name + '. Nilai sumber tetap disimpan dan seluruh perubahan diaudit.',
@@ -221,7 +238,18 @@ export default function QualityReconciliationWorkspace({
 
     setSavingKey(key); setError(''); setSuccess('')
     try {
-      const { data, error: rpcError } = await q().rpc('quality_reconciliation_apply_bulk', {
+      const { data, error: rpcError } = sourceChoice
+        ? await q().rpc('quality_reconciliation_classify_source_bulk', {
+          p_room_id: item.room_id,
+          p_profile_year: item.profile_year,
+          p_indicator_id: item.indicator_id,
+          p_source_label: item.source_label,
+          p_source_code: item.source_code,
+          p_mapping_status: item.mapping_status,
+          p_choice: sourceChoice,
+          p_reason: reason,
+        })
+        : await q().rpc('quality_reconciliation_apply_bulk', {
         p_room_id: item.room_id,
         p_profile_year: item.profile_year,
         p_indicator_id: item.indicator_id,
@@ -244,10 +272,51 @@ export default function QualityReconciliationWorkspace({
     }
   }
 
+  const deleteResponseGroup = async (item: ResponseGroup) => {
+    if (!canManage || !queue || savingKey) return
+    const key = groupKey(item)
+    const draft = manualDrafts[key]
+    const reason = String(draft?.reason ?? '').trim()
+    if (draft?.option !== 'delete' || reason.length < 10 || reason.length > 2000) {
+      setError('Pilih hapus isian dan masukkan alasan penghapusan 10–2000 karakter.')
+      return
+    }
+    if (!Number.isSafeInteger(item.affected_count) || item.affected_count < 1) return
+    setSavingKey(key); setError(''); setSuccess('')
+    try {
+      const confirmed = await aurekaConfirm(
+        'Hapus ' + count(item.affected_count) + ' isian indikator ' + item.indicator_code + ' · ' + item.room_name +
+        ' dengan pola sumber ini? Logbook pasien dan isian indikator lainnya tetap tersimpan. Data kosong bukan eksklusi denominator dan dapat memengaruhi kelengkapan serta capaian mutu. Nilai lama dan alasan disimpan dalam audit.',
+        { title: 'Hapus isian indikator?', confirmLabel: 'Hapus ' + count(item.affected_count) + ' isian', danger: true },
+      )
+      if (!confirmed) return
+      const { data, error: rpcError } = await q().rpc('quality_reconciliation_delete_bulk', {
+        p_room_id: item.room_id,
+        p_profile_year: item.profile_year,
+        p_indicator_id: item.indicator_id,
+        p_source_label: item.source_label,
+        p_source_code: item.source_code,
+        p_mapping_status: item.mapping_status,
+        p_expected_count: item.affected_count,
+        p_reason: reason,
+      })
+      if (rpcError) throw rpcError
+      const changed = Number((data as { affected_count?: number } | null)?.affected_count)
+      if (changed !== item.affected_count) throw new Error('Jumlah hasil tidak sesuai. Muat ulang dan periksa riwayat audit.')
+      setSuccess(count(changed) + ' isian indikator dihapus pada ' + item.indicator_code + ' · ' + item.room_name + '. Logbook tetap tersimpan.')
+      setManualDrafts(current => { const next = { ...current }; delete next[key]; return next })
+      await load()
+    } catch (cause) {
+      setError(toUserFacingError(cause, { fallback: 'Penghapusan belum dapat dikonfirmasi. Muat ulang antrean dan periksa riwayat audit sebelum mencoba kembali.' }))
+    } finally {
+      setSavingKey('')
+    }
+  }
+
   const reviewWarningGroup = async (item: WarningGroup, action: 'accept_derived_value' | 'needs_source_correction' | 'accept_verified_existing_data') => {
     if (!queue || savingKey) return
     const key = warningKey(item)
-    const reason = String(warningDrafts[key]?.reason ?? '').trim()
+    const reason = String(warningDrafts[key]?.reason ?? '').trim() || (action === 'accept_derived_value' ? 'Nilai turunan yang telah dihitung ulang dari tanggal sumber diterima setelah peninjauan.' : action === 'accept_verified_existing_data' ? 'Data sumber telah pulih dan verifikasi server menunjukkan bukti yang lengkap.' : 'Nilai sumber dipertahankan; koreksi memerlukan bukti tambahan dari workbook asli.')
     if (reason.length < 10) {
       setError('Alasan telaah warning minimal 10 karakter.')
       return
@@ -390,15 +459,15 @@ export default function QualityReconciliationWorkspace({
       <div>
 
         <h2>Validasi dan Rekonsiliasi</h2>
-        <p>Tinjau dan validasi klasifikasi respons indikator yang membutuhkan keputusan, rekonsiliasi pemetaan sumber Excel yang bermasalah, serta periksa riwayat setiap tindakan. Nilai sumber asli dan audit trail tetap dipertahankan.</p>
+        <p>Periksa respons indikator dan data Excel yang perlu diperbaiki. Data asli dan riwayat perubahan tetap tersimpan.</p>
       </div>
       <div className="qrcToolbar">
-        <label className="qrcField">Tahun profil
+        <label className="qrcField">Tahun
           <select value={year} disabled={!!savingKey} onChange={event => setYear(Number(event.target.value))}>
             {[2024, 2025, 2026, 2027, 2028, 2029].map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        <label className="qrcField">Cakupan unit
+        <label className="qrcField">Unit
           <select value={roomId == null ? 'all' : String(roomId)} disabled={!!savingKey} onChange={event => setRoomId(event.target.value === 'all' ? null : Number(event.target.value))}>
             <option value="all">Semua unit yang dapat diakses</option>
             {rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
@@ -413,16 +482,16 @@ export default function QualityReconciliationWorkspace({
     {error && <div className="qrcError" role="alert">{error}</div>}
     {success && <div className="qrcSuccess" role="status">{success}</div>}
 
-    {awaitingScope ? <AsyncStatePanel state="loading" title="Memuat antrean rekonsiliasi" description="Membaca kelompok warning dari seluruh unit yang berada dalam cakupan akses." compact/> : null}
+    {awaitingScope ? <AsyncStatePanel state="loading" title="Memuat antrean rekonsiliasi" description="Memuat catatan yang perlu diperiksa." compact/> : null}
     {!awaitingScope && !queue && !loadError && !error ? <AsyncStatePanel state="empty" title="Belum ada antrean rekonsiliasi" description="Tidak ada data yang dapat ditampilkan." compact/> : null}
 
     {queue && <>
-      {dataFirst&&<details className="continuumOnDemandSummary" data-reconciliation-preview><summary>Skill · Tinjauan pra-rekonsiliasi (baca-saja)</summary><p>Simulasi agregat atas antrean RPC existing. Tidak menjalankan pemetaan, menutup warning, atau mengubah sumber. Keputusan tetap dilakukan per kelompok melalui konfirmasi dan RPC existing.</p><button type="button" className="qrcBtn" data-reconciliation-run disabled={!!savingKey||!preview} onClick={()=>setPreviewRequested(true)}>Susun tinjauan antrean</button>{!preview&&<p role="status">Struktur atau jumlah antrean belum valid untuk penyusunan draf. Muat ulang sumber.</p>}{previewRequested&&preview&&snapshot&&!savingKey&&<AggregateReportStudio key={snapshot.at} report={{title:'Draf pra-rekonsiliasi data mutu',source:'quality_reconciliation_list_v2 · kelompok yang tersedia pada cakupan akses',scope:(roomId==null?'Semua unit yang dapat diakses':rooms.find(r=>r.id===roomId)?.name||'Unit terpilih')+' · '+year,snapshot:snapshot.at,method:'Agregasi jumlah kelompok dan affected_count yang dikembalikan oleh RPC existing; tanpa perubahan pemetaan.',limitation:'Jumlah respons dan warning dapat tumpang tindih antar kelompok. Bukan jumlah pasien atau hasil rekonsiliasi yang telah disetujui. Kelayakan eksekusi tetap diverifikasi oleh alur existing.',metrics:[['Kelompok respons',preview.responseGroups],['Entri respons pada kelompok',preview.responseEntries],['Kelompok kandidat otomatis',preview.autoGroups],['Entri kandidat otomatis',preview.autoEntries],['Kelompok perlu keputusan manual',preview.manualGroups],['Kelompok warning',preview.warningGroups],['Entri warning',preview.warningEntries],['Warning menunggu telaah',preview.pendingWarnings],['Warning perlu koreksi sumber',preview.sourceCorrectionWarnings]]}}/>}</details>}
+      {dataFirst&&<details className="continuumOnDemandSummary" data-reconciliation-preview><summary>Tinjauan antrean rekonsiliasi</summary><button type="button" className="qrcBtn" data-reconciliation-run disabled={!!savingKey||!preview} onClick={()=>setPreviewRequested(true)}>Susun tinjauan antrean</button>{!preview&&<p role="status">Antrean belum siap. Muat ulang halaman.</p>}{previewRequested&&preview&&snapshot&&!savingKey&&<AggregateReportStudio key={snapshot.at} report={{title:'Draf pra-rekonsiliasi data mutu',source:'Antrean rekonsiliasi pada unit yang dipilih',scope:(roomId==null?'Semua unit yang dapat diakses':rooms.find(r=>r.id===roomId)?.name||'Unit terpilih')+' · '+year,snapshot:snapshot.at,method:'Ringkasan jumlah respons berdasarkan kelompok.',limitation:'Jumlah respons dan peringatan bukan jumlah pasien.',metrics:[['Kelompok respons',preview.responseGroups],['Entri respons pada kelompok',preview.responseEntries],['Kelompok kandidat otomatis',preview.autoGroups],['Entri kandidat otomatis',preview.autoEntries],['Kelompok perlu keputusan manual',preview.manualGroups],['Kelompok warning',preview.warningGroups],['Entri warning',preview.warningEntries],['Warning menunggu telaah',preview.pendingWarnings],['Warning perlu koreksi sumber',preview.sourceCorrectionWarnings]]}}/>}</details>}
       <div className="qrcStats">
         <div className="qrcStat"><small>Respons menunggu peninjauan</small><strong>{count(totalPending)}</strong><span>{count(summary.response_group_count)} pola sumber</span></div>
         <div className="qrcStat"><small>Dapat dipetakan otomatis</small><strong>{count(totalAuto)}</strong><span>{count(summary.auto_fixable_group_count)} pola dengan label/kode unik</span></div>
         <div className="qrcStat"><small>Perlu keputusan manual</small><strong>{count(totalManual)}</strong><span>Konflik, ketidakjelasan, atau profil indikator belum lengkap</span></div>
-        <div className="qrcStat"><small>Warning sumber</small><strong>{count(totalWarnings)}</strong><span>{count(summary.warning_group_count)} pola warning</span></div>
+        <div className="qrcStat"><small>Warning belum ditelaah</small><strong>{count(pendingWarnings)}</strong><span>{count(correctionWarnings)} telah ditelaah, memerlukan bukti sumber</span></div>
       </div>
 
       <section className="qrcPanel">
@@ -454,18 +523,36 @@ export default function QualityReconciliationWorkspace({
                       </button>}
                       {!draft.open && <button type="button" className="qrcBtn" disabled={!!savingKey} onClick={() => setManual(key, { open: true })}>Tinjau / pilih master</button>}
                       {draft.open && <>
-                        <select aria-label={"Opsi master untuk "+item.indicator_title} disabled={!!savingKey} value={draft.option} onChange={event => setManual(key, { option: event.target.value })}>
-                          <option value="">Pilih opsi master indikator…</option>
-                          {validOptions.map((option, index) => <option key={index} value={optionValue(option)}>{option.label} · kode {option.code}</option>)}
+                        <span className="qrcMuted">Teks asli PIC / Excel:</span>
+                        <div className="qrcSource" style={{overflowWrap:'anywhere',whiteSpace:'normal'}}>{item.source_label || '(kosong)'}</div>
+                        <select aria-label={"Opsi master untuk "+item.indicator_title} disabled={!!savingKey} value={draft.option} onChange={event => {
+                          const option=event.target.value
+                          const choice=parseSourceChoice(option)
+                          setManual(key, { option, ...(option === 'delete' || draft.option === 'delete' ? { reason: '' } : choice && !draft.reason.trim() ? { reason: choice==='exclude' ? 'Eksklusi berdasarkan peninjauan teks sumber PIC dan definisi denominator.' : 'Pertahankan teks sumber PIC dengan klasifikasi kode '+choice+' sesuai peninjauan PMKP.' } : {}) })
+                        }}>
+                          <option value="">Pilih tindakan rekonsiliasi…</option>
+                          <optgroup label="Pertahankan teks asli PIC">
+                            <option value="source:1" disabled={!item.source_label.trim()}>Teks PIC · Kode 1</option>
+                            <option value="source:2" disabled={!item.source_label.trim()}>Teks PIC · Kode 2</option>
+                            <option value="source:3" disabled={!item.source_label.trim()}>Teks PIC · Kode 3</option>
+                            <option value="source:exclude">Teks PIC · Eksklusi (N dan D = 0)</option>
+                          </optgroup>
+                          {validOptions.length > 0 && <optgroup label="Opsi master indikator">{validOptions.map((option, index) => <option key={index} value={optionValue(option)}>{option.label} · kode {option.code}</option>)}</optgroup>}
+                          <optgroup label="Hapus isian bermasalah"><option value="delete">Hapus isian indikator dari logbook</option></optgroup>
                         </select>
-                        <textarea aria-label={"Alasan keputusan untuk "+item.indicator_title} disabled={!!savingKey} value={draft.reason} onChange={event => setManual(key, { reason: event.target.value })} placeholder="Alasan keputusan PMKP (minimal 10 karakter)"/>
+                        {draft.option === 'delete' && <span className="qrcNotice">Mengosongkan {count(item.affected_count)} isian dengan pola sumber ini. Logbook tetap ada; nilai sebelumnya diaudit. Bukan eksklusi denominator.</span>}
+                        {parseSourceChoice(draft.option) === 'exclude' && <span className="qrcNotice">Eksklusi: tidak dihitung sebagai pembilang maupun penyebut. Teks asli tetap tersimpan.</span>}
+                        {parseSourceChoice(draft.option) && parseSourceChoice(draft.option) !== 'exclude' && <span className="qrcMuted">Teks asli tetap tersimpan. Pembilang mengikuti profil indikator; penyebut = 1.</span>}
+                        <textarea aria-label={"Alasan keputusan untuk "+item.indicator_title} disabled={!!savingKey} value={draft.reason} onChange={event => setManual(key, { reason: event.target.value })} maxLength={2000} placeholder={draft.option === 'delete' ? "Alasan penghapusan (minimal 10 karakter)" : "Alasan keputusan PMKP (minimal 10 karakter)"}/>
                         <div className="qrcInline">
-                          <button type="button" className="qrcBtn primary" disabled={!!savingKey || !parseOption(draft.option) || draft.reason.trim().length < 10} onClick={() => void applyResponseGroup(item, 'manual')}>
+                          {draft.option === 'delete' ? <button type="button" className="akBtn akBtnDanger" disabled={!!savingKey || draft.reason.trim().length < 10 || draft.reason.trim().length > 2000} onClick={() => void deleteResponseGroup(item)}>
+                            {saving ? 'Memproses…' : 'Hapus ' + count(item.affected_count) + ' isian'}
+                          </button> : <button type="button" className="qrcBtn primary" disabled={!!savingKey || (!parseOption(draft.option) && !parseSourceChoice(draft.option)) || draft.reason.trim().length < 10} onClick={() => void applyResponseGroup(item, 'manual')}>
                             {saving ? 'Menerapkan…' : 'Terapkan massal'}
-                          </button>
+                          </button>}
                           <button type="button" className="qrcBtn" disabled={!!savingKey} onClick={() => setManual(key, { open: false })}>Batal</button>
                         </div>
-                        {validOptions.length === 0 && <span className="qrcNotice">Master indikator belum memiliki opsi berkode 1/2/3. Perbarui master terlebih dahulu; nilai sumber tidak dapat diklasifikasikan secara sah.</span>}
+                        {validOptions.length === 0 && draft.option !== 'delete' && <span className="qrcNotice">Belum ada pilihan master berkode. Gunakan klasifikasi teks PIC jika aturan numerator profil sudah jelas, atau eksklusi sesuai definisi indikator.</span>}
                       </>}
                     </div>
                   </td>
@@ -477,17 +564,17 @@ export default function QualityReconciliationWorkspace({
 
       <section className="qrcPanel">
         <div className="qrcPanelHead">
-          <div><h3>Warning pada sumber workbook</h3><p>Warning yang bersifat informasional dapat diterima setelah verifikasi. Warning yang memerlukan data asli tetap ditandai untuk koreksi dan tidak dihapus.</p></div>
-          <span className="qrcBadge pending">{count(totalWarnings)} catatan terdampak</span>
+          <div><h3>Telaah sumber workbook</h3><p>Hanya warning baru memerlukan keputusan. Catatan yang telah ditelaah dan membutuhkan bukti tambahan disimpan terpisah.</p></div>
+          <span className="qrcBadge pending">{count(pendingWarnings)} belum ditelaah</span>
         </div>
-        {sortedWarningGroups.length === 0 ? <div className="qrcEmpty">Tidak ada warning sumber yang belum diselesaikan.</div> :
+        {pendingWarnings === 0 ? <div className="qrcEmpty">Tidak ada warning sumber yang menunggu telaah baru.</div> :
           <WorkspaceTableViewport label="Antrean warning sumber workbook" dataFirst={dataFirst} className="qrcTableWrap"><table className="qrcTable" data-ak-cards="off">
             <thead><tr><th scope="col">Unit</th><th>Warning sumber</th><th>Jumlah catatan</th><th>Status telaah</th><th>Tindakan</th></tr></thead>
-            <tbody>{sortedWarningGroups.map(item => {
+            <tbody>{sortedWarningGroups.filter(item => item.pending_count > 0).map(item => {
               const key = warningKey(item)
               const draft = warningDrafts[key]?.reason ?? ''
               const saving = savingKey === key
-              const needsCorrection = item.needs_source_correction_count > 0
+              const needsCorrection = item.pending_count === 0 && item.needs_source_correction_count > 0
               return <tr key={key}>
                 <td><strong>{item.room_name}</strong><span className="qrcMuted">{item.profile_year}</span></td>
                 <td><div className="qrcSource">{item.warning_text}</div></td>
@@ -501,15 +588,15 @@ export default function QualityReconciliationWorkspace({
                     : item.safe_derived_value
                       ? <span className="qrcMuted">Nilai turunan dihitung ulang dari tanggal sumber. Dapat diterima setelah verifikasi.</span>
                       : <span className="qrcMuted">Tidak ada koreksi otomatis yang aman. Catatan sumber tetap harus diperbaiki atau diverifikasi.</span>}
-                  <textarea aria-label={"Catatan telaah warning unit "+item.room_name} disabled={!!savingKey} value={draft} onChange={event => setWarningReason(key, event.target.value)} placeholder="Catatan telaah / alasan (minimal 10 karakter)"/>
+                  <textarea aria-label={"Catatan telaah warning unit "+item.room_name} disabled={!!savingKey} value={draft} onChange={event => setWarningReason(key, event.target.value)} placeholder="Catatan tambahan (opsional; alasan standar otomatis)"/>
                   <div className="qrcInline">
-                    {item.safe_existing_data && <button type="button" className="qrcBtn success" disabled={!!savingKey || draft.trim().length < 10} onClick={() => void reviewWarningGroup(item, 'accept_verified_existing_data')}>
+                    {item.safe_existing_data && <button type="button" className="qrcBtn success" disabled={!!savingKey || (draft.trim().length > 0 && draft.trim().length < 10)} onClick={() => void reviewWarningGroup(item, 'accept_verified_existing_data')}>
                       {saving ? 'Memproses…' : 'Konfirmasi data sumber telah pulih'}
                     </button>}
-                    {!item.safe_existing_data && item.safe_derived_value && <button type="button" className="qrcBtn success" disabled={!!savingKey || draft.trim().length < 10} onClick={() => void reviewWarningGroup(item, 'accept_derived_value')}>
+                    {!item.safe_existing_data && item.safe_derived_value && <button type="button" className="qrcBtn success" disabled={!!savingKey || (draft.trim().length > 0 && draft.trim().length < 10)} onClick={() => void reviewWarningGroup(item, 'accept_derived_value')}>
                       {saving ? 'Memproses…' : 'Terima hasil hitung ulang'}
                     </button>}
-                    {!needsCorrection && !item.safe_existing_data && <button type="button" className="qrcBtn warning" disabled={!!savingKey || draft.trim().length < 10} onClick={() => void reviewWarningGroup(item, 'needs_source_correction')}>
+                    {!needsCorrection && !item.safe_existing_data && <button type="button" className="qrcBtn warning" disabled={!!savingKey || (draft.trim().length > 0 && draft.trim().length < 10)} onClick={() => void reviewWarningGroup(item, 'needs_source_correction')}>
                       Tandai perlu koreksi sumber
                     </button>}
                   </div>
@@ -517,6 +604,10 @@ export default function QualityReconciliationWorkspace({
               </tr>
             })}</tbody>
           </table></WorkspaceTableViewport>}
+        {correctionWarnings > 0 && <>
+          <button type="button" className="qrcBtn" style={{margin:"12px 0"}} aria-expanded={showSourceCorrections} onClick={() => setShowSourceCorrections(v => !v)}>{showSourceCorrections ? "Tutup catatan sumber" : "Lihat "+count(correctionWarnings)+" warning yang telah ditelaah"}</button>
+          {showSourceCorrections && <div style={{display:"grid",gap:8}}><p className="qrcMuted">Catatan ini tidak memerlukan penulisan alasan ulang. Perubahan data hanya dapat dilakukan bila tersedia bukti sumber; angka tidak diimputasi.</p>{sortedWarningGroups.filter(item => item.needs_source_correction_count > 0).map(item => <div key={warningKey(item)} className="qrcAuditItem" style={{overflowWrap:"anywhere"}}><div><strong>{item.room_name}</strong><span className="qrcMuted">{count(item.needs_source_correction_count)} catatan</span></div><div>{item.warning_text}</div><span className="qrcBadge manual">Bukti sumber diperlukan</span></div>)}</div>}
+        </>}
       </section>
 
       <section className="qrcPanel">
@@ -528,7 +619,7 @@ export default function QualityReconciliationWorkspace({
           <div>{recentAudit.map(item => <div className="qrcAuditItem" key={item.id}>
             <div><strong>{item.room_id} · {item.profile_year}</strong><span className="qrcMuted">{dateLabel(item.created_at)}</span></div>
             <div><strong>{actionLabel[item.action_type] ?? item.action_type}</strong><span className="qrcMuted">{item.source_label ?? 'Warning sumber'} {item.source_code ? '· kode sumber ' + item.source_code : ''}</span>
-              {item.target_label && <span className="qrcMuted">→ {item.target_label} · kode {item.target_code}</span>}
+              {item.target_label && <span className="qrcMuted">→ {item.target_label} · {item.target_code == null ? 'Eksklusi' : 'kode '+item.target_code}</span>}
               <span className="qrcMuted">Alasan: {item.decision_note}</span>
             </div>
             <span className="qrcBadge">{item.affected_record ? 'Record #' + item.affected_record.slice(0, 8) : 'Riwayat tindakan'}</span>

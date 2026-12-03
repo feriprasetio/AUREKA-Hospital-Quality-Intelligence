@@ -210,7 +210,7 @@ export default function PatientIndexTab({ isAdmin, rooms = [], dataFirst = false
         <table className="prTable piTable" data-ak-sort="off">
           <thead><tr><th>No. RM</th><th>Nama Pasien</th>{showNik && <th>NIK</th>}<th>Kunjungan</th><th>Unit terakhir</th><th>Diagnosis terakhir</th>{showBridge && <th>Bridging SIMRS</th>}</tr></thead>
           <tbody>
-            {loading ? <tr><td colSpan={colCount}><div className="prEmpty">Memuat database pasien…</div></td></tr>
+            {loading ? <tr><td colSpan={colCount}><div className="prEmpty">Memuat data pasien…</div></td></tr>
               : rows.length ? rows.map((r) => <tr key={r.no_rm} className="piRow" tabIndex={0} role="button" aria-label={'Lihat riwayat pasien ' + r.no_rm} onClick={() => setDetail(r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetail(r) } }}>
                 <td><b className="piRm">{r.no_rm}</b></td>
                 <td>{showIdentity ? r.nama_pasien || '-' : maskName(r.nama_pasien)}</td>

@@ -16,3 +16,16 @@ test('education registers preserve scoped participant and certificate actions',(
  assert.match(so,/freeze_browser_certificate_snapshot/)
  assert.match(so,/row.saved.event_id!==event.id/)
 })
+
+test('Diklat reads stable pages, searches staff, uses atomic attendance and refuses unfinished PDFs',()=>{
+ const iht=read('components/InHouseTrainingWorkspace.tsx'),so=read('components/StudentOrientationWorkspace.tsx')
+ assert.match(iht,/readAllPages<Participant>/)
+ assert.match(iht,/StaffDirectoryPicker candidates=/)
+ assert.match(iht,/confirm_iht_attendance/)
+ assert.match(iht,/c\?\.render_snapshot/)
+ assert.match(iht,/c.issue_date/)
+ assert.match(so,/sync_orientation_participants/)
+ assert.match(so,/matchesOrientationSnapshot\(frozen\?\.snapshot/)
+ assert.doesNotMatch(so,/frozen\?\.snapshot \|\| proposedSnapshot/)
+ assert.doesNotMatch(so,/offset < 10000/)
+})

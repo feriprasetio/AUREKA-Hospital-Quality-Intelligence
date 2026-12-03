@@ -298,6 +298,19 @@ function extractObservation(
 ): MeasurementObservation | null {
   const core = row.core_data ?? {}
   if (core.source_import?.exclude_from_profile_year_metrics === true) return null
+  const values = core.indicator_values ?? {}
+  const response = values[String(profile.code ?? '')] ?? values[String(profile.id ?? '')]
+  // A PMKP-approved original source label is an observation in its own right,
+  // not a new published master option. The server records the N/D decision.
+  if (response && typeof response === 'object' &&
+      ['source_text_code', 'source_text_exclusion'].includes(String(response.resolution_action ?? ''))) {
+    if (response.review_status !== 'classified' || response.mapping_status !== 'mapped' ||
+        response.review_required !== false || !response.classified_by) return null
+    if (response.resolution_action === 'source_text_exclusion') return null
+    if (![1, 2, 3].includes(response.code) || response.eligible !== true ||
+        response.denominator !== true || typeof response.numerator !== 'boolean') return null
+    return { month, numerator: response.numerator ? 1 : 0, denominator: 1, value: null, targetMet: null, inputAt: row.created_at ?? row.updated_at ?? null }
+  }
   if (isOutpatientWaitingIndicator(profile.room_id, profile.code)) {
     const value = outpatientWaitingMinutes({ ...core.form_data, ...core.form_fields })
     if (value == null) return null
@@ -307,8 +320,6 @@ function extractObservation(
       value, targetMet: null, inputAt: row.created_at ?? row.updated_at ?? null,
     }
   }
-  const values = core.indicator_values ?? {}
-  const response = values[String(profile.code ?? '')] ?? values[String(profile.id ?? '')]
   if (!response || typeof response !== 'object') return null
   const reviewStatus = String(response.review_status ?? '').trim().toLowerCase()
   if (reviewStatus && !['classified', 'not_required'].includes(reviewStatus)) return null
@@ -876,6 +887,7 @@ export type IndicatorDiagnosis = {
  */
 export function diagnoseIndicator(profile: IndicatorProfileForResults, rows: ResultRecord[], year: number): IndicatorDiagnosis {
   const d: IndicatorDiagnosis = { total: 0, draft: 0, noDate: 0, otherYear: 0, noValue: 0, notCountable: 0, needsProfileSetup: 0, optionMismatch: 0, invalidNumbers: 0, needsReview: 0, counted: 0, reasons: [] }
+  let explicitExclusions = 0
   const kind = resolveMeasurementKind(profile)
   const direction = indicatorDirection(profile)
   const unitRows = profile.room_id == null ? rows : rows.filter((row) => Number(row.room_id) === Number(profile.room_id))
@@ -915,6 +927,7 @@ export function diagnoseIndicator(profile: IndicatorProfileForResults, rows: Res
       const hasNd = finiteNumber(r.numerator) != null || finiteNumber(r.denominator) != null
       const option = findOption(profile, r)
       const mapping = String(r.mapping_status ?? '').trim()
+      if (r.resolution_action === 'source_text_exclusion' && reviewStatus === 'classified' && r.eligible === false && r.denominator === false) { explicitExclusions++; continue }
       if (hasUnapprovedReview) d.needsReview++
       else if (hasNd && (kind === 'ratio')) d.invalidNumbers++
       else if (hasNd && kind !== 'ratio') d.needsProfileSetup++
@@ -926,6 +939,7 @@ export function diagnoseIndicator(profile: IndicatorProfileForResults, rows: Res
     }
     d.counted++
   }
+  if (explicitExclusions) d.reasons.push(`${explicitExclusions} catatan dieksklusi oleh PMKP; tidak dihitung dalam numerator maupun denominator.`)
   if (!d.total) d.reasons.push('Belum ada catatan logbook untuk unit ini pada tahun ' + year + '.')
   if (d.draft) d.reasons.push(`${d.draft} catatan masih draf (belum dikirim), jadi belum dihitung.`)
   if (d.noDate) d.reasons.push(`${d.noDate} catatan tidak punya tanggal pelayanan yang terbaca.`)

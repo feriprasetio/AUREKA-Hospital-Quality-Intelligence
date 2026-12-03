@@ -279,6 +279,9 @@ export function prepareSpmExcelImport(
         const periodMonth = monthIndex + 1
         const key = profile.id + ':' + periodMonth + ':' + (header.room_id ?? 'all')
         if (prepared.has(key)) {
+          const previous=prepared.get(key)!
+          if (JSON.stringify(previous.input_json)!==JSON.stringify(input))
+            throw new Error('Konflik nilai ganda pada '+profile.code+' bulan '+periodMonth+' (baris '+previous.source_row+' dan '+(rowIndex+1)+'). Perbaiki sumber sebelum impor.')
           duplicateRowsSkipped++
           continue
         }

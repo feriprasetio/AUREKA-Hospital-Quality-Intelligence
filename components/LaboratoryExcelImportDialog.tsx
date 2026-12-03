@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useStandardQualityWorkbookUpload } from '@/lib/aureka/standard-quality-workbook-upload'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading, QualityWorkbookLogbookMapping } from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookInlineColumnMapping, { type InlineWorkbookField } from '@/components/quality/QualityWorkbookInlineColumnMapping'
@@ -358,7 +359,7 @@ export default function LaboratoryExcelImportDialog({
       const ExcelJSModule = await import('exceljs-hardened')
       const ExcelJS: any = (ExcelJSModule as any).default ?? ExcelJSModule
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selectedFile.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selectedFile))
 
       if (!Array.isArray(workbook.worksheets) || workbook.worksheets.length === 0 || workbook.worksheets.length > MAX_SHEETS) {
         throw new Error('Struktur workbook tidak wajar atau jumlah sheet melebihi batas ' + MAX_SHEETS + '.')
@@ -683,9 +684,9 @@ export default function LaboratoryExcelImportDialog({
             {duplicateStats.medicalRecord.extraRows > 0 ? 'No. Rekam Medis berulang pada ' + duplicateStats.medicalRecord.repeatedValues + ' nilai berbeda (' + duplicateStats.medicalRecord.extraRows + ' baris tambahan). Seluruh event tetap dipertahankan; tidak ada deduplikasi berdasarkan No. RM.' : ''}
             {duplicateStats.sourceNumber.extraRows > 0 ? (duplicateStats.medicalRecord.extraRows > 0 ? '\n' : '') + 'Kolom No. memiliki ' + duplicateStats.sourceNumber.extraRows + ' pengulangan; nomor ini hanya provenance.' : ''}
           </div>}
-          {unmatchedCount > 0 && <div className="ciMessage ciWarning"><strong>{unmatchedCount} jawaban tidak cocok persis dengan opsi master.</strong> Nilai asli tetap disimpan pada provenance dan menunggu klasifikasi manual. Pemetaan tidak menggunakan fuzzy matching.</div>}
+          {unmatchedCount > 0 && <div className="ciMessage ciWarning"><strong>{unmatchedCount} jawaban tidak cocok persis dengan opsi master.</strong> Respons yang tidak cocok perlu ditinjau.</div>}
           {blankCount > 0 && <div className="ciMessage ciWarning"><strong>{blankCount} respons indikator kosong.</strong> Kolom yang kosong tetap kosong; sistem tidak menganggapnya sebagai kode 1 atau sebagai nilai yang tidak terjadi.</div>}
-          {warningRows.length > 0 && <div className="ciMessage ciWarning"><strong>{warningRows.length} event memiliki catatan pemeriksaan sumber.</strong> Periksa metadata dan waktu selesai pada workbook sebelum validasi.</div>}
+          {warningRows.length > 0 && <div className="ciMessage ciWarning"><strong>{warningRows.length} event memiliki catatan pemeriksaan sumber.</strong> Periksa informasi dan waktu selesai pada Excel sebelum validasi.</div>}
           {rows.length > 0 && <div className="ciTable">
             <QualityWorkbookPreviewControls config={previewConfig} />
             <table><thead><tr><th>Baris Excel</th><th>Waktu permintaan</th><th>Nama (masking)</th><th>No. RM (masking)</th><th>9.1 · Darah</th><th>9.2 · Unordered</th><th>9.3 · Delay</th><th>9.4 · Tes kritis</th><th>9.5 · Histopatologi</th><th>Catatan QA</th></tr></thead>

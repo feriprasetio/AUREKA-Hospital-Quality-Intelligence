@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useStandardQualityWorkbookUpload } from '@/lib/aureka/standard-quality-workbook-upload'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading, QualityWorkbookLogbookMapping } from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookInlineColumnMapping, { type InlineWorkbookField } from '@/components/quality/QualityWorkbookInlineColumnMapping'
@@ -322,7 +323,7 @@ export default function GiziExcelImportDialog({
       const ExcelJSModule = await import('exceljs-hardened')
       const ExcelJS: any = (ExcelJSModule as any).default ?? ExcelJSModule
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selectedFile.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selectedFile))
 
       if (!Array.isArray(workbook.worksheets) || workbook.worksheets.length === 0 || workbook.worksheets.length > MAX_SHEETS) {
         throw new Error('Struktur workbook tidak wajar atau jumlah sheet melebihi batas ' + MAX_SHEETS + '.')
@@ -611,7 +612,7 @@ export default function GiziExcelImportDialog({
             {duplicateStats.medicalRecord.extraRows > 0 ? 'No. Rekam Medis berulang pada ' + duplicateStats.medicalRecord.repeatedValues + ' nilai berbeda (' + duplicateStats.medicalRecord.extraRows + ' baris tambahan). Episode tetap dipertahankan terpisah; verifikasi kemungkinan rawat ulang atau entri ganda.' : ''}
             {duplicateStats.sourceNumber.extraRows > 0 ? (duplicateStats.medicalRecord.extraRows > 0 ? '\\n' : '') + 'Kolom No. memiliki ' + duplicateStats.sourceNumber.extraRows + ' pengulangan; nomor ini hanya provenance dan tidak menjadi kunci impor.' : ''}
           </div>}
-          {rows.some(row => row.warnings.length > 0) && <div className="ciMessage ciWarning"><strong>{warningRows.length} episode perlu pemeriksaan sumber.</strong> Nilai asli dipertahankan pada provenance; respons yang kosong atau tidak cocok dengan master tidak diklasifikasikan otomatis.</div>}
+          {rows.some(row => row.warnings.length > 0) && <div className="ciMessage ciWarning"><strong>{warningRows.length} episode perlu pemeriksaan sumber.</strong> Respons kosong atau tidak cocok perlu ditinjau.</div>}
           {rows.length > 0 && <div className="ciTable">
             <QualityWorkbookPreviewControls config={previewConfig} />
           <table><thead><tr><th>Baris Excel</th><th>Tanggal masuk</th><th>Nama (masking)</th><th>No. RM (masking)</th><th>7.1 · Assessment</th><th>7.2 · Instruksi DPJP</th><th>Catatan QA</th></tr></thead>

@@ -1,4 +1,5 @@
 'use client'
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { readPkrsWorkbookGroups } from '@/lib/aureka/pkrs-workbook'
 import QualityWorkbookStagedPreview from '@/components/quality/QualityWorkbookStagedPreview'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading } from '@/components/quality/QualityWorkbookImportSidebar'
@@ -114,7 +115,7 @@ export default function PatientEpisodeWorkbookDialog({
     setBusy('Membaca workbook…')
     try {
       const [module, bytes, profiles, reference, saved] = await Promise.all([
-        import('exceljs-hardened'), input.arrayBuffer(), fetchProfiles(roomId, year, admin),
+        import('exceljs-hardened'), readImportWorkbookBytes(input), fetchProfiles(roomId, year, admin),
         Promise.resolve([] as EpisodeProfile[]),
         quality().rpc('quality_excel_header_mapping_list', {
           p_room_id: roomId, p_profile_year: year, p_importer_key: EPISODE_WORKBOOK_IMPORTER,

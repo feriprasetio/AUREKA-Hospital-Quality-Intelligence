@@ -1053,3 +1053,25 @@ test('blank pending answers are missing data, not unresolved measurement mapping
   assert.equal(diagnosis.counted, 0)
   assert.equal(calculateIndicatorResult(profile, rows, 2026, true).annualDenominator, 0)
 })
+
+
+test('approved original source decisions count by server N/D and exclude from both', () => {
+  const profile = { id: 'source-test', room_id: 4, code: '4.4', title: 'Indikator', measurement_grain: 'patient_episode', schema_json: { indicator_direction: 'positive' }, options_json: [{ code: 1, label: 'Master', numerator: true, denominator: true }] }
+  const response = (code, numerator, excluded = false, review_status = 'classified') => ({
+    answer: 'Teks asli PIC di luar master', code, numerator, denominator: !excluded, eligible: !excluded,
+    denominator_excluded: excluded, review_status, mapping_status: 'mapped', review_required: false,
+    resolution_action: excluded ? 'source_text_exclusion' : 'source_text_code', classified_by: 'reviewer',
+  })
+  const rows = [response(1,true),response(2,false),response(3,false),response(null,false,true),response(1,true,false,'pending')].map(r => ({
+    room_id:4, record_date:'2026-01-02', status:'validated', core_data:{indicator_values:{'4.4':r}},
+  }))
+  const result = calculateIndicatorResult(profile,rows,2026)
+  assert.equal(result.annualNumerator,1)
+  assert.equal(result.annualDenominator,3)
+  assert.equal(result.observations,3)
+  const negative = calculateIndicatorResult({...profile,schema_json:{indicator_direction:'negative'}},[{
+    ...rows[0],core_data:{indicator_values:{'4.4':response(3,true)}},
+  }],2026)
+  assert.equal(negative.annualNumerator,1)
+  assert.equal(negative.annualDenominator,1)
+})

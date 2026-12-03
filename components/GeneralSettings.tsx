@@ -10,11 +10,12 @@ import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { readAllPages } from '@/lib/aureka/pagination'
 import { LiquidGlass, LiquidGlassButton } from '@/components/LiquidGlass'
+import {SpatialAppearanceControls,type SpatialAppearanceControlsProps} from '@/components/navigation/SpatialNavigationSettings'
 import { setAurekaMode, useAurekaMode } from '@/lib/ui/aureka-mode'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import AurekaModal from '@/components/ui/AurekaModal'
-import { APPEARANCE_EVENT, APPEARANCE_KEY, DEFAULT_APPEARANCE, applyAppearancePreferences, readAppearancePreferences, saveAppearancePreferences, resetAppearancePreferences, type AppearancePreferences } from '@/lib/ui/appearance-preferences'
+import { APPEARANCE_EVENT, APPEARANCE_KEY, DEFAULT_APPEARANCE, applyAppearancePreferences, readAppearancePreferences, parseAppearancePreferences, saveAppearancePreferences, resetAppearancePreferences, type AppearancePreferences } from '@/lib/ui/appearance-preferences'
 import { SystemConfigPanel, PermissionMatrixPanel } from '@/components/governance/SettingsGovernancePanels'
 
 function SettingsIcon({ kind }: { kind: 'settings' | 'lock' | 'data' | 'users' | 'profile' | 'unit' | 'palette' }) {
@@ -67,6 +68,7 @@ export default function GeneralSettings({
   initialTab,
   startAt,
   dataFirst=false,
+  spatialAppearance,
 }: {
   profile: Profile | null
   role: string | null
@@ -81,6 +83,7 @@ export default function GeneralSettings({
   /** Blueprint v2 §1: submenu Pengaturan di sidebar membuka bagian yang sesuai. */
   startAt?: GeneralSettingsSection
   dataFirst?:boolean
+  spatialAppearance?:SpatialAppearanceControlsProps
 }) {
   const startSection = startAt === 'users' ? 'users' : startAt === 'appearance' ? 'appearance' : startAt === 'system' ? 'system' : startAt === 'permissions' ? 'permissions' : startAt === 'mydata' ? 'mydata' : 'general'
   const [section, setSection] = useState<'general' | 'users' | 'mydata' | 'appearance' | 'system' | 'permissions'>(startSection)
@@ -645,7 +648,7 @@ export default function GeneralSettings({
           {isAdmin && section === 'permissions' && <button type="button" className="uBtn" onClick={() => onSettingsNavigate('users')}>Kembali ke Pengguna</button>}
         </>
       )} />
-      {section === 'appearance' && <AppearancePanel />}
+      {section === 'appearance' && <AppearancePanel spatialAppearance={spatialAppearance} />}
       {section === 'system' && <><SystemConfigPanel /><div style={{ marginTop: 12 }}><BackupPanel rooms={rooms} /></div></>}
       {section === 'permissions' && <PermissionMatrixPanel dataFirst={dataFirst}/>}
 
@@ -1039,12 +1042,12 @@ export default function GeneralSettings({
 }
 
 
-function AppearancePanel() {
+function AppearancePanel({spatialAppearance}:{spatialAppearance?:SpatialAppearanceControlsProps}) {
   const mode = useAurekaMode()
   return (
     <LiquidGlass className="stPanel">
-      <h4>Tampilan</h4>
-      <div className="stModeGrid" role="radiogroup" aria-label="Mode tampilan">
+      <h4>Preferensi Tampilan</h4>
+      {spatialAppearance?<section className="stSharedAppearance" aria-label="Tema dan navigasi"><div className="stAppearanceIntro"><div><h5>Tema dan navigasi</h5><p>Pengaturan yang sama dengan menu Tampilan di header. Perubahan langsung berlaku pada workspace.</p></div></div><SpatialAppearanceControls {...spatialAppearance}/></section>:<div className="stModeGrid" role="radiogroup" aria-label="Mode tampilan">
         {([['terang', 'Terang'], ['gelap', 'Gelap']] as const).map(([value, label]) => (
           <label key={value} className={'stMode ' + value + (mode === value ? ' on' : '')}>
             <input type="radio" name="aureka-display-mode" value={value} checked={mode === value} onChange={() => setAurekaMode(value)} />
@@ -1052,8 +1055,8 @@ function AppearancePanel() {
             <b>{label}</b>
           </label>
         ))}
-      </div>
-      <PreferenceExtras />
+      </div>}
+      <PreferenceExtras sharedMaterial={Boolean(spatialAppearance)} />
       <div className="akHelpRow">
         <InstallAppButton />
       </div>
@@ -1110,7 +1113,7 @@ const APPEARANCE_FIELDS: {
   },
 ]
 
-function PreferenceExtras() {
+function PreferenceExtras({sharedMaterial=false}:{sharedMaterial?:boolean}={}) {
   const [preferences, setPreferences] = useState<AppearancePreferences>({ ...DEFAULT_APPEARANCE })
   useEffect(() => {
     const sync = () => setPreferences(applyAppearancePreferences(readAppearancePreferences()))
@@ -1119,10 +1122,11 @@ function PreferenceExtras() {
       if (event.key === APPEARANCE_KEY || event.key === null) sync()
     }
     window.addEventListener('storage', onStorage)
-    window.addEventListener(APPEARANCE_EVENT, sync)
+    const onAppearance=(event:Event)=>setPreferences(parseAppearancePreferences((event as CustomEvent).detail))
+    window.addEventListener(APPEARANCE_EVENT, onAppearance)
     return () => {
       window.removeEventListener('storage', onStorage)
-      window.removeEventListener(APPEARANCE_EVENT, sync)
+      window.removeEventListener(APPEARANCE_EVENT, onAppearance)
     }
   }, [])
   const update = <K extends keyof AppearancePreferences>(key: K, value: AppearancePreferences[K]) => {
@@ -1131,11 +1135,11 @@ function PreferenceExtras() {
   return (
     <section className="stPrefExtras" aria-label="Preferensi tampilan lanjutan">
       <div className="stAppearanceIntro">
-        <div><h5>Pengaturan Tampilan</h5><p>Semua perubahan langsung berlaku pada halaman AUREKA di perangkat ini. File, data klinis, dan hak akses tidak berubah.</p></div>
-        <button type="button" className="stAppearanceReset" onClick={() => setPreferences(resetAppearancePreferences())}>Kembalikan standar</button>
+        <div><h5>Kenyamanan membaca dan tampilan data</h5><p>Semua perubahan langsung berlaku pada halaman AUREKA di perangkat ini. File, data klinis, dan hak akses tidak berubah.</p></div>
+        <button type="button" className="stAppearanceReset" onClick={() => setPreferences(resetAppearancePreferences())}>Reset preferensi visual</button>
       </div>
       <div className="stAppearanceSettings">
-        {APPEARANCE_FIELDS.map(field => (
+        {APPEARANCE_FIELDS.filter(field=>!sharedMaterial||field.key!=='material').map(field => (
           <div className="stPrefRow" key={field.key} data-aureka-setting={field.key}>
             <div className="stAppearanceLabel"><b>{field.title}</b><small>{field.detail}</small></div>
             <div className="stAppearanceOptions" role="group" aria-label={field.title}>

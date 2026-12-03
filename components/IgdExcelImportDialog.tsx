@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useStandardQualityWorkbookUpload } from '@/lib/aureka/standard-quality-workbook-upload'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading } from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookPreviewControls, { useQualityWorkbookPreview } from '@/components/quality/QualityWorkbookPreviewControls'
@@ -461,7 +462,7 @@ export default function IgdExcelImportDialog({
       const ExcelJSModule = await import('exceljs-hardened')
       const ExcelJS: any = (ExcelJSModule as any).default ?? ExcelJSModule
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selectedFile.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selectedFile))
       if (!Array.isArray(workbook.worksheets) || workbook.worksheets.length === 0 || workbook.worksheets.length > MAX_SHEETS) {
         throw new Error('Struktur workbook tidak wajar atau jumlah sheet melebihi batas ' + MAX_SHEETS + '.')
       }
@@ -657,7 +658,7 @@ export default function IgdExcelImportDialog({
         if (sourceMonth == null) throw new Error('Nama file "' + file.name + '" harus mencantumkan nama bulan Januari–Desember agar periode sumber dapat dicatat.')
         const fileHash = await sha256(file)
         const workbook = new ExcelJS.Workbook()
-        await workbook.xlsx.load(await file.arrayBuffer())
+        await workbook.xlsx.load(await readImportWorkbookBytes(file))
         if (!Array.isArray(workbook.worksheets) || workbook.worksheets.length > MAX_SHEETS) throw new Error('File ' + file.name + ' memiliki jumlah sheet tidak wajar.')
         let detailSheets = 0
         for (const worksheet of workbook.worksheets) {
@@ -1008,7 +1009,7 @@ export default function IgdExcelImportDialog({
               <label className="aqField"><span>Workbook sumber konsultasi (.xlsx), pilih satu atau beberapa file</span>
                 <input type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={!eligible || !authorized || !mainReady || busy} onChange={event => { const files = Array.from(event.target.files ?? []); if (files.length) void parseConsultationFiles(files); event.currentTarget.value = '' }}/>
               </label>
-              {!mainReady && <div className="ciMessage ciWarning">Alur ini terbuka setelah impor workbook induk berhasil dan seluruh pemetaan ID episode dikonfirmasi oleh server.</div>}
+              {!mainReady && <div className="ciMessage ciWarning">Selesaikan impor logbook utama terlebih dahulu.</div>}
               <div className="ciPrivacy">Nama file harus mencantumkan bulan sumber (Januari–Desember) agar periode audit dicatat secara konsisten.</div>
               {consultFiles.length > 0 && <div className="ciPrivacy">{consultFiles.length} file dipilih: {consultFiles.map(file => file.name).join(' · ')}</div>}
               <dl className="ciSettingsList"><dt>Data</dt><dd>Audit konsultasi</dd><dt>Pilihan file</dt><dd>Multi-file</dd><dt>Relasi</dt><dd>RM + tanggal</dd><dt>Status hasil</dt><dd>Perlu ditinjau</dd></dl>

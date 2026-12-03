@@ -560,7 +560,7 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
         <summary>Tentang data dan cara penilaian</summary>
         <ul>
           <li>Kasus dipilih otomatis berdasarkan filter. Reviewer tetap wajib memeriksa kebenaran data episode dan catatan klinis sebelum menilai.</li>
-          <li>Sumber saat ini adalah Logbook episode pasien AUREKA dan cache di perangkat ini. Bridging SIMRS belum aktif, jadi pasien di luar Logbook belum muncul.</li>
+          <li>Hanya pasien yang tercatat di logbook Aureka. SIMRS belum terhubung.</li>
           <li>Status telaah tidak menyatakan ketercegahan atau mutu klinis.</li>
         </ul>
       </details>
@@ -587,7 +587,7 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
           <article className="acdKpi"><span>Belum diajukan / perlu perbaikan</span><strong>{pendingCount.toLocaleString('id-ID')}</strong><small>Perlu tindakan reviewer</small></article>
         </div>
         <section className="acdPanel">
-          <div className="acdSectionTitle"><div><h5>Perkembangan telaah</h5><p>Ringkasan agregat dari episode yang dapat diakses. Identitas tidak ditampilkan pada ikhtisar.</p></div></div>
+          <div className="acdSectionTitle"><div><h5>Perkembangan telaah</h5><p>Ringkasan telaah tanpa identitas pasien.</p></div></div>
           <div className="acdActions">
             <button type="button" className="acdBtn primary" disabled={loading} onClick={() => setShowList(true)}>{auditType === 'death' ? 'Lihat Daftar Pasien Meninggal' : 'Lihat Daftar Pasien dengan Audit Klinis'}</button>
             {onAskNara && <button type="button" className="acdBtn" onClick={() => onAskNara('Analisis agregat Audit ' + (auditType === 'death' ? 'Kematian' : 'Klinis') + ' pada cakupan dan periode yang sedang dipilih. Jelaskan jumlah kandidat, status telaah, kelengkapan data dan prioritas perbaikan. Jangan menampilkan nama atau nomor rekam medis dan jangan mengubah data.', 'Peningkatan Kinerja Klinis · Visual Intelligence · ' + (auditType === 'death' ? 'Audit Kematian' : 'Audit Klinis'))}>Analisis dengan NARA AI</button>}
@@ -630,7 +630,7 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
                 <td>{episode.admit ? episode.admit.slice(0, 10) : '-'}<div className="acdSmall">Keluar: {episode.discharge ? episode.discharge.slice(0, 10) : 'Belum tercatat'}</div></td>
                 <td>{episode.outcome || 'Belum dinyatakan'}{episode.isDeath && <div className="acdSmall"><span className="acdPill red">Kematian tercatat</span></div>}</td>
                 <td><span className={'acdPill ' + (previous?.status === 'submitted' || previous?.status === 'validated' ? 'green' : previous?.status === 'reopened' ? 'amber' : '')}>{phaseStatus(previous)}</span></td>
-                <td><button type="button" className="acdBtn primary" disabled={episode.roomId == null || (isValidator && (!previous || previous.status !== 'submitted'))} onClick={() => openReview(episode, previous)}>{previous ? 'Buka telaah' : 'Mulai telaah'}</button><span className="acdSource">{episode.source === 'local' ? 'Cache perangkat' : 'Database'}</span></td>
+                <td><button type="button" className="acdBtn primary" disabled={episode.roomId == null || (isValidator && (!previous || previous.status !== 'submitted'))} onClick={() => openReview(episode, previous)}>{previous ? 'Buka telaah' : 'Mulai telaah'}</button><span className="acdSource">{episode.source === 'local' ? 'Data tersimpan di perangkat' : 'Database'}</span></td>
               </tr>
             })}
             {!filteredEpisodes.length && <tr><td colSpan={8}><div className="acdEmpty acdEmptyRich">
@@ -657,11 +657,11 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
             <div className="acdEditorField">
               <label htmlFor="acd-dpjp-staff">DPJP · Identitas direktori AUREKA</label>
               <select id="acd-dpjp-staff" value={dpjpStaffId} disabled={isValidator || saving} onChange={(event) => setDpjpStaffId(event.target.value)}>
-                <option value="">Pilih identitas DPJP dari roster unit…</option>
+                <option value="">Pilih DPJP dari daftar dokter unit…</option>
                 {teamStaff.filter((staff) => Number(staff.room_id) === Number(activeEpisode.roomId) && (/dokter/i.test(staff.profession_group) || /dokter/i.test(staff.position_title))).map((staff) => <option key={staff.id} value={staff.id}>{staff.display_name}, {staff.employee_code}</option>)}
               </select>
-              <div className="acdSmall">Nama DPJP pada sumber episode: {activeEpisode.dpjp || 'Belum dipetakan'}. Pilih identitas yang benar-benar sesuai dengan sumber; nama snapshot tidak diubah.</div>
-              {dpjpStaffId && <div className="acdSmall">ID tenaga AUREKA: {dpjpStaffId.slice(0,8).toUpperCase()} · identitas akan disimpan terpisah dari snapshot klinis.</div>}
+              <div className="acdSmall">DPJP pada catatan asli: {activeEpisode.dpjp || 'Belum ditemukan'}. Pilih dokter yang sesuai; nama asli tetap tersimpan.</div>
+              
             </div>
             {isAdmin&&activeAudit?.id&&<SourceLinkedActionsPanel key={activeAudit.id} sourceKind="clinical_audit" sourceId={activeAudit.id}/>}
             <div className="acdSectionTitle"><div><h5>Ringkasan klinis</h5><p>Tulis ringkasan faktual dan relevan dari rekam medis; jangan menyalin seluruh catatan.</p></div></div>
