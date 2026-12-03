@@ -6,10 +6,10 @@ export type IndicatorResultDataset={profiles:IndicatorProfileForResults[];rows:R
 /** One read path for Hasil Capaian and public INM: same profile versions, record fields and review hydration. */
 export async function readIndicatorResultDataset(client:SupabaseClient,year:number,selectedRoom:number|null,signal:AbortSignal,inmOnly=false,statusMode:'all'|'validated'|'ready-and-validated'='all'):Promise<IndicatorResultDataset>{
   const q=()=>client.schema('aureka_quality')
-        const indicatorRecordSelect = 'id,room_id,profile_year,record_date,status,created_at,updated_at,indicator_values:core_data->indicator_values,source_import:core_data->source_import,core_record_date:core_data->>record_date,form_fields:core_data->form_fields,form_data:core_data->form_data,admission_at:core_data->>admission_at,admit:core_data->>admit'
+        const indicatorRecordSelect = 'id,room_id,profile_year,record_date,status,created_at,updated_at,measurement_grain,indicator_values:core_data->indicator_values,source_import:core_data->source_import,core_record_date:core_data->>record_date,form_fields:core_data->form_fields,form_data:core_data->form_data,admission_at:core_data->>admission_at,admit:core_data->>admit'
         const profileQuery = readAllPages<IndicatorProfileForResults>((from, to) => {
           let request = q().from('indicator_profiles')
-            .select('id,room_id,code,title,indicator_type,unit_of_measure,target_text,target_operator,target_value,numerator_definition,denominator_definition,measurement_grain,schema_json,options_json,version,profile_year')
+            .select('id,room_id,code,title,indicator_type,category,unit_of_measure,target_text,target_operator,target_value,numerator_definition,denominator_definition,measurement_grain,schema_json,options_json,version,profile_year')
             .eq('profile_year', year).eq('status', 'published').eq('is_active', true)
             .order('room_id').order('code').order('id')
           if (selectedRoom != null) request = request.eq('room_id', selectedRoom)
@@ -20,7 +20,7 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
           let request: any = q().from('quality_records')
             .select(indicatorRecordSelect)
             .eq('profile_year', year)
-            .neq('status', 'archived')
+            .neq('status', 'archived').is('archived_at', null)
           if (selectedRoom != null) request = request.eq('room_id', selectedRoom)
           if (inmOnly) request = request.eq('status','validated').in('room_id', roomIds ?? [])
           else if (statusMode==='validated') request=request.eq('status','validated')
@@ -39,6 +39,7 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
             core_data: {
               indicator_values: row.indicator_values ?? {},
               ...(row.form_fields != null || row.form_data != null ? { form_fields: row.form_fields ?? row.form_data ?? {} } : {}),
+              ...(row.form_data != null ? { form_data: row.form_data } : {}),
               ...(row.admission_at != null ? { admission_at: row.admission_at } : {}),
               ...(row.core_record_date != null ? { record_date: row.core_record_date } : {}),
               ...(row.admit != null ? { admit: row.admit } : {}),
@@ -60,7 +61,7 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
             const results = await Promise.all(batches.slice(from, from + 6).map(ids =>
               readAllPages<IndicatorResponseReview>((start, end) => q().from('quality_record_responses')
                 .select('record_id,indicator_id,review_status,response_code,response_label,raw_value')
-                .in('record_id', ids).order('record_id').order('indicator_id')
+                .in('record_id', ids).order('record_id').order('indicator_id').order('id')
                 .range(start, end).abortSignal(signal)),
             ))
             for (const rows of results) for (const row of rows) {

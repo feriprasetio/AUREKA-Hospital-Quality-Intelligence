@@ -38,7 +38,7 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
             ...row,
             core_data: {
               indicator_values: row.indicator_values ?? {},
-              ...(row.form_fields != null ? { form_fields: row.form_fields } : {}),
+              ...(row.form_fields != null || row.form_data != null ? { form_fields: row.form_fields ?? row.form_data ?? {} } : {}),
               ...(row.form_data != null ? { form_data: row.form_data } : {}),
               ...(row.admission_at != null ? { admission_at: row.admission_at } : {}),
               ...(row.core_record_date != null ? { record_date: row.core_record_date } : {}),
