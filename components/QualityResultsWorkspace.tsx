@@ -649,7 +649,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
       title={modeTitle(mode)}
       actions={<div className="qraActions">
         <label className="qraField"><span>Unit kerja</span><select value={roomId ?? ''} disabled={!canViewAllRooms || lockRoomScope} onChange={(event) => { const next = normalizeRoom(event.target.value); setRoomId(next); onRoomChange?.(next) }}>
-          {canViewAllRooms && !lockRoomScope && <option value="">Semua unit · lintas ruangan</option>}
+          {canViewAllRooms && !lockRoomScope && <option value="">Semua unit</option>}
           {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
         </select></label>
         <label className="qraField"><span>Tahun</span><select value={year} onChange={(event) => setYear(Number(event.target.value))}>
@@ -712,7 +712,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                   <thead><tr>{roomId == null && <th>Unit kerja</th>}<th>Indikator / target</th>{MONTHS.filter((_,i)=>!targetMonth||i+1===targetMonth).map((month) => <th key={month}>{month}</th>)}<th>Rata-rata tahunan</th><th>Status target</th><th>Input terakhir</th><th>Jumlah data</th></tr></thead>
                   <tbody>{visibleIndicatorResults.map((result) => <tr key={result.profile.id ?? result.profile.code}>
                     {roomId == null && <td><strong>{rooms.find((room) => Number(room.id) === Number(result.profile.room_id))?.name ?? 'Unit tidak diketahui'}</strong></td>}
-                    <td><strong>{result.profile.code ? result.profile.code + ' · ' : ''}{result.profile.title ?? 'Indikator tanpa judul'}</strong><small>Target: {targetLabel(result.profile)} · {result.kind === 'ratio' ? 'Rasio N/D' : result.continuous ? 'Rerata pengukuran dan target per observasi' : 'Proporsi hasil numerator'}</small><button type="button" className="qraSourceBtn" onClick={() => openSourceTrace(result.profile)}>Sumber Excel · semua bulan</button>{(result.validatedRecords > 0 || (includeReady && result.readyRecords > 0)) && <button type="button" className="qraSpcBtn" onClick={() => setSpcFor(result)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8 3 3" /></svg>Grafik kendali</button>}</td>
+                    <td><strong>{result.profile.code ? result.profile.code + ' · ' : ''}{result.profile.title ?? 'Indikator tanpa judul'}</strong><small>Target: {targetLabel(result.profile)} · {result.kind === 'ratio' ? 'Rasio N/D' : result.continuous ? 'Rerata pengukuran dan target per observasi' : 'Proporsi pembilang'}</small><button type="button" className="qraSourceBtn" onClick={() => openSourceTrace(result.profile)}>Sumber Excel · semua bulan</button>{(result.validatedRecords > 0 || (includeReady && result.readyRecords > 0)) && <button type="button" className="qraSpcBtn" onClick={() => setSpcFor(result)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8 3 3" /></svg>Grafik kendali</button>}</td>
                     {result.monthly.filter(month=>!targetMonth||month.month===targetMonth).map((month) => <td key={month.month} className={month.observations === 0 ? 'qraDim' : ''}>
                       <button type="button" className="qraSourceCell" onClick={() => openSourceTrace(result.profile, month.month)} title={'Telusuri nilai sumber Excel untuk ' + MONTHS[month.month - 1]}>
                         <strong>{indicatorMonthlyLabel(result, month.month)}</strong>
@@ -760,8 +760,8 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                   <div>Sumber: profil aktif terbit, logbook mutu dan hasil rekonsiliasi respons pada cakupan yang dimuat.</div>
                   <div>Profil: <b>{sourceFor.code || 'Belum tercatat'}</b> · Versi: <b>{sourceLineage.version ?? 'Belum tercatat'}</b> · Tahun profil: <b>{sourceLineage.profileYear ?? 'Belum tercatat'}</b></div>
                   <div>Unit: <b>{roomNameOf(Number(sourceFor.room_id))}</b> · Periode: <b>{year}{sourceMonth == null ? ' · tahunan' : ' · ' + MONTHS[sourceMonth - 1]}</b></div>
-                  <div>Snapshot dimuat: <b>{formatDateTime(indicatorLoadedAt)}</b></div>
-                  <div>Grain: <b>{sourceLineage.grain ?? 'Belum tercatat'}</b> · Jenis pengukuran: <b>{sourceLineage.kind}</b> · Target: <b>{targetLabel(sourceFor)}</b></div>
+                  <div>Data dimuat: <b>{formatDateTime(indicatorLoadedAt)}</b></div>
+                  <div>Satuan pencatatan: <b>{sourceLineage.grain ?? 'Belum tercatat'}</b> · Jenis pengukuran: <b>{sourceLineage.kind}</b> · Target: <b>{targetLabel(sourceFor)}</b></div>
                   <div>Definisi pembilang: {sourceLineage.numeratorDefinition ?? 'Belum tercatat'}</div>
                   <div>Definisi penyebut: {sourceLineage.denominatorDefinition ?? 'Belum tercatat'}</div>
                   {sourceLineage.profileIssue && <div role="status">Profil memerlukan koreksi. Capaian belum dapat dinilai.</div>}
@@ -774,7 +774,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                     <div>Pembilang: <b>{sourceLineage.numerator?.toLocaleString('id-ID') ?? 'Tidak berlaku'}</b> · Penyebut: <b>{sourceLineage.denominator?.toLocaleString('id-ID') ?? 'Tidak berlaku'}</b> · Capaian: <b>{sourceLineage.rate == null ? 'Belum ada hasil' : formatPct(sourceLineage.rate)}</b></div>
                   </>}
                   <div>Observasi teridentifikasi: {formatCount(sourceLineage.observations)} · Tervalidasi: {formatCount(sourceLineage.validatedRecords)} · Siap ditinjau: {formatCount(sourceLineage.readyRecords)}.</div>
-                  <small>Angka mengikuti engine Hasil Capaian; catatan siap ditinjau hanya masuk hitungan dalam mode pratinjau. Profil adalah versi aktif yang dipakai saat menghitung, bukan klaim versi historis tiap episode. Jejak Excel di bawah merupakan provenance sumber, bukan daftar pasti seluruh kontributor perhitungan.</small>
+                  <small>Catatan belum tervalidasi hanya dihitung dalam mode pratinjau. Perhitungan menggunakan profil indikator aktif.</small>
                 </section>}
                 {sourceFor && sourceProvenance && <div style={{ display: 'grid', gap: 12, padding: 14 }}>
                   <div className="qraInfo">

@@ -104,7 +104,7 @@ export default function WorkspaceTableViewport({
         aria-label={label}
         tabIndex={0}
         data-continuum-table={dataFirst||undefined}
-        onKeyDown={event=>{if(!dataFirst||event.target!==event.currentTarget||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;if(event.key==='ArrowLeft'&&edges.left){event.preventDefault();scrollColumns(-1)}else if(event.key==='ArrowRight'&&edges.right){event.preventDefault();scrollColumns(1)}}}
+        onKeyDown={event=>{if(event.target!==event.currentTarget||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;if(event.key==='ArrowLeft'&&edges.left){event.preventDefault();scrollColumns(-1)}else if(event.key==='ArrowRight'&&edges.right){event.preventDefault();scrollColumns(1)}}}
       >
         {children}
       </div>

@@ -46,7 +46,7 @@ test('local reader never transfers File, Blob or binary to Supabase', () => {
 
 test('issued IHT certificates remain downloadable when no Storage path exists', () => {
   const code = read('components/InHouseTrainingWorkspace.tsx')
-  assert.match(code, /c\?\.certificate_number\?<button type="button" disabled=\{[^}]+\} onClick=\{\(\)=>void download\(c\)\}/)
+  assert.match(code, /c\?\.render_snapshot\?<button type="button" disabled=\{[^}]+\} onClick=\{\(\)=>void download\(c\)\}/)
   assert.doesNotMatch(code, /c\?\.object_path\?<button/)
   assert.match(code, /c\.render_snapshot/)
   assert.match(code, /!detailReady\|\|c\.event_id!==active\.id/)

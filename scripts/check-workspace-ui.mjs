@@ -326,6 +326,8 @@ const handlePausedRequest = async ({ request, requestId }) => {
     await fulfill(requestId, data, 200, [{ name: 'Content-Range', value: rows.length ? `${offset}-${offset + rows.length - 1}/${total}` : `*/${total}` }])
   } catch (error) {
     if (isCancelledInterception(error)) return
+    // Let the existing request-level handler distinguish a cancelled interception from a genuine failure.
+    if (/Invalid InterceptionId/i.test(error.message)) throw error
     exceptions.push('Mock handler: ' + error.message)
     await fulfill(requestId, { message: 'Isolated UI fixture failed' }, 500)
   }

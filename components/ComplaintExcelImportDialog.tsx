@@ -1,5 +1,6 @@
 'use client'
 
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useStandardQualityWorkbookUpload } from '@/lib/aureka/standard-quality-workbook-upload'
 import QualityWorkbookImportSidebar, { QualityWorkbookLogbookHeading, QualityWorkbookLogbookMapping } from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookInlineColumnMapping, { type InlineWorkbookField } from '@/components/quality/QualityWorkbookInlineColumnMapping'
@@ -302,7 +303,7 @@ export default function ComplaintExcelImportDialog({
       const ExcelJSModule = await import('exceljs-hardened')
       const ExcelJS: any = (ExcelJSModule as any).default ?? ExcelJSModule
       const workbook = new ExcelJS.Workbook()
-      await workbook.xlsx.load(await selectedFile.arrayBuffer())
+      await workbook.xlsx.load(await readImportWorkbookBytes(selectedFile))
       const worksheet = workbook.getWorksheet('Logbook')
       if (!worksheet) throw new Error('Sheet "Logbook" tidak ditemukan. Periksa apakah file yang dipilih benar.')
       if (worksheet.rowCount > 5003) throw new Error('Jumlah baris Logbook melewati batas yang diizinkan (5003).')
@@ -467,7 +468,7 @@ export default function ComplaintExcelImportDialog({
         </QualityWorkbookLogbookMapping>
           {!authorized && <div className="ciMessage ciError">Impor workbook hanya tersedia untuk akun administrator/PMKP dengan akses unit yang sesuai.</div>}
           {!eligible && <div className="ciMessage ciError">Pilih unit Informasi dan Pengaduan serta tahun 2026 sebelum membuka jalur impor ini.</div>}
-          <details className="ciImportGuide"><summary>Format workbook sumber</summary><div className="ciIntro">Sistem membaca sheet <strong>Logbook</strong> dengan header di baris 2 dan data mulai baris 3. Nilai <strong>Unit Pelayanan</strong> diterima sebagai teks bebas (tetap wajib diisi), bukan dibatasi daftar pilihan. Baris ditinjau sebelum disimpan ke Supabase melalui sesi login AUREKA; workbook tidak dikirim ke repositori.</div></details>
+          <details className="ciImportGuide"><summary>Format workbook sumber</summary><div className="ciIntro">Sistem membaca sheet <strong>Logbook</strong> dengan header di baris 2 dan data mulai baris 3. Nilai <strong>Unit Pelayanan</strong> diterima sebagai teks bebas (tetap wajib diisi), bukan dibatasi daftar pilihan. Tinjau data sebelum menyimpan.</div></details>
           <div className="ciUpload">
             <label className="aqField"><span>Workbook Excel (.xlsx), maksimal 15 MB</span>
               <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={!eligible || !authorized || parsing || importing} onChange={event => {

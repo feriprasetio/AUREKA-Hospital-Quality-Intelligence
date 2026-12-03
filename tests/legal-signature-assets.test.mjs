@@ -50,3 +50,14 @@ test('QR verification RPC is executable by both public visitors and authenticate
  const sql=await read('supabase/migrations/20261121091500_legal_verification_authenticated_access.sql')
  has(sql,"grant execute on function public.aureka_verify_artifact_signature(text) to authenticated")
 })
+
+test('quarantined source stays blocked; admin stages replacement only with separate owner activation',async()=>{
+ const ui=await read('components/governance/LegalAssetsWorkspace.tsx')
+ has(ui,'Promise.allSettled')
+ has(ui,'aureka_signature_asset_recovery_status')
+ has(ui,"asset.status!=='revoked'&&asset.image_data_base64")
+ has(ui,"role==='ADMIN'||isOwner(asset)")
+ has(ui,"if(!isOwner(asset)||asset.status!=='pending_authorization'||busy)return")
+ has(ui,'Super Admin tidak mengesahkan atas nama pemilik')
+ has(ui,'onManageAccounts')
+})

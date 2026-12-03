@@ -46,7 +46,7 @@ export default function IndicatorReviewPanel({results}:{results:readonly Indicat
  <button type="button" className="qraBtn" disabled={busy||!valid} onClick={()=>void propose()}>Ajukan telaah</button>
  <h4>Riwayat kajian ({d.rows.length} dari {d.total})</h4>
  {d.rows.map(row=><div key={row.id} style={{border:'1px solid var(--line)',borderRadius:8,padding:10}}><strong>{row.kind==='risk'?row.risk_label:'Kebutuhan IHT'} · {labels[row.status]}</strong><p>Versi {row.profile_version}{!row.live?' · sumber berubah / tidak aktif':''}</p><p>{row.rationale}</p>{row.can_review&&<><button type="button" className="qraBtn" disabled={busy||!row.live||(row.kind==='training'&&!gap)} onClick={()=>void decide(row,'approve')}>Setujui</button><button type="button" className="qraBtn" disabled={busy} onClick={()=>void decide(row,'reject')}>Tolak</button></>}{row.can_withdraw&&<button type="button" className="qraBtn" disabled={busy} onClick={()=>void decide(row,'withdraw')}>Tarik</button>}</div>)}
- <small>Target numerik diambil dari profil; tidak membuat formula KRI baru. Gap pelatihan ditampilkan oleh engine resmi di klien; backend memeriksa ketersediaan respons tervalidasi, bukan menghitung ulang gap. Persetujuan merupakan keputusan manusia, bukan bukti efektivitas atau kompetensi.</small>
+ <small>Target mengikuti profil indikator. Persetujuan tidak membuktikan efektivitas atau kompetensi.</small>
  </>)}
  {notice&&<p role="status">{notice}</p>}<button type="button" className="qraBtn" disabled={busy||!selected} onClick={()=>setRev(v=>v+1)}>Muat ulang</button></>}
  </section>

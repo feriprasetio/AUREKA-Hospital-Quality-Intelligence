@@ -34,7 +34,7 @@ export default function OperationsCenter({sb,role,roomId,rooms,canOpenRealcost}:
  return <section className="ccSection" aria-label="Pusat operasi impor AUREKA" data-arctic-operations-center>
   <div className="ccSectionHead" style={{display:'flex',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:8}}><h2>Pusat operasi impor</h2><button className="rmButton" type="button" aria-expanded={open} onClick={()=>{if(!open)setRevision(v=>v+1);setOpen(v=>!v)}}>{open?'Tutup pusat operasi':'Buka pusat operasi'}</button></div>
   {open&&<div className="ccPanel" style={{display:'grid',gap:12,padding:12}}>
-   <p style={{margin:0}}>Pantau status batch milik akun ini dari sumber server. Impor tetap dikirim oleh browser. Ekspor ringkasan mutu dapat dijalankan oleh worker server tanpa membuka ulang tab.</p>
+   <p style={{margin:0}}>Pantau impor dan ekspor Anda. Biarkan halaman impor terbuka selama proses berlangsung.</p>
    {qualityRole&&<section style={{display:'grid',gap:8}}>
     <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
      {allowRoomChoice?<label>Unit <select value={selectedRoom} onChange={e=>setSelectedRoom(e.target.value)}><option value="">Pilih unit</option>{rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>:<span>Unit aktif: {rooms.find(r=>r.id===roomId)?.name||'Belum ditetapkan'}</span>}

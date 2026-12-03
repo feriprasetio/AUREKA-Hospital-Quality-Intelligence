@@ -8,6 +8,7 @@ import {useLatestWorkspaceRequest} from '@/lib/ui/use-latest-workspace-request'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import {readAllPages} from '@/lib/aureka/pagination'
 import StaffDirectoryPicker from '@/components/StaffDirectoryPicker'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
@@ -94,15 +95,13 @@ export default function StaffTeamWorkspace({
         throw new Error('Pilih unit kerja yang diizinkan untuk memuat roster.')
       }
       // The database RPC deliberately omits staff locked to other teams.
-      const { data: directoryRows, error: directoryError } = await q().rpc('list_assignable_staff', { p_room_id: roomId })
-      if (directoryError) throw new Error('Daftar tenaga yang dapat dipetakan: ' + toUserFacingError(directoryError, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
+      const directoryRows=await readAllPages<DirectoryStaff>((from,to)=>q().rpc('list_assignable_staff',{p_room_id:roomId}).order('display_name').order('id').range(from,to))
       if(!isCurrent())return
-      const { data: assignmentRows, error: assignmentError } = await q().from('staff_team_assignments')
+      const assignmentRows=await readAllPages<Assignment>((from,to)=>q().from('staff_team_assignments')
         .select('id,staff_id,room_id,assignment_status,is_locked,assigned_at,assigned_user_id')
         .eq('room_id', roomId)
         .eq('assignment_status', 'active')
-        .order('assigned_at', { ascending: true })
-      if (assignmentError) throw new Error('Daftar tim: ' + toUserFacingError(assignmentError, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
+        .order('assigned_at', { ascending: true }).order('id').range(from,to))
       if(!isCurrent())return
       setDirectory((directoryRows || []) as DirectoryStaff[])
       setAssignments((assignmentRows || []) as Assignment[])
@@ -120,20 +119,14 @@ export default function StaffTeamWorkspace({
   const roomName = rooms.find((room) => Number(room.id) === Number(roomId))?.name || 'Unit belum dipilih'
   const rosterIds = useMemo(() => new Set(assignments.map((item) => item.staff_id)), [assignments])
   const availableToChoose = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase('id')
-    return directory.filter((staff) => {
-      if (staff.directory_status !== 'available' || staff.already_locked_here || rosterIds.has(staff.id)) return false
-      if (!term) return true
-      return [staff.display_name, staff.employee_code, staff.profession_group, staff.position_title, staff.source_unit, staff.staff_group]
-        .some((value) => String(value || '').toLocaleLowerCase('id').includes(term))
-    })
-  }, [directory, search, rosterIds])
+    return directory.filter(staff=>staff.directory_status==='available'&&!staff.already_locked_here&&!rosterIds.has(staff.id))
+  }, [directory,rosterIds])
   const roster = useMemo(() => {
     const index = new Map(directory.map((staff) => [staff.id, staff]))
     return assignments.map((assignment) => ({ assignment, staff: index.get(assignment.staff_id) }))
-      .filter((item) => !!item.staff)
       .sort((a, b) => (a.staff?.display_name || '').localeCompare(b.staff?.display_name || '', 'id'))
   }, [assignments, directory])
+  const filteredRoster=useMemo(()=>{const term=search.trim().toLocaleLowerCase('id');return term?roster.filter(r=>[r.staff?.display_name,r.staff?.employee_code,r.staff?.profession_group,r.staff?.position_title,r.staff?.source_unit].join(' ').toLocaleLowerCase('id').includes(term)):roster},[roster,search])
   const professionSummary = useMemo(() => {
     const counts = new Map<string, number>()
     roster.forEach(({ staff }) => {
@@ -186,14 +179,15 @@ export default function StaffTeamWorkspace({
     try {
       const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
       if (authError || !authData.user) throw new Error('Sesi login tidak ditemukan. Silakan login ulang.')
-      const { error: releaseError } = await q().from('staff_team_assignments').update({
+      const { data:released,error: releaseError } = await q().from('staff_team_assignments').update({
         assignment_status: 'released',
         is_locked: false,
         released_at: new Date().toISOString(),
         released_by: authData.user.id,
         release_note: 'Pelepasan tim oleh pengelola yang berwenang.',
-      }).eq('id', assignment.id).eq('assignment_status', 'active')
+      }).eq('id', assignment.id).eq('room_id',roomId).eq('assignment_status', 'active').select('id').maybeSingle()
       if (releaseError) throw new Error(releaseError.message)
+      if(!released)throw new Error('Penugasan sudah berubah atau tidak dapat dilepas. Muat ulang roster.')
       setMessage(`${name} dilepaskan dari tim ${roomName}. Jejak perubahan tersimpan pada audit trail.`)
       await load()
     } catch (e) {
@@ -205,7 +199,7 @@ export default function StaffTeamWorkspace({
 
   type RosterRow=(typeof roster)[number]
   const display:readonly ReadTableColumn<RosterRow>[]=[
-    {id:'name',label:'Tenaga kerja',required:true,cell:r=><><div className="stName">{r.staff?.display_name}</div><div className="stSub">{r.staff?.employee_code}</div></>},
+    {id:'name',label:'Tenaga kerja',required:true,cell:r=><><div className="stName">{r.staff?.display_name||'Metadata belum terbaca'}</div><div className="stSub">{r.staff?.employee_code}</div></>},
     {id:'profession',label:'Profesi',cell:r=><>{r.staff?.profession_group}<div className="stSub">{r.staff?.staff_group||'Kategori belum diisi'}</div></>},
     {id:'position',label:'Jabatan / unit sumber',cell:r=><>{r.staff?.position_title||'Jabatan belum dicantumkan'}<div className="stSub">{r.staff?.source_unit||'Unit sumber belum dicantumkan'}</div></>},
     {id:'date',label:'Tanggal penugasan',cell:r=>r.assignment.assigned_at?new Date(r.assignment.assigned_at).toLocaleDateString('id-ID'):'-'},
@@ -250,8 +244,8 @@ export default function StaffTeamWorkspace({
           className="stHead"
           title="Tim dan Penugasan"
           actions={<div className="stStatBar">
-            <span className="stStat"><b>{assignments.length.toLocaleString('id-ID')}</b> anggota tim</span>
-            <span className="stStat"><b>{directory.filter((row) => row.directory_status === 'available' && !row.already_locked_here).length.toLocaleString('id-ID')}</b> kandidat</span>
+            <span className="stStat"><b>{loading||error?'—':assignments.length.toLocaleString('id-ID')}</b> anggota tim</span>
+            <span className="stStat"><b>{loading||error?'—':availableToChoose.length.toLocaleString('id-ID')}</b> kandidat</span>
             <span className="stStat ok" title="Satu identitas hanya dapat terkunci pada satu tim aktif">Identitas dilindungi</span>
             <button type="button" className="stBtn stIconBtn" title="Segarkan" aria-label="Segarkan" onClick={() => void load()} disabled={loading || busy}>↻</button>
           </div>}
@@ -268,7 +262,7 @@ export default function StaffTeamWorkspace({
         )}
         {message && <div className="stNotice" role="status" aria-live="polite">{message}</div>}
         {error && <div className="stError" role="alert">{error}</div>}
-        {rosterVisible && <>{!loading && directory.length === 0 && <div className="stNotice">Master tenaga kerja belum tersedia pada unit ini. Super Admin perlu mengimpor CSV pada Sumber Daya Manusia → Tenaga Kerja terlebih dahulu.</div>}
+        {rosterVisible && <>{!loading && !error && directory.length === 0 && <div className="stNotice">Tidak ada tenaga tersedia untuk pemetaan pada unit ini. Periksa direktori dan penugasan yang sudah terkunci.</div>}
         {!loading && directory.length > 0 && availableToChoose.length === 0 && <div className="stNotice">Tidak ada kandidat yang cocok. Tenaga yang telah terkunci pada tim ini sudah tercatat di roster; tenaga yang terkunci pada unit lain sengaja tidak ditampilkan.</div>}
         <div className="stForm">
           <div className="stField stPickerField"><span>Tenaga yang akan ditambahkan</span>
@@ -288,13 +282,13 @@ export default function StaffTeamWorkspace({
         {rosterVisible && <>
         {!dataFirst&&<button type="button" className="stBtn" onClick={()=>setShowRoster(false)}>Kembali ke ringkasan tim</button>}
         <div className="stRosterHead"><b>Daftar tim aktif · {roomName}</b><span>{roster.length.toLocaleString('id-ID')} orang</span></div>
-        {loading ? <div className="stEmpty">Memuat daftar tim…</div> : dataFirst ? <>{!error&&<><p>{assignments.length!==roster.length?`${assignments.length-roster.length} penugasan belum dapat dicocokkan dengan direktori yang dimuat.`:'Daftar penugasan aktif pada unit terpilih.'}</p><ContinuumReadGrid key={roomId} rows={roster} columns={columns} display={display} label="Roster tim aktif">{(page,filtered,keys)=><WorkspaceTableViewport dataFirst label="Roster tim aktif"><ContinuumReadTable rows={page} columns={display} keys={keys} rowKey={r=>r.assignment.id} className="rmTable" disableDomSort empty={filtered?'Tidak ada anggota sesuai pencarian.':'Belum ada tenaga yang ditetapkan pada tim ini.'}/></WorkspaceTableViewport>}</ContinuumReadGrid></>}</> : roster.length ? (
+        {loading ? <div className="stEmpty">Memuat daftar tim…</div> : error?<div className="stEmpty">Roster belum terverifikasi. Segarkan data.</div>:dataFirst ? <>{!error&&<><p>{roster.some(r=>!r.staff)?`${roster.filter(r=>!r.staff).length} penugasan belum dapat dicocokkan dengan direktori yang dimuat.`:'Daftar penugasan aktif pada unit terpilih.'}</p><ContinuumReadGrid key={roomId} rows={filteredRoster} columns={columns} display={display} label="Roster tim aktif">{(page,filtered,keys)=><WorkspaceTableViewport dataFirst label="Roster tim aktif"><ContinuumReadTable rows={page} columns={display} keys={keys} rowKey={r=>r.assignment.id} className="rmTable" disableDomSort empty={filtered?'Tidak ada anggota sesuai pencarian.':'Belum ada tenaga yang ditetapkan pada tim ini.'}/></WorkspaceTableViewport>}</ContinuumReadGrid></>}</> : filteredRoster.length ? (
           <div className="stRows">
-            {roster.map(({assignment,staff}) => (
+            {filteredRoster.map(({assignment,staff}) => (
               <div className="stRow" key={assignment.id}>
-                <div><div className="stName">{staff!.display_name}</div><div className="stSub"><span className="stCode">{staff!.employee_code}</span> · ID {staff!.id.slice(0,8).toUpperCase()}</div></div>
-                <div><div className="stName">{staff!.profession_group}</div><div className="stSub">{staff!.staff_group || 'Kategori belum diisi'}</div></div>
-                <div><div className="stName">{staff!.position_title || 'Jabatan belum dicantumkan'}</div><div className="stSub">{staff!.source_unit || 'Unit sumber belum dicantumkan'}</div></div>
+                <div><div className="stName">{staff?.display_name||'Metadata belum terbaca'}</div><div className="stSub"><span className="stCode">{staff?.employee_code||'—'}</span> · ID {assignment.staff_id.slice(0,8).toUpperCase()}</div></div>
+                <div><div className="stName">{staff?.profession_group||'—'}</div><div className="stSub">{staff?.staff_group || 'Kategori belum diisi'}</div></div>
+                <div><div className="stName">{staff?.position_title || 'Jabatan belum dicantumkan'}</div><div className="stSub">{staff?.source_unit || 'Unit sumber belum dicantumkan'}</div></div>
                 <div style={{display:'flex',gap:7,alignItems:'center',flexWrap:'wrap'}}><span className="stLock">Terkunci</span>{canRelease && <button type="button" className="stRelease" disabled={busy} onClick={() => void releaseStaff(assignment,staff)}>Lepaskan</button>}</div>
               </div>
             ))}

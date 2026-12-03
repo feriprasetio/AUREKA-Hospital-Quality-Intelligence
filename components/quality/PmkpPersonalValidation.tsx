@@ -71,6 +71,6 @@ export default function PmkpPersonalValidation({client,userId,defaultYear,onComp
    <span>Respons cocok unik: <b>{fmt(summary.exact.eligible_responses)}</b></span>
   </div>}
   {message&&<p role="status" aria-live="polite">{message}</p>}{error&&<p role="alert">{error}</p>}
-  <small>Proses ini khusus indikator mutu; rekonsiliasi, kelayakan, dan pengesahan dicatat melalui RPC yang sudah ada. Bukan persetujuan klinis, tanda tangan dokumen, atau publikasi data.</small>
+  <small>Validasi ini khusus indikator mutu, bukan persetujuan klinis atau publikasi.</small>
  </section>
 }

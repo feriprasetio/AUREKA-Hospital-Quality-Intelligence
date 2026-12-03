@@ -1,4 +1,5 @@
 'use client'
+import { readImportWorkbookBytes } from '@/lib/aureka/unified-import'
 import { useEffect, useMemo, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { detectMapping, isLegacyHeader, normalizeHeader, normalizeRow, mergeMissing, type ImportField, type RawCell, type RawRow } from '@/lib/patient-safety/incident-excel-import'
@@ -42,7 +43,7 @@ export default function IncidentExcelImport({supabase,rooms,fields,existing,onDo
   try{
    if(!/\.xlsx$/i.test(file.name)||file.size>10*1024*1024)throw Error('Gunakan workbook .xlsx maksimal 10 MB.')
    const mod=await import('exceljs-hardened');const ExcelJS:any=(mod as any).default??mod;const wb=new ExcelJS.Workbook()
-   await wb.xlsx.load(await file.arrayBuffer())
+   await wb.xlsx.load(await readImportWorkbookBytes(file))
    if(wb.worksheets.length>20)throw Error('Maksimal 20 worksheet per workbook.')
    const parsed:Sheet[]=[]
    for(const ws of wb.worksheets){
@@ -136,7 +137,7 @@ export default function IncidentExcelImport({supabase,rooms,fields,existing,onDo
  const resetConfirm=()=>{setConfirmed(false);setResult(null)}
  return <div style={{display:'grid',gap:16,padding:16,overflowWrap:'anywhere'}}>
   <div className="psSectionHead"><div><h4>Impor Excel Register Insiden</h4><p>Unggah, petakan kolom, periksa hasil, lalu simpan sebagai draf. Data asli tetap tersimpan pada laporan.</p></div><button type="button" className="psBtn" disabled={busy} onClick={onClose}>Tutup</button></div>
-  <div className="psAlert warn">RAHASIA · Gunakan workbook internal yang sah. Data dibaca di perangkat ini dan dikirim hanya ke database AUREKA saat penyimpanan. Jangan isi data klinis yang tidak diketahui.</div>
+  <div className="psAlert warn">RAHASIA · Gunakan Excel internal yang sah. Jangan isi data klinis yang tidak diketahui.</div>
   <div className="psActions"><button type="button" className="psBtn" disabled={busy} onClick={()=>void download()}>Unduh Template Excel</button><label className="psField"><span className="psLabel">Workbook .xlsx (maks. 10 MB / 1.000 baris per sheet)</span><input type="file" accept=".xlsx" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);e.target.value=''}} /></label></div>
   {error?<div role="alert" className="psAlert error">{error}</div>:null}
   {sheet?<><label className="psField"><span className="psLabel">Worksheet (header pada baris 1)</span><select style={selectStyle} disabled={busy} value={sheetName} onChange={e=>{const s=sheets.find(s=>s.name===e.target.value);if(s)choose(s)}}>{sheets.map(s=><option key={s.name}>{s.name}</option>)}</select></label>

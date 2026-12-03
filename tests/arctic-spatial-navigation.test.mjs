@@ -48,3 +48,16 @@ test('navigation feedback is portaled out of the rail and expires',()=>{
  assert.doesNotMatch(nav,/<p role="status" className="arcticPinNotice"/)
  assert.match(css,/\.arcticNavigationToast\{position:fixed;/)
 })
+
+test('header and full appearance preferences share controls and live shell state',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
+ const home=read('components/HomeClient.tsx'),settings=read('components/GeneralSettings.tsx'),nav=read('components/navigation/SpatialNavigationSettings.tsx')
+ assert.match(nav,/export function SpatialAppearanceControls/)
+ assert.match(nav,/<SpatialAppearanceControls \{\.\.\.controls\}/)
+ assert.match(settings,/<SpatialAppearanceControls \{\.\.\.spatialAppearance\}/)
+ assert.match(home,/spatialAppearance=\{\{spatial,effectiveMode:spatialMode,onChange:updateSpatial,previewEnabled:arcticPreview,onTogglePreview:changeArcticDataPreview\}\}/)
+ assert.match(home,/navigateWorkspace\("settings","appearance"\)/)
+ assert.match(settings,/!sharedMaterial\|\|field.key!=='material'/)
+ assert.match(nav,/onChange\(DEFAULT_SPATIAL\)/)
+ assert.match(nav,/onTogglePreview\(e.target.checked\)/)
+})

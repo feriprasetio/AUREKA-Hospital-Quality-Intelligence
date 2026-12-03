@@ -24,9 +24,9 @@ export default function GovernanceWorkflowStudio<T extends WorkflowReviewAction>
     <div style={{display:'grid',gap:8}}><h4>{action.title}</h4><p>Status: {action.status} · {action.improvement_method} · Penanggung jawab: {action.responsible_level||'Belum tercatat'} · Tenggat: {action.due_date||'Belum tercatat'}</p><ol style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,180px),1fr))',gap:8,paddingLeft:20}}>{stages.map(step=><li key={step.id} style={{border:'1px solid var(--line,#dbe4ec)',borderRadius:8,padding:10,overflowWrap:'anywhere'}}><strong>{step.label}</strong><p>{step.recorded?step.text:'Belum tercatat'}</p></li>)}</ol></div>
     <ActionClosureEvidence key={action.id+'|'+snapshot} actionId={action.id} revision={0}/>
     {!fingerprint&&<p role="alert">Metode atau status workflow tidak dikenali. Aksi ditahan.</p>}
-    <label><input type="checkbox" checked={accepted} disabled={!fingerprint||busy} onChange={e=>setReviewed(e.target.checked&&fingerprint?fingerprint:'')}/> Saya telah meninjau metadata sumber dan memahami batasan workflow.</label>
+    <label><input type="checkbox" checked={accepted} disabled={!fingerprint||busy} onChange={e=>setReviewed(e.target.checked&&fingerprint?fingerprint:'')}/> Saya telah meninjau data sumber dan memahami batasan tindakan.</label>
     <div className="rmActions">{canProgress(action)&&<button type="button" className="rmButton" disabled={!canOpen} onClick={()=>{if(canOpen&&canProgress(action))onProgress(action)}}>Buka form progres</button>}{canEdit(action)&&<button type="button" className="rmButton" disabled={!canOpen} onClick={()=>{if(canOpen&&canEdit(action))onEdit(action)}}>Buka form RTL</button>}{canEvaluate(action)&&<button type="button" className="rmButton" disabled={!canOpen} onClick={()=>{if(canOpen&&canEvaluate(action))onEvaluate(action)}}>Buka form evaluasi</button>}</div>
-    <small>Studio hanya menampilkan data sumber dan membuka formulir domain existing. Konfirmasi, penyimpanan, dan audit tetap menggunakan kontrak server yang berlaku. Tidak ada perubahan otomatis atau workflow baru di luar SOP.</small>
+    <small>Tinjau dan konfirmasi tindakan sebelum menyimpan.</small>
    </>}
   </div>}
  </section>
