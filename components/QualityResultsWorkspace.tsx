@@ -880,27 +880,27 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
             ? <>
               <div className="qraKpis">
                 <Kpi label="Audit Clinical Pathway" value={formatCount(pathway.overall.totalRecords)} detail={pathway.overall.validatedRecords + ' tervalidasi · ' + pathway.overall.readyRecords + ' menunggu review'} />
-                <Kpi label="Keterisian CP tervalidasi" value={formatPct(pathway.overall.completionPct)} detail={formatCount(pathway.overall.filled) + ' dari ' + formatCount(pathway.overall.expected) + ' sel terjadwal telah diputuskan'} />
-                <Kpi label="Kepatuhan CP tervalidasi" value={formatPct(pathway.overall.compliancePct)} detail={formatCount(pathway.overall.done) + ' sesuai dari ' + formatCount(pathway.overall.done + pathway.overall.notDone) + ' sel yang dinilai'} />
+                <Kpi label="Keterisian CP (operasional)" value={formatPct(pathway.overall.completionPct)} detail={formatCount(pathway.overall.filled) + ' dari ' + formatCount(pathway.overall.expected) + ' sel terjadwal telah diputuskan'} />
+                <Kpi label="Kepatuhan CP (operasional)" value={formatPct(pathway.overall.compliancePct)} detail={formatCount(pathway.overall.done) + ' sesuai dari ' + formatCount(pathway.overall.done + pathway.overall.notDone) + ' sel yang dinilai'} />
                 <Kpi label="Episode memenuhi target CP" value={formatPct(pathway.overall.episodeTargetMetPct)} detail={pathway.overall.targetMetRecords + ' dari ' + pathway.overall.assessedRecords + ' episode dengan skor terukur'} />
               </div>
               <section className="qraPanel">
-                <div className="qraPanelHead"><div><h3>Tren bulanan berdasarkan tanggal masuk</h3></div><span className="qraPill">{pathway.overall.validatedRecords} episode tervalidasi</span></div>
-                {pathway.overall.validatedRecords === 0
-                  ? <EmptyState title="Belum ada hasil Clinical Pathway tervalidasi" detail="Grafik dan capaian akan tersedia setelah audit Clinical Pathway disimpan dan divalidasi. Data draf tidak diperlakukan sebagai capaian." />
+                <div className="qraPanelHead"><div><h3>Tren bulanan berdasarkan tanggal masuk</h3></div><span className="qraPill">{pathway.overall.analyzedRecords} episode dianalisis · {pathway.overall.validatedRecords} tervalidasi</span></div>
+                {pathway.overall.analyzedRecords === 0
+                  ? <EmptyState title="Belum ada hasil Clinical Pathway siap dianalisis" detail="Analisis operasional mencakup laporan siap, diajukan, dan tervalidasi; draf tidak dihitung." />
                   : <>
                     <div className="qraBars">{pathwayMonthly.map((month) => <div className="qraBarsItem" key={month.month}>
                       <div className="qraBarsTrack"><span style={{ height: (month.compliancePct ?? 0) + '%' }} /></div><b>{month.compliancePct == null ? '-' : Math.round(month.compliancePct) + '%'}</b><small>{MONTHS[month.month - 1]}</small>
                     </div>)}</div>
-                    <div className="qraLegend"><span><i className="qraDot"/>Kepatuhan CP tervalidasi</span></div>
+                    <div className="qraLegend"><span><i className="qraDot"/>Kepatuhan CP · siap/diajukan/tervalidasi</span></div>
                   </>}
               </section>
               <section className="qraPanel">
                 <div className="qraPanelHead"><div><h3>Hasil menurut Clinical Pathway</h3></div></div>
                 {pathwayTemplates.length === 0
                   ? <EmptyState title="Belum ada template dengan catatan audit" detail="Daftar akan terbentuk otomatis berdasarkan template yang dipakai pada audit." />
-                  : <WorkspaceTableViewport label="Hasil capaian mutu · 2" className="qraTableWrap"><table className="qraTable"><thead><tr><th>Clinical Pathway</th><th>Jumlah audit</th><th>Tervalidasi</th><th>Keterisian tertimbang</th><th>Kepatuhan tertimbang</th><th>Rata-rata per episode</th><th>Episode memenuhi target</th><th>Bagian D lulus</th></tr></thead><tbody>{pathwayTemplates.map((item) => <tr key={item.code}>
-                    <td><strong>{item.name}</strong><small>{item.code}</small></td><td>{formatCount(item.result.totalRecords)}</td><td>{formatCount(item.result.validatedRecords)}</td><td>{formatPct(item.result.completionPct)}</td><td>{formatPct(item.result.compliancePct)}</td><td>{formatPct(item.result.meanEpisodeCompliancePct)}</td><td>{formatPct(item.result.episodeTargetMetPct)}</td><td>{formatPct(item.result.sectionDPassPct)}</td>
+                  : <WorkspaceTableViewport label="Hasil capaian mutu · 2" className="qraTableWrap"><table className="qraTable"><thead><tr><th>Clinical Pathway</th><th>Jumlah audit</th><th>Dianalisis</th><th>Tervalidasi</th><th>Keterisian tertimbang</th><th>Kepatuhan tertimbang</th><th>Rata-rata per episode</th><th>Episode memenuhi target</th><th>Bagian D lulus</th></tr></thead><tbody>{pathwayTemplates.map((item) => <tr key={item.code}>
+                    <td><strong>{item.name}</strong><small>{item.code}</small></td><td>{formatCount(item.result.totalRecords)}</td><td>{formatCount(item.result.analyzedRecords)}</td><td>{formatCount(item.result.validatedRecords)}</td><td>{formatPct(item.result.completionPct)}</td><td>{formatPct(item.result.compliancePct)}</td><td>{formatPct(item.result.meanEpisodeCompliancePct)}</td><td>{formatPct(item.result.episodeTargetMetPct)}</td><td>{formatPct(item.result.sectionDPassPct)}</td>
                   </tr>)}</tbody></table></WorkspaceTableViewport>}
               </section>
               <section className="qraPanel"><div className="qraPanelHead"><div><h3>Alur review data</h3></div></div><div className="qraStatusGrid">
@@ -917,37 +917,37 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
               </div></div>
               <div className="qraKpis">
                 <Kpi label="Telaah tercatat" value={formatCount(selectedClinical.totalRecords)} detail="Draf, diajukan, dibuka kembali, dan tervalidasi" />
-                <Kpi label="Telaah tervalidasi" value={formatCount(selectedClinical.validatedRecords)} detail="Satu-satunya status yang masuk ringkasan skor" />
-                <Kpi label="Median skor mutu pelayanan" value={selectedClinical.overallScore.median == null ? '-' : String(selectedClinical.overallScore.median).replace('.', ',') + ' / 5'} detail={selectedClinical.overallScore.n ? 'IQR ' + selectedClinical.overallScore.q1 + '–' + selectedClinical.overallScore.q3 + ' · n=' + selectedClinical.overallScore.n : 'Belum ada skor tervalidasi'} />
-                <Kpi label="Rekomendasi tindak lanjut" value={formatCount(selectedClinical.createdActions)} detail="Telaah tervalidasi dengan rekomendasi terdokumentasi" />
+                <Kpi label="Telaah tervalidasi" value={formatCount(selectedClinical.validatedRecords)} detail={formatCount(selectedClinical.analyzedRecords) + " telaah masuk analisis operasional (siap/diajukan/tervalidasi)"} />
+                <Kpi label="Median skor mutu pelayanan" value={selectedClinical.overallScore.median == null ? '-' : String(selectedClinical.overallScore.median).replace('.', ',') + ' / 5'} detail={selectedClinical.overallScore.n ? 'IQR ' + selectedClinical.overallScore.q1 + '–' + selectedClinical.overallScore.q3 + ' · n=' + selectedClinical.overallScore.n : 'Belum ada skor siap dianalisis'} />
+                <Kpi label="Rekomendasi tindak lanjut" value={formatCount(selectedClinical.createdActions)} detail="Telaah dalam analisis operasional dengan rekomendasi terdokumentasi" />
               </div>
               <div className="qraSplit">
                 <section className="qraPanel"><div className="qraPanelHead"><div><h3>Skor per fase perawatan</h3></div></div>
-                  {selectedClinical.validatedRecords === 0
-                    ? <EmptyState title="Belum ada telaah tervalidasi" detail="" />
+                  {selectedClinical.analyzedRecords === 0
+                    ? <EmptyState title="Belum ada telaah siap dianalisis" detail="" />
                     : <div className="qraContent">{selectedClinical.phases.map((phase) => <Bar key={phase.id} label={phase.label} value={phase.summary.median} max={5} suffix=" / 5" sublabel={'Median ordinal · IQR ' + (phase.summary.q1 ?? '-') + '–' + (phase.summary.q3 ?? '-') + ' · n=' + phase.summary.n} />)}</div>}
                 </section>
                 <section className="qraPanel"><div className="qraPanelHead"><div><h3>Masalah mutu pelayanan</h3></div></div>
-                  {selectedClinical.validatedRecords === 0
+                  {selectedClinical.analyzedRecords === 0
                     ? <EmptyState title="Belum ada hasil untuk ditampilkan" detail="" />
                     : <div className="qraContent">{[
                       ['Teridentifikasi', selectedClinical.careIssue.yes],
                       ['Tidak teridentifikasi', selectedClinical.careIssue.no],
                       ['Belum pasti', selectedClinical.careIssue.uncertain],
                       ['Belum diisi', selectedClinical.careIssue.missing],
-                    ].map(([label, count]) => <Bar key={String(label)} label={String(label)} value={Number(count)} max={selectedClinical.validatedRecords} suffix="" sublabel={formatCount(Number(count)) + ' dari ' + formatCount(selectedClinical.validatedRecords)} />)}</div>}
+                    ].map(([label, count]) => <Bar key={String(label)} label={String(label)} value={Number(count)} max={selectedClinical.analyzedRecords} suffix="" sublabel={formatCount(Number(count)) + ' dari ' + formatCount(selectedClinical.analyzedRecords)} />)}</div>}
                 </section>
               </div>
               {clinicalTab === 'death' && <div className="qraSplit">
                 <section className="qraPanel"><div className="qraPanelHead"><div><h3>Kontribusi masalah pelayanan terhadap kematian</h3></div></div>
-                  {selectedClinical.validatedRecords === 0
-                    ? <EmptyState title="Belum ada hasil audit kematian tervalidasi" detail="" />
+                  {selectedClinical.analyzedRecords === 0
+                    ? <EmptyState title="Belum ada hasil audit kematian siap dianalisis" detail="" />
                     : <div className="qraContent">{[
                       ['Ya', selectedClinical.contribution.yes],
                       ['Tidak', selectedClinical.contribution.no],
                       ['Belum pasti', selectedClinical.contribution.uncertain],
                       ['Belum diisi', selectedClinical.contribution.missing],
-                    ].map(([label, count]) => <Bar key={String(label)} label={String(label)} value={Number(count)} max={selectedClinical.validatedRecords} suffix="" sublabel={formatCount(Number(count)) + ' kasus'} />)}</div>}
+                    ].map(([label, count]) => <Bar key={String(label)} label={String(label)} value={Number(count)} max={selectedClinical.analyzedRecords} suffix="" sublabel={formatCount(Number(count)) + ' kasus'} />)}</div>}
                 </section>
                 <section className="qraPanel"><div className="qraPanelHead"><div><h3>Skor ketercegahan kematian</h3></div></div>
                   {selectedClinical.avoidability.n === 0
@@ -962,7 +962,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                     : <><div className="qraContent"><strong>Median {selectedClinical.overallScore.median} / 5 · IQR {selectedClinical.overallScore.q1}–{selectedClinical.overallScore.q3} · n={selectedClinical.overallScore.n}</strong></div><Distribution summary={selectedClinical.overallScore} minimum={1} maximum={5}/></>}
                 </section>
                 <section className="qraPanel"><div className="qraPanelHead"><div><h3>Hasil validasi per bulan</h3></div></div>
-                  {selectedClinical.validatedRecords === 0
+                  {!selectedValidationMonthly.some(item => item.validated > 0)
                     ? <EmptyState title="Belum ada validasi pada periode ini" detail="" />
                     : <div className="qraBars">{selectedValidationMonthly.map((item) => <div className="qraBarsItem" key={item.month}><div className="qraBarsTrack"><span style={{ height: (item.validated / Math.max(1, ...selectedValidationMonthly.map((entry) => entry.validated))) * 100 + '%' }} /></div><b>{item.validated}</b><small>{MONTHS[item.month - 1]}</small></div>)}</div>}
                 </section>
@@ -970,7 +970,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
               <section className="qraPanel"><div className="qraPanelHead"><div><h3>Jejak kelengkapan telaah</h3></div></div>
                 <div className="qraStatusGrid">
                   <div className="qraStatusBox"><span>Tervalidasi</span><strong>{selectedClinical.statusCounts.validated}</strong></div>
-                  <div className="qraStatusBox"><span>Menunggu review</span><strong>{selectedClinical.statusCounts.submitted}</strong></div>
+                  <div className="qraStatusBox"><span>Menunggu review</span><strong>{selectedClinical.statusCounts.submitted + selectedClinical.statusCounts.ready}</strong></div>
                   <div className="qraStatusBox"><span>Draf</span><strong>{selectedClinical.statusCounts.draft}</strong></div>
                   <div className="qraStatusBox"><span>Dibuka kembali</span><strong>{selectedClinical.statusCounts.reopened}</strong></div>
                 </div>

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   aggregateClinicalDeathAudits,
+  aggregateClinicalDeathByValidationMonth,
   aggregateClinicalPathwayRows,
   aggregatePathwayByMonth,
   calculateIndicatorResult,
@@ -397,7 +398,10 @@ test('Clinical Pathway calculates pooled compliance with N/A excluded and includ
 
   const aggregate = aggregateClinicalPathwayRows(rows)
   assert.equal(aggregate.overall.totalRecords, 4)
-  assert.equal(aggregate.overall.validatedRecords, 3)
+  assert.equal(aggregate.overall.validatedRecords, 2)
+  assert.equal(aggregate.overall.analyzedRecords, 3)
+  assert.equal(aggregate.validatedRows.length, 2)
+  assert.equal(aggregate.analyzedRows.length, 3)
   assert.equal(aggregate.overall.expected, 6)
   assert.equal(aggregate.overall.filled, 6)
   assert.equal(aggregate.overall.done, 4)
@@ -447,7 +451,8 @@ test('Clinical death results include PIC-submitted final reports in ordinal dist
 
   const clinical = aggregateClinicalDeathAudits(rows, 'clinical')
   assert.equal(clinical.totalRecords, 2)
-  assert.equal(clinical.validatedRecords, 2)
+  assert.equal(clinical.validatedRecords, 1)
+  assert.equal(clinical.analyzedRecords, 2)
   assert.equal(clinical.overallScore.median, 3)
   assert.equal(clinical.overallScore.n, 2)
   assert.equal(clinical.phases[0].summary.median, 2.5)
@@ -1023,6 +1028,30 @@ test('S135 continuous lineage does not present the placeholder numerator as targ
   assert.equal(lineage.mean,4.5)
   assert.equal(lineage.rate,null)
   assert.equal(lineage.targetAttainment,50)
+})
+
+test('monthly clinical validation counts only actual validation dates', () => {
+  const rows = [
+    { audit_type: 'death', status: 'submitted', created_at: '2026-02-01' },
+    { audit_type: 'death', status: 'ready', validated_at: '2026-02-01' },
+    { audit_type: 'death', status: 'validated', created_at: '2026-02-01' },
+    { audit_type: 'death', status: 'validated', validated_at: '2026-03-01' },
+  ]
+  const result = aggregateClinicalDeathByValidationMonth(rows, 'death', 2026)
+  assert.equal(result[1].validated, 0)
+  assert.equal(result[2].validated, 1)
+})
+test('blank pending answers are missing data, not unresolved measurement mappings', () => {
+  const profile = { room_id: 1, code: '1.1', measurement_grain: 'event' }
+  const rows = [
+    { room_id: 1, record_date: '2026-01-01', status: 'ready', core_data: { indicator_values: { '1.1': { answer: '', code: null, review_status: 'pending' } } } },
+    { room_id: 1, record_date: '2026-01-01', status: 'ready', core_data: { indicator_values: { '1.1': { answer: 'Ya', code: 1, review_status: 'pending' } } } },
+  ]
+  const diagnosis = diagnoseIndicator(profile, rows, 2026)
+  assert.equal(diagnosis.noValue, 1)
+  assert.equal(diagnosis.needsReview, 1)
+  assert.equal(diagnosis.counted, 0)
+  assert.equal(calculateIndicatorResult(profile, rows, 2026, true).annualDenominator, 0)
 })
 
 
