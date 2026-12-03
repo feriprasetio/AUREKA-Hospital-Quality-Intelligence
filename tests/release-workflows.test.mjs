@@ -203,3 +203,12 @@ test('Pages deploy uses the artifact name emitted by the successful build, inclu
   assert.ok(production.includes('artifact_name: ${{ needs.build.outputs.artifact_name }}'))
   assert.doesNotMatch(production, /artifact_name: aureka-pages-/)
 })
+
+
+test('standalone CodeQL refreshes its own main-branch configuration after every merge', () => {
+  const scan = readFileSync('.github/workflows/security-scans.yml', 'utf8')
+  assert.match(scan, /workflow_call:\s+push:\s+branches: \[main\]/)
+  assert.ok(scan.includes('group: aureka-security-${{ github.workflow }}-${{ github.ref }}'), 'Standalone and reusable workflows must not cancel each other')
+  assert.match(scan, /node scripts\/check-codeql-results\.mjs/)
+  assert.doesNotMatch(scan, /skip-queries:\s*true|upload:\s*never|paths-ignore:/)
+})
