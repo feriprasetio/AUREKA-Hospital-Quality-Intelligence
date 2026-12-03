@@ -386,7 +386,7 @@ export default function ItExcelImportDialog({
                 event.currentTarget.value = ''
               }}
             />
-            <div className="itPrivacy">Maksimal 15 MB dan 500 laporan. Identitas sumber disimpan dengan hash SHA-256, nama workbook, sheet, nomor baris, dan nomor laporan.</div>
+            <div className="itPrivacy">Maksimal 15 MB dan 500 laporan.</div>
           </div>
 
           {parsing && <div className="itMessage">Membaca workbook dan memeriksa setiap baris…</div>}

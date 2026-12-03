@@ -612,7 +612,7 @@ export default function GiziExcelImportDialog({
             {duplicateStats.medicalRecord.extraRows > 0 ? 'No. Rekam Medis berulang pada ' + duplicateStats.medicalRecord.repeatedValues + ' nilai berbeda (' + duplicateStats.medicalRecord.extraRows + ' baris tambahan). Episode tetap dipertahankan terpisah; verifikasi kemungkinan rawat ulang atau entri ganda.' : ''}
             {duplicateStats.sourceNumber.extraRows > 0 ? (duplicateStats.medicalRecord.extraRows > 0 ? '\\n' : '') + 'Kolom No. memiliki ' + duplicateStats.sourceNumber.extraRows + ' pengulangan; nomor ini hanya provenance dan tidak menjadi kunci impor.' : ''}
           </div>}
-          {rows.some(row => row.warnings.length > 0) && <div className="ciMessage ciWarning"><strong>{warningRows.length} episode perlu pemeriksaan sumber.</strong> Nilai asli dipertahankan pada provenance; respons yang kosong atau tidak cocok dengan master tidak diklasifikasikan otomatis.</div>}
+          {rows.some(row => row.warnings.length > 0) && <div className="ciMessage ciWarning"><strong>{warningRows.length} episode perlu pemeriksaan sumber.</strong> Respons kosong atau tidak cocok perlu ditinjau.</div>}
           {rows.length > 0 && <div className="ciTable">
             <QualityWorkbookPreviewControls config={previewConfig} />
           <table><thead><tr><th>Baris Excel</th><th>Tanggal masuk</th><th>Nama (masking)</th><th>No. RM (masking)</th><th>7.1 · Assessment</th><th>7.2 · Instruksi DPJP</th><th>Catatan QA</th></tr></thead>

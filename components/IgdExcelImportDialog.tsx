@@ -1009,7 +1009,7 @@ export default function IgdExcelImportDialog({
               <label className="aqField"><span>Workbook sumber konsultasi (.xlsx), pilih satu atau beberapa file</span>
                 <input type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={!eligible || !authorized || !mainReady || busy} onChange={event => { const files = Array.from(event.target.files ?? []); if (files.length) void parseConsultationFiles(files); event.currentTarget.value = '' }}/>
               </label>
-              {!mainReady && <div className="ciMessage ciWarning">Alur ini terbuka setelah impor workbook induk berhasil dan seluruh pemetaan ID episode dikonfirmasi oleh server.</div>}
+              {!mainReady && <div className="ciMessage ciWarning">Selesaikan impor logbook utama terlebih dahulu.</div>}
               <div className="ciPrivacy">Nama file harus mencantumkan bulan sumber (Januari–Desember) agar periode audit dicatat secara konsisten.</div>
               {consultFiles.length > 0 && <div className="ciPrivacy">{consultFiles.length} file dipilih: {consultFiles.map(file => file.name).join(' · ')}</div>}
               <dl className="ciSettingsList"><dt>Data</dt><dd>Audit konsultasi</dd><dt>Pilihan file</dt><dd>Multi-file</dd><dt>Relasi</dt><dd>RM + tanggal</dd><dt>Status hasil</dt><dd>Perlu ditinjau</dd></dl>

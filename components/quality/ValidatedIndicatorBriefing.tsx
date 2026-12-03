@@ -17,7 +17,7 @@ export default function ValidatedIndicatorBriefing({results,year,scopeLabel,vali
   <button type="button" className="qraBtn" onClick={()=>setGenerated(true)}>Susun draf briefing</button>
   {summary&&<div role="status" className="arcticBriefingOutput">
    <h3>Draf briefing · {scopeLabel} · {year}</h3>
-   <p>Sumber: profil indikator aktif dan laporan tervalidasi yang dihitung oleh mesin capaian existing.</p>
+   <p>Sumber: profil indikator aktif dan laporan tervalidasi.</p>
    {!validatedRecords?<p>Belum ada laporan tervalidasi. Tidak tersedia dasar untuk menyimpulkan capaian.</p>:<p>{validatedRecords.toLocaleString('id-ID')} laporan tervalidasi. {summary.observed} dari {summary.active} profil indikator memiliki pengamatan yang dapat dihitung.</p>}
    {validatedRecords>0&&summary.assessed>0?<p>{summary.met} dari {summary.assessed} profil dengan target terukur memenuhi target; {summary.below} belum memenuhi target. {summary.unassessed} profil belum dapat dinilai terhadap target. Tinjau hasil per indikator dan sumber data sebelum menetapkan tindak lanjut.</p>:<p>Belum tersedia target terukur dengan hasil tervalidasi yang dapat dinilai.</p>}
    <small>Perhitungan capaian per indikator tidak diubah. Jumlah profil bukan rerata capaian klinis. Draf memerlukan review pemilik indikator.</small>
