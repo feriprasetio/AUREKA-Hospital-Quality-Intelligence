@@ -752,7 +752,7 @@ export default function IcuExcelImportDialog({
         </div>}
 
         {result && <div className="iiBox iiSuccess">
-          <strong>Ringkasan impor dari server</strong>
+          <strong>Ringkasan impor</strong>
           <div style={{ marginTop: 6 }}>{result.imported} episode baru tersimpan · {result.skipped} episode sudah ada · {result.backfilled} episode lama diperbarui untuk BHP/Linen · {result.preserved} episode dipertahankan karena data 14.1 sudah ada · {result.received} diterima server.</div>
           <div className="aqSub">Semua episode tetap Ready for Review. Tidak ada validasi otomatis.</div>
         </div>}

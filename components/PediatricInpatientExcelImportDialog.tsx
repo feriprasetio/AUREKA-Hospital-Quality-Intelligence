@@ -891,7 +891,7 @@ export default function PediatricInpatientExcelImportDialog({
         </div>}
 
         {result && <div className="paBox paSuccess">
-          <strong>Ringkasan impor dari server</strong>
+          <strong>Ringkasan impor</strong>
           <div style={{ marginTop: 6 }}>{result.imported} episode baru tersimpan · {result.skipped} dilewati karena sudah ada · {result.received} diterima server.</div>
           <div className="aqSub">Episode yang belum pulang tetap tercatat sebagai pasien rawat inap; respons indikator menunggu klasifikasi numerator/denominator.</div>
         </div>}
