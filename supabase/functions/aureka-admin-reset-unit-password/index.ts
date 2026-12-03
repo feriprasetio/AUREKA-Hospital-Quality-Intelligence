@@ -1,3 +1,4 @@
+import { readBoundedJsonObject } from './bounded-json.ts'
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
 const corsHeaders = {
@@ -23,12 +24,9 @@ Deno.serve(async (req) => {
   const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
   if (!jwt) return reply(401, { error: "Session Super Admin tidak ditemukan." });
 
-  let body: { user_id?: string; new_password?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return reply(400, { error: "Format permintaan tidak valid." });
-  }
+  const parsed = await readBoundedJsonObject(req, 4096);
+  if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." });
+  const body = parsed.value;
 
   const userId = typeof body.user_id === "string" ? body.user_id : "";
   const newPassword = typeof body.new_password === "string" ? body.new_password : "";
@@ -80,6 +78,7 @@ Deno.serve(async (req) => {
     "aureka_consume_user_rate_limit", { p_bucket: "admin_password_reset" },
   );
   if (limitError) return reply(503, { error: "Verifikasi batas permintaan belum tersedia. Coba kembali." });
+  if (typeof overLimit !== "boolean") return reply(503, { error: "Verifikasi batas permintaan belum tersedia. Coba kembali." });
   if (overLimit) return reply(429, { error: "Batas reset password tercapai. Coba kembali setelah 10 menit." });
 
   const { data: target, error: targetError } = await admin
@@ -89,7 +88,7 @@ Deno.serve(async (req) => {
   if (targetError || !target) return reply(404, { error: "Akun tujuan tidak ditemukan." });
 
   const { error: authUpdateError } = await admin.auth.admin.updateUserById(userId, { password: newPassword });
-  if (authUpdateError) return reply(400, { error: `Password tidak dapat diperbarui: ${authUpdateError.message}` });
+  if (authUpdateError) return reply(400, { error: "Password tidak dapat diperbarui. Periksa ketentuan password dan coba kembali." });
 
   const at = new Date().toISOString();
   const { error: profileUpdateError } = await admin.schema("aureka_system").from("user_profiles")

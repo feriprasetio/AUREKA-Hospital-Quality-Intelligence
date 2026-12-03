@@ -70,6 +70,10 @@ jobs:
           languages: javascript-typescript
           build-mode: none
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          output: ${{ runner.temp }}/aureka-codeql-results
+      - name: Verify CodeQL has no actionable results (counts only)
+        run: node scripts/check-codeql-results.mjs "$RUNNER_TEMP/aureka-codeql-results"
   dependency-review:
     name: Dependency review
     if: github.event_name == 'pull_request'

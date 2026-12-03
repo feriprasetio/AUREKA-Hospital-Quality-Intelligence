@@ -6,6 +6,7 @@
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { callBrowserFunction } from './cdp-browser-call.mjs'
 
 const appUrl = process.env.AUREKA_UI_URL || 'http://localhost:3000/'
 const cdpUrl = process.env.AUREKA_CDP_URL || 'http://localhost:9222'
@@ -367,6 +368,7 @@ const evaluate = async expression => {
   if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text)
   return response.result.value
 }
+const call = (fn, ...args) => callBrowserFunction(send, fn, args)
 const wait = async (expression, description = expression) => {
   const deadline = Date.now() + 40000
   while (Date.now() < deadline) {
@@ -376,14 +378,31 @@ const wait = async (expression, description = expression) => {
   throw new Error('Timed out: ' + description)
 }
 const click = async selector => {
-  assert.ok(await evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))`), 'Missing control: ' + selector)
-  await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`)
+  const found = await call(function (selector) {
+    const element = document.querySelector(selector)
+    if (!element) return false
+    element.click()
+    return true
+  }, selector)
+  assert.ok(found, 'Missing control: ' + selector)
 }
 const clickText = async (selector, text) => {
-  const found = await evaluate(`(()=>{const e=Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find(el=>el.textContent.includes(${JSON.stringify(text)}));if(!e)return false;e.click();return true})()`)
+  const found = await call(function (selector, text) {
+    const element = Array.from(document.querySelectorAll(selector)).find(el => el.textContent.includes(text))
+    if (!element) return false
+    element.click()
+    return true
+  }, selector, text)
   assert.ok(found, 'Missing action: ' + text)
 }
-const fill = (selector, value, tag = 'HTMLInputElement') => evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)throw Error('Missing field');Object.getOwnPropertyDescriptor(${tag}.prototype,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event(${tag === 'HTMLSelectElement' ? "'change'" : "'input'"},{bubbles:true}));})()`)
+const fill = (selector, value, tag = 'HTMLInputElement') => call(function (selector, value, tag) {
+  const element = document.querySelector(selector)
+  if (!element) throw Error('Missing field')
+  const prototype = tag === 'HTMLSelectElement' ? HTMLSelectElement.prototype : tag === 'HTMLInputElement' ? HTMLInputElement.prototype : null
+  if (!prototype) throw Error('Unsupported field type')
+  Object.getOwnPropertyDescriptor(prototype, 'value').set.call(element, value)
+  element.dispatchEvent(new Event(tag === 'HTMLSelectElement' ? 'change' : 'input', { bubbles: true }))
+}, selector, value, tag)
 const key = async (key, code = key) => {
   const windowsVirtualKeyCode = { Enter: 13, Tab: 9, Escape: 27, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35 }[key] || 0
   const event = { key, code, windowsVirtualKeyCode }
@@ -419,7 +438,7 @@ const goModule = async (id,label) => {
   await wait("document.querySelector('#arctic-module-query')")
   await click('[data-arctic-quick='+ids[id]+']')
   if(id==='quality')await evaluate("location.hash='#indikator-mutu/form-logbook'")
-  await wait(`document.querySelector('.moduleEnter')?.dataset.workspaceContainer===${JSON.stringify(id)}`)
+  await wait(() => call(function (id) { return document.querySelector('.moduleEnter')?.dataset.workspaceContainer === id }, id), 'Module '+id)
   await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
   await layout(label)
 }
@@ -427,12 +446,12 @@ const goSection = async (id, label) => {
   await evaluate('window.scrollTo(0,0)')
   if (await evaluate('innerWidth <= 720')) await fill('.workspaceContextSelect select', id, 'HTMLSelectElement')
   else await clickText('.workspaceContextNav button', label)
-  await wait(`document.querySelector('.workspaceContextSelect select')?.value===${JSON.stringify(id)}`)
+  await wait(() => call(function (id) { return document.querySelector('.workspaceContextSelect select')?.value === id }, id), 'Section '+id)
 }
 const goView = async (selector, value, label) => {
   if (await evaluate('innerWidth <= 720')) await fill(selector + ' select', value, 'HTMLSelectElement')
   else await clickText(selector + ' button', label)
-  await wait(`document.querySelector(${JSON.stringify(selector + ' select')})?.value===${JSON.stringify(value)}`)
+  await wait(() => call(function (selector, value) { return document.querySelector(selector)?.value === value }, selector+' select',value), 'View '+value)
 }
 const login = async (role, legacy = true) => {
   testRole = role
@@ -460,7 +479,7 @@ const spatialSettings = async ({position,mode,preview}={}) => {
   if(typeof preview==='boolean'){
     await click('.spatialSettingsAdvanced summary')
     const selector='.spatialSettingsAdvanced input[type=checkbox]'
-    if(await evaluate("document.querySelector("+JSON.stringify(selector)+").checked")!==preview) await click(selector)
+    if(await call(function (selector) { return document.querySelector(selector).checked }, selector)!==preview) await click(selector)
   }
   await clickText('.spatialSettingsFooter button','Selesai')
   await wait("!document.querySelector('.spatialSettingsPanel')")
@@ -583,7 +602,7 @@ try {
     await wait("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Lihat Audit Realcost'&&!b.disabled)")
     await clickText('button','Lihat Audit Realcost')
     const input = '.moduleEnter input[type=file][accept*=".xlsx"]'
-    await wait(`document.querySelector(${JSON.stringify(input)}) && !document.querySelector(${JSON.stringify(input)}).disabled`)
+    await wait(() => call(function (selector) { const input=document.querySelector(selector); return Boolean(input && !input.disabled) }, input), 'Workbook input enabled')
     const module = await import('exceljs-hardened')
     const ExcelJS = module.default ?? module
     const { REALCOST_COST_COMPONENTS } = await import('../lib/aureka/realcost-engine.ts')
@@ -593,13 +612,19 @@ try {
     sheet.addRow(['ADMISSION_DATE','DISCHARGE_DATE','INACBG','TARIF_INACBG','TARIF_RS','TOTAL_TARIF','LOS',...REALCOST_COST_COMPONENTS.map(c=>c.key)])
     for (let i=0;i<500;i++) sheet.addRow(['2026-01-01','2026-01-02','A',0,0,0,1,...REALCOST_COST_COMPONENTS.map(()=>0)])
     const encoded = Buffer.from(await book.xlsx.writeBuffer()).toString('base64')
-    const select = `(()=>{const input=document.querySelector(${JSON.stringify(input)});const data=new DataTransfer();data.items.add(new File([Uint8Array.from(atob(${JSON.stringify(encoded)}),c=>c.charCodeAt(0))],'synthetic.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));input.files=data.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`
-    await evaluate(select)
+    const select = () => call(function (selector, encoded) {
+      const input=document.querySelector(selector)
+      const data=new DataTransfer()
+      data.items.add(new File([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))],'synthetic.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
+      input.files=data.files
+      input.dispatchEvent(new Event('change',{bubbles:true}))
+    }, input, encoded)
+    await select()
     await wait("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Batalkan pembacaan') || document.body.innerText.includes('Pratinjau pemeriksaan workbook')")
     const cancelled = await evaluate("(()=>{const b=Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Batalkan pembacaan');if(b){b.click();return true}return false})()")
     if (cancelled) {
       await wait("document.body.innerText.includes('Pembacaan workbook dibatalkan')")
-      await evaluate(select)
+      await select()
     }
     await wait("document.body.innerText.includes('Pratinjau pemeriksaan workbook')",'Realcost Web Worker preview')
     assert.ok(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Impor 500 episode'&&!b.disabled)"))
@@ -619,12 +644,12 @@ try {
       ]
       for (const mode of ['terang','gelap']) {
         if(await evaluate('document.documentElement.dataset.mode')!==mode) await click('.workspaceThemeButton')
-        await wait(`document.documentElement.dataset.mode===${JSON.stringify(mode)}`)
+        await wait(() => call(function (mode) { return document.documentElement.dataset.mode === mode }, mode), 'Display mode '+mode)
         for (const width of [1440, 820, 390, 320]) {
           await viewport(width)
           for (const [hash, module] of destinations) {
-            await evaluate(`location.hash=${JSON.stringify(hash)};window.scrollTo(0,0)`)
-            await wait(`document.querySelector('.moduleEnter')?.dataset.workspaceContainer===${JSON.stringify(module)}`, module)
+            await call(function (hash) { location.hash=hash;window.scrollTo(0,0) }, hash)
+            await wait(() => call(function (module) { return document.querySelector('.moduleEnter')?.dataset.workspaceContainer === module }, module), module)
             await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
             await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
             await layout(`${module} ${mode} ${width}px`)
@@ -689,8 +714,8 @@ try {
     await check('canonical navigation opens the quality workspace', async () => {
       const trigger = '[data-arctic-category="quality_patient_safety"]'
       const entry = '.spatialChildren:not([hidden]) button[title="Indikator Mutu"], .arcticMegaMenu [data-arctic-destination="quality_indicators"]'
-      if (!await evaluate(`Boolean(document.querySelector(${JSON.stringify(entry)}))`)) await click(trigger)
-      await wait(`document.querySelector(${JSON.stringify(entry)})`)
+      if (!await call(function (selector) { return Boolean(document.querySelector(selector)) }, entry)) await click(trigger)
+      await wait(() => call(function (selector) { return Boolean(document.querySelector(selector)) }, entry), 'Navigation entry')
       await click(entry)
       await wait("document.querySelector('.moduleEnter')?.dataset.workspaceContainer === 'quality'")
       await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
@@ -706,13 +731,13 @@ try {
       await clickText('.moduleEnter button', 'Lihat Tim dan Penugasan')
       await wait("document.querySelector('.stForm [role=combobox]') && !document.querySelector('.stForm [role=combobox]').disabled")
       const picker = '.stForm [role=combobox]'
-      await evaluate(`document.querySelector(${JSON.stringify(picker)}).focus()`)
+      await call(function (selector) { document.querySelector(selector).focus() }, picker)
       await fill(picker, 'UI-STAF-002')
       await wait("document.querySelectorAll('.stPickerPopup [role=option]').length === 1")
       await key('ArrowUp')
       assert.equal(await evaluate("document.getElementById(document.activeElement.getAttribute('aria-activedescendant'))?.textContent.includes('Dokter Kandidat Uji')"), true)
       await key('Enter')
-      await wait(`document.querySelector(${JSON.stringify(picker)})?.value === 'Dokter Kandidat Uji'`)
+      await wait(() => call(function (selector) { return document.querySelector(selector)?.value === 'Dokter Kandidat Uji' }, picker), 'Candidate selection')
       assert.equal(requests.filter(request => request.resource === 'staff_team_assignments' && request.method === 'POST').length, writes)
       await evaluate("location.hash = '#beranda'")
       await wait("document.querySelector('[data-actionable-dashboard]')")
@@ -737,10 +762,10 @@ try {
     await check('dashboard and navigation dialog fit light and dark device widths', async () => {
       for (const width of [320,360,390,430,720,721,768,820,1024,1280,1440,1920]) {
         await viewport(width)
-        await wait(`innerWidth===${width}`)
+        await wait(() => call(function (width) { return innerWidth === width }, width), 'Viewport '+width)
         for (const mode of ['terang','gelap']) {
           if (await evaluate('document.documentElement.dataset.mode') !== mode) await click('.workspaceThemeButton')
-          await wait(`document.documentElement.dataset.mode===${JSON.stringify(mode)}`)
+          await wait(() => call(function (mode) { return document.documentElement.dataset.mode === mode }, mode), 'Display mode '+mode)
           await layout(`Dashboard ${mode} ${width}px`)
           if (![320,768,1440].includes(width)) continue
           await evaluate("document.querySelector('#spatial-settings-trigger').focus()")
@@ -855,7 +880,7 @@ try {
           await wait("document.querySelector('.qraActions select').value==='5'")
           await fill('.qraActions select', '', 'HTMLSelectElement')
           await wait("document.querySelector('.qraActions select').value===''")
-          assert.equal(await evaluate(`sessionStorage.getItem('aureka-quality-room:${uid}')`), 'all')
+          assert.equal(await call(function (key) { return sessionStorage.getItem(key) }, 'aureka-quality-room:'+uid), 'all')
           await evaluate('window.beforeQualityScopeReload = true')
           await send('Page.reload')
           await wait("!window.beforeQualityScopeReload && document.querySelector('.qraActions button')?.textContent.includes('Muat ulang')")
@@ -902,7 +927,7 @@ try {
     await screenshot('arctic-incident-register-dark-1366')
     for (const width of [1024, 768, 390]) {
       await viewport(width)
-      await wait(`innerWidth===${width}`)
+      await wait(() => call(function (width) { return innerWidth === width }, width), 'Viewport '+width)
       const geometry = await evaluate(`(()=>{const region=document.querySelector('.ps .workspaceTableViewport');const r=region.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,viewport:innerWidth}})()`)
       assert.ok(geometry.left>=-1 && geometry.right<=geometry.viewport+1 && geometry.width>0, 'Incident table clipped: '+JSON.stringify(geometry))
       assert.equal(await evaluate("document.querySelector('label[for=ps-register-status]').control.id"), 'ps-register-status')
@@ -998,7 +1023,7 @@ try {
       assert.equal(copied,expected.href,'Clipboard must use only the authorized canonical page, not query parameters')
       await wait("document.querySelector('.arcticNavigationToast')?.textContent.includes('Tautan halaman disalin')")
     }finally{
-      await evaluate("(()=>{const d=window.__arcticClipboardDescriptor;if(d)Object.defineProperty(navigator,'clipboard',d);else delete navigator.clipboard;delete window.__arcticClipboard;delete window.__arcticClipboardDescriptor;history.replaceState(history.state,'',"+JSON.stringify(originalLocation)+");return true})()")
+      await call(function (originalLocation) { const d=window.__arcticClipboardDescriptor;if(d)Object.defineProperty(navigator,'clipboard',d);else delete navigator.clipboard;delete window.__arcticClipboard;delete window.__arcticClipboardDescriptor;history.replaceState(history.state,'',originalLocation);return true }, originalLocation)
     }
     await spatialSettings({mode:'Hidden'})
     await wait("document.querySelector('[data-spatial-mode=hidden]') && !document.querySelector('.arcticCategoryStrip') && document.querySelector('.arcticGridFooter')")
@@ -1164,12 +1189,12 @@ try {
       ['#pengaturan/audit-log','.govWorkspace','.rmTable','Auditor sintetis'],
     ]
     for(const [hash,root,table,expected] of views){
-      await evaluate('location.hash='+JSON.stringify(hash))
-      await wait('document.querySelector('+JSON.stringify(root+' '+table)+')?.textContent.includes('+JSON.stringify(expected)+')')
-      assert.equal(await evaluate('document.querySelector('+JSON.stringify(root+' [data-continuum-summary]')+').open'),false,hash)
+      await call(function (hash) { location.hash=hash }, hash)
+      await wait(() => call(function (selector, expected) { return Boolean(document.querySelector(selector)?.textContent.includes(expected)) }, root+' '+table,expected), 'Table content '+hash)
+      assert.equal(await call(function (selector) { return document.querySelector(selector).open }, root+' [data-continuum-summary]'),false,hash)
       await click(root+' [data-continuum-summary] summary')
-      await wait('document.querySelector('+JSON.stringify(root+' [data-continuum-summary]')+').open')
-      assert.ok(await evaluate('document.querySelector('+JSON.stringify(root+' '+table)+')?.textContent.includes('+JSON.stringify(expected)+')'))
+      await wait(() => call(function (selector) { return Boolean(document.querySelector(selector)?.open) }, root+' [data-continuum-summary]'), 'Summary opened')
+      assert.ok(await call(function (selector, expected) { return Boolean(document.querySelector(selector)?.textContent.includes(expected)) }, root+' '+table,expected))
       await click(root+' [data-continuum-summary] summary')
       if(hash==='#program/recommendations'){
         await wait("document.querySelector('.govRecList [data-continuum-read-grid]')")
@@ -1420,23 +1445,23 @@ try {
     for (const [width,height,mode] of [[1366,768,'terang'],[390,844,'gelap']]) {
       await viewport(width,height)
       if (mode==='gelap') await click('.workspaceThemeButton')
-      await wait(`innerWidth===${width} && document.documentElement.dataset.mode==='${mode}'`)
+      await wait(() => call(function (width, mode) { return innerWidth===width && document.documentElement.dataset.mode===mode }, width,mode), 'Viewport and mode')
       await evaluate('Promise.all(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).map(a=>a.finished.catch(()=>{}))).then(()=>undefined)')
-      const geometry=await evaluate(`(()=>{
+      const geometry=await call(function (table) {
         const region=document.querySelector('.rmTableWrap').getBoundingClientRect()
         const firstCell=document.querySelector('[data-arctic-risk-table] td:nth-child(2)')
-        const rgb=value=>(value.match(/[\\d.]+/g)||[]).slice(0,3).map(Number)
+        const rgb=value=>(value.match(/[\d.]+/g)||[]).slice(0,3).map(Number)
         const luminance=values=>values.reduce((sum,value,index)=>{
           const c=value/255
           return sum+(c<=.04045?c/12.92:((c+.055)/1.055)**2.4)*[.2126,.7152,.0722][index]
         },0)
         const foreground=luminance(rgb(getComputedStyle(firstCell.querySelector('b')).color))
         const background=luminance(rgb(getComputedStyle(firstCell).backgroundColor))
-        const rows=[...document.querySelectorAll(${JSON.stringify(table)})]
+        const rows=[...document.querySelectorAll(table)]
         return {left:region.left,right:region.right,viewport:innerWidth,rowDisplay:getComputedStyle(rows[0]).display,contrast:(Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05),visibleRows:rows.filter(row=>{
           const r=row.getBoundingClientRect(); return r.top>=0&&r.bottom<=innerHeight
         }).length}
-      })()`)
+      }, table)
       measurements.push({label:'Arctic risk register '+mode,...geometry})
       assert.ok(geometry.left>=-1 && geometry.right<=geometry.viewport+1,JSON.stringify(geometry))
       assert.equal(geometry.rowDisplay,'table-row')
@@ -1497,7 +1522,7 @@ try {
     await wait("document.querySelector('[data-arctic-destination=patient_patterns]')")
     await click('[data-arctic-destination=patient_patterns]')
     const navigation = '.workspacePillNavigation[aria-label="Navigasi Pola Perawatan"] button'
-    await wait(() => evaluate(`Boolean(document.querySelector(${JSON.stringify(navigation)}))`))
+    await wait(() => call(function (selector) { return Boolean(document.querySelector(selector)) }, navigation), 'Patient pattern navigation')
     await clickText(navigation, 'Length of Stay')
     await wait("document.querySelector('.patientRecordAnalytics h2')?.textContent==='Lama Rawat (LOS)'")
     await wait("document.querySelector('.pmaKpis strong')?.textContent==='4'")
@@ -1542,7 +1567,7 @@ try {
       const labels=await evaluate("Array.from(document.querySelectorAll('[data-arctic-category]')).map(b=>b.getAttribute('aria-label'))")
       assert.deepEqual(labels,before.map(g=>g.label),role+' category ownership')
       await openDashboardTools()
-      await wait("document.querySelector('[data-dashboard-role-workspace]')?.getAttribute('data-dashboard-role-workspace')==="+JSON.stringify(role))
+      await wait(() => call(function (role) { return document.querySelector('[data-dashboard-role-workspace]')?.getAttribute('data-dashboard-role-workspace')===role }, role), 'Dashboard role '+role)
       const roleDestinations=await evaluate("Array.from(document.querySelectorAll('[data-dashboard-destination]')).map(b=>b.dataset.dashboardDestination)")
       assert.ok(roleDestinations.length>0,role+' has no permitted priority shortcuts')
       if(role==='ADMIN')assert.ok(roleDestinations.includes('settings:users'))
@@ -1550,7 +1575,7 @@ try {
       if(role==='PMKP')assert.ok(roleDestinations.includes('quality:quality-reconciliation'))
       if(role==='DEWAN_PENGAWAS')assert.ok(!roleDestinations.includes('quality:audit-indicators'))
       for(const group of before){
-        const selector=await evaluate(`(()=>{const b=Array.from(document.querySelectorAll('[data-arctic-category]')).find(b=>b.getAttribute('aria-label')===${JSON.stringify(group.label)});return b?.dataset.arcticCategory})()`)
+        const selector=await call(function (label) { const b=Array.from(document.querySelectorAll('[data-arctic-category]')).find(b=>b.getAttribute('aria-label')===label);return b?.dataset.arcticCategory }, group.label)
         await click('[data-arctic-category='+selector+']')
         await wait("document.querySelector('.arcticMegaMenu')")
         const items=await evaluate("Array.from(document.querySelectorAll('[data-arctic-destination]')).map(b=>({label:b.querySelector('strong').textContent,disabled:b.disabled}))")
@@ -1740,8 +1765,8 @@ try {
   await wait("document.querySelector('.fppeWorkspace')")
   await check('FPPE is still mounted through the authorized OPPE workspace', () => layout('FPPE'))
   await check('FPPE receives the canonical roster through its existing frame bridge', async () => {
-    await wait(`document.querySelector('.fppeFramePanel iframe')?.contentDocument?.querySelector('#staffPicker option[value="${staff[0].id}"]')`)
-    const identity = await evaluate(`(()=>{const f=document.querySelector('.fppeFramePanel iframe'),d=f.contentDocument,p=d.getElementById('staffPicker');p.value=${JSON.stringify(staff[0].id)};p.dispatchEvent(new f.contentWindow.Event('change',{bubbles:true}));return{name:d.getElementById('staffName').value,code:d.getElementById('staffId').value,unit:d.getElementById('unit').value}})()`)
+    await wait(() => call(function (id) { const picker=document.querySelector('.fppeFramePanel iframe')?.contentDocument?.getElementById('staffPicker');return Boolean(picker && Array.from(picker.options).some(option=>option.value===id)) }, staff[0].id), 'FPPE roster option')
+    const identity = await call(function (id) { const f=document.querySelector('.fppeFramePanel iframe'),d=f.contentDocument,p=d.getElementById('staffPicker');p.value=id;p.dispatchEvent(new f.contentWindow.Event('change',{bubbles:true}));return {name:d.getElementById('staffName').value,code:d.getElementById('staffId').value,unit:d.getElementById('unit').value} }, staff[0].id)
     assert.equal(identity.name, staff[0].display_name)
     assert.equal(identity.code, staff[0].employee_code)
     assert.equal(identity.unit, rooms[0].name)
@@ -1916,17 +1941,17 @@ try {
     })
     await screenshot(`fppe-${width}`)
     await goModule('quality', 'Mutu Klinis')
-    await wait(`document.querySelectorAll('.aqHideStatus tbody tr').length===${qualityRecords.length}`)
+    await wait(() => call(function (count) { return document.querySelectorAll('.aqHideStatus tbody tr').length===count }, qualityRecords.length), 'Logbook row count')
     await screenshot(`logbook-${width}`)
     await check(`table columns remain reachable at ${width}px`, async () => {
       const selector = '.aqHideStatus .workspaceTableViewport'
-      const overflowing = await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollWidth > document.querySelector(${JSON.stringify(selector)}).clientWidth + 1`)
+      const overflowing=await call(function (selector) { const e=document.querySelector(selector);return e.scrollWidth>e.clientWidth+1 }, selector)
       if (overflowing) {
         await click('.aqHideStatus .workspaceTableHint button:last-child')
-        await wait(`document.querySelector(${JSON.stringify(selector)}).scrollLeft > 0`)
-        await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollLeft=0`)
+        await wait(() => call(function (selector) { return document.querySelector(selector)?.scrollLeft>0 }, selector), 'Table scroll')
+        await call(function (selector) { document.querySelector(selector).scrollLeft=0 }, selector)
       } else {
-        assert.ok(await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});return e.querySelector('tbody tr td:last-child').getBoundingClientRect().right<=e.getBoundingClientRect().right+1})()`), 'The final column must be visible when no scroll controls are needed')
+        assert.ok(await call(function (selector) { const e=document.querySelector(selector);return e.querySelector('tbody tr td:last-child').getBoundingClientRect().right<=e.getBoundingClientRect().right+1 }, selector), 'The final column must be visible when no scroll controls are needed')
       }
     })
     if (width <= 720) {

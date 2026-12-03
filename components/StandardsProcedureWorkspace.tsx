@@ -7,6 +7,7 @@ import ContinuumReadTable,{type ReadTableColumn} from '@/components/workspace/Co
 import ContinuumSummary from '@/components/workspace/ContinuumSummary'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import type {ReadGridColumn} from '@/lib/aureka/read-grid'
+import { flowchartTextNodes as flowNodes } from '@/lib/aureka/spo-flow-text'
 import AsyncStatePanel from '@/components/AsyncStatePanel'
 import { readAllPages } from '@/lib/aureka/pagination'
 import { useLatestWorkspaceRequest } from '@/lib/ui/use-latest-workspace-request'
@@ -42,7 +43,6 @@ const approvers=['ADMIN','PMKP','DIREKTUR']
 const labels:Record<Status,string>={draft:'Draf',pending_review:'Menunggu review',approved:'Disahkan',archived:'Diarsipkan'}
 const empty=():Draft=>({title:'',document_number:'',revision_number:'00',page_count:'',issue_date:'',approval_title:'',approval_name:'',approval_identifier:'',understanding:'',purpose:'',policy:'',procedure_steps:[],related_units:'',flowchart_code:'',flowchart_labels:[],flowchart_note:'',source_file_name:'',source_file_mime_type:'',source_file_size_bytes:null,source_storage_path:'',source_sha256:'',analysis_engine:'',analysis_confidence:null,analysis_notes:[],review_notes:''})
 function mapDraft(r:Row):Draft{return {...empty(),title:r.title||'',document_number:r.document_number||'',revision_number:r.revision_number||'00',page_count:r.page_count==null?'':String(r.page_count),issue_date:r.issue_date||'',approval_title:r.approval_title||'',approval_name:r.approval_name||'',approval_identifier:r.approval_identifier||'',understanding:r.understanding||'',purpose:r.purpose||'',policy:r.policy||'',procedure_steps:Array.isArray(r.procedure_steps)?r.procedure_steps:[],related_units:(r.related_units||[]).join('\n'),flowchart_code:r.flowchart?.code||'',flowchart_labels:Array.isArray(r.flowchart?.labels)?r.flowchart.labels:[],flowchart_note:r.flowchart?.note||'',source_file_name:r.source_file_name||'',source_file_mime_type:r.source_file_mime_type||'',source_file_size_bytes:r.source_file_size_bytes,source_storage_path:r.source_storage_path||'',source_sha256:r.source_sha256||'',analysis_engine:r.analysis_engine||'',analysis_confidence:r.analysis_confidence||null,analysis_notes:r.analysis_notes||[],review_notes:r.review_notes||''}}
-function flowNodes(code:string){return code.split(/\s*-->\s*/).map(part=>{const m=/[A-Za-z][\w-]*(?:\[([^\]]+)\]|\(([^)]+)\)|\{([^}]+)\})/.exec(part);return m?(m[1]||m[2]||m[3]||'').trim():''}).filter(Boolean).slice(0,40)}
 function safeName(name:string){return name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-+/g,'-').slice(0,120)||'dokumen-spo'}
 function dateLabel(value:string|null){if(!value)return 'Belum dicantumkan';const d=new Date(value+(value.length===10?'T00:00:00':''));return Number.isNaN(d.getTime())?value:d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'})}
 

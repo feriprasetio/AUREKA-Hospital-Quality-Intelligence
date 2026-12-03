@@ -1,3 +1,4 @@
+import { readBoundedJsonObject } from './bounded-json.ts'
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
@@ -80,8 +81,9 @@ Deno.serve(async (req: Request) => {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return reply(500, { error: "Konfigurasi backend belum lengkap." }, origin);
   if (!GEMINI_API_KEY) return reply(503, { error: "Secret GEMINI_API_KEY belum tersedia di Supabase." }, origin);
 
-  let request: Record<string, unknown>;
-  try { request = await req.json(); } catch { return reply(400, { error: "Format permintaan tidak valid." }, origin); }
+  const parsed = await readBoundedJsonObject(req, 4096);
+  if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." }, origin);
+  const request = parsed.value;
   const versionId = typeof request.document_version_id === "string" ? request.document_version_id : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(versionId)) {
     return reply(400, { error: "document_version_id tidak valid." }, origin);
@@ -98,7 +100,7 @@ Deno.serve(async (req: Request) => {
     { p_bucket: "document_ingest" },
   );
   if (rateLimitError || typeof rateLimited !== "boolean") {
-    console.error("document-ingest persistent rate limit", rateLimitError);
+    console.error("document-ingest persistent rate limit", rateLimitError?.code || "invalid_response");
     return reply(503, { error: "Layanan pembatasan pemrosesan dokumen sementara tidak tersedia." }, origin);
   }
   if (rateLimited) {
@@ -250,7 +252,7 @@ Deno.serve(async (req: Request) => {
     if (version?.id) {
       await versions.update({ analysis_status: "failed", analysis_error: message.slice(0, 1000) }).eq("id", version.id);
     }
-    console.error("aureka-document-ingest", message);
-    return reply(502, { error: message, document_version_id: versionId }, origin);
+    console.error("aureka-document-ingest", "processing_failed");
+    return reply(502, { error: "Pemrosesan dokumen gagal. Periksa status dokumen dan coba kembali.", document_version_id: versionId }, origin);
   }
 });
