@@ -560,7 +560,7 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
         <summary>Tentang data dan cara penilaian</summary>
         <ul>
           <li>Kasus dipilih otomatis berdasarkan filter. Reviewer tetap wajib memeriksa kebenaran data episode dan catatan klinis sebelum menilai.</li>
-          <li>Sumber saat ini adalah Logbook episode pasien AUREKA dan cache di perangkat ini. Bridging SIMRS belum aktif, jadi pasien di luar Logbook belum muncul.</li>
+          <li>Hanya pasien yang tercatat di logbook Aureka. SIMRS belum terhubung.</li>
           <li>Status telaah tidak menyatakan ketercegahan atau mutu klinis.</li>
         </ul>
       </details>

@@ -609,7 +609,7 @@ export default function FppeEvaluationWorkspace({
       <div className="fppeLayout">
         <div className="fppeMain">
           <div className="fppePanel fppeFramePanel">
-            <div className="fppeFrameHeader"><div><strong>Formulir FPPE</strong><span>Formulir tersimpan ke server AUREKA, bukan hanya di browser.</span></div>{activeEvaluation?.status && <span className={'fppeBadge ' + (STATUS_CLASS[activeEvaluation.status] || 'fppeNeutral')}>{STATUS_LABEL[activeEvaluation.status] || activeEvaluation.status}</span>}</div>
+            <div className="fppeFrameHeader"><div><strong>Formulir FPPE</strong><span>Formulir tersimpan di Aureka.</span></div>{activeEvaluation?.status && <span className={'fppeBadge ' + (STATUS_CLASS[activeEvaluation.status] || 'fppeNeutral')}>{STATUS_LABEL[activeEvaluation.status] || activeEvaluation.status}</span>}</div>
             <iframe
               ref={frameRef}
               title="Formulir FPPE AUREKA"

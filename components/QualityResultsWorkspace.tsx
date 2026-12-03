@@ -774,7 +774,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                     <div>Pembilang: <b>{sourceLineage.numerator?.toLocaleString('id-ID') ?? 'Tidak berlaku'}</b> · Penyebut: <b>{sourceLineage.denominator?.toLocaleString('id-ID') ?? 'Tidak berlaku'}</b> · Capaian: <b>{sourceLineage.rate == null ? 'Belum ada hasil' : formatPct(sourceLineage.rate)}</b></div>
                   </>}
                   <div>Observasi teridentifikasi: {formatCount(sourceLineage.observations)} · Tervalidasi: {formatCount(sourceLineage.validatedRecords)} · Siap ditinjau: {formatCount(sourceLineage.readyRecords)}.</div>
-                  <small>Angka mengikuti engine Hasil Capaian; catatan siap ditinjau hanya masuk hitungan dalam mode pratinjau. Profil adalah versi aktif yang dipakai saat menghitung, bukan klaim versi historis tiap episode. Jejak Excel di bawah merupakan provenance sumber, bukan daftar pasti seluruh kontributor perhitungan.</small>
+                  <small>Catatan belum tervalidasi hanya dihitung dalam mode pratinjau. Perhitungan menggunakan profil indikator aktif.</small>
                 </section>}
                 {sourceFor && sourceProvenance && <div style={{ display: 'grid', gap: 12, padding: 14 }}>
                   <div className="qraInfo">
