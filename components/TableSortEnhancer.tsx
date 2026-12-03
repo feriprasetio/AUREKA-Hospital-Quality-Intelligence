@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { parseTableSortValue as parseValue } from '@/lib/aureka/table-sort-value'
 
 /**
  * Sortir untuk SEMUA tabel data di workspace, tanpa mengubah tiap modul.
@@ -16,7 +17,6 @@ const STATE = new WeakMap<HTMLTableElement, SortState>()
 const ORIGINAL = new WeakMap<HTMLTableSectionElement, HTMLTableRowElement[]>()
 const OBSERVED = new WeakSet<HTMLTableSectionElement>()
 const SKIP_HEAD = /^(no\.?|#|aksi|tindakan|pilih|opsi)$/i
-const MONTHS: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5, jul: 6, agu: 7, agt: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11 }
 
 function cellText(row: HTMLTableRowElement, col: number) {
   const cell = row.cells[col]
@@ -25,28 +25,6 @@ function cellText(row: HTMLTableRowElement, col: number) {
   return (control ? control.value : cell.innerText || cell.textContent || '').replace(/\s+/g, ' ').trim()
 }
 
-function parseValue(raw: string): { n: number | null; s: string } {
-  const s = raw.trim()
-  if (!s || s === '-' || s === '-') return { n: null, s: '' }
-  // Tanggal: 2026-10-30 / 30/10/2026 / 30 Okt 2026
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  if (m) return { n: Date.UTC(+m[1], +m[2] - 1, +m[3]), s }
-  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/)
-  if (m) return { n: Date.UTC(+m[3], +m[2] - 1, +m[1]), s }
-  m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})/)
-  if (m && MONTHS[m[2].toLowerCase()] !== undefined) return { n: Date.UTC(+m[3], MONTHS[m[2].toLowerCase()], +m[1]), s }
-  // No. RM 22-36-68 → angka
-  if (/^\d{2}-\d{2}-\d{2}$/.test(s)) return { n: Number(s.replace(/-/g, '')), s }
-  // Angka gaya Indonesia: 1.234,5 / 85,7% / 24
-  m = s.match(/^[-+]?[\d.]+(,\d+)?\s*%?$/)
-  if (m) {
-    const n = Number(s.replace('%', '').replace(/\./g, '').replace(',', '.'))
-    if (Number.isFinite(n)) return { n, s }
-  }
-  m = s.match(/^[-+]?\d+(\.\d+)?/)
-  if (m && /^[-+]?\d+(\.\d+)?(\s|$)/.test(s)) return { n: Number(m[0]), s }
-  return { n: null, s: s.toLocaleLowerCase('id-ID') }
-}
 
 function compare(a: string, b: string) {
   const x = parseValue(a)
