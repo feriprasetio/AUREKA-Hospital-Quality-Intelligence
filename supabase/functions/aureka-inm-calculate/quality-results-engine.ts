@@ -664,6 +664,7 @@ export function calculatePathwayAuditMetrics(row: ClinicalPathwayRow): PathwayAu
 
 export type ClinicalPathwayAggregate = {
   totalRecords: number
+  analyzedRecords: number
   validatedRecords: number
   readyRecords: number
   draftRecords: number
@@ -705,7 +706,8 @@ export function aggregateClinicalPathwayRows(rows: ClinicalPathwayRow[]) {
     statusCounts,
     overall: {
       totalRecords: rows.filter((row) => String(row.status ?? '').toLowerCase() !== 'archived').length,
-      validatedRecords: validated.length,
+      analyzedRecords: validated.length,
+      validatedRecords: statusCounts.validated,
       readyRecords: statusCounts.ready + statusCounts.submitted,
       draftRecords: statusCounts.draft,
       reopenedRecords: statusCounts.reopened,
@@ -716,7 +718,8 @@ export function aggregateClinicalPathwayRows(rows: ClinicalPathwayRow[]) {
       meanEpisodeCompliancePct: complianceValues.length ? round2(complianceValues.reduce((sum, value) => sum + value, 0) / complianceValues.length) : null,
       expected, filled, done, notDone, targetMetRecords, assessedRecords,
     } as ClinicalPathwayAggregate,
-    validatedRows: validated,
+    analyzedRows: validated,
+    validatedRows: validated.filter(item => String(item.row.status ?? '').toLowerCase() === 'validated'),
   }
 }
 
@@ -797,10 +800,10 @@ export function aggregateClinicalDeathAudits(rows: ClinicalDeathAuditResultRow[]
   const scoped = rows.filter((row) =>
     String(row.audit_type ?? '') === auditType && String(row.status ?? '').toLowerCase() !== 'archived',
   )
-  const statusCounts = { validated: 0, submitted: 0, draft: 0, reopened: 0, other: 0 }
+  const statusCounts = { validated: 0, submitted: 0, ready: 0, draft: 0, reopened: 0, other: 0 }
   scoped.forEach((row) => {
     const status = String(row.status ?? '').toLowerCase()
-    if (status === 'validated' || status === 'submitted' || status === 'draft' || status === 'reopened') statusCounts[status] += 1
+    if (status === 'validated' || status === 'submitted' || status === 'ready' || status === 'draft' || status === 'reopened') statusCounts[status] += 1
     else statusCounts.other += 1
   })
   const validated = scoped.filter((row) => ['validated','submitted','ready'].includes(String(row.status ?? '').toLowerCase()))
@@ -834,7 +837,8 @@ export function aggregateClinicalDeathAudits(rows: ClinicalDeathAuditResultRow[]
   const learningDocumented = validated.filter((row) => String(row.review_json?.learning_points ?? '').trim().length >= 10).length
   return {
     totalRecords: scoped.length,
-    validatedRecords: validated.length,
+    analyzedRecords: validated.length,
+    validatedRecords: statusCounts.validated,
     statusCounts,
     overallScore: summarizeOrdinal(overallScores, 1, 5),
     careIssue,
@@ -851,8 +855,8 @@ export function aggregateClinicalDeathByValidationMonth(rows: ClinicalDeathAudit
   return Array.from({ length: 12 }, (_, index) => {
     const month = index + 1
     const selected = rows.filter((row) => {
-      if (String(row.audit_type ?? '') !== auditType || !['validated','submitted','ready'].includes(String(row.status ?? '').toLowerCase())) return false
-      const date = safeDate(row.validated_at ?? row.created_at)
+      if (String(row.audit_type ?? '') !== auditType || String(row.status ?? '').toLowerCase() !== 'validated') return false
+      const date = safeDate(row.validated_at)
       return date != null && Number(date.slice(0, 4)) === year && Number(date.slice(5, 7)) === month
     })
     return { month, validated: selected.length }
@@ -910,6 +914,11 @@ export function diagnoseIndicator(profile: IndicatorProfileForResults, rows: Res
     const values = (row.core_data ?? {}).indicator_values ?? {}
     const response = values[String(profile.code ?? '')] ?? values[String(profile.id ?? '')]
     if (!response || typeof response !== 'object') { d.noValue++; continue }
+    const hasSourceValue = ['answer','code','source_code','source_value','source_label','numerator','denominator','value','minutes','time','start','end','occurrence','other_text'].some(key => {
+      const value = response[key]
+      return value != null && String(value).trim() !== ''
+    })
+    if (!hasSourceValue) { d.noValue++; continue }
     if (!extractObservation(profile, row, Number(date.slice(5, 7)))) {
       d.notCountable++
       const r = response as Record<string, any>
