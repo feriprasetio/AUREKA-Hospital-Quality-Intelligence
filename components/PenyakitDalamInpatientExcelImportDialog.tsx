@@ -785,7 +785,7 @@ export default function PenyakitDalamInpatientExcelImportDialog({
 
         {findings && <div className="imBox imWarn">
           <strong>Perlakuan kualitas data:</strong>
-          <div style={{ marginTop: 5 }}>Tanggal keluar kosong berarti pasien masih dirawat. Periksa peringatan jika LOS berbeda dari selisih tanggal.</div>
+          <div style={{ marginTop: 5 }}>Tanggal keluar kosong dicatat sebagai rawat berjalan. Periksa peringatan jika LOS berbeda dari selisih tanggal.</div>
           <div style={{ marginTop: 5 }}>Kategori Pasien dan Status Pulang yang kosong/error tidak diimputasi. No. RM yang berulang tidak digabung. Kunci idempotensi menggunakan nomor baris fisik Excel.</div>
           <div style={{ marginTop: 5 }}>Sel kosong pada indikator audit klinis spesifik tidak diubah menjadi nilai nol atau ketidakpatuhan. Seluruh respons hasil impor tetap pending review.</div>
           <div style={{ marginTop: 5 }}>Alias yang disetujui secara eksplisit hanya untuk pilihan Linen dan Obat terhadap dua master aktif; master 25.9 dan 25.10 tidak diubah.</div>

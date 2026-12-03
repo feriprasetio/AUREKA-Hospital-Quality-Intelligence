@@ -148,7 +148,7 @@ export default function QualityWorkbookInlineColumnMapping({
   }
 
   return <div className="qiuInlineMapping qiuMappingFields">
-    <p className="qiuMappingNotice">Atur kolom berdasarkan header workbook yang diunggah. Pemetaan manual digunakan ketika pratinjau dihitung ulang; pengaturan server tetap dikunci.</p>
+    <p className="qiuMappingNotice">Sesuaikan kolom dengan judul kolom Excel. Perubahan berlaku setelah pratinjau dihitung ulang.</p>
     {!file ? <p className="qiuMappingNotice">Unggah workbook untuk mulai menautkan kolom.</p> : <>
       {!sheets.length && <div className="qiuMappingActions"><button type="button" disabled={disabled || reading} onClick={() => void inspect()}>{reading ? 'Membaca header…' : 'Baca header & tautkan'}</button></div>}
       {sheets.length > 0 && <>
