@@ -22,5 +22,5 @@ test('imported SOAP needs review, stale imports are ignored, and edits invalidat
   assert.match(panel, /pdfSource && !pdfReviewed/)
   assert.match(panel, /setSoap\(event\.target\.value\); setPdfReviewed\(false\); resetSuggestions\(\)/)
   const workspace = read('components/ClinicalPathwayWorkspace.tsx')
-  assert.match(workspace, /key=\{JSON\.stringify\(\[form\.id, form\.template\.code, form\.room_id, form\.source_quality_record_id, form\.medical_record_no, form\.patient_name, form\.admission_date\]\)\}/)
+  assert.match(workspace, /key=\{JSON\.stringify\(\[form\.id, form\.template\.code, form\.room_id, form\.source_quality_record_id, form\.medical_record_no, form\.patient_name, form\.admission_date, inputMode, !isAdmin && form\.status === 'validated'\]\)\}/)
 })
