@@ -5,6 +5,7 @@ import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewpor
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
+import { useLatestWorkspaceRequest } from '@/lib/ui/use-latest-workspace-request'
 
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 
@@ -257,7 +258,10 @@ export default function ClinicalPathwayWorkspace({ initialRoomId, rooms, isAdmin
   useEffect(() => { const receive = (event: Event) => { const detail = (event as CustomEvent<{ query?: string }>).detail; setSearch(String(detail?.query ?? '')) }; window.addEventListener('aureka:workspace-search', receive); return () => window.removeEventListener('aureka:workspace-search', receive) }, [])
   const [audits, setAudits] = useState<AuditRow[]>([])
   const [auditLoading, setAuditLoading] = useState(false)
-  const [patientCandidates, setPatientCandidates] = useState<ClinicalPathwayCandidate[]>([])
+  const candidateScope = JSON.stringify([screen, selectedCode, selectedRoomId])
+  const beginCandidateRequest = useLatestWorkspaceRequest(candidateScope)
+  const [candidateResult, setCandidateResult] = useState<{ scope: string; rows: ClinicalPathwayCandidate[] } | null>(null)
+  const patientCandidates = candidateResult?.scope === candidateScope ? candidateResult.rows : []
   const [candidateLoading, setCandidateLoading] = useState(false)
   const [candidateLimit, setCandidateLimit] = useState(12)
   const [form, setForm] = useState<AuditForm | null>(null)
@@ -457,21 +461,28 @@ export default function ClinicalPathwayWorkspace({ initialRoomId, rooms, isAdmin
   }, [screen, selectedCode, selectedRoomId, loadAudits])
 
   const loadCandidates = useCallback(async (code: string) => {
-    if (!code) { setPatientCandidates([]); return }
+    const isCurrent = beginCandidateRequest()
+    if (!isCurrent || !code || code !== selectedCode || screen !== 'diagnosis') return
+    setCandidateResult(null)
     setCandidateLoading(true)
     try {
       const { data, error } = await sb.rpc('aureka_clinical_pathway_patient_candidates', {
         p_template_code: code, p_room_id: selectedRoomId,
       })
+      if (!isCurrent()) return
       if (error) throw error
-      setPatientCandidates((data || []) as ClinicalPathwayCandidate[])
+      const rows = ((data || []) as ClinicalPathwayCandidate[]).filter(row =>
+        (row.match_status === 'possible_code_match' || row.match_status === 'possible_name_match') &&
+        (selectedRoomId == null || Number(row.unit_id) === selectedRoomId))
+      setCandidateResult({ scope: candidateScope, rows })
       setCandidateLimit(12)
     } catch (e: any) {
-      setPatientCandidates([])
+      if (!isCurrent()) return
+      setCandidateResult({ scope: candidateScope, rows: [] })
       setMessage('Daftar kandidat Clinical Pathway belum dapat dimuat: ' + toUserFacingError(e, { fallback: 'Periksa koneksi dan hak akses unit.' }))
       setMessageKind('error')
-    } finally { setCandidateLoading(false) }
-  }, [selectedRoomId])
+    } finally { if (isCurrent()) setCandidateLoading(false) }
+  }, [selectedRoomId, selectedCode, screen, candidateScope, beginCandidateRequest])
 
   useEffect(() => {
     if (screen === 'diagnosis' && selectedCode) void loadCandidates(selectedCode)
@@ -503,6 +514,9 @@ export default function ClinicalPathwayWorkspace({ initialRoomId, rooms, isAdmin
   }
 
   function newAuditFromCandidate(candidate: ClinicalPathwayCandidate) {
+    if (selectedTemplate?.status !== 'published' || !patientCandidates.some(row => row.source_quality_record_id === candidate.source_quality_record_id)) {
+      setMessage('Kandidat tidak sesuai dengan pathway aktif. Muat ulang daftar pasien.'); setMessageKind('error'); return
+    }
     if (!candidate.unit_id || !candidate.source_quality_record_id) {
       setMessage('Episode sumber belum mempunyai unit atau identitas rekam mutu yang dapat ditautkan. Audit baru tidak dibuat.'); setMessageKind('error'); return
     }
@@ -1033,9 +1047,9 @@ export default function ClinicalPathwayWorkspace({ initialRoomId, rooms, isAdmin
         <LiquidGlass className="cpKpi"><span>Target kepatuhan</span><strong>{selectedTemplate.scoring_rules.compliance_target_pct}%</strong></LiquidGlass>
       </div>
       <div className="cpGlass cpPanel">
-        <div className="cpSectionHead"><div><h4>Kandidat pasien dari logbook · {selectedTemplate.name}</h4><p>Episode terhubung yang dapat diakses pada unit Anda. Kecocokan awal bukan keputusan klinis atau bukti memenuhi inklusi.</p></div><span className="cpBadge">{patientCandidates.length} episode</span></div>
-        <div className="cpActions" style={{marginBottom:10}}><button type="button" className="cpBtn" disabled={candidateLoading} onClick={() => void loadCandidates(selectedTemplate.code)}>↻ Muat ulang kandidat</button><small className="cpTiny">Hanya episode yang tertaut ke indeks pasien dan dapat diakses role/unit akun.</small></div>
-        {candidateLoading ? <div className="cpEmpty">Memuat kandidat dari logbook…</div> : patientCandidates.length === 0 ? <div className="cpEmpty">Belum ada calon pasien untuk formulir ini. Periksa diagnosis, DPJP, dan identitas pasien pada logbook.</div> : dataFirst ? <WorkspaceTableViewport label="Register kandidat Clinical Pathway" dataFirst className="cpTableWrap"><table className="cpTable" style={{minWidth:780}}><thead><tr><th scope="col">Pasien / No. RM</th><th scope="col">Episode / DPJP</th><th scope="col">Diagnosis sumber</th><th scope="col">Kecocokan awal</th><th scope="col">Tindakan</th></tr></thead><tbody>{patientCandidates.slice(0,candidateLimit).map(candidate=>{
+        <div className="cpSectionHead"><div><h4>Kandidat pasien dari logbook · {selectedTemplate.name}</h4><p>Pasien dengan kecocokan diagnosis atau kode ICD pada pathway ini. Verifikasi kriteria inklusi dan tindakan sebelum audit.</p></div><span className="cpBadge">{patientCandidates.length} episode</span></div>
+        <div className="cpActions" style={{marginBottom:10}}><button type="button" className="cpBtn" disabled={candidateLoading} onClick={() => void loadCandidates(selectedTemplate.code)}>↻ Muat ulang kandidat</button><small className="cpTiny"></small></div>
+        {candidateLoading ? <div className="cpEmpty">Memuat kandidat dari logbook…</div> : patientCandidates.length === 0 ? <div className="cpEmpty">Belum ada pasien dengan diagnosis yang cocok pada pathway ini. Periksa diagnosis pada logbook.</div> : dataFirst ? <WorkspaceTableViewport label="Register kandidat Clinical Pathway" dataFirst className="cpTableWrap"><table className="cpTable" style={{minWidth:780}}><thead><tr><th scope="col">Pasien / No. RM</th><th scope="col">Episode / DPJP</th><th scope="col">Diagnosis sumber</th><th scope="col">Kecocokan awal</th><th scope="col">Tindakan</th></tr></thead><tbody>{patientCandidates.slice(0,candidateLimit).map(candidate=>{
           const label=candidate.match_status==='possible_code_match'?'Kecocokan kode awal':candidate.match_status==='possible_name_match'?'Kecocokan istilah awal':'Perlu verifikasi klinis'
           const linked=candidate.existing_audit_id?audits.find(item=>item.id===candidate.existing_audit_id):null
           return <tr key={candidate.source_quality_record_id}><td><b>{candidate.patient_name||'Nama pasien tidak tersedia'}</b><br/><small>RM {candidate.medical_record_no||'-'}</small></td><td>{candidate.unit_name} · {fmtDate(candidate.admission_date)}<br/><small>DPJP {candidate.dpjp||'Belum tercatat'}</small></td><td>{candidate.diagnosis||'Belum tercatat'}</td><td>{label}{candidate.existing_audit_id?' · sudah ada audit terkait':''}</td><td>{linked?<button type="button" className="cpBtn" onClick={()=>void openAudit(linked)}>Buka audit terkait</button>:<button type="button" className="cpBtn primary" onClick={()=>newAuditFromCandidate(candidate)}>Periksa &amp; buat audit</button>}</td></tr>
