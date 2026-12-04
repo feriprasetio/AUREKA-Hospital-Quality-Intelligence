@@ -1,6 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ChangeEvent } from 'react'
+import { MAX_LOCAL_FILE_BYTES } from '@/lib/aureka/local-documents'
+import { useLatestWorkspaceRequest } from '@/lib/ui/use-latest-workspace-request'
 import {
   analyzeClinicalPathwayText,
   type ClinicalTextMiningItem,
@@ -40,14 +42,64 @@ export default function ClinicalPathwayTextMiningPanel({ items, days, admissionD
   const [accepted, setAccepted] = useState<Record<string, boolean>>({})
   const [filter, setFilter] = useState<'all' | 'completed' | 'planned' | 'negated' | 'uncertain'>('all')
   const [analyzing, setAnalyzing] = useState(false)
+  const [importingPdf, setImportingPdf] = useState(false)
+  const [pdfSource, setPdfSource] = useState<{ pages: number | null } | null>(null)
+  const [pdfError, setPdfError] = useState('')
+  const [pdfReviewed, setPdfReviewed] = useState(false)
+  const beginPdfRequest = useLatestWorkspaceRequest(String(disabled))
 
   const filtered = useMemo(() => {
     if (!result) return []
     return result.suggestions.filter((row) => filter === 'all' || row.status === filter)
   }, [filter, result])
 
+  function resetSuggestions() {
+    setResult(null)
+    setDayChoices({})
+    setAccepted({})
+    setFilter('all')
+  }
+
+  async function importSoapPdf(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file || disabled || importingPdf) return
+    const isCurrent = beginPdfRequest()
+    if (!isCurrent) return
+    setPdfError('')
+    if (!/\.pdf$/i.test(file.name)) {
+      setPdfError('Pilih dokumen PDF.')
+      return
+    }
+    if (!file.size || file.size > MAX_LOCAL_FILE_BYTES) {
+      setPdfError('Ukuran PDF harus lebih dari 0 dan maksimal 15 MB.')
+      return
+    }
+    setImportingPdf(true)
+    try {
+      const { readLocalDocument } = await import('@/lib/aureka/local-documents')
+      const parsed = await readLocalDocument(file, { requireCompletePdfText: true })
+      if (!isCurrent()) return
+      if (parsed.status !== 'completed' || !parsed.extractedText.trim()) {
+        setPdfError('PDF tidak memiliki teks digital. Gunakan PDF yang dapat disalin atau tempel SOAP secara manual.')
+        return
+      }
+      setSoap(parsed.extractedText)
+      setPdfSource({ pages: parsed.pageCount })
+      setPdfReviewed(false)
+      resetSuggestions()
+    } catch (error: unknown) {
+      if (!isCurrent()) return
+      const message = error instanceof Error ? error.message : ''
+      setPdfError(/^(Halaman |Teks PDF |PDF terlalu panjang|Isi file tidak sesuai|Ukuran file)/.test(message)
+        ? message : 'PDF tidak dapat dibaca. Pastikan file tidak rusak atau terkunci, lalu coba kembali.')
+    } finally {
+      if (isCurrent()) setImportingPdf(false)
+    }
+  }
+
   function analyze() {
-    if (!soap.trim() || !items.length) return
+    if (disabled || importingPdf || (pdfSource && !pdfReviewed) || !soap.trim() || !items.length) return
     setAnalyzing(true)
     try {
       const next = analyzeClinicalPathwayText({ text: soap, items, admissionDate, days })
@@ -61,13 +113,13 @@ export default function ClinicalPathwayTextMiningPanel({ items, days, admissionD
   }
 
   function accept(row: ClinicalTextMiningSuggestion, day: string) {
-    if (disabled || row.status !== 'completed' || !day || !days.includes(day)) return
+    if (disabled || importingPdf || (pdfSource && !pdfReviewed) || row.status !== 'completed' || !day || !days.includes(day)) return
     onAccept(row, day)
     setAccepted((current) => ({ ...current, [suggestionKey(row)]: true }))
   }
 
   function acceptAllDated() {
-    if (!result || disabled) return
+    if (!result || disabled || importingPdf || (pdfSource && !pdfReviewed)) return
     result.suggestions
       .filter((row) => row.status === 'completed' && !!row.day && !accepted[suggestionKey(row)])
       .forEach((row) => accept(row, row.day as string))
@@ -80,7 +132,7 @@ export default function ClinicalPathwayTextMiningPanel({ items, days, admissionD
     <div className="cpSectionHead">
       <div>
         <h4>Text Mining SOAP / CPPT · Auto-Ceklis berbasis bukti</h4>
-        <p>Tempel catatan klinis untuk mencari bukti yang berkaitan dengan item pada format CP ini. Teks diproses di browser dan tidak dikirim sebagai permintaan ke layanan AI eksternal.</p>
+        <p>Impor PDF SOAP/CPPT atau tempel catatan untuk menemukan bukti pelaksanaan item Clinical Pathway.</p>
       </div>
       <span className="cpBadge">Analisis lokal</span>
     </div>
@@ -88,26 +140,38 @@ export default function ClinicalPathwayTextMiningPanel({ items, days, admissionD
       Hasil analisis merupakan rekomendasi dokumentasi, bukan penetapan tindakan klinis. Hanya bukti berstatus “Bukti pelaksanaan” yang dapat diajukan untuk diceklis; setiap penerimaan tetap membutuhkan tindakan PIC.
     </div>
     <div className="cpField">
+      <label htmlFor="cp-soap-pdf">Impor PDF SOAP / CPPT</label>
+      <input id="cp-soap-pdf" type="file" accept=".pdf,application/pdf" onChange={importSoapPdf} disabled={disabled || importingPdf || analyzing} />
+      <small className="cpTiny">PDF teks digital, maksimal 15 MB / 150 halaman. Impor mengganti isi kolom SOAP, bukan checklist audit. File diproses di perangkat dan tidak diunggah.</small>
+      {importingPdf && <small role="status">Membaca PDF…</small>}
+      {pdfError && <div role="alert" className="cpNotice error">{pdfError}</div>}
+      {pdfSource && <div className="cpNotice info" role="status">PDF berhasil dibaca{pdfSource.pages != null ? ' · ' + pdfSource.pages + ' halaman' : ''}. Periksa hasil ekstraksi di bawah.</div>}
+    </div>
+    <div className="cpField">
       <label htmlFor="cp-soap-text">SOAP / CPPT / resume medis</label>
       <textarea
         id="cp-soap-text"
         className="cpTextMiningInput"
         value={soap}
-        onChange={(event) => setSoap(event.target.value)}
+        onChange={(event) => { setSoap(event.target.value); setPdfReviewed(false); resetSuggestions() }}
         placeholder={'Tempel catatan pasien di sini. Pertahankan tanggal atau hari pada setiap catatan, misalnya:\\n10 November 2026, 09:15\\nS: ...\\nO: ...\\nA: ...\\nP: ...'}
         rows={8}
-        disabled={disabled}
+        disabled={disabled || importingPdf}
       />
       <small className="cpTiny">{soap.length.toLocaleString('id-ID')} karakter · Isi SOAP tidak disimpan otomatis ke audit.</small>
     </div>
+    {pdfSource && <label className="cpChoiceToggle" style={{ whiteSpace: 'normal' }}>
+      <input type="checkbox" checked={pdfReviewed} disabled={disabled || importingPdf} onChange={(event) => { setPdfReviewed(event.target.checked); if (!event.target.checked) resetSuggestions() }} />
+      Saya telah mencocokkan identitas pasien, episode perawatan, tanggal, dan isi teks dengan PDF sumber.
+    </label>}
     <div className="cpActions cpTextMiningActions">
-      <button type="button" className="cpBtn primary" onClick={analyze} disabled={disabled || analyzing || !soap.trim()}>
+      <button type="button" className="cpBtn primary" onClick={analyze} disabled={disabled || analyzing || importingPdf || !!(pdfSource && !pdfReviewed) || !soap.trim()}>
         {analyzing ? 'Menganalisis…' : '⚙ Analisis & Auto-Ceklis'}
       </button>
-      <button type="button" className="cpBtn" onClick={() => { setSoap(''); setResult(null); setDayChoices({}); setAccepted({}) }} disabled={disabled && !soap}>
+      <button type="button" className="cpBtn" onClick={() => { setSoap(''); setPdfSource(null); setPdfReviewed(false); setPdfError(''); resetSuggestions() }} disabled={importingPdf || !soap}>
         Bersihkan teks
       </button>
-      {result && <button type="button" className="cpBtn" onClick={acceptAllDated} disabled={disabled || acceptReadyCount === 0}>
+      {result && <button type="button" className="cpBtn" onClick={acceptAllDated} disabled={disabled || importingPdf || !!(pdfSource && !pdfReviewed) || acceptReadyCount === 0}>
         Terima semua bukti bertanggal ({acceptReadyCount})
       </button>}
     </div>
@@ -150,7 +214,7 @@ export default function ClinicalPathwayTextMiningPanel({ items, days, admissionD
                 {days.map((day) => <option value={day} key={day}>Hari {day}</option>)}
               </select>}
               {row.day && <span className="cpTextMiningDayTag">Hari {row.day}</span>}
-              {row.status === 'completed' && <button type="button" className="cpBtn cpTextMiningAccept" disabled={disabled || done || !dayValue || !days.includes(dayValue)} onClick={() => accept(row, dayValue)}>
+              {row.status === 'completed' && <button type="button" className="cpBtn cpTextMiningAccept" disabled={disabled || importingPdf || !!(pdfSource && !pdfReviewed) || done || !dayValue || !days.includes(dayValue)} onClick={() => accept(row, dayValue)}>
                 {done ? '✓ Diterima PIC' : 'Terima & ceklis'}
               </button>}
               {row.status !== 'completed' && <span className="cpTextMiningManual">Tidak otomatis diceklis</span>}

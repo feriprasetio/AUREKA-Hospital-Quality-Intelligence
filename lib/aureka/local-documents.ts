@@ -57,7 +57,7 @@ async function readDocx(bytes: ArrayBuffer) {
   const xml = await zip.file('word/document.xml')!.async('string')
   return normalizeText(docxParagraphs(xml).join('\n'))
 }
-async function readPdf(bytes: ArrayBuffer): Promise<{ text: string; pages: number }> {
+async function readPdf(bytes: ArrayBuffer, requireCompleteText = false): Promise<{ text: string; pages: number }> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString()
   // PDF.js 6 removed the legacy evaluation toggle. Extract page text only; never run embedded scripts.
@@ -85,10 +85,16 @@ async function readPdf(bytes: ArrayBuffer): Promise<{ text: string; pages: numbe
       const pageLines = [...grouped.entries()].sort((a, b) => b[0] - a[0])
         .map(([, row]) => row.sort((a, b) => a.x - b.x).map(i => i.text).join(' ').trim())
         .filter(Boolean)
-      lines.push(...pageLines)
-      length += pageLines.join('').length
       page.cleanup()
-      if (length > MAX_TEXT) break
+      if (requireCompleteText && pageLines.length === 0) {
+        throw new Error('Halaman ' + i + ' tidak memiliki teks digital. Gunakan PDF dengan teks yang dapat disalin atau masukkan SOAP secara manual.')
+      }
+      lines.push(...pageLines)
+      length += pageLines.join('\n').length + 1
+      if (length > MAX_TEXT) {
+        if (requireCompleteText) throw new Error('Teks PDF melebihi batas 240.000 karakter. Pisahkan dokumen menjadi bagian yang lebih pendek.')
+        break
+      }
     }
     return { text: normalizeText(lines.join('\n')), pages: document.numPages }
   } finally { await loading.destroy() }
@@ -114,7 +120,7 @@ async function readXlsx(bytes: ArrayBuffer) {
   }
   return normalizeText(chunks.join('\n'))
 }
-export async function readLocalDocument(file: File): Promise<LocalDocumentResult> {
+export async function readLocalDocument(file: File, options: { requireCompletePdfText?: boolean } = {}): Promise<LocalDocumentResult> {
   const ext = extension(file.name)
   if (!supported.has(ext)) throw new Error('Format tidak didukung untuk ekstraksi lokal: ' + ext)
   if (file.size < 1 || file.size > MAX_LOCAL_FILE_BYTES) throw new Error('Ukuran file harus antara 1 byte dan 15 MB.')
@@ -126,7 +132,7 @@ export async function readLocalDocument(file: File): Promise<LocalDocumentResult
   const sha256 = await sha256Hex(bytes)
   let text = '', pages: number | null = null
   if (ext === 'docx') text = await readDocx(bytes)
-  else if (ext === 'pdf') { const result = await readPdf(bytes); text = result.text; pages = result.pages }
+  else if (ext === 'pdf') { const result = await readPdf(bytes, options.requireCompletePdfText); text = result.text; pages = result.pages }
   else if (ext === 'xlsx') text = await readXlsx(bytes)
   else if (['csv', 'txt', 'json'].includes(ext)) {
     text = normalizeText(new TextDecoder('utf-8', { fatal: false }).decode(bytes))

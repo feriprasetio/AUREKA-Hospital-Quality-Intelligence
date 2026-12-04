@@ -1116,6 +1116,7 @@ export default function ClinicalPathwayWorkspace({ initialRoomId, rooms, isAdmin
       </div>
 
       <div hidden={inputMode === 'manual'}><ClinicalPathwayTextMiningPanel
+        key={JSON.stringify([form.id, form.template.code, form.room_id, form.source_quality_record_id, form.medical_record_no, form.patient_name, form.admission_date])}
         items={form.template.items as ClinicalTextMiningItem[]}
         days={form.template.days}
         admissionDate={form.admission_date}
