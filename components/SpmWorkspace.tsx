@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
+import {readWithDeadline,ReadDeadlineError} from '@/lib/ui/read-deadline'
 import AsyncStatePanel from '@/components/AsyncStatePanel'
 import ContinuumSummary from '@/components/workspace/ContinuumSummary'
 import ContinuumReadGrid from '@/components/workspace/ContinuumReadGrid'
@@ -148,6 +149,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const [reading, setLoading] = useState(true)
   const scope = JSON.stringify([year, role, currentRoomId])
   const beginLoad = useLatestWorkspaceRequest(scope)
+  const readController = useRef<AbortController|null>(null)
   const [finishedScope, setFinishedScope] = useState('')
   const loading = reading || finishedScope !== scope
   const [saving, setSaving] = useState(false)
@@ -178,6 +180,9 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const load = useCallback(async (quiet = false) => {
     const isCurrent = beginLoad()
     if (!isCurrent) return
+    readController.current?.abort()
+    const controller = new AbortController()
+    readController.current = controller
     if (!quiet) setLoading(true)
     setError('')
     try {
@@ -185,24 +190,24 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       if (profileSetupError) throw profileSetupError
       if (!isCurrent()) return
 
-      const [nextIndicators, nextMeasurements, sourceResult, roomResult] = await Promise.all([
+      const [nextIndicators, nextMeasurements, sourceResult, roomResult] = await readWithDeadline(signal=>Promise.all([
         readAllPages<Indicator>((from, to) => q().from('spm_indicators').select('*').eq('profile_year', year).eq('is_active', true)
-          .order('group_order').order('indicator_order').order('id').range(from, to)),
+          .order('group_order').order('indicator_order').order('id').range(from, to).abortSignal(signal)),
         readAllPages<Measurement>((from, to) => q().from('spm_monthly_measurements')
           .select('id,indicator_id,profile_year,period_month,room_id,input_json,status,notes,updated_at').eq('profile_year', year)
-          .order('id').range(from, to)),
-        aurekaSupabase.functions.invoke('aureka-spm-source', {body:{year}}),
-        aurekaSupabase.from('master_rooms').select('id,name,code').eq('is_active', true).order('sort_order'),
-      ])
+          .order('id').range(from, to).abortSignal(signal)),
+        readWithDeadline(()=>aurekaSupabase.functions.invoke('aureka-spm-source', {body:{year}}),signal,30_000).catch(error=>({data:null,error})),
+        aurekaSupabase.from('master_rooms').select('id,name,code').eq('is_active', true).order('sort_order').abortSignal(signal),
+      ]),controller.signal)
       if (!isCurrent()) return
       if (roomResult.error) throw roomResult.error
       let availableRooms = (roomResult.data ?? []) as Room[]
       if (!['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS'].includes(role || '')) {
-        const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
+        const { data: authData, error: authError } = await readWithDeadline(()=>aurekaSupabase.auth.getUser(),controller.signal)
         if (authError) throw authError
         if (!authData.user) throw new Error('Sesi login tidak tersedia. Silakan masuk kembali.')
-        const { data: assignments, error: assignmentError } = await aurekaSupabase.schema('aureka_system').from('user_room_assignments')
-          .select('room_id').eq('user_id', authData.user.id).eq('is_active', true)
+        const { data: assignments, error: assignmentError } = await readWithDeadline(signal=>aurekaSupabase.schema('aureka_system').from('user_room_assignments')
+          .select('room_id').eq('user_id', authData.user.id).eq('is_active', true).abortSignal(signal),controller.signal)
         if (assignmentError) throw assignmentError
         const allowed = new Set((assignments ?? []).map(item => Number(item.room_id)))
         if (currentRoomId != null) allowed.add(Number(currentRoomId))
@@ -221,14 +226,15 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         setSourceWarning('Sumber Indikator Mutu belum tersedia atau definisinya belum konsisten. Pengukuran SPM mandiri tetap tersedia.')
       }
     } catch (cause) {
-      if (!isCurrent()) return
-      setError(toUserFacingError(cause, { fallback: 'Data SPM belum dapat dimuat. Periksa koneksi dan hak akses.' }))
+      if (!isCurrent()||controller.signal.aborted) return
+      setError(cause instanceof ReadDeadlineError?cause.message:toUserFacingError(cause, { fallback: 'Data SPM belum dapat dimuat. Periksa koneksi dan hak akses.' }))
     } finally {
+      if(readController.current===controller)readController.current=null
       if (isCurrent()) { setFinishedScope(scope); setLoading(false) }
     }
   }, [beginLoad, scope, year, role, currentRoomId])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(); return()=>readController.current?.abort() }, [load])
   useEffect(() => { setYearDraft(String(year)) }, [year])
   useEffect(() => {
     if (!openImportAfterYearLoad || loading) return
