@@ -48,3 +48,15 @@ Stage 1 head b6f546bc2dc45da97e53101439ed53c4e47c9709 passed all six PR workflow
 - Regression assertions and synthetic Chromium checks added for 320/360/390/412/430px in light/dark mode, header geometry, visible search and simulated short viewport with dialog open.
 - These checks simulate viewport resizing, not the actual iOS/Android keyboard. Real-device keyboard, zoom, assistive technology, cross-module visual review and production acceptance remain open.
 - No schema, permissions, clinical calculations, production records or user-saved layout preferences changed. No new stylesheet or dependency introduced.
+
+
+## Stage 2 correction and Stage 3 increment — dashboard hierarchy
+
+Stage 2 head 4aedf6654d57b5e8058bef329df44be066deca1e: five of six PR workflows passed; Chromium failed at 320px because the legacy import button rule forced grid-row:1 despite its named grid area. Removed the redundant row override; retain the browser geometry assertion. Revalidation remains required.
+
+Stage 3:
+- Move action queue to the first analytics panel, with active / unavailable / zero categories and explicit status filters. Counts in filter buttons represent categories, not summed people, indicators or records. Stable order within each status; same authorized destinations and existing deep links.
+- Show per-source readiness and failed-source retry near the dashboard heading; no clinical metric substituted with zero. Readiness means a successful read, not a timestamp guarantee.
+- Use responsive KPI columns and text legend for met, unmet and unevaluated profiles. Preserve the existing denominator and official/preview behavior.
+- Expose the complete daily value series as a disclosure under long charts; retain all existing monthly drilldowns and gaps. Current-year reporting scope and PIC 2026 transition are unchanged; historical-period selection is not implemented in this increment.
+- Add unit tests and synthetic Chromium filter/recovery checks; no production data used. CI and manual device/visual acceptance remain open.
