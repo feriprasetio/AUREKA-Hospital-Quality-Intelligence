@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { currentNavigationId } from '@/lib/aureka/navigation-search'
 
 export type UnifiedNavigationItem = { id: string; label: string; hint?: string; disabled?: boolean }
@@ -18,6 +18,7 @@ function NavigationStrip({ label, items, activeId, onSelect, secondary = false }
   secondary?: boolean
 }) {
   const strip = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ left: false, right: false })
   const selectedId = currentNavigationId(items, activeId)
   const layoutKey = JSON.stringify(items.map(({ id, label }) => [id, label]))
 
@@ -39,7 +40,36 @@ function NavigationStrip({ label, items, activeId, onSelect, secondary = false }
     return () => observer.disconnect()
   }, [selectedId, layoutKey])
 
+  useEffect(() => {
+    const scroller = strip.current
+    if (!scroller) return
+    const measure = () => {
+      const left = scroller.scrollLeft > 1
+      const right = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1
+      setEdges(previous => previous.left === left && previous.right === right ? previous : { left, right })
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(scroller)
+    for (const button of Array.from(scroller.children)) observer?.observe(button)
+    scroller.addEventListener('scroll', measure, { passive: true })
+    window.addEventListener('resize', measure)
+    return () => {
+      observer?.disconnect()
+      scroller.removeEventListener('scroll', measure)
+      window.removeEventListener('resize', measure)
+    }
+  }, [layoutKey])
+
+  const scroll = (direction: number) => {
+    const scroller = strip.current
+    if (!scroller) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.aurekaMotion === 'off'
+    scroller.scrollBy({ left: direction * Math.max(100, scroller.clientWidth * .7), behavior: reduced ? 'instant' : 'smooth' })
+  }
+
   return (
+    <div className="workspacePillBand" data-secondary={secondary || undefined}>
     <div ref={strip} className="workspacePillStrip" data-secondary={secondary || undefined} role="group" aria-label={label} onKeyDown={event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
       const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
@@ -58,6 +88,11 @@ function NavigationStrip({ label, items, activeId, onSelect, secondary = false }
           {item.label}
         </button>
       ))}
+    </div>
+    {(edges.left || edges.right) && <div className="workspacePillScrollControls" role="group" aria-label={'Geser pilihan ' + label}>
+      <button type="button" disabled={!edges.left} aria-label={'Geser ' + label + ' ke kiri'} onClick={() => scroll(-1)}>‹</button>
+      <button type="button" disabled={!edges.right} aria-label={'Geser ' + label + ' ke kanan'} onClick={() => scroll(1)}>›</button>
+    </div>}
     </div>
   )
 }
