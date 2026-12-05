@@ -60,3 +60,15 @@ Stage 3:
 - Use responsive KPI columns and text legend for met, unmet and unevaluated profiles. Preserve the existing denominator and official/preview behavior.
 - Expose the complete daily value series as a disclosure under long charts; retain all existing monthly drilldowns and gaps. Current-year reporting scope and PIC 2026 transition are unchanged; historical-period selection is not implemented in this increment.
 - Add unit tests and synthetic Chromium filter/recovery checks; no production data used. CI and manual device/visual acceptance remain open.
+
+
+## Stage 3 CI correction and Stage 4 increment — data tables
+
+Stage 3 head a66b7369de2db656fa1424c3708b0f4276d2625f: security and patient safety passed; four workflows stopped at one obsolete source assertion in unified-import-center-ui.test.mjs requiring grid-row:1. Updated the assertion to check all named areas including the narrow layout and prohibit a conflicting explicit grid row. Real browser geometry checks remain unchanged.
+
+Stage 4:
+- WorkspaceTableViewport: visible guidance only when horizontal overflow exists; controls linked to the viewport by accessible IDs, arrow/Home/End keyboard access, observe direct children, retain grouped/rowspan and editable tables rather than assigning misleading mobile labels.
+- Increase table scroll buttons to 36px desktop and 44px on touch/mobile using existing semantic theme tokens.
+- ContinuumReadGrid: clearer search and clear action, filter wording, truthful loaded/filtered totals and zero-results state, first/previous/next/last navigation, page number and clamping when the loaded dataset shrinks.
+- Added regression source assertions and synthetic browser empty/search-clear checks. Existing grid filtering/sorting before pagination and adapter-controlled columns retained.
+- Scope: these improvements affect consumers of the two shared components. Legacy module-specific tables, DOM-only sorting, server pagination and export parity still need module-by-module review. No data writes, schema, role, formulas or export changes; no claim of full module coverage. Latest CI and production acceptance pending.
