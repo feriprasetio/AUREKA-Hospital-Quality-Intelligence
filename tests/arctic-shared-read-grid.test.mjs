@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {readGridRows,readGridPage,normalizeReadGridView,moveReadGridColumn,normalizeReadGridFilters} from '../lib/aureka/read-grid.ts'
 const cols=[{id:'name',label:'Nama',value:r=>r.name},{id:'count',label:'Jumlah',value:r=>r.count}]
 test('all loaded rows are searched and sorted before paging; null last in either direction',()=>{
@@ -36,4 +37,23 @@ test('typed grid filters use explicit enums and inclusive numeric/date bounds be
  assert.deepEqual(normalizeReadGridFilters(filters,columns.filter(c=>c.id!=='status')).map(f=>f.key),['count','date'])
  assert.deepEqual(readGridRows(rows,columns,'',[],[{key:'count',value:'',end:'0'}]),[rows[0]])
  assert.equal(readGridRows(rows,columns,'',[],[{key:'status',value:'Selesai'}]).length,1)
+})
+
+
+test('shared read grid exposes a bounded pager and clears search without altering filters',()=>{
+ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
+ const grid=read('components/workspace/ContinuumReadGrid.tsx')
+ const viewport=read('components/workspace/WorkspaceTableViewport.tsx')
+ const css=read('app/workspace-desk.css')
+ assert.match(grid,/aria-label="Halaman pertama" disabled=\{view.current<=1\}/)
+ assert.match(grid,/aria-label="Halaman terakhir" disabled=\{view.current>=view.pages\}/)
+ assert.match(grid,/data-read-grid-page>Hal\. \{view.current\} \/ \{view.pages\}/)
+ assert.match(grid,/if\(page!==view.current\)setPage\(view.current\)/)
+ assert.match(grid,/aria-label="Hapus kata pencarian" onClick=\{\(\)=>\{setQuery\(''\);setPage\(1\)\}\}/)
+ assert.match(viewport,/aria-describedby=\{overflows \? hintId : undefined\}/)
+ assert.match(viewport,/complexRows/)
+ assert.match(viewport,/cell.rowSpan > 1/)
+ assert.match(viewport,/event.key==='Home'&&edges.left/)
+ assert.match(viewport,/event.key==='End'&&edges.right/)
+ assert.match(css,/\.workspaceTableHint button \{ width: 44px; height: 44px; min-height: 44px;/)
 })
