@@ -393,8 +393,26 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 @media(max-width:480px){
  html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticWordmark small{display:none!important;}
 }
-@media(max-width:360px){
- html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticWordmark{display:none!important;}
+/* Narrow phones: give the brand and both search actions their own space.
+   Six 44px service targets in one row used to leave too little width for the brand. */
+@media(max-width:420px){
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-template-areas:"menu menu display profile" "import nara inbox bell" "search search search search"!important;
+  gap:4px 6px!important;
+  padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))!important;
+ }
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .spatialBrandGroup{gap:3px!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticHome .arcticWordmark{display:block!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .workspaceHeaderProfile{justify-self:end;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .spatialSettingsTrigger{justify-self:end;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .workspaceGlobalSearch[data-open="true"]{gap:4px!important;}
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .workspaceGlobalSearch .spatialModuleShortcut{padding:5px 7px;gap:4px;}
+}
+@media(max-width:720px){
+ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .workspaceGlobalSearch .spatialSearchIcon{flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important;}
+ .arcticQuickBody input[type="search"]{font-size:16px;}
+ .arcticQuickResults button{min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:start;}
 }
 .workspaceRoot[data-spatial-position] .spatialWorkspaceContext{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;flex-wrap:wrap;padding:12px clamp(12px,2vw,24px) 4px;color:var(--executive-ink);}
 .workspaceRoot[data-spatial-position] .spatialBreadcrumb{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0;flex-wrap:wrap;}
