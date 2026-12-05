@@ -68,3 +68,40 @@ test('key workspace dialogs declare an accessible role and focus controller', ()
   assert.match(risk, /ref=\{modalRef\}[^>]*role="dialog"/)
   assert.match(safety, /ref=\{dialogRef\}[^>]*role="dialog"/)
 })
+
+
+test('critical SPM and patient safety saves have synchronous in-flight guards and release in finally', () => {
+  for(const path of ['components/SpmWorkspace.tsx','components/PatientSafetyWorkspace.tsx']){
+    const source=read(path)
+    assert.match(source,/const saveInFlight = useRef\(false\)/)
+    assert.equal((source.match(/saveInFlight.current = true; setSaving\(true\)/g)||[]).length,3,path)
+    assert.equal((source.match(/saveInFlight.current = false; setSaving\(false\)/g)||[]).length,3,path)
+  }
+  const safety=read('components/PatientSafetyWorkspace.tsx')
+  assert.match(safety,/const closeForm = \(force = false\) => \{\s*if \(saving \|\| saveInFlight.current\) return/)
+  assert.match(safety,/aria-label="Tutup formulir" disabled=\{saving\}/)
+  const spm=read('components/SpmWorkspace.tsx')
+  assert.match(spm,/event.target===event.currentTarget&&!saving&&!saveInFlight.current/)
+  assert.match(spm,/disabled=\{saving\} onClick=\{\(\) => \{if\(!saveInFlight.current\)setConfiguring\(null\)\}\}/)
+})
+
+test('staff edit preserves unsaved work and blocks concurrent operations', () => {
+  const source=read('components/StaffDirectoryWorkspace.tsx')
+  assert.match(source,/const writeInFlight = useRef\(false\)/)
+  assert.match(source,/changed && !\(await aurekaConfirm/)
+  assert.match(source,/<fieldset className="sdEditGrid" disabled=\{busy\}/)
+  assert.equal((source.match(/writeInFlight.current = true; setBusy\(true\)/g)||[]).length,3)
+  assert.equal((source.match(/writeInFlight.current = false; setBusy\(false\)/g)||[]).length,3)
+})
+
+test('shared workbook importer serializes operations and distinguishes unconfirmed commit', () => {
+  const source=read('components/QualityWorkbookImportPanel.tsx')
+  const dialog=read('components/UnitMappedWorkbookDialog.tsx')
+  assert.match(source,/if \(operationInFlight.current\) return false/)
+  assert.match(source,/operationInFlight.current = false; setBusy\(false\)/)
+  assert.match(source,/beginOperation\('Menyiapkan batch impor…'\)/)
+  assert.match(source,/commitStarted = true\s*const \{ data: committed/)
+  assert.match(source,/Status commit belum dapat dikonfirmasi/)
+  assert.match(dialog,/closeDisabled=\{busy\}/)
+  assert.match(dialog,/if\(!busyRef.current\)onClose\(\)/)
+})
