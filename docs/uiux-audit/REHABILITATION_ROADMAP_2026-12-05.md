@@ -99,3 +99,15 @@ Catalog, 4 Dec 2026, page 2: 14 undocumented screens, of which two (appearance s
 - SPM: bound indicator/measurement/room reads after existing ensure_spm_profile setup RPC. Source integration gets a separate 30s read boundary and falls back to the existing warning, retaining standalone SPM when the integration fails. The profile setup RPC may have side effects and is intentionally not retried or timed out by the new helper. Scope/role filters remain.
 - New read-only helper and behavior tests: successful/error responses, hung transport, cancellation, late resolution and pre-aborted requests. Transport cancellation is best effort, not a database statement timeout; 45s is a UI recovery deadline, not guaranteed faster queries.
 - Earlier stage addressed ClinicalDeathAuditWorkspace and QualityResultsWorkspace; production verification still pending. Unified import stability, other special module layouts, private settings and NARA paths, actual desktop/mobile visual checks, and full catalog re-capture remain outstanding. No production reads/writes performed or permissions/database changes. Latest CI pending.
+
+
+## Stage 7 increment — Performance & Reliability
+
+Stage 6 head 6e540a631f55656ff604b4dfa5e93bf470a8c5eb: all six CI workflows passed, including synthetic Chromium checks. Production and real-device acceptance remains open.
+
+- Home shell: replace 17 unconditional speculative code imports with at most three likely chunks for manager roles, two for PIC/validator, none for other roles. Wait for authenticated workspace and idle time; skip data saver, slow-2g/2g/3g and hidden documents; cancel pending scheduled work on scope exit. An already-started import cannot be aborted. On-demand routes remain available; un-warmed routes may need a first-visit download. No data prefetch or authenticated result cache.
+- Legacy table sorter: parse each selected cell once per sort rather than each comparator call; use Set membership for reconciliation of row identities; skip global table scans triggered by unrelated DOM mutations. Existing page-only DOM sort behavior retained, not a replacement for server or full dataset sort.
+- Shared read grid: precompute sort keys once per matching row per selected sort column, preserve missing-value and stable tie ordering. Memoize filtered/sorted rows for page-only changes within a mounted view; no persistent data cache.
+- Dashboard: apply read-only deadline to its independent sources; timeout shows existing unknown/error recovery and never reports zero for a failed source. No automatic retry or clinical write cancellation.
+- Tests: synthetic 2,000-row sort checks exact order and 2,000 evaluations per selected column; source contracts for bounded prefetch, local grid reuse, DOM scanning and dashboard deadlines. New CI pending.
+- Limits: no measured production speed-up or transferred-byte benchmark yet. Database query changes, private data caching, cross-session reuse and server-side idempotency deliberately excluded pending profiling and scope-specific validation. Next: public portal/authentication, then full QA.
