@@ -1229,7 +1229,7 @@ export default function HomeClient(){
    </>}
    {supportTab==='broadcast'&&admin&&<div className="workspaceBroadcastPanel"><div className="workspaceBroadcastIntro"><strong>Pengumuman ke seluruh ruangan</strong><span>Pesan akan dikirim ke {roomsList.length} ruangan aktif melalui kanal komunikasi unit.</span></div><textarea value={broadcastDraft} onChange={event=>setBroadcastDraft(event.target.value)} rows={7} maxLength={4000} placeholder="Tulis pengumuman resmi untuk seluruh ruangan…" aria-label="Isi pengumuman massal"/><div className="workspaceBroadcastFooter"><span>{broadcastDraft.length}/4000 karakter</span><button type="button" disabled={broadcastSending||!broadcastDraft.trim()||!roomsList.length} onClick={()=>void sendMassAnnouncement()}>{broadcastSending?'Mengirim…':'Kirim ke seluruh ruangan'}</button></div></div>}
   </section>,document.body)}
-  <div className="spatialWorkspaceContext"><div className="spatialBreadcrumb"><span>{breadcrumbParentLabel}</span><span aria-hidden="true">/</span><strong>{currentContainer}</strong></div>{workspaceScopeControl}</div>
+  <div className="spatialWorkspaceContext"><nav className="spatialBreadcrumb" aria-label="Lokasi halaman">{breadcrumbParentLabel!==currentContainer&&<><span>{breadcrumbParentLabel}</span><span aria-hidden="true">/</span></>}<strong aria-current="page">{currentContainer}</strong></nav>{workspaceScopeControl}</div>
   {activeNavGroups.length>0&&<UnifiedModuleNavigation
    ariaLabel={'Navigasi '+activeRailTitle}
    title={activeRailTitle}
