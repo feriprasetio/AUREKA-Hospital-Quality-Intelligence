@@ -1894,3 +1894,32 @@ html body:not(#_) .pmaGrid.pmaGridLos .prTable td:not(:first-child),html body:no
 
 /* Filter Tahun di Hasil Capaian / Analisis CP: select tahun cukup lebar ("202€" terpotong). */
 html body:not(#_) .qraField select{min-width:max(96px,9ch)!important}
+
+/* ===== Konsistensi judul halaman (katalog desktop) =====
+   Satu gaya judul untuk semua modul: 22px / 750, tanpa pita latar. Sebelumnya 14–31px dan
+   beberapa header (rmHero, psHead, qraHero, acdHero, sdHead, stHead, oppeHeader) masih
+   mewarisi latar "hero" lama sehingga tampil sebagai pita abu-abu. */
+html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter .workspaceModuleHeader:is(.rmHero,.psHead,.qraHero,.acdHero,.sdHead,.stHead,.oppeHeader,.ovHero){
+ background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;
+ border-bottom:1px solid var(--aureka-canvas-divider,rgba(120,140,160,.22))!important;border-radius:0!important;padding:6px 0!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter :is(
+ .workspaceModuleHeader .workspaceIntelligenceHeading h2,
+ .ifHero .workspaceIntelligenceHeading h2,
+ .patientRecordAnalytics>header>h2,
+ .qrcWorkspace>.qrcHead h2,
+ .spmWorkspace>.spmHero h1,
+ .spoWorkspace>.spoHeader h1,
+ .govWorkspace>.rmSectionHead:first-child h3,
+ .soPanel>.soHead .soTitle,
+ .legalWorkspace>.legalHero h1,
+ .adaptiveWorkspaceContent>main:not([class])>header:first-child>h2){
+ font-size:calc(1.375rem * var(--aureka-canvas-heading-scale,1))!important;font-weight:750!important;letter-spacing:-.02em!important;
+ line-height:1.25!important;margin:0!important;color:var(--aureka-color-foreground)!important}
+
+/* Tombol urut di kepala tabel tampil sebagai teks biasa, bukan pil/kartu (aturan tombol global
+   menangkap semua kelas berisi "Btn"). */
+html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,button[class*="SortBtn"],button[class*="sortBtn"],button[class*="SortButton"],button[class*="sortButton"]){
+ background:transparent!important;box-shadow:none!important;border:0!important;border-radius:6px!important;
+ padding:2px 4px!important;min-height:0!important;height:auto!important;font:inherit!important;font-weight:700!important;color:inherit!important}
+html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,button[class*="SortBtn"],button[class*="sortBtn"]):hover{background:var(--aureka-control-hover,rgba(120,140,160,.12))!important}
