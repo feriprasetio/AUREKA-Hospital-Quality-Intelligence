@@ -111,3 +111,14 @@ Stage 6 head 6e540a631f55656ff604b4dfa5e93bf470a8c5eb: all six CI workflows pass
 - Dashboard: apply read-only deadline to its independent sources; timeout shows existing unknown/error recovery and never reports zero for a failed source. No automatic retry or clinical write cancellation.
 - Tests: synthetic 2,000-row sort checks exact order and 2,000 evaluations per selected column; source contracts for bounded prefetch, local grid reuse, DOM scanning and dashboard deadlines. New CI pending.
 - Limits: no measured production speed-up or transferred-byte benchmark yet. Database query changes, private data caching, cross-session reuse and server-side idempotency deliberately excluded pending profiling and scope-specific validation. Next: public portal/authentication, then full QA.
+
+
+## Stage 8 increment — Public Portal & Authentication
+
+Stage 7 head c357d6c3399374d33df448251554fb98009c95f8: all six workflows passed, including isolated Chromium smoke. Production speed benchmark and real-device verification remain outstanding.
+
+- Approved public feed and certificate lookup: separate 30-second read deadlines; existing public feed-only cache retained, and verification retry occurs in-page instead of reloading the whole application.
+- Signup unit directory: bounded read, one effect-driven retry rather than duplicate requests; active database units and existing eligibility checks retained.
+- Auth actions: synchronous in-flight guard across login, signup, resend, reset, password recovery and first-login password change; finally releases pending state on exceptions. Disable inputs/switch controls during requests; clear password on successful login/signup and when switching modes. Surface session/profile restoration failure. Force-password cannot bypass missing session/profile and only proceeds after active matching profile confirms completion.
+- Public incident QR: distinguish missing code, invalid link and unavailable lookup; in-page retry; validate real non-future date, incident category, required narrative and payload limits; disable controls during submit, prevent duplicate in-flight request, require server ok/reference before success, preserve uncertain outcome and direct reporter to Tim KP instead of encouraging another submission. No new persistent sensitive storage.
+- Tests: source contracts and isolated browser QR test with mock success and duplicate-submit attempts, no real report or credential changes. No schema/RLS, auth provider, token policy, password requirement, or clinical workflow changes. No server-side idempotency claim. Auth mutations intentionally have no arbitrary timeout or automatic retry; real signup/email, expired session, QR and uncertain outcome scenarios remain for acceptance testing. Latest CI pending.
