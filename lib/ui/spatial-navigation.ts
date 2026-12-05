@@ -30,3 +30,8 @@ export function cycleSpatialMode(mode:SpatialMode):SpatialMode{
 export function effectiveSpatialMode(value:SpatialPreferences,narrow:boolean):SpatialMode{
  return narrow&&(value.position==='left'||value.position==='right')&&value.mode==='expanded'?'compact':value.mode
 }
+/** HP: rel kiri/kanan memakan lebar layar dan memeras konten, jadi ditampilkan sebagai bilah bawah
+ * (ikon). Preferensi tersimpan tidak diubah; laptop/tablet tetap memakai posisi pilihan. */
+export function effectiveSpatialPreferences(value:SpatialPreferences,phone:boolean):SpatialPreferences{
+ return phone&&(value.position==='left'||value.position==='right')?{...value,position:'bottom',mode:value.mode==='hidden'?'hidden':'compact'}:value
+}
