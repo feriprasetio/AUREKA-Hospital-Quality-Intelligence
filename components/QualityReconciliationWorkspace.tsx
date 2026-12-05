@@ -2,7 +2,8 @@
 
 import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
 import { useLatestWorkspaceRequest } from '@/lib/ui/use-latest-workspace-request'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {readWithDeadline,ReadDeadlineError} from '@/lib/ui/read-deadline'
 import AsyncStatePanel from '@/components/AsyncStatePanel'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
@@ -138,6 +139,7 @@ export default function QualityReconciliationWorkspace({
   const canManage = role === 'ADMIN' || role === 'PMKP'
   const scope = JSON.stringify([canManage, year, roomId])
   const beginLoad = useLatestWorkspaceRequest(scope)
+  const readController = useRef<AbortController|null>(null)
   const queue = !loading && !loadError && snapshot?.scope === scope ? snapshot.queue : null
   const awaitingScope = !loadError && (loading || snapshot?.scope !== scope)
   const responseGroups = queue?.response_groups ?? []
@@ -157,29 +159,33 @@ export default function QualityReconciliationWorkspace({
   const load = useCallback(async () => {
     const isCurrent = beginLoad()
     if (!isCurrent) return
+    readController.current?.abort()
     setLoadError('')
     if (!canManage) {
       setLoadError('Akses Validasi dan Rekonsiliasi hanya tersedia untuk Admin dan Komite PMKP.')
       setLoading(false)
       return
     }
+    const controller = new AbortController()
+    readController.current = controller
     setLoading(true)
     setError('')
     try {
-      const { data, error: rpcError } = await q().rpc('quality_reconciliation_list_v2', {
+      const { data, error: rpcError } = await readWithDeadline(signal=>q().rpc('quality_reconciliation_list_v2', {
         p_profile_year: year,
         p_room_id: roomId,
-      })
+      }).abortSignal(signal),controller.signal)
       if (rpcError) throw rpcError
       if (isCurrent()) setSnapshot({ scope, queue: (data ?? null) as QueuePayload | null,at:new Date().toISOString() })
     } catch (cause) {
-      if (isCurrent()) setLoadError(toUserFacingError(cause, { fallback: 'Antrean rekonsiliasi belum dapat dimuat. Periksa koneksi dan hak akses.' }))
+      if (isCurrent()&&!controller.signal.aborted) setLoadError(cause instanceof ReadDeadlineError?cause.message:toUserFacingError(cause, { fallback: 'Antrean rekonsiliasi belum dapat dimuat. Periksa koneksi dan hak akses.' }))
     } finally {
+      if (readController.current===controller) readController.current=null
       if (isCurrent()) setLoading(false)
     }
   }, [beginLoad, scope, canManage, year, roomId])
 
-  useEffect(() => { setSuccess(''); void load() }, [load])
+  useEffect(() => { setSuccess(''); void load(); return()=>readController.current?.abort() }, [load])
 
   const optionsFor = useCallback((item: ResponseGroup) =>
     (item.options ?? []).filter(option => Number.isInteger(Number(option.code)) && Number(option.code) >= 1 && Number(option.code) <= 3 && String(option.label ?? '').trim()),
