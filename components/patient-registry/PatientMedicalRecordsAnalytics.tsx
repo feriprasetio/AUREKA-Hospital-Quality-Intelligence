@@ -157,7 +157,7 @@ export default function PatientMedicalRecordsAnalytics({
           <article><span>No. RM kosong / tidak valid</span><strong>{fmt(data.invalid_mrn)}</strong><small>{fmtCoverage(patientRecordCoverage(data.valid_mrn, data.episodes))} · No. RM valid</small></article>
         </div>
 
-        {view === 'los' && <div className="pmaGrid">
+        {view === 'los' && <div className="pmaGrid pmaGridLos">
           <section className="prPanel">
             <h3>Distribusi lama rawat</h3>
             <details className="workspaceUserHelp"><summary>Ketentuan lama rawat</summary><p>Lama rawat hanya dihitung pada catatan rawat inap dengan tanggal masuk dan keluar yang dapat dihitung.</p></details>

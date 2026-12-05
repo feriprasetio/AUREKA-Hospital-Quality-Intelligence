@@ -206,7 +206,6 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
     </div>}
 
     {screen==='priorities'&&<div className="annualPriorityContent">
-      <ClinicalJourneyPanel key={JSON.stringify([year,currentRoomId])} year={year} roomId={currentRoomId}/>
       <div className="govHeadTools annualPriorityToolbar">
         <span className="rmCellSmall">Area prioritas tahun {year} · {loading?'Memuat':error?'Belum tersedia':rows.length+' entri'}</span>
         {canManage&&<button type="button" className="rmButton primary" onClick={startNew}>+ Tambah Area Prioritas</button>}
@@ -224,6 +223,7 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
         <div className="annualPriorityMeta"><span className={'govStatus '+row.status}>{STATUS[row.status]}</span><span>Prioritas {PRIORITY[row.priority]}</span><span>{roomLabel(row.owner_room_id)}</span></div>
         <footer><span>{row.responsible_person||'PIC belum ditetapkan'}</span><span>Tenggat: {fmtDate(row.due_date)}</span></footer>
       </article>)}</div>}
+      <div className="annualPrioritySupport"><ClinicalJourneyPanel key={JSON.stringify([year,currentRoomId])} year={year} roomId={currentRoomId}/></div>
     </div>}
 
     <AurekaModal open={screen==='priorities'&&Boolean(draft)} title={draft?.id?'Edit Area Prioritas':'Tambah Area Prioritas'} subtitle="Rumusan masalah dan sasaran hasil menjadi dasar penetapan intervensi." closeDisabled={busy} onClose={()=>setDraft(null)}
