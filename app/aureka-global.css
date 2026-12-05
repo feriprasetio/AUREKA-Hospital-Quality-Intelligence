@@ -578,13 +578,40 @@ html[data-mode="gelap"] .arcticNavigationToast{background:var(--aureka-dialog-su
 .adControls{justify-content:flex-start}
 .adControls :is(button,select,input),.adPanelHead button,.adSettings>button{border:1px solid var(--aureka-control-edge,#8da8bf);background:var(--ad-surface,var(--aureka-dialog-surface,#fff));color:inherit;border-radius:10px;padding:8px 10px;font:inherit;font-size:var(--ad-body,14px);min-height:44px;max-width:100%;box-sizing:border-box}
 .adControls button,.adPanelHead button,.adSettings>button{cursor:pointer}
-.adKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.adKpis:empty{display:none}
+.adKpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px}.adKpis:empty{display:none}
 .adCard,.adPanel,.adTools{min-width:0}
 .adCardAction{width:100%;height:100%;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;border:0;background:none;color:inherit;padding:var(--ad-pad,12px);font:inherit;cursor:pointer;min-width:0}
 @media(hover:hover) and (pointer:fine){.adCardAction:hover{background:var(--aureka-header-hover,#edf3f8);border-radius:10px}}
 .adLabel{font-size:var(--ad-small,12px);font-weight:650;color:var(--ad-muted)}
 .adValue{font-size:calc(clamp(20px,2.2vw,30px) * var(--aureka-canvas-heading-scale,1));line-height:1.15;font-weight:750;letter-spacing:-.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.adNote{min-height:34px;overflow-wrap:anywhere}
+.adNote{min-height:34px;overflow-wrap:anywhere;width:100%;min-width:0}
+.adKpiBreakdown{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
+.adKpiBreakdown>span{display:inline-flex;align-items:center;gap:5px;line-height:1.45}
+.adKpiBreakdown>span::before{content:"";display:block;flex:none;width:8px;height:8px;border-radius:2px;background:#9aa9b7}
+.adKpiBreakdown>span[data-status="met"]::before{background:#278568}
+.adKpiBreakdown>span[data-status="miss"]::before{background:#b94438}
+.adSourceStatus{display:grid;gap:8px;padding:10px 0;border-block:1px solid var(--ad-edge);min-width:0}
+.adSourceSummary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.adSourceSummary>div{min-width:0;flex:1 1 170px}
+.adSourceSummary strong{font-size:var(--ad-body,14px)}
+.adSourceSummary p{font-size:var(--ad-small,12px);line-height:1.5;color:var(--ad-muted);margin:4px 0 0;overflow-wrap:anywhere}
+.adSourceStatus summary,.adGraphDetails summary{cursor:pointer;font-size:var(--ad-small,12px);font-weight:650;padding-block:8px;min-height:44px;display:flex;align-items:center;gap:8px}
+.adSourceStatus summary::before,.adGraphDetails summary::before{content:"›";font-size:1.2em;line-height:1}
+.adSourceStatus details[open] summary::before,.adGraphDetails[open] summary::before{transform:rotate(90deg)}
+.adSourceStatus ul,.adGraphDetails dl{margin:0;padding:0;display:grid;gap:0;list-style:none}
+.adSourceStatus li,.adGraphDetails dl>div{display:flex;justify-content:space-between;align-items:start;gap:12px;padding:8px 0;border-top:1px solid var(--ad-edge);font-size:var(--ad-small,12px)}
+.adSourceStatus li>span,.adGraphDetails dt{min-width:0;overflow-wrap:anywhere}
+.adSourceStatus li>strong,.adGraphDetails dd{margin:0;text-align:end;flex:0 1 auto;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.adSourceStatus li>strong[data-state="error"]{color:var(--aureka-color-danger)}
+.adSourceSummary button,.adActionFilters button{border:1px solid var(--aureka-control-edge);border-radius:7px;background:var(--ad-surface);color:inherit;font:inherit;font-size:var(--ad-small,12px);padding:7px 10px;min-height:44px;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.adActionFilters{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.adActionFilters button[aria-pressed="true"]{border-color:var(--ad-blue);box-shadow:inset 0 -2px var(--ad-blue);background:var(--aureka-color-primary-soft);font-weight:750}
+.adActionFilters b{font-variant-numeric:tabular-nums}
+.adActionResult{text-align:end;flex:0 1 auto;max-width:40%;min-width:0;overflow-wrap:anywhere}
+.adActionResult b{font-size:var(--ad-body,14px);font-variant-numeric:tabular-nums}
+.adGraphDetails{min-width:0}
+.adGraphDetails dl{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));column-gap:12px}
+@media(max-width:480px){.adActionFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.adGraphDetails dl{grid-template-columns:minmax(0,1fr)}}
 .adLink{border-top:1px solid var(--ad-edge);display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;padding-top:10px;margin-top:auto;color:var(--ad-blue);font-size:var(--ad-small,12px);font-weight:650}
 .adProgress{display:flex;overflow:hidden;height:6px;width:100%;background:var(--ad-edge);border-radius:8px;flex:none}
 .adProgress i{background:#278568;display:block;height:100%}
@@ -606,7 +633,7 @@ html[data-mode="gelap"] .arcticNavigationToast{background:var(--aureka-dialog-su
 .adTools{padding:10px 14px}.adTools>summary{cursor:pointer;font-size:var(--ad-small,12px);color:var(--ad-muted);font-weight:600}.adTools[open]>summary{margin-bottom:12px}
 .adTableWrap{overflow:auto;max-width:100%}.adTableWrap table{width:100%;min-width:650px;border-collapse:collapse;font-size:var(--ad-small,12px)}.adTableWrap :is(th,td){padding:10px;border-bottom:1px solid var(--ad-edge);text-align:left}
 .adDashboard :is(button,input,select,summary):focus-visible,.adPicMonitor :is(button,input,select):focus-visible{outline:2px solid var(--ad-blue);outline-offset:2px}
-@media(max-width:1150px){.adKpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1150px){.adKpis{grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr))}}
 @media(max-width:800px){.adDeck{grid-template-columns:minmax(0,1fr)}.adHead{align-items:flex-start}}
 @media(max-width:720px){.adKpis{grid-template-columns:minmax(0,1fr)}.adHead>.adControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}.adHead>.adControls button{min-height:44px;width:100%;white-space:normal;overflow-wrap:anywhere}.adControls :is(input,select){font-size:16px}.adGraphLinks button{min-height:44px;min-width:44px}.adNote{min-height:0}}
 
