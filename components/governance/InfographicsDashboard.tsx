@@ -73,6 +73,15 @@ const css = [
 '@media(max-width:380px){.ifKpiGrid,.ifLowerGrid{grid-template-columns:1fr}}'
 ].join('')
 
+/** Batas atas sumbu Y yang habis dibagi 4 dengan langkah angka bulat (1; 1,5; 2; 2,5; 3; 4; 5; 6; 8 × 10ⁿ). */
+export function niceAxisMax(raw: number): number {
+  if (!(raw > 0) || !Number.isFinite(raw)) return 1
+  if (raw >= 1 && raw <= 12) return Math.max(4, Math.ceil(raw / 4) * 4) // jumlah kecil: langkah bilangan bulat
+  const rough = raw / 4, exp = Math.pow(10, Math.floor(Math.log10(rough)))
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * exp).find((v) => v >= rough) ?? 10 * exp
+  return step * 4
+}
+
 function Kpi({ label, value, note }: { label: string; value: unknown; note?: string }) {
   return <article className="ifKpi"><span>{label}</span><strong>{fmt(value)}</strong>{note && <small>{note}</small>}</article>
 }
@@ -93,7 +102,8 @@ function ChartGraphic({ model, type }: { model: ChartModel; type: 'column' | 'ba
   const plotW = width - left - right
   const plotH = height - top - bottom
   const allValues = model.series.flatMap((series) => series.values.filter((value): value is number => value !== null && Number.isFinite(value)))
-  const maxValue = Math.max(1, ...allValues)
+  // Sumbu dibulatkan ke angka "rapi" (mis. 1.200 → 300/600/900) agar label tidak 798,75 / 532,5.
+  const maxValue = type === 'line' || type === 'column' ? niceAxisMax(Math.max(1, ...allValues)) : Math.max(1, ...allValues)
   const colors = model.series.map((series) => series.color)
   if (!model.labels.length || !allValues.length) return <p className="ifEmpty">Belum ada observasi untuk grafik ini.</p>
   if (type === 'donut') {
