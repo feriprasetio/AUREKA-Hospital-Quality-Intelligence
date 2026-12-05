@@ -56,7 +56,7 @@ export default function WorkspaceTableViewport({
       const heads = headers.every(cell => cell.colSpan === 1 && cell.rowSpan === 1)
         ? headers.map(cell => (cell.textContent || '').replace(/[↕▲▼]/g, '').trim())
         : []
-      const rows = Array.from(table.querySelectorAll('tbody > tr'))
+      const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>('tbody > tr'))
       const editable = rows.some((tr) => tr.querySelector('select, textarea, input:not([type="checkbox"])') || Array.from(tr.children).some((td, i) => i > 0 && td.querySelector('input[type="checkbox"]')))
       const complexRows = rows.some(tr => Array.from(tr.cells).some(cell => cell.rowSpan > 1) || (tr.cells.length !== heads.length && !(tr.cells.length === 1 && tr.cells[0].colSpan === heads.length)))
       if (heads.length < 2 || heads.length > 9 || editable || complexRows) { if (table.getAttribute('data-ak-cards') === 'on') table.removeAttribute('data-ak-cards'); return }
