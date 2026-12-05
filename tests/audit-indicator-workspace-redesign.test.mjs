@@ -102,6 +102,7 @@ test('Operational pharmacy and outpatient calculations live in Hasil Capaian, no
   assert.match(results, /readIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
   assert.match(results, /setIndicatorData\(indicatorDataset\)/)
   assert.match(dataset, /form_fields:core_data->form_fields/)
+  assert.match(dataset, /readableDate\(row\.record_date\)/)
   assert.match(dataset, /form_fields: row\.form_fields \?\? row\.form_data \?\? \{\}/)
   assert.match(results, /String\(row\.status \?\? ''\)\.toLowerCase\(\) === 'validated'/)
 })
