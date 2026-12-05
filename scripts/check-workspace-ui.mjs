@@ -407,7 +407,7 @@ const clickText = async (selector, text) => {
 const fill = (selector, value, tag = 'HTMLInputElement') => call(function (selector, value, tag) {
   const element = document.querySelector(selector)
   if (!element) throw Error('Missing field')
-  const prototype = tag === 'HTMLSelectElement' ? HTMLSelectElement.prototype : tag === 'HTMLInputElement' ? HTMLInputElement.prototype : null
+  const prototype = tag === 'HTMLSelectElement' ? HTMLSelectElement.prototype : tag === 'HTMLInputElement' ? HTMLInputElement.prototype : tag === 'HTMLTextAreaElement' ? HTMLTextAreaElement.prototype : null
   if (!prototype) throw Error('Unsupported field type')
   Object.getOwnPropertyDescriptor(prototype, 'value').set.call(element, value)
   element.dispatchEvent(new Event(tag === 'HTMLSelectElement' ? 'change' : 'input', { bubbles: true }))
@@ -585,7 +585,7 @@ try {
     await send('Page.navigate',{url:url.href})
     await wait("document.querySelector('#pl-A1') && document.querySelector('.plHead').textContent.includes('Unit Uji')")
     await viewport(390)
-    await fill('#pl-A1','Laporan uji sintetis untuk memeriksa formulir.')
+    await fill('#pl-A1','Laporan uji sintetis untuk memeriksa formulir.','HTMLTextAreaElement')
     await fill('#pl-A2','')
     const before=requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length
     await evaluate("document.querySelector('.plCard form').requestSubmit()")
