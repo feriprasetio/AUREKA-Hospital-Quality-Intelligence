@@ -205,9 +205,10 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       if (!['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS'].includes(role || '')) {
         const { data: authData, error: authError } = await readWithDeadline(()=>aurekaSupabase.auth.getUser(),controller.signal)
         if (authError) throw authError
-        if (!authData.user) throw new Error('Sesi login tidak tersedia. Silakan masuk kembali.')
+        const userId=authData.user?.id
+        if (!userId) throw new Error('Sesi login tidak tersedia. Silakan masuk kembali.')
         const { data: assignments, error: assignmentError } = await readWithDeadline(signal=>aurekaSupabase.schema('aureka_system').from('user_room_assignments')
-          .select('room_id').eq('user_id', authData.user.id).eq('is_active', true).abortSignal(signal),controller.signal)
+          .select('room_id').eq('user_id', userId).eq('is_active', true).abortSignal(signal),controller.signal)
         if (assignmentError) throw assignmentError
         const allowed = new Set((assignments ?? []).map(item => Number(item.room_id)))
         if (currentRoomId != null) allowed.add(Number(currentRoomId))
