@@ -636,8 +636,9 @@ try {
   if (currentSmoke) {
     await check('narrow phone header and short visible dialog remain usable in both themes', async () => {
       const originalMode=await evaluate('document.documentElement.dataset.mode')
+      const chooseTheme=async mode=>{await click('#spatial-settings-trigger');await clickText('.arcticThemeModes button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai');await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)}
       for(const mode of ['terang','gelap']){
-        if(await evaluate('document.documentElement.dataset.mode')!==mode)await click('.workspaceThemeButton')
+        if(await evaluate('document.documentElement.dataset.mode')!==mode)await chooseTheme(mode)
         await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)
         for(const width of [320,360,390,412,430]){
           await viewport(width,844)
@@ -657,7 +658,7 @@ try {
         await wait("!document.querySelector('.akModalRoot')")
         await viewport(1366)
       }
-      if(await evaluate('document.documentElement.dataset.mode')!==originalMode)await click('.workspaceThemeButton')
+      if(await evaluate('document.documentElement.dataset.mode')!==originalMode)await chooseTheme(originalMode)
       await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},originalMode),'Restore theme')
     })
     await check('all primary workspaces fit desktop, tablet and phone viewports', async () => {
