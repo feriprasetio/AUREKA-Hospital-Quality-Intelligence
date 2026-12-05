@@ -344,6 +344,7 @@ export default function PatientSafetyWorkspace({
   const canReadResponses = isSuperAdmin
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const saveInFlight = useRef(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   useEffect(() => {
@@ -627,6 +628,7 @@ export default function PatientSafetyWorkspace({
     return () => window.clearTimeout(t)
   }, [incidentData, formOpen, draftKey, incidentLocked, formDirty])
   const closeForm = (force = false) => {
+    if (saving || saveInFlight.current) return
     if (!force && formDirty) { setConfirmClose(true); return }
     if (force) dropDraft()
     qrProcessing.current = null
@@ -710,13 +712,13 @@ export default function PatientSafetyWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab])
   const saveIncident = async (nextStatus: IncidentStatus) => {
-    if (saving) return
+    if (saving || saveInFlight.current) return
     if (nextStatus !== 'draft' && missingIncident.length) {
       setShowMissing(true)
       setError('Laporan belum lengkap. Lengkapi ' + missingIncident.length + ' field wajib sebelum mengirim.')
       return
     }
-    setSaving(true); setError(''); setMessage('')
+    saveInFlight.current = true; setSaving(true); setError(''); setMessage('')
     const data = {
       incident_date: incidentData.A2 || null,
       incident_time: incidentData.A3 || null,
@@ -760,7 +762,7 @@ export default function PatientSafetyWorkspace({
       notify(attributionWarning || successMessage)
     } catch (e) {
       setError('Gagal menyimpan laporan IKP: ' + toUserFacingError(e, { fallback: 'Periksa koneksi dan izin akses. Formulir tetap terbuka.' }))
-    } finally { setSaving(false) }
+    } finally { saveInFlight.current = false; setSaving(false) }
   }
 
   useEffect(() => {
@@ -786,7 +788,7 @@ export default function PatientSafetyWorkspace({
   const saveInvestigation = async () => {
     if (!canManageWorkflow) { setError('Akses investigasi hanya untuk Admin, Komite PMKP, atau Manajemen yang berwenang.'); return }
     if (!investigationIncidentId) { setError('Pilih laporan IKP yang akan diinvestigasi.'); return }
-    if (saving) return
+    if (saving || saveInFlight.current) return
     const targetIncident = incidents.find(row => row.id === investigationIncidentId)
     const targetUnitName = targetIncident?.unit_name || ''
     const savedInvestigation = investigations.find(row => row.id === investigationId)
@@ -814,7 +816,7 @@ export default function PatientSafetyWorkspace({
       setError('Ada identitas tenaga baru yang tidak berada pada roster terkunci unit. Identitas historis tetap dapat dipertahankan, tetapi perubahan baru harus menggunakan roster unit yang sah.')
       return
     }
-    setSaving(true); setError(''); setMessage('')
+    saveInFlight.current = true; setSaving(true); setError(''); setMessage('')
     const formData = investigationData
     const payload = {
       incident_id: investigationIncidentId,
@@ -842,7 +844,7 @@ export default function PatientSafetyWorkspace({
       notify(attributionWarning || 'Hasil investigasi disimpan. Kode: ' + result.data.investigation_code)
     } catch (e) {
       setError('Gagal menyimpan investigasi: ' + toUserFacingError(e, { fallback: 'Periksa koneksi dan izin akses, lalu coba kembali.' }))
-    } finally { setSaving(false) }
+    } finally { saveInFlight.current = false; setSaving(false) }
   }
 
   const setSurveyAnswer = (code: string, value: string) => setSurveyAnswers(current => ({ ...current, [code]: value }))
@@ -860,12 +862,12 @@ export default function PatientSafetyWorkspace({
     setMessage('')
   }
   const submitSurvey = async () => {
-    if (saving) return
+    if (saving || saveInFlight.current) return
     if (!surveyUnit) { setError('Pilih unit kerja untuk metadata survei.'); return }
     if (!surveyProfession) { setError('Pilih profesi / kelompok jabatan.'); return }
     if (!surveyUnitOptions.includes(surveyUnit)) { setError('Unit kerja yang dipilih berada di luar ruang lingkup akses akun ini.'); return }
     if (missingSurvey.length) { setError('Survei belum lengkap: masih ada ' + missingSurvey.length + ' item yang belum dijawab. Gunakan TB untuk item yang tidak relevan.'); return }
-    setSaving(true); setError(''); setMessage('')
+    saveInFlight.current = true; setSaving(true); setError(''); setMessage('')
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser()
       if (authError || !authData.user?.id) throw new Error('Sesi login tidak dapat diverifikasi. Silakan masuk kembali.')
@@ -895,7 +897,7 @@ export default function PatientSafetyWorkspace({
       notify('Respons anonim tersimpan. Identitas responden dan akun pengirim tidak disimpan pada record survei.')
     } catch (e) {
       setError('Respons tidak tersimpan. Tidak ada data lama yang ditimpa. ' + toUserFacingError(e, { fallback: 'Periksa koneksi dan coba kembali.' }))
-    } finally { setSaving(false) }
+    } finally { saveInFlight.current = false; setSaving(false) }
   }
 
   const exportResponses = () => {
@@ -1170,14 +1172,15 @@ export default function PatientSafetyWorkspace({
       {formOpen ? <PsFormModal label={incidentId ? 'Laporan ' + incidentCode : 'Laporan IKP baru'} onClose={() => closeForm()}>
       <div className="psModalTop">
       <div className="psModalBar">
-        <button type="button" className="psBackBtn" data-dialog-autofocus onClick={() => closeForm()}><span aria-hidden="true">←</span> Kembali ke daftar laporan</button>
+        <button type="button" className="psBackBtn" data-dialog-autofocus disabled={saving} onClick={() => closeForm()}><span aria-hidden="true">←</span> Kembali ke daftar laporan</button>
         <span className="psModalTitle">{incidentId ? incidentCode : 'Laporan IKP baru'}</span>
-        <button type="button" className="psCloseBtn" aria-label="Tutup formulir" onClick={() => closeForm()}>✕</button>
+        <button type="button" className="psCloseBtn" aria-label="Tutup formulir" disabled={saving} onClick={() => closeForm()}>✕</button>
       </div>
-      {confirmClose ? <div className="psConfirm" role="alert"><span>Ada isian yang belum disimpan. Tutup formulir tanpa menyimpan?</span><div className="psActions"><button type="button" className="psBtn" onClick={() => setConfirmClose(false)}>Lanjut mengisi</button>{!incidentLocked ? <button type="button" className="psBtn primary" disabled={saving} onClick={() => { setConfirmClose(false); void saveIncident('draft') }}>Simpan Draft</button> : null}<button type="button" className="psBtn danger" onClick={() => closeForm(true)}>Tutup tanpa simpan</button></div></div> : null}
+      {confirmClose ? <div className="psConfirm" role="alert"><span>Ada isian yang belum disimpan. Tutup formulir tanpa menyimpan?</span><div className="psActions"><button type="button" className="psBtn" onClick={() => setConfirmClose(false)}>Lanjut mengisi</button>{!incidentLocked ? <button type="button" className="psBtn primary" disabled={saving} onClick={() => { setConfirmClose(false); void saveIncident('draft') }}>Simpan Draft</button> : null}<button type="button" className="psBtn danger" disabled={saving} onClick={() => closeForm(true)}>Tutup tanpa simpan</button></div></div> : null}
       </div>
-      {error ? <div className="psAlert error">{error}</div> : null}
-      {message ? <div className="psAlert">{message}</div> : null}
+      {saving && <p className="psAlert" role="status">Penyimpanan sedang berlangsung. Formulir tidak dapat ditutup sampai proses selesai.</p>}
+      {error ? <div className="psAlert error" role="alert">{error}</div> : null}
+      {message ? <div className="psAlert" role="status">{message}</div> : null}
       <LiquidGlass className="psPanel">
         <div className="psSectionHead"><div><div className="psEyebrow">Formulir laporan · Insiden keselamatan pasien</div><h4>{incidentId ? 'Laporan ' + incidentCode : 'Laporan Insiden Keselamatan Pasien'}</h4><p>RAHASIA, UNTUK KEPENTINGAN INTERNAL. Pelaporan untuk pembelajaran dan perbaikan sistem, bukan untuk mencari kesalahan atau menghukum individu (non-punitive). Mohon laporkan maksimal 2×24 jam setelah kejadian.</p></div>
           <div className="psActions"><span className="psPill green">{incidentStatus === 'draft' ? 'Draft' : statusLabel(incidentStatus)}</span></div>
