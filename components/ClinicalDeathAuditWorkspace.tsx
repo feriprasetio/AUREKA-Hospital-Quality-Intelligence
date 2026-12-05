@@ -9,6 +9,7 @@ import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
+import { paginateGrid } from '@/lib/aureka/grid-pagination'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 
 type Room = { id: number; name: string }
@@ -322,34 +323,22 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
     if (!isCurrent()) return
     if (controller.signal.aborted) throw new Error('Request timed out')
     if (episodeResult.error || auditResult.error) throw episodeResult.error || auditResult.error
-    const databaseEpisodes: Episode[] = []
-    if (episodeResult.error) {
-      setLoadWarning('Data episode dari database belum dapat dibaca. Periksa koneksi dan hak akses; cache pada perangkat ini akan tetap diperiksa.')
-    } else {
-      ;(episodeResult.data ?? []).forEach((row: any) => databaseEpisodes.push(buildEpisode(row, roomMap)))
-    }
-    if (auditResult.error) {
-      setMessage('Data telaah belum dapat dimuat: ' + toUserFacingError(auditResult.error, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
-    } else {
-      const nextAudits = (auditResult.data ?? []) as AuditRow[]
-      const nextLinks: Record<string, string> = {}
-      try {
-        const auditIds = nextAudits.map((row) => String(row.id)).filter(Boolean)
-        for (let offset = 0; offset < auditIds.length; offset += 100) {
-          const { data: linkRows, error: linkError } = await q().from('staff_entity_attributions')
-            .select('entity_id,staff_id,field_key').eq('entity_type', 'clinical_death_audit').eq('field_key', 'dpjp').in('entity_id', auditIds.slice(offset, offset + 100)).abortSignal(controller.signal)
-          if (linkError) throw linkError
-          ;(linkRows || []).forEach((link: any) => { nextLinks[String(link.entity_id)] = String(link.staff_id) })
-        }
-      } catch (cause) {
-        throw cause
-      }
-      if (!isCurrent()) return
+    const databaseEpisodes = (episodeResult.data ?? []).map((row: any) => buildEpisode(row, roomMap))
+    const nextAudits = (auditResult.data ?? []) as AuditRow[]
+    const nextLinks: Record<string, string> = {}
+    const auditIds = nextAudits.map((row) => String(row.id)).filter(Boolean)
+    for (let offset = 0; offset < auditIds.length; offset += 100) {
       if (controller.signal.aborted) throw new Error('Request timed out')
-      setAudits(nextAudits)
-      setAuditStaffIds(nextLinks)
+      const { data: linkRows, error: linkError } = await q().from('staff_entity_attributions')
+        .select('entity_id,staff_id,field_key').eq('entity_type', 'clinical_death_audit').eq('field_key', 'dpjp').in('entity_id', auditIds.slice(offset, offset + 100)).abortSignal(controller.signal)
+      if (linkError) throw linkError
+      ;(linkRows || []).forEach((link: any) => { nextLinks[String(link.entity_id)] = String(link.staff_id) })
     }
-    if (isCurrent()) setEpisodes(databaseEpisodes)
+    if (!isCurrent()) return
+    if (controller.signal.aborted) throw new Error('Request timed out')
+    setAudits(nextAudits)
+    setAuditStaffIds(nextLinks)
+    setEpisodes(databaseEpisodes)
     } catch (cause) {
       if (isCurrent()) {
         setEpisodes([])
@@ -386,6 +375,10 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
       return true
     }).sort((a, b) => String(b.caseDate).localeCompare(String(a.caseDate)))
   }, [episodes, roomFilter, yearFilter, auditType, keyword, search])
+
+  const [page, setPage] = useState(1)
+  useEffect(() => setPage(1), [roomFilter, yearFilter, auditType, keyword, search])
+  const candidatePage = paginateGrid(filteredEpisodes, page, 25)
 
   const existingFor = (episode: Episode): AuditRow | undefined => {
     return audits.find((audit) => audit.source_subject_key === episode.sourceKey &&
@@ -654,10 +647,10 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
         <WorkspaceTableViewport label="Daftar episode telaah klinis dan kematian" className="acdTableWrap" dataFirst={dataFirst}><table className="acdTable">
           <thead><tr><th>No.</th><th>Pasien / No. RM</th><th>Diagnosis / DPJP</th><th>Unit</th><th>Admisi – keluar</th><th>Hasil akhir</th><th>Status audit</th><th>Tindakan</th></tr></thead>
           <tbody>
-            {(!loading && !loadWarning ? filteredEpisodes : []).map((episode, index) => {
+            {(!loading && !loadWarning ? candidatePage.rows : []).map((episode, index) => {
               const previous = existingFor(episode)
               return <tr key={episode.sourceKey}>
-                <td>{index + 1}</td>
+                <td>{candidatePage.start + index}</td>
                 <td><div className="acdName">{episode.name}</div><div className="acdSmall">{episode.rm ? 'No. RM ' + episode.rm : 'No. RM belum tersedia'}</div></td>
                 <td>{episode.diagnosis || 'Diagnosis belum tersedia'}<div className="acdSmall">DPJP: {episode.dpjp || 'Belum dipetakan'}</div></td>
                 <td>{episode.unit}</td>
@@ -674,6 +667,11 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
             </div></td></tr>}
           </tbody>
         </table></WorkspaceTableViewport>
+        {!loading && !loadWarning && candidatePage.pages > 1 && <div className="acdActions" role="group" aria-label="Halaman daftar kandidat">
+          <button type="button" className="acdBtn" disabled={candidatePage.current === 1} onClick={() => setPage(candidatePage.current - 1)}>Sebelumnya</button>
+          <span role="status">{candidatePage.start}–{candidatePage.end} dari {filteredEpisodes.length.toLocaleString('id-ID')} kasus · Halaman {candidatePage.current}/{candidatePage.pages}</span>
+          <button type="button" className="acdBtn" disabled={candidatePage.current === candidatePage.pages} onClick={() => setPage(candidatePage.current + 1)}>Berikutnya</button>
+        </div>}
       </section>
       {dataFirst&&<details className="continuumOnDemandSummary"><summary>Ringkasan status telaah dan metodologi</summary><div>{supportPanels}</div></details>}
       </>}
