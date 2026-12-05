@@ -32,7 +32,7 @@ import ArcticQuickNavigation from '@/components/navigation/ArcticQuickNavigation
 import SpatialNavigationSettings from '@/components/navigation/SpatialNavigationSettings'
 import AurekaModal from '@/components/ui/AurekaModal'
 import UnifiedImportCenter from '@/components/UnifiedImportCenter'
-import { DEFAULT_SPATIAL, SPATIAL_NAV_KEY, readSpatialPreferences, saveSpatialPreferences, cycleSpatialMode, effectiveSpatialMode, type SpatialPreferences } from '@/lib/ui/spatial-navigation'
+import { DEFAULT_SPATIAL, SPATIAL_NAV_KEY, readSpatialPreferences, saveSpatialPreferences, cycleSpatialMode, effectiveSpatialMode, effectiveSpatialPreferences, type SpatialPreferences } from '@/lib/ui/spatial-navigation'
 import ModuleErrorBoundary from '@/components/layout/ModuleErrorBoundary'
 import {useIdleLogout} from '@/components/layout/useIdleLogout'
 const ActionableDashboard=dynamic(()=>import('@/components/workspace/ActionableDashboard'),{ssr:false,loading:()=>workspaceChunkLoading('Dashboard')})
@@ -200,17 +200,21 @@ export default function HomeClient(){
  },[user?.id,role,roomsList,selectedWorkspaceRoomId,selectedQualityRoomId,room?.id,allRoomsScope])
  const [spatialSettingsOpen,setSpatialSettingsOpen]=useState(false)
  const [accountMenuOpen,setAccountMenuOpen]=useState(false)
- const [spatial,setSpatial]=useState<SpatialPreferences>(DEFAULT_SPATIAL)
+ const [spatialSaved,setSpatial]=useState<SpatialPreferences>(DEFAULT_SPATIAL)
  const [spatialNarrow,setSpatialNarrow]=useState(false)
+ const [spatialPhone,setSpatialPhone]=useState(false)
  useEffect(()=>{
-  const media=window.matchMedia('(max-width:900px)')
-  const resize=()=>setSpatialNarrow(media.matches)
+  const media=window.matchMedia('(max-width:900px)'),phoneMedia=window.matchMedia('(max-width:720px)')
+  const resize=()=>{setSpatialNarrow(media.matches);setSpatialPhone(phoneMedia.matches)}
   const refresh=()=>setSpatial(readSpatialPreferences())
   const sync=(event:StorageEvent)=>{if(event.key===SPATIAL_NAV_KEY||event.key===null)refresh()}
-  resize();refresh();media.addEventListener('change',resize);window.addEventListener('storage',sync)
-  return()=>{media.removeEventListener('change',resize);window.removeEventListener('storage',sync)}
+  resize();refresh();media.addEventListener('change',resize);phoneMedia.addEventListener('change',resize);window.addEventListener('storage',sync)
+  return()=>{media.removeEventListener('change',resize);phoneMedia.removeEventListener('change',resize);window.removeEventListener('storage',sync)}
  },[])
- const updateSpatial=(next:SpatialPreferences)=>setSpatial(saveSpatialPreferences(next))
+ // Yang ditampilkan (spatial) bisa berbeda dari yang disimpan (spatialSaved): di HP rel kiri/kanan
+ // menjadi bilah bawah. Saat menyimpan dari HP, posisi tampilan HP tidak menimpa pilihan laptop.
+ const spatial=effectiveSpatialPreferences(spatialSaved,spatialPhone)
+ const updateSpatial=(next:SpatialPreferences)=>setSpatial(saveSpatialPreferences(spatial.position!==spatialSaved.position&&next.position===spatial.position?{...next,position:spatialSaved.position}:next))
  const spatialMode=effectiveSpatialMode(spatial,spatialNarrow)
  // Data-first opsional (default kartu). Pilihan diingat per perangkat; ?arctic=1/0 tetap berlaku.
  const [arcticPreview,setArcticPreview]=useState(false)

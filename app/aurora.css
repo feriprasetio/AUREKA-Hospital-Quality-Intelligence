@@ -1938,3 +1938,28 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,but
  html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter .workspaceModuleHeader{flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter .workspaceModuleHeader>*{width:100%!important;max-width:100%!important;margin-inline:0!important;justify-self:stretch!important}
 }
+
+/* ===== HP ringkas (permintaan Hadi: layar terlalu penuh) ===== */
+/* Header 360–420px: dua baris (ikon layanan sebaris dengan menu), bukan tiga. Logo cukup tanda,
+   tombol Tampilan cukup ikon (label tetap terbaca pembaca layar lewat aria-label/title). HP < 360px
+   tetap memakai susunan tiga baris agar tidak berdesakan. */
+@media(min-width:360px) and (max-width:420px){
+ html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{
+  grid-template-columns:minmax(76px,1fr) repeat(6,40px)!important;
+  grid-template-areas:"menu import nara inbox bell display profile" "search search search search search search search"!important;
+  gap:4px 2px!important}
+ html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .arcticHome .arcticWordmark{display:none!important}
+ html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar>:is(.workspaceHeaderIcon,.spatialSettingsTrigger,.workspaceHeaderProfile){width:40px!important;min-width:40px!important;justify-self:center!important}
+ html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .spatialSettingsTrigger>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+}
+@media(max-width:720px){
+ /* Dashboard: judul lebih kecil, tombol aksi jadi chip ringkas (membungkus, tidak digeser). */
+ html body:not(#_):not(#__) .workspaceRoot .adDashboard .adHead{gap:10px!important}
+ html body:not(#_):not(#__) .workspaceRoot .adDashboard .adHead h1{font-size:20px!important;line-height:1.25!important;letter-spacing:-.02em!important}
+ html body:not(#_):not(#__) .workspaceRoot .adDashboard .adHead p{font-size:13px!important;margin-top:2px!important}
+ html body:not(#_):not(#__) .workspaceRoot .adDashboard .adHead>.adControls{display:flex!important;flex-wrap:wrap!important;gap:6px!important;grid-template-columns:none!important}
+ html body:not(#_):not(#__) .workspaceRoot .adDashboard .adHead>.adControls>button{flex:0 0 auto!important;width:auto!important;min-height:44px!important;padding:0 14px!important;font-size:14px!important;border-radius:999px!important;white-space:nowrap!important}
+ /* Jarak antarbagian lebih rapat di HP. */
+ html body:not(#_):not(#__) .workspaceRoot .adDashboard{gap:14px!important}
+ html body:not(#_):not(#__) .workspaceRoot .adDashboard :is(.adPanel,.adCard){padding:12px!important}
+}
