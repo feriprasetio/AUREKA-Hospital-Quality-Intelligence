@@ -4,6 +4,7 @@ import ClinicalJourneyPanel from '@/components/patient-registry/ClinicalJourneyP
 import { useEffect, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { parsePatientRecordAnalytics, patientRecordCoverage, type PatientRecordAnalytics } from '@/lib/aureka/patient-record-analytics'
+import {readWithDeadline,ReadDeadlineError} from '@/lib/ui/read-deadline'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import PatientReadmissionPanel from '@/components/patient-registry/PatientReadmissionPanel'
 import PatientCarePatternPanel from '@/components/patient-registry/PatientCarePatternPanel'
@@ -46,16 +47,16 @@ export default function PatientMedicalRecordsAnalytics({
     const scope = { roomId: room ? Number(room) : null, year: Number(year) }
     void (async () => {
       try {
-        const { data, error } = await aurekaSupabase.rpc('aureka_patient_record_analytics', {
+        const { data, error } = await readWithDeadline(signal=>aurekaSupabase.rpc('aureka_patient_record_analytics', {
           p_room: scope.roomId,
           p_year: scope.year,
-        }).abortSignal(controller.signal)
+        }).abortSignal(signal),controller.signal)
         if (error) throw error
         const analytics = parsePatientRecordAnalytics(data, scope)
         if (!controller.signal.aborted) setResult({ request, data: analytics })
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setResult({ request, error: toUserFacingError(cause, { fallback: 'Analisis rekam medis belum dapat dimuat. Periksa koneksi dan hak akses.' }) })
+          setResult({ request, error: cause instanceof ReadDeadlineError?cause.message:toUserFacingError(cause,{fallback:'Analisis rekam medis belum dapat dimuat. Periksa koneksi dan hak akses.'}) })
         }
       }
     })()
