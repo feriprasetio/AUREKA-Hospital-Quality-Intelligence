@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
+import {readWithDeadline,ReadDeadlineError} from '@/lib/ui/read-deadline'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 
 type Row = { no_rm: string; nama_pasien: string | null; total_episode: number; unit_terakhir: string | null; diagnosis_terakhir: string | null; last_seen: string | null; readmisi_30: number; readmisi_terakhir: string | null; total_count: number }
@@ -24,10 +25,10 @@ export default function PatientReadmissionPanel({ room, year }: { room: string; 
     const controller = new AbortController()
     void (async () => {
       try {
-        const { data, error } = await aurekaSupabase.rpc('aureka_patient_index_search_v2', {
+        const { data, error } = await readWithDeadline(signal=>aurekaSupabase.rpc('aureka_patient_index_search_v2', {
           p_query: null, p_filter: 'readmisi30', p_room: room ? Number(room) : null,
           p_from: `${year}-01-01`, p_to: `${year}-12-31`, p_limit: PAGE, p_offset: page * PAGE,
-        }).abortSignal(controller.signal)
+        }).abortSignal(signal),controller.signal)
         if (error) throw error
         if (!Array.isArray(data) || !data.every(row =>
           row && typeof row.no_rm === 'string' &&
@@ -42,7 +43,7 @@ export default function PatientReadmissionPanel({ room, year }: { room: string; 
         setResult({ request, rows: data as Row[] })
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setResult({ request, rows: [], error: toUserFacingError(cause, { fallback: 'Data readmisi belum dapat dimuat.' }) })
+          setResult({ request, rows: [], error: cause instanceof ReadDeadlineError?cause.message:toUserFacingError(cause,{fallback:'Data readmisi belum dapat dimuat.'}) })
         }
       }
     })()
