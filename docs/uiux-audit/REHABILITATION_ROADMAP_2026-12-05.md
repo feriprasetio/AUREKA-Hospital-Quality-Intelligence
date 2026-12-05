@@ -72,3 +72,15 @@ Stage 4:
 - ContinuumReadGrid: clearer search and clear action, filter wording, truthful loaded/filtered totals and zero-results state, first/previous/next/last navigation, page number and clamping when the loaded dataset shrinks.
 - Added regression source assertions and synthetic browser empty/search-clear checks. Existing grid filtering/sorting before pagination and adapter-controlled columns retained.
 - Scope: these improvements affect consumers of the two shared components. Legacy module-specific tables, DOM-only sorting, server pagination and export parity still need module-by-module review. No data writes, schema, role, formulas or export changes; no claim of full module coverage. Latest CI and production acceptance pending.
+
+
+## Stage 4 typecheck correction and Stage 5 increment — form workflow
+
+Stage 4 head 06a23a4e336a8294ec500d8a26cc612f19853264: unit tests passed; TypeScript rejected tr.cells because the selector inferred Element. Corrected querySelectorAll<HTMLTableRowElement>. Security passed; the five other workflows failed or stopped at typecheck. Browser revalidation remains required.
+
+Stage 5:
+- SPM: synchronous in-flight guard for monthly, annual and configuration writes; prevent close/backdrop/Escape while saving, disable modal fields and show progress.
+- Patient safety: single in-flight guard across incident, investigation and survey saves; incident form cannot be discarded during save; explicit status/error announcements. Existing draft redaction and closure validation preserved.
+- Staff directory: shared guard for edit/status/import; dirty-edit confirmation, disable edit fields during save, release lock in finally even when status update throws. Existing updated_at conflict checks preserved.
+- QualityWorkbookImportPanel: serialize file read/preview/mapping/commit/cancel; indicate actual stage and row range; distinguish unconfirmed commit from pre-commit failure. UnitMappedWorkbookDialog prevents dismissal during child processing and accidental backdrop close. Existing master replacement approval and server-side validation retained.
+- Additional source regression tests. This is frontend interaction protection, not server idempotency, transaction rollback or global navigation blocking. Other import dialog wrappers and module-specific forms still require targeted audit. No new PHI persistence, data writes executed, schema or formula modifications. New CI and real-device acceptance pending.
