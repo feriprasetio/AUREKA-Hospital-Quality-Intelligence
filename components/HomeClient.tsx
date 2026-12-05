@@ -150,18 +150,29 @@ export default function HomeClient(){
    }
   }catch{}
  },[user?.id,role,roomsList])
- // Sat-set: setelah login, unduh kode semua menu di waktu senggang agar pindah menu tidak menunggu unduhan.
+ // Warm at most three likely code chunks, never authenticated data.
  useEffect(()=>{
-  if(!user?.id||typeof window==='undefined')return
-  const loaders=[()=>import('@/components/PatientRegistryWorkspace'),()=>import('@/components/QualityIndicatorWorkspace'),()=>import('@/components/QualitySettings'),()=>import('@/components/HomeLandingWorkspace'),()=>import('@/components/QualityResultsWorkspace'),()=>import('@/components/RiskManagementWorkspace'),()=>import('@/components/PatientSafetyWorkspace'),()=>import('@/components/ClinicalPathwayWorkspace'),()=>import('@/components/MetadataStatisticsWorkspace'),()=>import('@/components/OppeAuditWorkspace'),()=>import('@/components/governance/AnnualProgramWorkspace'),()=>import('@/components/governance/GovernanceProgramWorkspace'),()=>import('@/components/governance/InfographicsDashboard'),()=>import('@/components/GeneralSettings'),()=>import('@/components/governance/AuditLogWorkspace'),()=>import('@/components/PicPerformanceWorkspace'),()=>import('@/components/NaraAIWorkspace')]
-  const conn=(navigator as any).connection
-  if(conn?.saveData)return
-  let cancelled=false,i=0
-  const idle=(cb:()=>void)=>((window as any).requestIdleCallback?(window as any).requestIdleCallback(cb,{timeout:2500}):window.setTimeout(cb,350))
-  const next=()=>{if(cancelled||i>=loaders.length)return;const fn=loaders[i++];fn().catch(()=>{}).finally(()=>idle(next))}
-  const start=window.setTimeout(()=>idle(next),1200)
-  return()=>{cancelled=true;window.clearTimeout(start)}
- },[user?.id])
+  if(view!=='workspace'||!user?.id||!role||typeof window==='undefined')return
+  const conn=(navigator as Navigator & {connection?:{saveData?:boolean;effectiveType?:string}}).connection
+  const constrained=()=>Boolean(conn?.saveData||['slow-2g','2g','3g'].includes(conn?.effectiveType??'')||document.visibilityState!=='visible')
+  if(constrained())return
+  const managers=['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR']
+  const loaders=managers.includes(role)
+   ?[()=>import('@/components/QualityResultsWorkspace'),()=>import('@/components/QualityIndicatorWorkspace'),()=>import('@/components/QualityReconciliationWorkspace')]
+   :role==='PIC'||role==='VALIDATOR'
+    ?[()=>import('@/components/QualityIndicatorWorkspace'),()=>import('@/components/QualityResultsWorkspace')]
+    :[]
+  let cancelled=false,index=0
+  let pending:{kind:'idle'|'timer';id:number}|null=null
+  const schedule=()=>{
+   if(cancelled||constrained()||index>=loaders.length)return
+   if(typeof window.requestIdleCallback==='function')pending={kind:'idle',id:window.requestIdleCallback(run)}
+   else pending={kind:'timer',id:window.setTimeout(run,750)}
+  }
+  const run=()=>{pending=null;if(cancelled||constrained()||index>=loaders.length)return;void loaders[index++]().catch(()=>{}).finally(schedule)}
+  const start=window.setTimeout(schedule,2500)
+  return()=>{cancelled=true;window.clearTimeout(start);if(pending?.kind==='idle')window.cancelIdleCallback(pending.id);else if(pending)window.clearTimeout(pending.id)}
+ },[view,user?.id,role])
  useEffect(()=>{
   if(typeof window==='undefined'||!user?.id)return
   if(role==='ADMIN'){
