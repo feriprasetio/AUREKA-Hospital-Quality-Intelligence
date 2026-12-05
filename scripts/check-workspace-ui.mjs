@@ -634,6 +634,32 @@ try {
     await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   if (currentSmoke) {
+    await check('narrow phone header and short visible dialog remain usable in both themes', async () => {
+      const originalMode=await evaluate('document.documentElement.dataset.mode')
+      for(const mode of ['terang','gelap']){
+        if(await evaluate('document.documentElement.dataset.mode')!==mode)await click('.workspaceThemeButton')
+        await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)
+        for(const width of [320,360,390,412,430]){
+          await viewport(width,844)
+          await wait(()=>call(function(width){return innerWidth===width},width),'Narrow viewport '+width)
+          await layout('Responsive header '+mode+' '+width)
+          const geometry=await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),brand=header.querySelector('.spatialBrandGroup'),toggle=brand.querySelector('.spatialHeaderToggle'),home=brand.querySelector('.arcticHome'),search=header.querySelector('.workspaceGlobalSearch input'),shortcut=header.querySelector('.spatialModuleShortcut'),b=brand.getBoundingClientRect(),t=toggle.getBoundingClientRect(),h=home.getBoundingClientRect(),s=search.getBoundingClientRect(),m=shortcut.getBoundingClientRect();return {brandFits:t.left>=b.left-1&&h.right<=b.right+1&&h.width>0, searchWidth:s.width,shortcutHeight:m.height}})()`)
+          assert.ok(geometry.brandFits && geometry.searchWidth>=70 && geometry.shortcutHeight>=43,JSON.stringify(geometry))
+        }
+        await viewport(360,844)
+        await click('.arcticQuickTrigger')
+        await wait("document.querySelector('.akModalRoot') && document.querySelector('#arctic-module-query')")
+        await viewport(360,330)
+        await wait("document.querySelector('.akModalRoot').style.getPropertyValue('--ak-visible-height') && visualViewport.height<=331")
+        await screenshot('responsive-short-dialog-'+mode)
+        assert.ok(await evaluate(`(()=>{const root=document.querySelector('.akModalRoot').getBoundingClientRect(),panel=document.querySelector('.akModal').getBoundingClientRect(),close=document.querySelector('.akModalClose').getBoundingClientRect(),body=document.querySelector('.akModalBody');return root.height<=visualViewport.height+1&&panel.top>=root.top-1&&panel.bottom<=root.bottom+1&&close.height>=44&&close.bottom<=panel.bottom+1&&body.clientHeight>0})()`),'Short dialog clipped')
+        await key('Escape')
+        await wait("!document.querySelector('.akModalRoot')")
+        await viewport(1366)
+      }
+      if(await evaluate('document.documentElement.dataset.mode')!==originalMode)await click('.workspaceThemeButton')
+      await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},originalMode),'Restore theme')
+    })
     await check('all primary workspaces fit desktop, tablet and phone viewports', async () => {
       const destinations = [
         ['#beranda', 'home'], ['#nara-ai', 'nara'], ['#pasien/register-pasien/direktori-pasien', 'patients'],
