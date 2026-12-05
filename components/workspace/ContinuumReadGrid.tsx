@@ -1,9 +1,10 @@
 'use client'
-import {useEffect,useState,type ReactNode} from 'react'
-import {readGridPage,normalizeReadGridFilters,normalizeReadGridView,moveReadGridColumn,stepReadGridHistory,type ReadGridFilter,type ReadGridHistory,type ReadGridColumn,type ReadGridSort,type ReadGridView,type ReadGridDisplayColumn} from '@/lib/aureka/read-grid'
-import {GRID_PAGE_SIZES} from '@/lib/aureka/grid-pagination'
+import {useEffect,useMemo,useState,type ReactNode} from 'react'
+import {readGridRows,normalizeReadGridFilters,normalizeReadGridView,moveReadGridColumn,stepReadGridHistory,type ReadGridFilter,type ReadGridHistory,type ReadGridColumn,type ReadGridSort,type ReadGridView,type ReadGridDisplayColumn} from '@/lib/aureka/read-grid'
+import {GRID_PAGE_SIZES,paginateGrid} from '@/lib/aureka/grid-pagination'
+const EMPTY_DISPLAY:readonly ReadGridDisplayColumn[]=[]
 /** Local view only: caller owns authorized data, no writes, no storage and no claims of server totals. */
-export default function ContinuumReadGrid<T>({rows,columns,label,children,showSearch=true,display=[]}:{rows:readonly T[];columns:readonly ReadGridColumn<T>[];label:string;showSearch?:boolean;display?:readonly ReadGridDisplayColumn[];children:(page:readonly T[],filtered:boolean,keys:readonly string[])=>ReactNode}){
+export default function ContinuumReadGrid<T>({rows,columns,label,children,showSearch=true,display=EMPTY_DISPLAY}:{rows:readonly T[];columns:readonly ReadGridColumn<T>[];label:string;showSearch?:boolean;display?:readonly ReadGridDisplayColumn[];children:(page:readonly T[],filtered:boolean,keys:readonly string[])=>ReactNode}){
  const [query,setQuery]=useState('')
  const [filters,setFilters]=useState<ReadGridFilter[]>([])
  const [sort,setSort]=useState<ReadGridSort[]>([])
@@ -14,13 +15,14 @@ export default function ContinuumReadGrid<T>({rows,columns,label,children,showSe
  const [saved,setSaved]=useState<ReadGridView|null>(null)
  const [notice,setNotice]=useState('')
  const [history,setHistory]=useState<ReadGridHistory>({past:[],future:[]})
- const sortKeys=columns.map(c=>c.id)
- const config=normalizeReadGridView({order,hidden,sort,size},display,sortKeys)
+ const sortKeys=useMemo(()=>columns.map(c=>c.id),[columns])
+ const config=useMemo(()=>normalizeReadGridView({order,hidden,sort,size},display,sortKeys),[order,hidden,sort,size,display,sortKeys])
  const visibleKeys=config.order.filter(id=>!config.hidden.includes(id))
- const activeColumns=columns.filter(c=>!config.hidden.includes(c.id))
- const activeFilters=normalizeReadGridFilters(filters,activeColumns)
+ const activeColumns=useMemo(()=>columns.filter(c=>!config.hidden.includes(c.id)),[columns,config.hidden])
+ const activeFilters=useMemo(()=>normalizeReadGridFilters(filters,activeColumns),[filters,activeColumns])
  const filterColumns=activeColumns.filter(c=>c.filter)
- const view=readGridPage(rows,activeColumns,query,config.sort,page,config.size,activeFilters)
+ const filteredRows=useMemo(()=>readGridRows(rows,activeColumns,query,config.sort,activeFilters),[rows,activeColumns,query,config.sort,activeFilters])
+ const view={...paginateGrid(filteredRows,page,config.size),total:filteredRows.length,loaded:rows.length}
  // Keep the selected page valid when the authorized dataset shrinks.
  useEffect(()=>{if(page!==view.current)setPage(view.current)},[page,view.current])
  const updateFilter=(key:string,value:string,end?:string)=>{setFilters(old=>[...old.filter(f=>f.key!==key),{key,value,end}]);setPage(1)}
