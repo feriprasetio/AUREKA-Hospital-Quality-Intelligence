@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {localDay,parsePicMonth,parseSafetySnapshot,picProgress,summarizePic,summarizeTargets,matchesTarget} from '../lib/aureka/actionable-dashboard.ts'
+import {localDay,parsePicMonth,parseSafetySnapshot,picProgress,summarizePic,summarizeTargets,matchesTarget,dashboardActionView,dashboardActionStatus} from '../lib/aureka/actionable-dashboard.ts'
 const row=(id,room,records,first=null)=>({user_id:id,room_id:room,pic_name:'Synthetic PIC',room_name:'Synthetic unit',records,first_input_at:first,last_input_at:first})
 test('PIC count uses unique people, retains partial assignments and no fabricated target',()=>{
  const rows=[row('a',1,2,'2026-11-01T18:00:00Z'),row('a',2,0),row('b',1,0)]
@@ -35,4 +35,18 @@ test('PIC timestamps are consistent and ordered by actual time across offsets',(
  const response={month:'2026-11-01',generated_at:late,scope_complete:true}
  assert.throws(()=>parsePicMonth({...response,rows:[{...row('a',1,0),first_input_at:early}]},response.month,1))
  assert.throws(()=>parsePicMonth({...response,rows:[{...row('a',1,1,late),last_input_at:early}]},response.month,1))
+})
+
+
+test('action queue distinguishes positive, zero and unavailable without combining unlike units',()=>{
+ const items=[{id:'clear',count:0},{id:'unknown',count:null},{id:'active',count:12},{id:'unread',count:undefined},{id:'active2',count:1}]
+ const result=dashboardActionView(items)
+ assert.deepEqual(result.counts,{all:5,attention:2,unknown:2,clear:1})
+ assert.deepEqual(result.items.map(x=>x.id),['active','active2','unknown','unread','clear'])
+ assert.deepEqual(dashboardActionView(items,'attention').items.map(x=>x.id),['active','active2'])
+ assert.deepEqual(dashboardActionView(items,'unknown').items.map(x=>x.id),['unknown','unread'])
+ assert.deepEqual(dashboardActionView(items,'clear').items.map(x=>x.id),['clear'])
+ assert.equal(dashboardActionStatus(0),'clear')
+ assert.equal(dashboardActionStatus(null),'unknown')
+ assert.equal(dashboardActionView([]).counts.all,0)
 })

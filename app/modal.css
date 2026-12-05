@@ -3,7 +3,10 @@
   --ak-gutter-top: max(12px, env(safe-area-inset-top));
   --ak-gutter-bottom: max(12px, env(safe-area-inset-bottom));
   position: fixed;
-  inset: 0;
+  inset: var(--ak-visible-top, 0px) 0 auto;
+  height: 100vh;
+  height: var(--ak-visible-height, 100dvh);
+  box-sizing: border-box;
   z-index: var(--aureka-z-dialog, 2147483500);
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -32,17 +35,19 @@
 .akModal-xl { width: min(1080px, 100%); }
 .akModalHead {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 40%;
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
   padding: 16px var(--ak-inset);
   border-bottom: 1px solid var(--aureka-dialog-edge);
 }
-.akModalHead > div { min-width: 0; overflow-wrap: anywhere; }
+.akModalHead > div { min-width: 0; min-height: 0; overflow: auto; overflow-wrap: anywhere; max-height: 100%; }
 .akModalHead h3 { margin: 0; font-size: 19px; line-height: 1.35; font-weight: 750; letter-spacing: -.01em; }
 .akModalHead p { margin: 5px 0 0; font-size: 13px; line-height: 1.5; color: var(--aureka-color-foreground-secondary); }
-.akModal[role="alertdialog"] .akModalHead:has(+ .akModalFoot) { border-bottom: 0; min-height: 0; flex-shrink: 1; overflow: auto; }
+.akModal[role="alertdialog"] .akModalHead:has(+ .akModalFoot) { border-bottom: 0; min-height: 0; max-height: none; flex-shrink: 1; overflow: auto; }
 .akModal[role="alertdialog"] .akModalHead p { margin-top: 8px; font-size: 14px; }
 .akModalClose {
   flex: 0 0 44px;
@@ -70,7 +75,10 @@
 }
 .akModalFoot {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  max-height: 40%;
+  min-height: 0;
+  overflow-y: auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -107,6 +115,8 @@ html[data-mode="gelap"] .akModal { color-scheme: dark; }
   .akModalHead { padding-block: 12px; }
   .akModalBody:last-child, .akModalFoot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .akModalFoot > .akBtn { flex: 1 1 120px; }
+  .akModalFoot > * { overflow-wrap: anywhere; }
+  .akModalFoot button { min-height: 44px; white-space: normal; }
   .akModalBody :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) { font-size: 16px; }
 }
 

@@ -69,3 +69,10 @@ test('public INM catalog is data-first and uses explicit accessible expansion', 
   assert.match(landing, /Tidak ada indikator sesuai pencarian/)
   assert.match(css, /\.aurekaPublicCatalog table/)
 })
+
+
+test('public feed and certificate verification have bounded read-only recovery',()=>{
+ assert.match(landing,/readWithDeadline\(signal=>aurekaSupabase.rpc\('aureka_public_intelligence'\).abortSignal\(signal\),undefined,30_000\)/)
+ assert.match(landing,/readWithDeadline\(signal=>aurekaSupabase.rpc\('aureka_verify_education_certificate'/)
+ assert.match(landing,/onClick=\{\(\)=>setAttempt\(v=>v\+1\)\}>Coba lagi/)
+})

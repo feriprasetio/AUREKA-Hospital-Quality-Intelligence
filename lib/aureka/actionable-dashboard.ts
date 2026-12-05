@@ -81,3 +81,16 @@ export const PIC_REPORTING_START_MONTH='2027-01'
 export function picReportingActive(month:string):boolean{
  return /^\d{4}-(0[1-9]|1[0-2])(?:-01)?$/.test(month)&&month.slice(0,7)>=PIC_REPORTING_START_MONTH
 }
+
+
+/** Presentation only: do not sum unlike workflow units (records, people, incidents). */
+export type DashboardActionFilter='all'|'attention'|'unknown'|'clear'
+export function dashboardActionStatus(count:number|null|undefined):Exclude<DashboardActionFilter,'all'>{
+ return count==null?'unknown':count>0?'attention':'clear'
+}
+export function dashboardActionView<T extends {count:number|null|undefined}>(items:readonly T[],filter:DashboardActionFilter='all'){
+ const counts={all:items.length,attention:0,unknown:0,clear:0}
+ const groups:{attention:T[];unknown:T[];clear:T[]}={attention:[],unknown:[],clear:[]}
+ for(const item of items){const status=dashboardActionStatus(item.count);counts[status]++;groups[status].push(item)}
+ return {counts,items:filter==='all'?[...groups.attention,...groups.unknown,...groups.clear]:groups[filter]}
+}

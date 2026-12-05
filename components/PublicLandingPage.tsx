@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
+import {readWithDeadline} from '@/lib/ui/read-deadline'
 import { createExpiringRequestCache } from '@/lib/aureka/expiring-request-cache'
 import { setAurekaMode, useAurekaMode } from '@/lib/ui/aureka-mode'
 import { NATIONAL_INDICATORS } from '@/lib/aureka/national-indicators'
@@ -44,7 +45,7 @@ const publishedItems = (feed:PortalFeed|null) => Array.isArray(feed?.inm?.payloa
 // Data in this RPC is an approved public snapshot, never user-specific.
 // Avoid duplicate requests when visitors switch between the portal and login.
 const publicFeedRequest = createExpiringRequestCache(async (): Promise<PortalFeed|null> => {
-  const { data, error } = await aurekaSupabase.rpc('aureka_public_intelligence')
+  const { data, error } = await readWithDeadline(signal=>aurekaSupabase.rpc('aureka_public_intelligence').abortSignal(signal),undefined,30_000)
   if (error) throw error
   return (data || null) as PortalFeed|null
 }, 60_000)
@@ -78,10 +79,12 @@ function CertificateVerification({code,logoSrc}:{code:string;logoSrc:string}){
   const [result,setResult]=useState<CertificateResult|null>(null)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
+  const [attempt,setAttempt]=useState(0)
   useEffect(()=>{
+    const controller=new AbortController()
     let active=true
     setLoading(true);setError('');setResult(null)
-    aurekaSupabase.rpc('aureka_verify_education_certificate',{p_verification_code:code}).then(({data,error})=>{
+    readWithDeadline(signal=>aurekaSupabase.rpc('aureka_verify_education_certificate',{p_verification_code:code}).abortSignal(signal),controller.signal,30_000).then(({data,error})=>{
       if(!active)return
       if(error)setError('Layanan verifikasi tidak dapat dihubungi. Periksa koneksi lalu coba kembali.')
       else setResult((data||{status:'not_found'}) as CertificateResult)
@@ -89,8 +92,8 @@ function CertificateVerification({code,logoSrc}:{code:string;logoSrc:string}){
     },()=>{
       if(active){setLoading(false);setError('Layanan verifikasi tidak dapat dihubungi. Coba kembali.')}
     })
-    return ()=>{active=false}
-  },[code])
+    return ()=>{active=false;controller.abort()}
+  },[code,attempt])
   const goBack=()=>{window.location.hash=''}
   const valid=result?.status==='valid' && result?.valid===true
   return <main className="aurekaPublic aurekaPublicVerification">
@@ -105,7 +108,7 @@ function CertificateVerification({code,logoSrc}:{code:string;logoSrc:string}){
         <div className="aurekaPublicVerificationSymbol" data-verification-state={loading?'loading':error?'error':valid?'valid':'unverified'} aria-hidden="true">{loading?'…':error?'!':valid?'✓':'!'}</div>
         <p className="aurekaPublicEyebrow">PENGESAHAN SERTIFIKAT · AUREKA</p>
         {loading?<><h1>Memeriksa sertifikat</h1><p>Memastikan status melalui register penerbitan resmi.</p></>:
-          error?<><h1>Pemeriksaan belum tersedia</h1><p>{error}</p><button type="button" className="aurekaPublicPrimary" onClick={()=>window.location.reload()}>Coba lagi</button></>:
+          error?<><h1>Pemeriksaan belum tersedia</h1><p>{error}</p><button type="button" className="aurekaPublicPrimary" onClick={()=>setAttempt(v=>v+1)}>Coba lagi</button></>:
           result?.status==='revoked'?<><h1>Sertifikat telah dicabut</h1><p>Nomor {result.certificate_number||'-'} tidak lagi berstatus aktif dalam register Aureka.</p></>:
           result?.status==='not_ready'?<><h1>Pengesahan belum lengkap</h1><p>Manifest penerbitan sertifikat belum tersedia untuk divalidasi.</p></>:
           !valid?<><h1>Sertifikat tidak ditemukan</h1><p>Kode verifikasi tidak dikenali. Periksa bahwa QR atau nomor verifikasi berasal dari sertifikat yang diterbitkan melalui Aureka.</p></>:

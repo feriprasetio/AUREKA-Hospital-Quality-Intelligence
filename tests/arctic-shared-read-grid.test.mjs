@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {readGridRows,readGridPage,normalizeReadGridView,moveReadGridColumn,normalizeReadGridFilters} from '../lib/aureka/read-grid.ts'
 const cols=[{id:'name',label:'Nama',value:r=>r.name},{id:'count',label:'Jumlah',value:r=>r.count}]
 test('all loaded rows are searched and sorted before paging; null last in either direction',()=>{
@@ -36,4 +37,40 @@ test('typed grid filters use explicit enums and inclusive numeric/date bounds be
  assert.deepEqual(normalizeReadGridFilters(filters,columns.filter(c=>c.id!=='status')).map(f=>f.key),['count','date'])
  assert.deepEqual(readGridRows(rows,columns,'',[],[{key:'count',value:'',end:'0'}]),[rows[0]])
  assert.equal(readGridRows(rows,columns,'',[],[{key:'status',value:'Selesai'}]).length,1)
+})
+
+
+test('shared read grid exposes a bounded pager and clears search without altering filters',()=>{
+ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
+ const grid=read('components/workspace/ContinuumReadGrid.tsx')
+ const viewport=read('components/workspace/WorkspaceTableViewport.tsx')
+ const css=read('app/workspace-desk.css')
+ assert.match(grid,/aria-label="Halaman pertama" disabled=\{view.current<=1\}/)
+ assert.match(grid,/aria-label="Halaman terakhir" disabled=\{view.current>=view.pages\}/)
+ assert.match(grid,/data-read-grid-page>Hal\. \{view.current\} \/ \{view.pages\}/)
+ assert.match(grid,/if\(page!==view.current\)setPage\(view.current\)/)
+ assert.match(grid,/aria-label="Hapus kata pencarian" onClick=\{\(\)=>\{setQuery\(''\);setPage\(1\)\}\}/)
+ assert.match(viewport,/aria-describedby=\{overflows \? hintId : undefined\}/)
+ assert.match(viewport,/complexRows/)
+ assert.match(viewport,/cell.rowSpan > 1/)
+ assert.match(viewport,/event.key==='Home'&&edges.left/)
+ assert.match(viewport,/event.key==='End'&&edges.right/)
+ assert.match(css,/\.workspaceTableHint button \{ width: 44px; height: 44px; min-height: 44px;/)
+})
+
+
+test('sort projection evaluates each selected column once per row and preserves stable ordering',()=>{
+ const rows=Array.from({length:2000},(_,id)=>Object.freeze({id,value:id%13===0?null:(id*37)%29,group:id%3}))
+ let valueReads=0,groupReads=0
+ const columns=[{id:'value',label:'Nilai',value:r=>{valueReads++;return r.value}},{id:'group',label:'Kelompok',value:r=>{groupReads++;return r.group}}]
+ const expected=[...rows].sort((a,b)=>{
+   if(a.value===null||b.value===null){if(a.value!==b.value)return a.value===null?1:-1}
+   else if(a.value!==b.value)return b.value-a.value
+   return a.group-b.group||a.id-b.id
+ })
+ const sorted=readGridRows(rows,columns,'',[{key:'value',direction:-1},{key:'group',direction:1}])
+ assert.deepEqual(sorted,expected)
+ assert.equal(valueReads,rows.length)
+ assert.equal(groupReads,rows.length)
+ assert.equal(rows[0].id,0)
 })

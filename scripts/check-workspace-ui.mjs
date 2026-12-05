@@ -38,6 +38,8 @@ let personalValidationValidated = false
 const personalValidationCalls = []
 let publicReadAttempts = 0
 let documentReadAttempts = 0
+let qrLookupAttempts = 0
+let qrSubmitUncertain = false
 let failQualityReads = false
 let failDashboardPic = false
 let failPatientReads=false
@@ -150,6 +152,19 @@ const handlePausedRequest = async ({ request, requestId }) => {
     if (request.method === 'OPTIONS') return await fulfill(requestId, {})
     if (url.pathname.includes('/auth/v1/token')) return await fulfill(requestId, { access_token: token, token_type: 'bearer', expires_in: 86400, refresh_token: 'isolated-ui-test', user })
     if (url.pathname.includes('/auth/v1/user')) return await fulfill(requestId, user)
+    if (resource === 'aureka_public_report_link_info') {
+      if(body.p_token==='synthetic-ui-report-token'){
+        if(++qrLookupAttempts===1)return await fulfill(requestId,{message:'Synthetic QR read failure'},503)
+        return await fulfill(requestId,{room_name:'Unit Uji'})
+      }
+      return await fulfill(requestId,null)
+    }
+    if (resource === 'aureka_public_submit_incident') {
+      assert.equal(body.p_token,'synthetic-ui-report-token')
+      assert.ok(body.p_payload.A1)
+      if(qrSubmitUncertain)return await fulfill(requestId,{ok:true}) // Missing reference: not a confirmed receipt.
+      return await fulfill(requestId,{ok:true,reference:'UI123456'})
+    }
     if (resource === 'aureka_public_intelligence') {
       if (++publicReadAttempts === 1) return await fulfill(requestId, { message: 'Synthetic temporary failure' }, 503)
       return await fulfill(requestId, {})
@@ -398,7 +413,7 @@ const clickText = async (selector, text) => {
 const fill = (selector, value, tag = 'HTMLInputElement') => call(function (selector, value, tag) {
   const element = document.querySelector(selector)
   if (!element) throw Error('Missing field')
-  const prototype = tag === 'HTMLSelectElement' ? HTMLSelectElement.prototype : tag === 'HTMLInputElement' ? HTMLInputElement.prototype : null
+  const prototype = tag === 'HTMLSelectElement' ? HTMLSelectElement.prototype : tag === 'HTMLInputElement' ? HTMLInputElement.prototype : tag === 'HTMLTextAreaElement' ? HTMLTextAreaElement.prototype : null
   if (!prototype) throw Error('Unsupported field type')
   Object.getOwnPropertyDescriptor(prototype, 'value').set.call(element, value)
   element.dispatchEvent(new Event(tag === 'HTMLSelectElement' ? 'change' : 'input', { bubbles: true }))
@@ -567,6 +582,70 @@ try {
     await wait("document.querySelector('.legalVerifyCard h1')?.textContent === 'Persetujuan terverifikasi'")
     assert.equal(documentReadAttempts, 2)
   })
+  await check('public incident QR validates required fields and prevents duplicate submission',async()=>{
+    const url=new URL('lapor/',appUrl)
+    await send('Page.navigate',{url:url.href})
+    await wait("document.body?.textContent.includes('Kode QR diperlukan.')")
+    assert.equal(await evaluate("Boolean(document.querySelector('.plCard form'))"),false)
+    url.searchParams.set('t','synthetic-ui-report-token')
+    await send('Page.navigate',{url:url.href})
+    await wait("document.querySelector('.plCard [role=alert]')")
+    await clickText('.plCard button','Coba lagi')
+    await wait("document.querySelector('#pl-A1') && document.querySelector('.plHead').textContent.includes('Unit Uji')")
+    await viewport(390)
+    await fill('#pl-A1','Laporan uji sintetis untuk memeriksa formulir.','HTMLTextAreaElement')
+    await fill('#pl-A2','')
+    const before=requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length
+    await evaluate("document.querySelector('.plCard form').requestSubmit()")
+    await wait("document.querySelector('#pl-A2').getAttribute('aria-invalid')==='true'")
+    assert.equal(requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length,before)
+    await fill('#pl-A2','2026-01-01')
+    await click('#pl-A7')
+    await evaluate("(()=>{const f=document.querySelector('.plCard form');f.requestSubmit();f.requestSubmit()})()")
+    await wait("document.querySelector('.plDone')?.textContent.includes('UI123456')")
+    assert.equal(requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length,before+1)
+    await screenshot('public-incident-confirmation-390')
+    qrSubmitUncertain=true
+    await clickText('.plDone button','Buat laporan lain')
+    await wait("document.querySelector('#pl-A1')")
+    await fill('#pl-A1','Skenario sintetis tanpa konfirmasi penerimaan.','HTMLTextAreaElement')
+    await fill('#pl-A2','2026-01-01')
+    await click('#pl-A7')
+    const unknownStart=requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length
+    await evaluate("document.querySelector('.plCard form').requestSubmit()")
+    await wait("document.querySelector('.plErr')?.textContent.includes('Status pengiriman belum dapat dipastikan')")
+    assert.equal(await evaluate("Boolean(document.querySelector('.plDone'))"),false)
+    assert.equal(await evaluate("document.querySelector('#pl-A1').value"),'Skenario sintetis tanpa konfirmasi penerimaan.')
+    assert.equal(await evaluate("document.querySelector('.plCard button[type=submit]').disabled"),true)
+    await evaluate("document.querySelector('.plCard form').requestSubmit()")
+    assert.equal(requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length,unknownStart+1)
+    await screenshot('public-incident-unconfirmed-390')
+    qrSubmitUncertain=false
+    await viewport(1366)
+  })
+  await check('auth screens preserve navigation and clear password when switching flow',async()=>{
+    await send('Page.navigate',{url:appUrl})
+    await wait("document.querySelector('button.aurekaPublicPrimary') && document.documentElement.dataset.theme==='solid'")
+    await click('button.aurekaPublicPrimary')
+    await wait("document.querySelector('#password')")
+    await viewport(320)
+    await evaluate("document.querySelector('.authArcticForm').requestSubmit()")
+    await wait("document.querySelector('.authArcticAlert[role=alert]')?.textContent.includes('Lengkapi username/email')")
+    await fill('#email',user.email)
+    await fill('#password','isolated-ui-test-only')
+    await clickText('.authArcticForgot','Lupa password?')
+    await wait("document.querySelector('#forgotEmail')")
+    await clickText('.authArcticBack','Kembali ke login')
+    await wait("document.querySelector('#password')")
+    assert.equal(await evaluate("document.querySelector('#password').value"),'')
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    await screenshot('auth-login-320')
+    await clickText('.authArcticSwitch button','Daftar akun unit')
+    await wait("document.querySelector('#signupRoom')?.options.length>1")
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    await screenshot('auth-signup-320')
+    await viewport(1366)
+  })
   await login('ADMIN', false)
   await wait("document.querySelector('[data-actionable-dashboard]')")
   await check('personal PMKP validation is hidden for non-owner ADMIN and runs audited pipeline only for owner',async()=>{
@@ -634,6 +713,33 @@ try {
     await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   if (currentSmoke) {
+    await check('narrow phone header and short visible dialog remain usable in both themes', async () => {
+      const originalMode=await evaluate('document.documentElement.dataset.mode')
+      const chooseTheme=async mode=>{await click('#spatial-settings-trigger');await clickText('.arcticThemeModes button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai');await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)}
+      for(const mode of ['terang','gelap']){
+        if(await evaluate('document.documentElement.dataset.mode')!==mode)await chooseTheme(mode)
+        await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)
+        for(const width of [320,360,390,412,430]){
+          await viewport(width,844)
+          await wait(()=>call(function(width){return innerWidth===width},width),'Narrow viewport '+width)
+          await layout('Responsive header '+mode+' '+width)
+          const geometry=await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),brand=header.querySelector('.spatialBrandGroup'),toggle=brand.querySelector('.spatialHeaderToggle'),home=brand.querySelector('.arcticHome'),search=header.querySelector('.workspaceGlobalSearch input'),shortcut=header.querySelector('.spatialModuleShortcut'),b=brand.getBoundingClientRect(),t=toggle.getBoundingClientRect(),h=home.getBoundingClientRect(),s=search.getBoundingClientRect(),m=shortcut.getBoundingClientRect();return {brandFits:t.left>=b.left-1&&h.right<=b.right+1&&h.width>0, searchWidth:s.width,shortcutHeight:m.height}})()`)
+          assert.ok(geometry.brandFits && geometry.searchWidth>=70 && geometry.shortcutHeight>=43,JSON.stringify(geometry))
+        }
+        await viewport(360,844)
+        await click('.arcticQuickTrigger')
+        await wait("document.querySelector('.akModalRoot') && document.querySelector('#arctic-module-query')")
+        await viewport(360,330)
+        await wait("document.querySelector('.akModalRoot').style.getPropertyValue('--ak-visible-height') && visualViewport.height<=331")
+        await screenshot('responsive-short-dialog-'+mode)
+        assert.ok(await evaluate(`(()=>{const root=document.querySelector('.akModalRoot').getBoundingClientRect(),panel=document.querySelector('.akModal').getBoundingClientRect(),close=document.querySelector('.akModalClose').getBoundingClientRect(),body=document.querySelector('.akModalBody');return root.height<=visualViewport.height+1&&panel.top>=root.top-1&&panel.bottom<=root.bottom+1&&close.height>=44&&close.bottom<=panel.bottom+1&&body.clientHeight>0})()`),'Short dialog clipped')
+        await key('Escape')
+        await wait("!document.querySelector('.akModalRoot')")
+        await viewport(1366)
+      }
+      if(await evaluate('document.documentElement.dataset.mode')!==originalMode)await chooseTheme(originalMode)
+      await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},originalMode),'Restore theme')
+    })
     await check('all primary workspaces fit desktop, tablet and phone viewports', async () => {
       const destinations = [
         ['#beranda', 'home'], ['#nara-ai', 'nara'], ['#pasien/register-pasien/direktori-pasien', 'patients'],
@@ -666,6 +772,17 @@ try {
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook menunggu validasi')?.querySelector('b')?.textContent"),'7')
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook siap tetapi perlu rekonsiliasi')?.querySelector('b')?.textContent"),'5')
+      await wait("document.querySelector('.adSourceStatus [role=status]')?.textContent.includes('sumber tersedia')")
+      await click('.adSourceStatus summary')
+      assert.ok(await evaluate("document.querySelector('.adSourceStatus details').open && document.querySelectorAll('.adSourceStatus li').length>0"))
+      for(const [label,status] of [['Perlu tindakan','attention'],['Belum tersedia','unknown'],['Nihil','clear']]){
+        await clickText('.adActionFilters button',label)
+        await wait(()=>call(function(label){return Array.from(document.querySelectorAll('.adActionFilters button')).some(b=>b.textContent.includes(label)&&b.getAttribute('aria-pressed')==='true')},label),'Action filter '+label)
+        const counts=await call(function(status){const panel=document.querySelector('.adActionPanel'),active=panel.querySelector('.adActionFilters button[aria-pressed=true]'),rows=Array.from(panel.querySelectorAll('.adList button'));return {count:Number(active.querySelector('b').textContent),rows:rows.length,consistent:rows.every(b=>b.dataset.actionStatus===status)}},status)
+        assert.ok(counts.consistent && counts.count===counts.rows,JSON.stringify(counts))
+      }
+      await clickText('.adActionFilters button','Semua')
+      await wait("document.querySelector('.adActionFilters button:first-child').getAttribute('aria-pressed')==='true'")
       await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='IKP masih draf').click()")
       await wait("document.querySelector('#ps-register-status')?.value==='draft' && document.querySelector('#ps-register-year')?.value==='2026'")
       await evaluate("location.hash='#beranda'")
@@ -698,8 +815,9 @@ try {
         failDashboardPic=true
         await clickText(dashboard+' .adHead button','Segarkan data')
         await wait("document.querySelector('[data-actionable-dashboard] .adKpis .adValue')?.textContent==='Belum tersedia'")
+        await wait("document.querySelector('.adSourceStatus [role=status]')?.textContent.includes('gagal dibaca') && document.querySelector('.adSourceStatus [data-state=error]')")
         failDashboardPic=false
-        await clickText(dashboard+' .adHead button','Segarkan data')
+        await clickText('.adSourceSummary button','Coba lagi')
         await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
         await clickText(dashboard+' .adList button','PIC belum melapor')
         await wait("document.querySelector('.adPicMonitor tbody')?.textContent.includes('PIC Belum Melapor Uji')")
@@ -1244,6 +1362,10 @@ try {
     await wait("document.querySelector('[data-continuum-read-grid]')")
     await fill('[data-read-grid-search]','NOT-FOUND-AUDIT','HTMLInputElement')
     await wait("document.querySelector('.rmTable').textContent.includes('Tidak ada catatan sesuai pencarian')")
+    await wait("document.querySelector('[data-read-grid-count]').textContent.includes('0 hasil')")
+    assert.ok(await evaluate("document.querySelector('[data-read-grid-page]').textContent.includes('1 / 1') && document.querySelector('[aria-label=\"Halaman pertama\"]').disabled && document.querySelector('[aria-label=\"Halaman terakhir\"]').disabled"))
+    await click('[aria-label="Hapus kata pencarian"]')
+    await wait("document.querySelector('[data-read-grid-search]').value==='' && document.querySelector('.rmTable').textContent.includes('Auditor sintetis')")
     await fill('[data-read-grid-search]','Auditor sintetis','HTMLInputElement')
     await wait("document.querySelector('.rmTable').textContent.includes('Auditor sintetis')")
     await click('[data-continuum-read-grid] details summary')

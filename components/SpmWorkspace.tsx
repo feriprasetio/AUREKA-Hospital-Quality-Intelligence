@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
+import {readWithDeadline,ReadDeadlineError} from '@/lib/ui/read-deadline'
 import AsyncStatePanel from '@/components/AsyncStatePanel'
 import ContinuumSummary from '@/components/workspace/ContinuumSummary'
 import ContinuumReadGrid from '@/components/workspace/ContinuumReadGrid'
@@ -148,9 +149,11 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const [reading, setLoading] = useState(true)
   const scope = JSON.stringify([year, role, currentRoomId])
   const beginLoad = useLatestWorkspaceRequest(scope)
+  const readController = useRef<AbortController|null>(null)
   const [finishedScope, setFinishedScope] = useState('')
   const loading = reading || finishedScope !== scope
   const [saving, setSaving] = useState(false)
+  const saveInFlight = useRef(false)
   const [error, setError] = useState('')
   const [sourceWarning, setSourceWarning] = useState('')
   const [notice, setNotice] = useState('')
@@ -159,8 +162,8 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const [editNotes, setEditNotes] = useState('')
   const [configuring, setConfiguring] = useState<Indicator | null>(null)
   const [configForm, setConfigForm] = useState<Record<string, string>>({})
-  const editDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(editing),onClose:()=>{if(!saving)setEditing(null)},closeOnEscape:!saving,lockScroll:true})
-  const configDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(configuring),onClose:()=>{if(!saving)setConfiguring(null)},closeOnEscape:!saving,lockScroll:true})
+  const editDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(editing),onClose:()=>{if(!saving&&!saveInFlight.current)setEditing(null)},closeOnEscape:!saving,lockScroll:true})
+  const configDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(configuring),onClose:()=>{if(!saving&&!saveInFlight.current)setConfiguring(null)},closeOnEscape:!saving,lockScroll:true})
 
   const isManager = ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR'].includes(role || '')
   const fullMonitorScope = isManager || role === 'DEWAN_PENGAWAS'
@@ -177,6 +180,9 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const load = useCallback(async (quiet = false) => {
     const isCurrent = beginLoad()
     if (!isCurrent) return
+    readController.current?.abort()
+    const controller = new AbortController()
+    readController.current = controller
     if (!quiet) setLoading(true)
     setError('')
     try {
@@ -184,24 +190,25 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       if (profileSetupError) throw profileSetupError
       if (!isCurrent()) return
 
-      const [nextIndicators, nextMeasurements, sourceResult, roomResult] = await Promise.all([
+      const [nextIndicators, nextMeasurements, sourceResult, roomResult] = await readWithDeadline(signal=>Promise.all([
         readAllPages<Indicator>((from, to) => q().from('spm_indicators').select('*').eq('profile_year', year).eq('is_active', true)
-          .order('group_order').order('indicator_order').order('id').range(from, to)),
+          .order('group_order').order('indicator_order').order('id').range(from, to).abortSignal(signal)),
         readAllPages<Measurement>((from, to) => q().from('spm_monthly_measurements')
           .select('id,indicator_id,profile_year,period_month,room_id,input_json,status,notes,updated_at').eq('profile_year', year)
-          .order('id').range(from, to)),
-        aurekaSupabase.functions.invoke('aureka-spm-source', {body:{year}}),
-        aurekaSupabase.from('master_rooms').select('id,name,code').eq('is_active', true).order('sort_order'),
-      ])
+          .order('id').range(from, to).abortSignal(signal)),
+        readWithDeadline(()=>aurekaSupabase.functions.invoke('aureka-spm-source', {body:{year}}),signal,30_000).catch(error=>({data:null,error})),
+        aurekaSupabase.from('master_rooms').select('id,name,code').eq('is_active', true).order('sort_order').abortSignal(signal),
+      ]),controller.signal)
       if (!isCurrent()) return
       if (roomResult.error) throw roomResult.error
       let availableRooms = (roomResult.data ?? []) as Room[]
       if (!['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS'].includes(role || '')) {
-        const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
+        const { data: authData, error: authError } = await readWithDeadline(()=>aurekaSupabase.auth.getUser(),controller.signal)
         if (authError) throw authError
-        if (!authData.user) throw new Error('Sesi login tidak tersedia. Silakan masuk kembali.')
-        const { data: assignments, error: assignmentError } = await aurekaSupabase.schema('aureka_system').from('user_room_assignments')
-          .select('room_id').eq('user_id', authData.user.id).eq('is_active', true)
+        const userId=authData.user?.id
+        if (!userId) throw new Error('Sesi login tidak tersedia. Silakan masuk kembali.')
+        const { data: assignments, error: assignmentError } = await readWithDeadline(signal=>aurekaSupabase.schema('aureka_system').from('user_room_assignments')
+          .select('room_id').eq('user_id', userId).eq('is_active', true).abortSignal(signal),controller.signal)
         if (assignmentError) throw assignmentError
         const allowed = new Set((assignments ?? []).map(item => Number(item.room_id)))
         if (currentRoomId != null) allowed.add(Number(currentRoomId))
@@ -220,14 +227,15 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         setSourceWarning('Sumber Indikator Mutu belum tersedia atau definisinya belum konsisten. Pengukuran SPM mandiri tetap tersedia.')
       }
     } catch (cause) {
-      if (!isCurrent()) return
-      setError(toUserFacingError(cause, { fallback: 'Data SPM belum dapat dimuat. Periksa koneksi dan hak akses.' }))
+      if (!isCurrent()||controller.signal.aborted) return
+      setError(cause instanceof ReadDeadlineError?cause.message:toUserFacingError(cause, { fallback: 'Data SPM belum dapat dimuat. Periksa koneksi dan hak akses.' }))
     } finally {
+      if(readController.current===controller)readController.current=null
       if (isCurrent()) { setFinishedScope(scope); setLoading(false) }
     }
   }, [beginLoad, scope, year, role, currentRoomId])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(); return()=>readController.current?.abort() }, [load])
   useEffect(() => { setYearDraft(String(year)) }, [year])
   useEffect(() => {
     if (!openImportAfterYearLoad || loading) return
@@ -417,7 +425,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   }
 
   const saveMeasurement = async () => {
-    if (!editing || saving || loading || error || !canEdit(editing)||!scheduled(editing,month)) return
+    if (!editing || saving || saveInFlight.current || loading || error || !canEdit(editing)||!scheduled(editing,month)) return
     const next: Record<string, number> = {}
     for (const key of inputKeys(editing)) {
       const value = asNumber(editValues[key])
@@ -429,7 +437,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     }
     const issue = validateMeasurement(editing, next, month)
     if (issue) { setNotice(issue); return }
-    setSaving(true)
+    saveInFlight.current = true; setSaving(true)
     setNotice('')
     try {
       const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
@@ -457,12 +465,12 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         ? 'Akun tidak memiliki kewenangan untuk mengubah indikator SPM pada kelompok ini.'
         : 'Pengukuran belum berhasil disimpan. Periksa koneksi dan migrasi SPM.')
     } finally {
-      setSaving(false)
+      saveInFlight.current = false; setSaving(false)
     }
   }
 
   const saveAnnualMeasurements = async () => {
-    if (saving || loading || error) return
+    if (saving || saveInFlight.current || loading || error) return
     const payload: Array<Record<string, unknown>> = []
     const savedDraftKeys: string[] = []
     for (const indicator of indicators) {
@@ -491,7 +499,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       }
     }
     if (!payload.length) { setNotice('Tidak ada perubahan nilai tahunan yang perlu disimpan.'); return }
-    setSaving(true); setNotice('')
+    saveInFlight.current = true; setSaving(true); setNotice('')
     try {
       const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
       if (authError) throw authError
@@ -512,7 +520,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       await load(true)
     } catch (cause) {
       setNotice(toUserFacingError(cause, { fallback: 'Penyimpanan tahunan gagal. Periksa koneksi dan hak akses.' }))
-    } finally { setSaving(false) }
+    } finally { saveInFlight.current = false; setSaving(false) }
   }
 
   const openConfig = (indicator: Indicator) => {
@@ -538,7 +546,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   }
 
   const saveConfig = async () => {
-    if (!configuring || !canConfigure || saving) return
+    if (!configuring || !canConfigure || saving || saveInFlight.current) return
     const multiplier = asNumber(configForm.multiplier)
     const targetValue = configForm.target_value.trim() === '' ? null : asNumber(configForm.target_value)
     if (multiplier == null || multiplier <= 0 || (configForm.target_value.trim() !== '' && targetValue == null)) {
@@ -559,7 +567,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       aggregation: configForm.aggregation,
       result_unit: configForm.result_unit.trim() || configForm.unit_of_measure.trim() || 'nilai',
     }
-    setSaving(true)
+    saveInFlight.current = true; setSaving(true)
     setNotice('')
     try {
       const { error: configError } = await q().from('spm_indicators').update({
@@ -581,7 +589,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     } catch {
       setNotice('Konfigurasi belum dapat disimpan. Pastikan akun Admin/PMKP dan migrasi SPM aktif.')
     } finally {
-      setSaving(false)
+      saveInFlight.current = false; setSaving(false)
     }
   }
 
@@ -761,9 +769,9 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       )}
 
       {editing && typeof document !== 'undefined' && createPortal(
-        <div className="spmPortal" style={{display:'contents'}}><div className="spmWorkspace" style={{display:'contents'}}><div className="spmOverlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget)setEditing(null)}}>
-          <form ref={editDialogRef} role="dialog" aria-modal="true" aria-label="Input pengukuran SPM" tabIndex={-1} className="spmDialog" onSubmit={event => {event.preventDefault();void saveMeasurement()}}>
-            <header><div><span>Input pengukuran · {MONTHS[month-1]} {year}</span><h2>{editing.title}</h2><small>{editing.code} · {editing.group_name}</small></div><button type="button" onClick={() => setEditing(null)} aria-label="Tutup">×</button></header>
+        <div className="spmPortal" style={{display:'contents'}}><div className="spmWorkspace" style={{display:'contents'}}><div className="spmOverlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget&&!saving&&!saveInFlight.current)setEditing(null)}}>
+          <form ref={editDialogRef} role="dialog" aria-busy={saving} aria-modal="true" aria-label="Input pengukuran SPM" tabIndex={-1} className="spmDialog" onSubmit={event => {event.preventDefault();void saveMeasurement()}}>
+            <header><div><span>Input pengukuran · {MONTHS[month-1]} {year}</span><h2>{editing.title}</h2><small>{editing.code} · {editing.group_name}</small></div><button type="button" disabled={saving} onClick={() => {if(!saveInFlight.current)setEditing(null)}} aria-label="Tutup">×</button></header>
             {editing.source_mode==='quality_denominator_linked' ? <>
               <div className="spmLinkedBox">
                 <span>Denominator otomatis dari Indikator Mutu</span>
@@ -771,7 +779,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
                 <small>Jumlah catatan rawat inap siap ditinjau atau tervalidasi, bukan jumlah pasien berbeda.</small>
               </div>
               <label className="spmField">Jumlah pasien yang tidak mengalami kejadian jatuh yang berakibat kecacatan atau kematian (numerator)
-                <input type="number" min="0" step="1" value={editValues.numerator ?? ''} onChange={event => setEditValues(current => ({...current,numerator:event.target.value}))} required />
+                <input disabled={saving} type="number" min="0" step="1" value={editValues.numerator ?? ''} onChange={event => setEditValues(current => ({...current,numerator:event.target.value}))} required />
               </label>
               <p className="spmHelp">Isi pembilang secara manual. Penyebut sementara berasal dari catatan rawat inap pada Indikator Mutu dan perlu diperiksa terhadap jumlah pasien berbeda. Pembilang tidak boleh melebihi penyebut.</p>
             </> : <>
@@ -782,55 +790,56 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
                   : key==='respondents' ? editing.denominator_definition || 'Jumlah responden'
                   : editing.numerator_definition || 'Nilai capaian'
                 return <label key={key} className="spmField">{label}
-                  <input type="number" min="0" step="any" value={editValues[key] ?? ''} onChange={event => setEditValues(current => ({...current,[key]:event.target.value}))} required />
+                  <input disabled={saving} type="number" min="0" step="any" value={editValues[key] ?? ''} onChange={event => setEditValues(current => ({...current,[key]:event.target.value}))} required />
                 </label>
               })}
               {editing.calculation_config?.method==='score_to_percent'&&<p className="spmHelp">Skor rerata dikonversi menjadi persentase berdasarkan skala maksimum {editing.calculation_config?.scale_max ?? 4}. Jumlah responden digunakan untuk agregasi berbobot.</p>}
             </>}
             <label className="spmField">Catatan / bukti pengukuran
-              <textarea value={editNotes} rows={3} onChange={event => setEditNotes(event.target.value)} placeholder="Catatan sumber data, penjelasan, atau referensi dokumen..." />
+              <textarea disabled={saving} value={editNotes} rows={3} onChange={event => setEditNotes(event.target.value)} placeholder="Catatan sumber data, penjelasan, atau referensi dokumen..." />
             </label>
+            {saving&&<p role="status">Menyimpan perubahan. Jangan tutup formulir.</p>}
             {notice && <p className="spmDialogNotice" role="alert">{notice}</p>}
-            <footer><button type="button" className="spmSecondary" onClick={() => setEditing(null)}>Batal</button><button type="submit" className="spmPrimary" disabled={saving}>{saving?'Menyimpan...':'Simpan pengukuran'}</button></footer>
+            <footer><button type="button" className="spmSecondary" disabled={saving} onClick={() => {if(!saveInFlight.current)setEditing(null)}}>Batal</button><button type="submit" className="spmPrimary" disabled={saving}>{saving?'Menyimpan...':'Simpan pengukuran'}</button></footer>
           </form>
         </div></div></div>,document.body
       )}
 
       {configuring && typeof document !== 'undefined' && createPortal(
-        <div className="spmPortal" style={{display:'contents'}}><div className="spmWorkspace" style={{display:'contents'}}><div className="spmOverlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget)setConfiguring(null)}}>
-          <form ref={configDialogRef} role="dialog" aria-modal="true" aria-label="Konfigurasi indikator SPM" tabIndex={-1} className="spmDialog spmConfigDialog" onSubmit={event => {event.preventDefault();void saveConfig()}}>
-            <header><div><span>Konfigurasi perhitungan</span><h2>{configuring.title}</h2><small>{configuring.code} · perubahan dicatat dalam audit log</small></div><button type="button" onClick={() => setConfiguring(null)} aria-label="Tutup">×</button></header>
+        <div className="spmPortal" style={{display:'contents'}}><div className="spmWorkspace" style={{display:'contents'}}><div className="spmOverlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget&&!saving&&!saveInFlight.current)setConfiguring(null)}}>
+          <form ref={configDialogRef} role="dialog" aria-busy={saving} aria-modal="true" aria-label="Konfigurasi indikator SPM" tabIndex={-1} className="spmDialog spmConfigDialog" onSubmit={event => {event.preventDefault();void saveConfig()}}>
+            <header><div><span>Konfigurasi perhitungan</span><h2>{configuring.title}</h2><small>{configuring.code} · perubahan dicatat dalam audit log</small></div><button type="button" disabled={saving} onClick={() => {if(!saveInFlight.current)setConfiguring(null)}} aria-label="Tutup">×</button></header>
             {configuring.source_mode!=='standalone' && <div className="spmLockedBox">Sumber data indikator ini dikunci sesuai integrasi mutu yang telah ditetapkan. Target dan pengali tetap dapat disesuaikan oleh Admin/PMKP.</div>}
             <div className="spmConfigGrid">
-              <label className="spmField">Frekuensi pelaporan<select value={configForm.reporting_months} onChange={event=>setConfigForm(current=>({...current,reporting_months:event.target.value}))}><option value="unknown">Perlu konfirmasi</option><option value="">Tidak wajib</option>{SPM_REPORTING_PRESETS.map(p=><option key={p.label} value={p.months.join(',')}>{p.label}</option>)}{configForm.reporting_months!=='unknown'&&configForm.reporting_months!==''&&!SPM_REPORTING_PRESETS.some(p=>p.months.join(',')===configForm.reporting_months)&&<option value={configForm.reporting_months}>Jadwal khusus ({configForm.reporting_months})</option>}</select></label>
-              {configuring.group_name!=='Instalasi Rawat Inap' && <label className="spmField">Unit penanggung jawab<select value={configForm.owner_room_id} onChange={event=>setConfigForm(current=>({...current,owner_room_id:event.target.value}))}><option value="">Belum ditetapkan</option>{rooms.map(room=><option key={room.id} value={room.id}>{room.name}</option>)}</select></label>}
+              <label className="spmField">Frekuensi pelaporan<select disabled={saving} value={configForm.reporting_months} onChange={event=>setConfigForm(current=>({...current,reporting_months:event.target.value}))}><option value="unknown">Perlu konfirmasi</option><option value="">Tidak wajib</option>{SPM_REPORTING_PRESETS.map(p=><option key={p.label} value={p.months.join(',')}>{p.label}</option>)}{configForm.reporting_months!=='unknown'&&configForm.reporting_months!==''&&!SPM_REPORTING_PRESETS.some(p=>p.months.join(',')===configForm.reporting_months)&&<option value={configForm.reporting_months}>Jadwal khusus ({configForm.reporting_months})</option>}</select></label>
+              {configuring.group_name!=='Instalasi Rawat Inap' && <label className="spmField">Unit penanggung jawab<select disabled={saving} value={configForm.owner_room_id} onChange={event=>setConfigForm(current=>({...current,owner_room_id:event.target.value}))}><option value="">Belum ditetapkan</option>{rooms.map(room=><option key={room.id} value={room.id}>{room.name}</option>)}</select></label>}
               <label className="spmField">Metode perhitungan
                 <select value={configForm.method} disabled={configuring.source_mode!=='standalone'} onChange={event => setConfigForm(current => ({...current,method:event.target.value}))}>
                   {METHODS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </select>
               </label>
               <label className="spmField">Operator target
-                <select value={configForm.target_operator} onChange={event => setConfigForm(current => ({...current,target_operator:event.target.value}))}>
+                <select disabled={saving} value={configForm.target_operator} onChange={event => setConfigForm(current => ({...current,target_operator:event.target.value}))}>
                   {['=','≥','>','≤','<'].map(op => <option key={op} value={op}>{op}</option>)}
                 </select>
               </label>
               <label className="spmField">Nilai target
-                <input type="number" step="any" value={configForm.target_value} onChange={event => setConfigForm(current => ({...current,target_value:event.target.value}))} />
+                <input disabled={saving} type="number" step="any" value={configForm.target_value} onChange={event => setConfigForm(current => ({...current,target_value:event.target.value}))} />
               </label>
               <label className="spmField">Pengali hasil
-                <input type="number" min="0.000001" step="any" value={configForm.multiplier} onChange={event => setConfigForm(current => ({...current,multiplier:event.target.value}))} />
+                <input disabled={saving} type="number" min="0.000001" step="any" value={configForm.multiplier} onChange={event => setConfigForm(current => ({...current,multiplier:event.target.value}))} />
               </label>
               <label className="spmField">Skala maksimum (skor)
-                <input type="number" min="0.000001" step="any" value={configForm.scale_max} onChange={event => setConfigForm(current => ({...current,scale_max:event.target.value}))} />
+                <input disabled={saving} type="number" min="0.000001" step="any" value={configForm.scale_max} onChange={event => setConfigForm(current => ({...current,scale_max:event.target.value}))} />
               </label>
               <label className="spmField">Satuan hasil
-                <input value={configForm.result_unit} onChange={event => setConfigForm(current => ({...current,result_unit:event.target.value}))} />
+                <input disabled={saving} value={configForm.result_unit} onChange={event => setConfigForm(current => ({...current,result_unit:event.target.value}))} />
               </label>
               <label className="spmField">Satuan indikator
-                <input value={configForm.unit_of_measure} onChange={event => setConfigForm(current => ({...current,unit_of_measure:event.target.value}))} />
+                <input disabled={saving} value={configForm.unit_of_measure} onChange={event => setConfigForm(current => ({...current,unit_of_measure:event.target.value}))} />
               </label>
               <label className="spmField">Agregasi tahunan
-                <select value={configForm.aggregation} onChange={event => setConfigForm(current => ({...current,aggregation:event.target.value}))}>
+                <select disabled={saving} value={configForm.aggregation} onChange={event => setConfigForm(current => ({...current,aggregation:event.target.value}))}>
                   <option value="weighted_ratio">Rasio berbobot (ΣN / ΣD)</option>
                   <option value="weighted_mean">Rerata berbobot responden</option>
                   <option value="monthly_average">Rerata capaian bulanan</option>
@@ -839,17 +848,18 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
               </label>
             </div>
             <label className="spmField">Tampilan target
-              <input value={configForm.target_text} onChange={event => setConfigForm(current => ({...current,target_text:event.target.value}))} placeholder="Contoh: ≥ 80%" />
+              <input disabled={saving} value={configForm.target_text} onChange={event => setConfigForm(current => ({...current,target_text:event.target.value}))} placeholder="Contoh: ≥ 80%" />
             </label>
             <label className="spmField">Definisi numerator
-              <textarea rows={2} value={configForm.numerator_definition} onChange={event => setConfigForm(current => ({...current,numerator_definition:event.target.value}))} />
+              <textarea disabled={saving} rows={2} value={configForm.numerator_definition} onChange={event => setConfigForm(current => ({...current,numerator_definition:event.target.value}))} />
             </label>
             <label className="spmField">Definisi denominator
-              <textarea rows={2} value={configForm.denominator_definition} onChange={event => setConfigForm(current => ({...current,denominator_definition:event.target.value}))} />
+              <textarea disabled={saving} rows={2} value={configForm.denominator_definition} onChange={event => setConfigForm(current => ({...current,denominator_definition:event.target.value}))} />
             </label>
             <p className="spmHelp">Formula dijalankan oleh mesin perhitungan AUREKA dengan metode terstruktur. Kode ekspresi bebas tidak dieksekusi untuk mencegah formula yang tidak aman atau tidak dapat direproduksi.</p>
+            {saving&&<p role="status">Menyimpan perubahan. Jangan tutup formulir.</p>}
             {notice && <p className="spmDialogNotice" role="alert">{notice}</p>}
-            <footer><button type="button" className="spmSecondary" onClick={() => setConfiguring(null)}>Batal</button><button type="submit" className="spmPrimary" disabled={saving}>{saving?'Menyimpan...':'Simpan konfigurasi'}</button></footer>
+            <footer><button type="button" className="spmSecondary" disabled={saving} onClick={() => {if(!saveInFlight.current)setConfiguring(null)}}>Batal</button><button type="submit" className="spmPrimary" disabled={saving}>{saving?'Menyimpan...':'Simpan konfigurasi'}</button></footer>
           </form>
         </div></div></div>,document.body
       )}

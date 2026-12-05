@@ -12,6 +12,7 @@ import {normalizeStaffSearch} from '@/lib/aureka/staff-picker-search'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
+import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
 import StaffCrossModuleProfilePanel from '@/components/StaffCrossModuleProfilePanel'
 
 const q = () => aurekaSupabase.schema('aureka_quality')
@@ -85,6 +86,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
   const [statusFilter, setStatusFilter] = useState('all')
   const [groupFilter, setGroupFilter] = useState('all')
   const [busy, setBusy] = useState(false)
+  const writeInFlight = useRef(false)
   const [loading, setLoading] = useState(true)
   const [reportSnapshot,setReportSnapshot]=useState('')
   const [message, setMessage] = useState('')
@@ -176,8 +178,11 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
     setMessage('')
   }
 
-  const closeEdit = () => {
-    if (busy) return
+  const closeEdit = async () => {
+    if (busy || writeInFlight.current) return
+    const changed = editingStaff && draft && (Object.keys(draft) as (keyof StaffDraft)[]).some(key => draft[key] !== editingStaff[key])
+    if (changed && !(await aurekaConfirm('Perubahan belum disimpan. Tutup formulir tanpa menyimpan?', {title:'Buang perubahan?',confirmLabel:'Buang perubahan',cancelLabel:'Lanjut mengisi'}))) return
+    if (writeInFlight.current) return
     setEditingStaff(null)
     setDraft(null)
   }
@@ -185,12 +190,12 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
   const editDialogRef = useAccessibleDialog<HTMLElement>({ open: Boolean(editingStaff && draft), onClose: closeEdit })
 
   const saveEdit = async () => {
-    if (busy || !editingStaff || !draft) return
+    if (busy || writeInFlight.current || !editingStaff || !draft) return
     if (!draft.display_name.trim() || !draft.normalized_name.trim() || !draft.profession_group.trim()) {
       setError('Nama tampilan, kunci nama, dan kelompok profesi wajib diisi.')
       return
     }
-    setBusy(true); setError(''); setMessage('')
+    writeInFlight.current = true; setBusy(true); setError(''); setMessage('')
     try {
       const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
       if (authError || !authData.user) throw new Error('Sesi login tidak ditemukan. Silakan login ulang.')
@@ -217,34 +222,33 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
     } catch (e) {
       setError(toUserFacingError(e, { fallback: 'Perubahan metadata belum dapat disimpan.' }))
     } finally {
-      setBusy(false)
+      writeInFlight.current = false; setBusy(false)
     }
   }
 
   const changeStatus = async (staff: Staff, next: Staff['directory_status']) => {
-    if (busy) return
-    setBusy(true); setError(''); setMessage('')
-    const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
-    if (authError || !authData.user) {
-      setError('Sesi login tidak ditemukan. Silakan login ulang.')
-      setBusy(false)
-      return
-    }
-    const { data:updated,error: updateError } = await q().from('staff_directory')
-      .update({ directory_status: next, updated_by: authData.user.id })
-      .eq('id', staff.id).eq('updated_at',staff.updated_at).select('id').maybeSingle()
-    if (!updateError&&!updated)setError('Data berubah atau tidak dapat diedit. Muat ulang sebelum melanjutkan.')
-    else if (updateError) setError('Perubahan kelayakan tenaga gagal disimpan: ' + toUserFacingError(updateError, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
-    else {
+    if (busy || writeInFlight.current) return
+    writeInFlight.current = true; setBusy(true); setError(''); setMessage('')
+    try {
+      const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
+      if (authError || !authData.user) throw new Error('Sesi login tidak ditemukan. Silakan login ulang.')
+      const { data:updated,error: updateError } = await q().from('staff_directory')
+        .update({ directory_status: next, updated_by: authData.user.id })
+        .eq('id', staff.id).eq('updated_at',staff.updated_at).select('id').maybeSingle()
+      if (updateError) throw updateError
+      if (!updated) throw new Error('Data berubah atau tidak dapat diedit. Muat ulang sebelum melanjutkan.')
       setMessage(`${staff.display_name}: ${statusLabel[next].toLowerCase()}.`)
       await load()
+    } catch (cause) {
+      setError(toUserFacingError(cause, { fallback: 'Perubahan kelayakan tenaga belum dapat dikonfirmasi. Muat ulang register sebelum mencoba kembali.' }))
+    } finally {
+      writeInFlight.current = false; setBusy(false)
     }
-    setBusy(false)
   }
 
   const importCsv = async (file?: File) => {
-    if (!file || busy) return
-    setBusy(true); setError(''); setMessage('')
+    if (!file || busy || writeInFlight.current) return
+    writeInFlight.current = true; setBusy(true); setError(''); setMessage('')
     try {
       if(file.size>12_000_000)throw new Error('Ukuran CSV melebihi 12 MB.')
       const parsed = parseCsv(await file.text())
@@ -304,7 +308,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
     } catch (e) {
       setError(toUserFacingError(e, { fallback: 'File CSV tidak dapat diproses. Periksa format file, lalu coba kembali.' }))
     } finally {
-      setBusy(false)
+      writeInFlight.current = false; setBusy(false)
       if (fileRef.current) fileRef.current.value = ''
     }
   }
@@ -448,7 +452,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
 
       {editingStaff && draft && typeof document !== 'undefined' && createPortal(
         <div className="sdEditBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEdit() }}>
-          <section ref={editDialogRef} className="sdEditDialog" role="dialog" aria-modal="true" aria-labelledby="sd-edit-title" tabIndex={-1}>
+          <section ref={editDialogRef} className="sdEditDialog" role="dialog" aria-busy={busy} aria-modal="true" aria-labelledby="sd-edit-title" tabIndex={-1}>
             <div className="sdEditHeader">
               <div>
                 
@@ -457,7 +461,7 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
               </div>
               <div className="sdCodeLock">{editingStaff.employee_code}<br/><span style={{fontSize: 12,fontWeight:700}}>Kode identitas permanen</span></div>
             </div>
-            <div className="sdEditGrid">
+            <fieldset className="sdEditGrid" disabled={busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
               <label className="sdEditField full"><span>Nama lengkap untuk ditampilkan di AUREKA *</span><input data-dialog-autofocus value={draft.display_name} onChange={(e) => setDraft((current) => current ? {...current,display_name:e.target.value} : current)} /></label>
               <label className="sdEditField"><span>Nama dasar / kunci nama *</span><input value={draft.normalized_name} onChange={(e) => setDraft((current) => current ? {...current,normalized_name:e.target.value} : current)} /><p className="sdEditHelp">Isi nama dasar tanpa gelar. Kesamaan nama tidak otomatis berarti orang yang sama; gunakan kode AUREKA, profesi, dan sumber untuk membedakan identitas.</p></label>
               <label className="sdEditField"><span>Gelar / prefiks nama</span><input value={draft.name_prefix} onChange={(e) => setDraft((current) => current ? {...current,name_prefix:e.target.value} : current)} placeholder="Contoh: dr., Ns., Apt."/></label>
@@ -467,7 +471,8 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
               <label className="sdEditField full"><span>Unit kerja / asal penugasan</span><input value={draft.source_unit} onChange={(e) => setDraft((current) => current ? {...current,source_unit:e.target.value} : current)} /></label>
               <label className="sdEditField"><span>Kelayakan penugasan</span><select value={draft.directory_status} onChange={(e) => setDraft((current) => current ? {...current,directory_status:e.target.value as StaffDraft['directory_status']} : current)}><option value="available">Siap dipetakan</option><option value="needs_review">Perlu verifikasi</option><option value="inactive">Nonaktif</option></select></label>
               <label className="sdEditField full"><span>Catatan verifikasi / pembedaan identitas</span><textarea value={draft.review_note} onChange={(e) => setDraft((current) => current ? {...current,review_note:e.target.value} : current)} placeholder="Catatan singkat untuk petugas berwenang. Jangan masukkan NIP/NIK atau ciri fisik." /></label>
-            </div>
+            </fieldset>
+            {busy && <p role="status">Menyimpan perubahan. Formulir tetap terbuka sampai proses selesai.</p>}
             {error && <div className="sdError" role="alert">{error}</div>}
             <div className="sdEditFooter">
               <button type="button" className="sdBtn" disabled={busy} onClick={closeEdit}>Batal</button>

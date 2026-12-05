@@ -39,8 +39,8 @@ export function readGridRows<T>(rows:readonly T[],columns:readonly ReadGridColum
  const activeFilters=normalizeReadGridFilters(filters,columns)
  const result=rows.filter(row=>(!term||columns.some(c=>normalized(c.value(row)).includes(term)))&&matchesReadGridFilters(row,columns,activeFilters))
  if(!criteria.length)return result
- return result.map((row,index)=>({row,index})).sort((a,b)=>{
-  for(const s of criteria){const c=keys.get(s.key)!;const x=c.value(a.row),y=c.value(b.row)
+ return result.map((row,index)=>({row,index,values:criteria.map(s=>keys.get(s.key)!.value(row))})).sort((a,b)=>{
+  for(let i=0;i<criteria.length;i++){const s=criteria[i];const x=a.values[i],y=b.values[i]
    const missing=(v:unknown)=>v==null||v===''||(typeof v==='number'&&!Number.isFinite(v))
    if(missing(x)||missing(y)){if(missing(x)!==missing(y))return missing(x)?1:-1;continue}
    const cmp=typeof x==='number'&&typeof y==='number'?x-y:collator.compare(String(x),String(y))

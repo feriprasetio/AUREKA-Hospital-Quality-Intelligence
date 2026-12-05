@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 type WorkspaceTableViewportProps = {
   children: ReactNode
@@ -19,6 +19,8 @@ export default function WorkspaceTableViewport({
   dataFirst = false,
 }: WorkspaceTableViewportProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const viewportId = useId()
+  const hintId = useId()
   const [edges, setEdges] = useState({ left: false, right: false })
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function WorkspaceTableViewport({
     }
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     observer?.observe(viewport)
-    if (viewport.firstElementChild) observer?.observe(viewport.firstElementChild)
+    for (const child of Array.from(viewport.children)) observer?.observe(child)
     if (!observer) window.addEventListener('resize', measure)
     viewport.addEventListener('scroll', measure, { passive: true })
     measure()
@@ -54,9 +56,10 @@ export default function WorkspaceTableViewport({
       const heads = headers.every(cell => cell.colSpan === 1 && cell.rowSpan === 1)
         ? headers.map(cell => (cell.textContent || '').replace(/[↕▲▼]/g, '').trim())
         : []
-      const rows = Array.from(table.querySelectorAll('tbody > tr'))
+      const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>('tbody > tr'))
       const editable = rows.some((tr) => tr.querySelector('select, textarea, input:not([type="checkbox"])') || Array.from(tr.children).some((td, i) => i > 0 && td.querySelector('input[type="checkbox"]')))
-      if (heads.length < 2 || heads.length > 9 || editable) { if (table.getAttribute('data-ak-cards') === 'on') table.removeAttribute('data-ak-cards'); return }
+      const complexRows = rows.some(tr => Array.from(tr.cells).some(cell => cell.rowSpan > 1) || (tr.cells.length !== heads.length && !(tr.cells.length === 1 && tr.cells[0].colSpan === heads.length)))
+      if (heads.length < 2 || heads.length > 9 || editable || complexRows) { if (table.getAttribute('data-ak-cards') === 'on') table.removeAttribute('data-ak-cards'); return }
       if (table.getAttribute('data-ak-cards') !== 'on') table.setAttribute('data-ak-cards', 'on')
       const primary = heads.findIndex((h, i) => h && !table.querySelector(`tbody > tr > td:nth-child(${i + 1}) input`))
       rows.forEach((tr) => Array.from(tr.children).forEach((td, i) => {
@@ -67,16 +70,17 @@ export default function WorkspaceTableViewport({
       }))
     }
     label()
+    if (typeof MutationObserver === 'undefined') return
     const mo = new MutationObserver(() => label())
     mo.observe(table, { childList: true, subtree: true })
     return () => mo.disconnect()
   }, [children])
 
-  const scrollColumns = (direction: number) => {
+  const scrollColumns = (direction: number, boundary = false) => {
     const viewport = viewportRef.current
     if (!viewport) return
     viewport.scrollBy({
-      left: direction * Math.max(180, viewport.clientWidth * .65),
+      left: direction * (boundary ? viewport.scrollWidth : Math.max(180, viewport.clientWidth * .65)),
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.aurekaMotion==='off' ? 'instant' : 'smooth',
     })
   }
@@ -86,11 +90,12 @@ export default function WorkspaceTableViewport({
     <div className="workspaceTableFrame" data-continuum-table-frame={dataFirst||undefined}>
       {overflows && (
         <div className="workspaceTableHint" role="group" aria-label="Geser kolom">
+          <span id={hintId}>Geser untuk melihat kolom lainnya</span>
           <div>
-            <button type="button" aria-label={`Geser ${label} ke kiri`} disabled={!edges.left} onClick={() => scrollColumns(-1)}>
+            <button type="button" aria-controls={viewportId} aria-label={`Geser ${label} ke kiri`} disabled={!edges.left} onClick={() => scrollColumns(-1)}>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m11 5-5 5 5 5M6 10h9" /></svg>
             </button>
-            <button type="button" aria-label={`Geser ${label} ke kanan`} disabled={!edges.right} onClick={() => scrollColumns(1)}>
+            <button type="button" aria-controls={viewportId} aria-label={`Geser ${label} ke kanan`} disabled={!edges.right} onClick={() => scrollColumns(1)}>
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m9 5 5 5-5 5M5 10h9" /></svg>
             </button>
           </div>
@@ -98,13 +103,15 @@ export default function WorkspaceTableViewport({
       )}
       <div
         ref={viewportRef}
+        id={viewportId}
+        aria-describedby={overflows ? hintId : undefined}
         className={`${className} workspaceTableViewport`}
         style={style}
         role="region"
         aria-label={label}
         tabIndex={0}
         data-continuum-table={dataFirst||undefined}
-        onKeyDown={event=>{if(event.target!==event.currentTarget||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;if(event.key==='ArrowLeft'&&edges.left){event.preventDefault();scrollColumns(-1)}else if(event.key==='ArrowRight'&&edges.right){event.preventDefault();scrollColumns(1)}}}
+        onKeyDown={event=>{if(event.target!==event.currentTarget||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;if(event.key==='ArrowLeft'&&edges.left){event.preventDefault();scrollColumns(-1)}else if(event.key==='ArrowRight'&&edges.right){event.preventDefault();scrollColumns(1)}else if(event.key==='Home'&&edges.left){event.preventDefault();scrollColumns(-1,true)}else if(event.key==='End'&&edges.right){event.preventDefault();scrollColumns(1,true)}}}
       >
         {children}
       </div>

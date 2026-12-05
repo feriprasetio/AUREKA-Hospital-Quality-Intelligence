@@ -78,3 +78,14 @@ test('professional auth styles provide responsive layouts and visible keyboard f
   assert.match(authStyles, /prefers-reduced-motion/)
   assert.match(authStyles, /\.authArctic \.authArcticCard/)
 })
+
+
+test('authentication mutations use a synchronous lock, recover after errors, and disable editable controls',()=>{
+ assert.match(homeClient,/const beginAuth=\(\)=>\{if\(busy\|\|authInFlight.current\)return false/)
+ assert.equal((homeClient.match(/finally\{endAuth\(\)\}/g)||[]).length,6)
+ assert.match(authScreen,/className="authArcticForm" aria-busy=\{busy\}/)
+ assert.match(authScreen,/<input disabled=\{busy\} id="password"/)
+ assert.match(authScreen,/setPassword\(''\);setShowPw\(false\);setView\(l\?'signup':'login'\)/)
+ assert.match(homeClient,/Sesi atau status akun belum terverifikasi/)
+ assert.match(homeClient,/!next\?\.is_active\|\|next.must_change_password\|\|next.user_id!==user.id/)
+})

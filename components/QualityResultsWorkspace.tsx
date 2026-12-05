@@ -260,6 +260,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   useEffect(() => {
     let cancelled = false
     const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 45000)
     setLoading(true)
     setError('')
     setIndicatorData({ profiles: [], rows: [] })
@@ -327,11 +328,12 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
 
     load().catch((loadError) => {
       if (cancelled) return
-      setError(toUserFacingError(loadError, { fallback: 'Hasil audit belum dapat dimuat. Periksa koneksi dan hak akses unit.' }))
+      setError(controller.signal.aborted ? 'Pemuatan hasil audit melebihi batas waktu. Pilih unit yang lebih spesifik atau coba lagi.' : toUserFacingError(loadError, { fallback: 'Hasil audit belum dapat dimuat. Periksa koneksi dan hak akses unit.' }))
     }).finally(() => {
+      window.clearTimeout(timer)
       if (!cancelled) { setFinishedScope(scope); setLoading(false) }
     })
-    return () => { cancelled = true; controller.abort() }
+    return () => { cancelled = true; window.clearTimeout(timer); controller.abort() }
   }, [mode, roomId, year, canViewAllRooms, scope])
 
   const officialIndicatorResults = useMemo(() => calculateIndicatorResultsForProfiles(

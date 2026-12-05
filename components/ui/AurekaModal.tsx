@@ -35,6 +35,7 @@ export default function AurekaModal({
 }) {
   const [mounted, setMounted] = useState(false)
   const backdropPressed = useRef(false)
+  const rootRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const descriptionId = useId()
   const panelRef = useAccessibleDialog<HTMLDivElement>({
@@ -45,9 +46,36 @@ export default function AurekaModal({
   })
   useEffect(() => { setMounted(true) }, [])
 
+  // Follow the actually visible viewport while a virtual keyboard is open.
+  // Never replace browser pinch zoom with our own scaling.
+  useEffect(() => {
+    if (!mounted || !open) return
+    const root = rootRef.current
+    const viewport = window.visualViewport
+    if (!root || !viewport) return
+    const sync = () => {
+      if (Math.abs(viewport.scale - 1) > .01 || !Number.isFinite(viewport.height) || viewport.height <= 0) {
+        root.style.removeProperty('--ak-visible-height')
+        root.style.removeProperty('--ak-visible-top')
+        return
+      }
+      root.style.setProperty('--ak-visible-height', Math.floor(viewport.height) + 'px')
+      root.style.setProperty('--ak-visible-top', Math.max(0, Math.round(viewport.offsetTop)) + 'px')
+    }
+    sync()
+    viewport.addEventListener('resize', sync)
+    viewport.addEventListener('scroll', sync)
+    return () => {
+      viewport.removeEventListener('resize', sync)
+      viewport.removeEventListener('scroll', sync)
+      root.style.removeProperty('--ak-visible-height')
+      root.style.removeProperty('--ak-visible-top')
+    }
+  }, [mounted, open])
+
   if (!mounted || !open) return null
   return createPortal(
-    <div className="akModalRoot" role="presentation"
+    <div ref={rootRef} className="akModalRoot" role="presentation"
       onPointerDown={event => { backdropPressed.current = event.isPrimary && event.button === 0 && event.target === event.currentTarget }}
       onPointerCancel={() => { backdropPressed.current = false }}
       onClick={event => {

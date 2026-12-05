@@ -1,8 +1,10 @@
 'use client'
+import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import ClinicalEventSummary from './ClinicalEventSummary'
 import { useEffect,useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { parseCarePattern,doctorsForCarePattern,type CarePattern } from '@/lib/aureka/care-pattern-engine'
+import {readWithDeadline,ReadDeadlineError} from '@/lib/ui/read-deadline'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 const dayNames=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu']
 const fmt=(x:number|null)=>x===null?'—':x.toLocaleString('id-ID')
@@ -24,11 +26,11 @@ export default function PatientCarePatternPanel({room,year,mode}:{room:string;ye
     const scope={room:room?Number(room):null,year:Number(year),ready}
     void (async()=>{
       try{
-        const {data,error}=await aurekaSupabase.rpc('aureka_care_pattern_summary',{p_room:scope.room,p_year:scope.year,p_include_ready:scope.ready}).abortSignal(controller.signal)
+        const {data,error}=await readWithDeadline(signal=>aurekaSupabase.rpc('aureka_care_pattern_summary',{p_room:scope.room,p_year:scope.year,p_include_ready:scope.ready}).abortSignal(signal),controller.signal)
         if(error)throw error
         const parsed=parseCarePattern(data,scope)
         if(!controller.signal.aborted)setState({request,data:parsed})
-      }catch(e){if(!controller.signal.aborted)setState({request,error:toUserFacingError(e,{fallback:'Pola perawatan belum tersedia. Periksa akses dan koneksi.'})})}
+      }catch(e){if(!controller.signal.aborted)setState({request,error:e instanceof ReadDeadlineError?e.message:toUserFacingError(e,{fallback:'Pola perawatan belum tersedia. Periksa akses dan koneksi.'})})}
     })()
     return()=>controller.abort()
   },[request,room,year,ready])
@@ -57,7 +59,7 @@ export default function PatientCarePatternPanel({room,year,mode}:{room:string;ye
       <section className="prPanel"><h3>Profil menurut DPJP</h3>
         {!data.named_allowed?<p className="prEmpty">Rincian per dokter memerlukan hak akses kinerja SDM.</p>:<>
           <p>{fmt(data.attributed_records)} catatan terhubung dengan satu DPJP.</p><details className="workspaceUserHelp"><summary>Ketentuan rincian dokter</summary><p>Hanya kelompok dengan sedikitnya lima catatan relevan ditampilkan. DPJP berasal dari catatan tersimpan atau nama yang cocok secara jelas dengan daftar dokter. Nama yang tidak unik dikecualikan. Kecocokan ini bukan validasi OPPE.</p></details>
-          {doctors.length?<div className="prTableWrap"><table className="prTable"><thead><tr><th>DPJP</th>{mode==='visite'?<><th>Observasi visite</th><th>06.00–14.00</th><th>Setelah 14.00</th></>:<><th>Tanggal keluar</th><th>Jam keluar tercatat</th></>}</tr></thead><tbody>{doctors.map(d=><tr key={d.staff_id}><td>{d.name}</td>{mode==='visite'?<><td>{fmt(d.visite_n)}</td><td>{fmt(d.visit_regular)}</td><td>{fmt(d.visit_late)}</td></>:<><td>{fmt(d.discharge_n)}</td><td>{fmt(d.clock_n)}</td></>}</tr>)}</tbody></table></div>:<p className="prEmpty">Belum ada atribusi dokter yang memenuhi syarat.</p>}
+          {doctors.length?<WorkspaceTableViewport className="prTableWrap" label="Profil DPJP"><table className="prTable"><thead><tr><th>DPJP</th>{mode==='visite'?<><th>Observasi visite</th><th>06.00–14.00</th><th>Setelah 14.00</th></>:<><th>Tanggal keluar</th><th>Jam keluar tercatat</th></>}</tr></thead><tbody>{doctors.map(d=><tr key={d.staff_id}><td>{d.name}</td>{mode==='visite'?<><td>{fmt(d.visite_n)}</td><td>{fmt(d.visit_regular)}</td><td>{fmt(d.visit_late)}</td></>:<><td>{fmt(d.discharge_n)}</td><td>{fmt(d.clock_n)}</td></>}</tr>)}</tbody></table></WorkspaceTableViewport>:<p className="prEmpty">Belum ada atribusi dokter yang memenuhi syarat.</p>}
         </>}
       </section>
       <details className="workspaceUserHelp"><summary>Batas penggunaan data</summary><p>Angka dihitung per catatan logbook, bukan per pasien berbeda. Jam keluar bukan waktu keputusan pulang. Analisis ini bukan peringkat dokter dan tidak membuktikan hubungan sebab akibat. Respons visite yang belum lolos pemeriksaan tidak dihitung.</p></details>
