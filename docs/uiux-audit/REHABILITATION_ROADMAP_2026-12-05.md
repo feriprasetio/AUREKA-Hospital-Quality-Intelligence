@@ -84,3 +84,18 @@ Stage 5:
 - Staff directory: shared guard for edit/status/import; dirty-edit confirmation, disable edit fields during save, release lock in finally even when status update throws. Existing updated_at conflict checks preserved.
 - QualityWorkbookImportPanel: serialize file read/preview/mapping/commit/cancel; indicate actual stage and row range; distinguish unconfirmed commit from pre-commit failure. UnitMappedWorkbookDialog prevents dismissal during child processing and accidental backdrop close. Existing master replacement approval and server-side validation retained.
 - Additional source regression tests. This is frontend interaction protection, not server idempotency, transaction rollback or global navigation blocking. Other import dialog wrappers and module-specific forms still require targeted audit. No new PHI persistence, data writes executed, schema or formula modifications. New CI and real-device acceptance pending.
+
+
+## Stage 5 browser correction and Stage 6 increment — targeted module rehabilitation
+
+Stage 5 head afa2604dbbdb519f46c2821312b5783a0f9ff282: five of six workflows passed (including unit, regression, typecheck/build and security); Chromium failed the narrow-header brand visibility check. A later legacy max-width:380px rule hid .arcticHome. Removed it; retain real geometry check and use visible spatial theme settings for both-mode tests.
+
+Catalog, 4 Dec 2026, page 2: 14 undocumented screens, of which two (appearance settings and NARA) were excluded for private history, not demonstrated defects. Twelve other entries cover loading/geometry instability. This is a targeted increment, not new production captures of the 68 documented screens.
+
+- ICD-10 and Case Mix: HistoricalClinicalIntelligence now has a bounded read, explicit error/retry panel and shared accessible table scrolling; numeric/clinical definitions and suppression thresholds remain untouched.
+- Visite and discharge: PatientCarePatternPanel and ClinicalEventSummary use bounded reads and shared table viewport for doctor/observations; no alteration of source or clinical formulas.
+- Readmission and LOS/overview: same bounded read boundary, existing filters and scope checks retained.
+- Quality reconciliation: cancel superseded/unmounted list reads, timeout after 45s and existing retry panel; writes unaffected.
+- SPM: bound indicator/measurement/room reads after existing ensure_spm_profile setup RPC. Source integration gets a separate 30s read boundary and falls back to the existing warning, retaining standalone SPM when the integration fails. The profile setup RPC may have side effects and is intentionally not retried or timed out by the new helper. Scope/role filters remain.
+- New read-only helper and behavior tests: successful/error responses, hung transport, cancellation, late resolution and pre-aborted requests. Transport cancellation is best effort, not a database statement timeout; 45s is a UI recovery deadline, not guaranteed faster queries.
+- Earlier stage addressed ClinicalDeathAuditWorkspace and QualityResultsWorkspace; production verification still pending. Unified import stability, other special module layouts, private settings and NARA paths, actual desktop/mobile visual checks, and full catalog re-capture remain outstanding. No production reads/writes performed or permissions/database changes. Latest CI pending.
