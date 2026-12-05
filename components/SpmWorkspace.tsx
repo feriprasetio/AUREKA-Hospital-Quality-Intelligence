@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import AsyncStatePanel from '@/components/AsyncStatePanel'
@@ -151,6 +151,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const [finishedScope, setFinishedScope] = useState('')
   const loading = reading || finishedScope !== scope
   const [saving, setSaving] = useState(false)
+  const saveInFlight = useRef(false)
   const [error, setError] = useState('')
   const [sourceWarning, setSourceWarning] = useState('')
   const [notice, setNotice] = useState('')
@@ -159,8 +160,8 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   const [editNotes, setEditNotes] = useState('')
   const [configuring, setConfiguring] = useState<Indicator | null>(null)
   const [configForm, setConfigForm] = useState<Record<string, string>>({})
-  const editDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(editing),onClose:()=>{if(!saving)setEditing(null)},closeOnEscape:!saving,lockScroll:true})
-  const configDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(configuring),onClose:()=>{if(!saving)setConfiguring(null)},closeOnEscape:!saving,lockScroll:true})
+  const editDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(editing),onClose:()=>{if(!saving&&!saveInFlight.current)setEditing(null)},closeOnEscape:!saving,lockScroll:true})
+  const configDialogRef = useAccessibleDialog<HTMLFormElement>({open:Boolean(configuring),onClose:()=>{if(!saving&&!saveInFlight.current)setConfiguring(null)},closeOnEscape:!saving,lockScroll:true})
 
   const isManager = ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR'].includes(role || '')
   const fullMonitorScope = isManager || role === 'DEWAN_PENGAWAS'
@@ -417,7 +418,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   }
 
   const saveMeasurement = async () => {
-    if (!editing || saving || loading || error || !canEdit(editing)||!scheduled(editing,month)) return
+    if (!editing || saving || saveInFlight.current || loading || error || !canEdit(editing)||!scheduled(editing,month)) return
     const next: Record<string, number> = {}
     for (const key of inputKeys(editing)) {
       const value = asNumber(editValues[key])
@@ -429,7 +430,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     }
     const issue = validateMeasurement(editing, next, month)
     if (issue) { setNotice(issue); return }
-    setSaving(true)
+    saveInFlight.current = true; setSaving(true)
     setNotice('')
     try {
       const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
@@ -457,12 +458,12 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
         ? 'Akun tidak memiliki kewenangan untuk mengubah indikator SPM pada kelompok ini.'
         : 'Pengukuran belum berhasil disimpan. Periksa koneksi dan migrasi SPM.')
     } finally {
-      setSaving(false)
+      saveInFlight.current = false; setSaving(false)
     }
   }
 
   const saveAnnualMeasurements = async () => {
-    if (saving || loading || error) return
+    if (saving || saveInFlight.current || loading || error) return
     const payload: Array<Record<string, unknown>> = []
     const savedDraftKeys: string[] = []
     for (const indicator of indicators) {
@@ -491,7 +492,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       }
     }
     if (!payload.length) { setNotice('Tidak ada perubahan nilai tahunan yang perlu disimpan.'); return }
-    setSaving(true); setNotice('')
+    saveInFlight.current = true; setSaving(true); setNotice('')
     try {
       const { data: authData, error: authError } = await aurekaSupabase.auth.getUser()
       if (authError) throw authError
@@ -512,7 +513,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       await load(true)
     } catch (cause) {
       setNotice(toUserFacingError(cause, { fallback: 'Penyimpanan tahunan gagal. Periksa koneksi dan hak akses.' }))
-    } finally { setSaving(false) }
+    } finally { saveInFlight.current = false; setSaving(false) }
   }
 
   const openConfig = (indicator: Indicator) => {
@@ -538,7 +539,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
   }
 
   const saveConfig = async () => {
-    if (!configuring || !canConfigure || saving) return
+    if (!configuring || !canConfigure || saving || saveInFlight.current) return
     const multiplier = asNumber(configForm.multiplier)
     const targetValue = configForm.target_value.trim() === '' ? null : asNumber(configForm.target_value)
     if (multiplier == null || multiplier <= 0 || (configForm.target_value.trim() !== '' && targetValue == null)) {
@@ -559,7 +560,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       aggregation: configForm.aggregation,
       result_unit: configForm.result_unit.trim() || configForm.unit_of_measure.trim() || 'nilai',
     }
-    setSaving(true)
+    saveInFlight.current = true; setSaving(true)
     setNotice('')
     try {
       const { error: configError } = await q().from('spm_indicators').update({
@@ -581,7 +582,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
     } catch {
       setNotice('Konfigurasi belum dapat disimpan. Pastikan akun Admin/PMKP dan migrasi SPM aktif.')
     } finally {
-      setSaving(false)
+      saveInFlight.current = false; setSaving(false)
     }
   }
 
