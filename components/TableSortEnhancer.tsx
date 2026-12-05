@@ -26,9 +26,7 @@ function cellText(row: HTMLTableRowElement, col: number) {
 }
 
 
-function compare(a: string, b: string) {
-  const x = parseValue(a)
-  const y = parseValue(b)
+function compare(x: ReturnType<typeof parseValue>, y: ReturnType<typeof parseValue>) {
   if (!x.s && !y.s) return 0
   if (!x.s) return 1
   if (!y.s) return -1
@@ -56,17 +54,19 @@ function apply(table: HTMLTableElement) {
   if (!tbody || !sortable(table)) return
   const state = STATE.get(table)
   const rows = bodyRows(tbody)
-  if (!ORIGINAL.has(tbody) || rows.some((r) => !ORIGINAL.get(tbody)!.includes(r)) || ORIGINAL.get(tbody)!.length !== rows.length) {
+  const previous = ORIGINAL.get(tbody) || []
+  const previousSet = new Set(previous)
+  const rowSet = new Set(rows)
+  if (!ORIGINAL.has(tbody) || rows.some(r => !previousSet.has(r)) || previous.length !== rows.length) {
     // Baris baru dari React: urutan asal = urutan DOM saat ini bila belum disortir
     if (!state) ORIGINAL.set(tbody, rows)
     else {
-      const prev = ORIGINAL.get(tbody) || []
-      ORIGINAL.set(tbody, [...prev.filter((r) => rows.includes(r)), ...rows.filter((r) => !prev.includes(r))])
+      ORIGINAL.set(tbody, [...previous.filter(r => rowSet.has(r)), ...rows.filter(r => !previousSet.has(r))])
     }
   }
   const target = state
-    ? [...rows].sort((a, b) => compare(cellText(a, state.col), cellText(b, state.col)) * state.dir)
-    : ORIGINAL.get(tbody)!.filter((r) => rows.includes(r))
+    ? rows.map(row => ({row,value:parseValue(cellText(row,state.col))})).sort((a,b)=>compare(a.value,b.value)*state.dir).map(entry=>entry.row)
+    : ORIGINAL.get(tbody)!.filter(r => rowSet.has(r))
   if (target.every((r, i) => r === rows[i])) return
   applying = true
   const frag = document.createDocumentFragment()
@@ -132,7 +132,12 @@ export default function TableSortEnhancer() {
     }
     const schedule = () => { if (!raf) raf = window.requestAnimationFrame(scan) }
     scan()
-    const mo = new MutationObserver(() => { if (!applying) schedule() })
+    const affectsTable = (record: MutationRecord) => {
+      const target=record.target
+      if(target instanceof Element && target.closest('table'))return true
+      return Array.from(record.addedNodes).some(node=>node instanceof Element && (node.matches('table')||Boolean(node.querySelector('table'))))
+    }
+    const mo = new MutationObserver(records => { if (!applying && records.some(affectsTable)) schedule() })
     const root = document.querySelector('.workspaceRoot') || document.body
     mo.observe(root, { childList: true, subtree: true })
     return () => { mo.disconnect(); if (raf) window.cancelAnimationFrame(raf) }
