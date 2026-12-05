@@ -1,5 +1,6 @@
 'use client'
 import PmkpPersonalValidation from '@/components/quality/PmkpPersonalValidation'
+import {readWithDeadline} from '@/lib/ui/read-deadline'
 import {useEffect,useMemo,useState,type ReactNode} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {localDay,parsePicMonth,parseSafetySnapshot,picProgress,summarizePic,summarizeTargets,type DashboardTarget,type PicMonth,type SafetySnapshot} from '@/lib/aureka/actionable-dashboard'
@@ -22,7 +23,7 @@ const defaultPanels=options.map(x=>x[0])
 const actionFilters=[['all','Semua'],['attention','Perlu tindakan'],['unknown','Belum tersedia'],['clear','Nihil']] as const
 function useSource<T>(enabled:boolean,key:string,load:(signal:AbortSignal)=>Promise<T>):Source<T>{
  const [result,setResult]=useState<{key:string;source:Source<T>}|null>(null)
- useEffect(()=>{if(!enabled)return;const controller=new AbortController();void load(controller.signal).then(data=>{if(!controller.signal.aborted)setResult({key,source:{state:'ready',data}})}).catch(()=>{if(!controller.signal.aborted)setResult({key,source:{state:'error'}})});return()=>controller.abort()
+ useEffect(()=>{if(!enabled)return;const controller=new AbortController();void readWithDeadline(load,controller.signal).then(data=>{if(!controller.signal.aborted)setResult({key,source:{state:'ready',data}})}).catch(()=>{if(!controller.signal.aborted)setResult({key,source:{state:'error'}})});return()=>controller.abort()
  // load closes over scope encoded by key.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[enabled,key])
