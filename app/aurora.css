@@ -1923,3 +1923,18 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,but
  background:transparent!important;box-shadow:none!important;border:0!important;border-radius:6px!important;
  padding:2px 4px!important;min-height:0!important;height:auto!important;font:inherit!important;font-weight:700!important;color:inherit!important}
 html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,button[class*="SortBtn"],button[class*="sortBtn"]):hover{background:var(--aureka-control-hover,rgba(120,140,160,.12))!important}
+
+/* HP: konteks halaman (remah roti + cakupan ruangan) disusun bertumpuk selebar konten.
+   Sebelumnya anak grid jatuh ke kolom implisit (113/0/241px); dengan rel navigasi kiri,
+   remah roti tinggal 49px sehingga "Dashboard" tampil satu huruf per baris. */
+@media(max-width:720px){
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot[data-spatial-position] .spatialWorkspaceContext{grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot[data-spatial-position] .spatialWorkspaceContext>*{grid-column:1/-1!important;grid-row:auto!important;min-width:0!important;max-width:100%!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot[data-spatial-position] .spatialBreadcrumb{flex-wrap:wrap!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot[data-spatial-position] .spatialWorkspaceContext .workspaceUnitSelect{width:100%!important}
+}
+@media(max-width:720px){
+ /* Header modul di HP rata kiri dan bertumpuk (judul terpusat/bergeser pada Daftar Risiko dsb.). */
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter .workspaceModuleHeader{flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:8px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter .workspaceModuleHeader>*{width:100%!important;max-width:100%!important;margin-inline:0!important;justify-self:stretch!important}
+}
