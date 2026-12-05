@@ -38,6 +38,8 @@ let personalValidationValidated = false
 const personalValidationCalls = []
 let publicReadAttempts = 0
 let documentReadAttempts = 0
+let qrLookupAttempts = 0
+let qrSubmitUncertain = false
 let failQualityReads = false
 let failDashboardPic = false
 let failPatientReads=false
@@ -151,12 +153,16 @@ const handlePausedRequest = async ({ request, requestId }) => {
     if (url.pathname.includes('/auth/v1/token')) return await fulfill(requestId, { access_token: token, token_type: 'bearer', expires_in: 86400, refresh_token: 'isolated-ui-test', user })
     if (url.pathname.includes('/auth/v1/user')) return await fulfill(requestId, user)
     if (resource === 'aureka_public_report_link_info') {
-      if(body.p_token==='synthetic-ui-report-token')return await fulfill(requestId,{room_name:'Unit Uji'})
+      if(body.p_token==='synthetic-ui-report-token'){
+        if(++qrLookupAttempts===1)return await fulfill(requestId,{message:'Synthetic QR read failure'},503)
+        return await fulfill(requestId,{room_name:'Unit Uji'})
+      }
       return await fulfill(requestId,null)
     }
     if (resource === 'aureka_public_submit_incident') {
       assert.equal(body.p_token,'synthetic-ui-report-token')
       assert.ok(body.p_payload.A1)
+      if(qrSubmitUncertain)return await fulfill(requestId,{ok:true}) // Missing reference: not a confirmed receipt.
       return await fulfill(requestId,{ok:true,reference:'UI123456'})
     }
     if (resource === 'aureka_public_intelligence') {
@@ -583,6 +589,8 @@ try {
     assert.equal(await evaluate("Boolean(document.querySelector('.plCard form'))"),false)
     url.searchParams.set('t','synthetic-ui-report-token')
     await send('Page.navigate',{url:url.href})
+    await wait("document.querySelector('.plCard [role=alert]')")
+    await clickText('.plCard button','Coba lagi')
     await wait("document.querySelector('#pl-A1') && document.querySelector('.plHead').textContent.includes('Unit Uji')")
     await viewport(390)
     await fill('#pl-A1','Laporan uji sintetis untuk memeriksa formulir.','HTMLTextAreaElement')
@@ -597,6 +605,45 @@ try {
     await wait("document.querySelector('.plDone')?.textContent.includes('UI123456')")
     assert.equal(requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length,before+1)
     await screenshot('public-incident-confirmation-390')
+    qrSubmitUncertain=true
+    await clickText('.plDone button','Buat laporan lain')
+    await wait("document.querySelector('#pl-A1')")
+    await fill('#pl-A1','Skenario sintetis tanpa konfirmasi penerimaan.','HTMLTextAreaElement')
+    await fill('#pl-A2','2026-01-01')
+    await click('#pl-A7')
+    const unknownStart=requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length
+    await evaluate("document.querySelector('.plCard form').requestSubmit()")
+    await wait("document.querySelector('.plErr')?.textContent.includes('Status pengiriman belum dapat dipastikan')")
+    assert.equal(await evaluate("Boolean(document.querySelector('.plDone'))"),false)
+    assert.equal(await evaluate("document.querySelector('#pl-A1').value"),'Skenario sintetis tanpa konfirmasi penerimaan.')
+    assert.equal(await evaluate("document.querySelector('.plCard button[type=submit]').disabled"),true)
+    await evaluate("document.querySelector('.plCard form').requestSubmit()")
+    assert.equal(requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length,unknownStart+1)
+    await screenshot('public-incident-unconfirmed-390')
+    qrSubmitUncertain=false
+    await viewport(1366)
+  })
+  await check('auth screens preserve navigation and clear password when switching flow',async()=>{
+    await send('Page.navigate',{url:appUrl})
+    await wait("document.querySelector('button.aurekaPublicPrimary') && document.documentElement.dataset.theme==='solid'")
+    await click('button.aurekaPublicPrimary')
+    await wait("document.querySelector('#password')")
+    await viewport(320)
+    await evaluate("document.querySelector('.authArcticForm').requestSubmit()")
+    await wait("document.querySelector('.authArcticAlert[role=alert]')?.textContent.includes('Lengkapi username/email')")
+    await fill('#email',user.email)
+    await fill('#password','isolated-ui-test-only')
+    await clickText('.authArcticForgot','Lupa password?')
+    await wait("document.querySelector('#forgotEmail')")
+    await clickText('.authArcticBack','Kembali ke login')
+    await wait("document.querySelector('#password')")
+    assert.equal(await evaluate("document.querySelector('#password').value"),'')
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    await screenshot('auth-login-320')
+    await clickText('.authArcticSwitch button','Daftar akun unit')
+    await wait("document.querySelector('#signupRoom')?.options.length>1")
+    assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    await screenshot('auth-signup-320')
     await viewport(1366)
   })
   await login('ADMIN', false)
