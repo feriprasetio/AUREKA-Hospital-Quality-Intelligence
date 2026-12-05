@@ -762,9 +762,9 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
       )}
 
       {editing && typeof document !== 'undefined' && createPortal(
-        <div className="spmPortal" style={{display:'contents'}}><div className="spmWorkspace" style={{display:'contents'}}><div className="spmOverlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget)setEditing(null)}}>
-          <form ref={editDialogRef} role="dialog" aria-modal="true" aria-label="Input pengukuran SPM" tabIndex={-1} className="spmDialog" onSubmit={event => {event.preventDefault();void saveMeasurement()}}>
-            <header><div><span>Input pengukuran · {MONTHS[month-1]} {year}</span><h2>{editing.title}</h2><small>{editing.code} · {editing.group_name}</small></div><button type="button" onClick={() => setEditing(null)} aria-label="Tutup">×</button></header>
+        <div className="spmPortal" style={{display:'contents'}}><div className="spmWorkspace" style={{display:'contents'}}><div className="spmOverlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget&&!saving&&!saveInFlight.current)setEditing(null)}}>
+          <form ref={editDialogRef} role="dialog" aria-busy={saving} aria-modal="true" aria-label="Input pengukuran SPM" tabIndex={-1} className="spmDialog" onSubmit={event => {event.preventDefault();void saveMeasurement()}}>
+            <header><div><span>Input pengukuran · {MONTHS[month-1]} {year}</span><h2>{editing.title}</h2><small>{editing.code} · {editing.group_name}</small></div><button type="button" disabled={saving} onClick={() => {if(!saveInFlight.current)setEditing(null)}} aria-label="Tutup">×</button></header>
             {editing.source_mode==='quality_denominator_linked' ? <>
               <div className="spmLinkedBox">
                 <span>Denominator otomatis dari Indikator Mutu</span>
@@ -772,7 +772,7 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
                 <small>Jumlah catatan rawat inap siap ditinjau atau tervalidasi, bukan jumlah pasien berbeda.</small>
               </div>
               <label className="spmField">Jumlah pasien yang tidak mengalami kejadian jatuh yang berakibat kecacatan atau kematian (numerator)
-                <input type="number" min="0" step="1" value={editValues.numerator ?? ''} onChange={event => setEditValues(current => ({...current,numerator:event.target.value}))} required />
+                <input disabled={saving} type="number" min="0" step="1" value={editValues.numerator ?? ''} onChange={event => setEditValues(current => ({...current,numerator:event.target.value}))} required />
               </label>
               <p className="spmHelp">Isi pembilang secara manual. Penyebut sementara berasal dari catatan rawat inap pada Indikator Mutu dan perlu diperiksa terhadap jumlah pasien berbeda. Pembilang tidak boleh melebihi penyebut.</p>
             </> : <>
@@ -783,55 +783,56 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
                   : key==='respondents' ? editing.denominator_definition || 'Jumlah responden'
                   : editing.numerator_definition || 'Nilai capaian'
                 return <label key={key} className="spmField">{label}
-                  <input type="number" min="0" step="any" value={editValues[key] ?? ''} onChange={event => setEditValues(current => ({...current,[key]:event.target.value}))} required />
+                  <input disabled={saving} type="number" min="0" step="any" value={editValues[key] ?? ''} onChange={event => setEditValues(current => ({...current,[key]:event.target.value}))} required />
                 </label>
               })}
               {editing.calculation_config?.method==='score_to_percent'&&<p className="spmHelp">Skor rerata dikonversi menjadi persentase berdasarkan skala maksimum {editing.calculation_config?.scale_max ?? 4}. Jumlah responden digunakan untuk agregasi berbobot.</p>}
             </>}
             <label className="spmField">Catatan / bukti pengukuran
-              <textarea value={editNotes} rows={3} onChange={event => setEditNotes(event.target.value)} placeholder="Catatan sumber data, penjelasan, atau referensi dokumen..." />
+              <textarea disabled={saving} value={editNotes} rows={3} onChange={event => setEditNotes(event.target.value)} placeholder="Catatan sumber data, penjelasan, atau referensi dokumen..." />
             </label>
+            {saving&&<p role="status">Menyimpan perubahan. Jangan tutup formulir.</p>}
             {notice && <p className="spmDialogNotice" role="alert">{notice}</p>}
-            <footer><button type="button" className="spmSecondary" onClick={() => setEditing(null)}>Batal</button><button type="submit" className="spmPrimary" disabled={saving}>{saving?'Menyimpan...':'Simpan pengukuran'}</button></footer>
+            <footer><button type="button" className="spmSecondary" disabled={saving} onClick={() => {if(!saveInFlight.current)setEditing(null)}}>Batal</button><button type="submit" className="spmPrimary" disabled={saving}>{saving?'Menyimpan...':'Simpan pengukuran'}</button></footer>
           </form>
         </div></div></div>,document.body
       )}
 
       {configuring && typeof document !== 'undefined' && createPortal(
-        <div className="spmPortal" style={{display:'contents'}}><div className="spmWorkspace" style={{display:'contents'}}><div className="spmOverlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget)setConfiguring(null)}}>
-          <form ref={configDialogRef} role="dialog" aria-modal="true" aria-label="Konfigurasi indikator SPM" tabIndex={-1} className="spmDialog spmConfigDialog" onSubmit={event => {event.preventDefault();void saveConfig()}}>
-            <header><div><span>Konfigurasi perhitungan</span><h2>{configuring.title}</h2><small>{configuring.code} · perubahan dicatat dalam audit log</small></div><button type="button" onClick={() => setConfiguring(null)} aria-label="Tutup">×</button></header>
+        <div className="spmPortal" style={{display:'contents'}}><div className="spmWorkspace" style={{display:'contents'}}><div className="spmOverlay" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget&&!saving&&!saveInFlight.current)setConfiguring(null)}}>
+          <form ref={configDialogRef} role="dialog" aria-busy={saving} aria-modal="true" aria-label="Konfigurasi indikator SPM" tabIndex={-1} className="spmDialog spmConfigDialog" onSubmit={event => {event.preventDefault();void saveConfig()}}>
+            <header><div><span>Konfigurasi perhitungan</span><h2>{configuring.title}</h2><small>{configuring.code} · perubahan dicatat dalam audit log</small></div><button type="button" disabled={saving} onClick={() => {if(!saveInFlight.current)setConfiguring(null)}} aria-label="Tutup">×</button></header>
             {configuring.source_mode!=='standalone' && <div className="spmLockedBox">Sumber data indikator ini dikunci sesuai integrasi mutu yang telah ditetapkan. Target dan pengali tetap dapat disesuaikan oleh Admin/PMKP.</div>}
             <div className="spmConfigGrid">
-              <label className="spmField">Frekuensi pelaporan<select value={configForm.reporting_months} onChange={event=>setConfigForm(current=>({...current,reporting_months:event.target.value}))}><option value="unknown">Perlu konfirmasi</option><option value="">Tidak wajib</option>{SPM_REPORTING_PRESETS.map(p=><option key={p.label} value={p.months.join(',')}>{p.label}</option>)}{configForm.reporting_months!=='unknown'&&configForm.reporting_months!==''&&!SPM_REPORTING_PRESETS.some(p=>p.months.join(',')===configForm.reporting_months)&&<option value={configForm.reporting_months}>Jadwal khusus ({configForm.reporting_months})</option>}</select></label>
-              {configuring.group_name!=='Instalasi Rawat Inap' && <label className="spmField">Unit penanggung jawab<select value={configForm.owner_room_id} onChange={event=>setConfigForm(current=>({...current,owner_room_id:event.target.value}))}><option value="">Belum ditetapkan</option>{rooms.map(room=><option key={room.id} value={room.id}>{room.name}</option>)}</select></label>}
+              <label className="spmField">Frekuensi pelaporan<select disabled={saving} value={configForm.reporting_months} onChange={event=>setConfigForm(current=>({...current,reporting_months:event.target.value}))}><option value="unknown">Perlu konfirmasi</option><option value="">Tidak wajib</option>{SPM_REPORTING_PRESETS.map(p=><option key={p.label} value={p.months.join(',')}>{p.label}</option>)}{configForm.reporting_months!=='unknown'&&configForm.reporting_months!==''&&!SPM_REPORTING_PRESETS.some(p=>p.months.join(',')===configForm.reporting_months)&&<option value={configForm.reporting_months}>Jadwal khusus ({configForm.reporting_months})</option>}</select></label>
+              {configuring.group_name!=='Instalasi Rawat Inap' && <label className="spmField">Unit penanggung jawab<select disabled={saving} value={configForm.owner_room_id} onChange={event=>setConfigForm(current=>({...current,owner_room_id:event.target.value}))}><option value="">Belum ditetapkan</option>{rooms.map(room=><option key={room.id} value={room.id}>{room.name}</option>)}</select></label>}
               <label className="spmField">Metode perhitungan
                 <select value={configForm.method} disabled={configuring.source_mode!=='standalone'} onChange={event => setConfigForm(current => ({...current,method:event.target.value}))}>
                   {METHODS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </select>
               </label>
               <label className="spmField">Operator target
-                <select value={configForm.target_operator} onChange={event => setConfigForm(current => ({...current,target_operator:event.target.value}))}>
+                <select disabled={saving} value={configForm.target_operator} onChange={event => setConfigForm(current => ({...current,target_operator:event.target.value}))}>
                   {['=','≥','>','≤','<'].map(op => <option key={op} value={op}>{op}</option>)}
                 </select>
               </label>
               <label className="spmField">Nilai target
-                <input type="number" step="any" value={configForm.target_value} onChange={event => setConfigForm(current => ({...current,target_value:event.target.value}))} />
+                <input disabled={saving} type="number" step="any" value={configForm.target_value} onChange={event => setConfigForm(current => ({...current,target_value:event.target.value}))} />
               </label>
               <label className="spmField">Pengali hasil
-                <input type="number" min="0.000001" step="any" value={configForm.multiplier} onChange={event => setConfigForm(current => ({...current,multiplier:event.target.value}))} />
+                <input disabled={saving} type="number" min="0.000001" step="any" value={configForm.multiplier} onChange={event => setConfigForm(current => ({...current,multiplier:event.target.value}))} />
               </label>
               <label className="spmField">Skala maksimum (skor)
-                <input type="number" min="0.000001" step="any" value={configForm.scale_max} onChange={event => setConfigForm(current => ({...current,scale_max:event.target.value}))} />
+                <input disabled={saving} type="number" min="0.000001" step="any" value={configForm.scale_max} onChange={event => setConfigForm(current => ({...current,scale_max:event.target.value}))} />
               </label>
               <label className="spmField">Satuan hasil
-                <input value={configForm.result_unit} onChange={event => setConfigForm(current => ({...current,result_unit:event.target.value}))} />
+                <input disabled={saving} value={configForm.result_unit} onChange={event => setConfigForm(current => ({...current,result_unit:event.target.value}))} />
               </label>
               <label className="spmField">Satuan indikator
-                <input value={configForm.unit_of_measure} onChange={event => setConfigForm(current => ({...current,unit_of_measure:event.target.value}))} />
+                <input disabled={saving} value={configForm.unit_of_measure} onChange={event => setConfigForm(current => ({...current,unit_of_measure:event.target.value}))} />
               </label>
               <label className="spmField">Agregasi tahunan
-                <select value={configForm.aggregation} onChange={event => setConfigForm(current => ({...current,aggregation:event.target.value}))}>
+                <select disabled={saving} value={configForm.aggregation} onChange={event => setConfigForm(current => ({...current,aggregation:event.target.value}))}>
                   <option value="weighted_ratio">Rasio berbobot (ΣN / ΣD)</option>
                   <option value="weighted_mean">Rerata berbobot responden</option>
                   <option value="monthly_average">Rerata capaian bulanan</option>
@@ -840,17 +841,18 @@ export default function SpmWorkspace({ role, currentRoomId, dataFirst=false }: {
               </label>
             </div>
             <label className="spmField">Tampilan target
-              <input value={configForm.target_text} onChange={event => setConfigForm(current => ({...current,target_text:event.target.value}))} placeholder="Contoh: ≥ 80%" />
+              <input disabled={saving} value={configForm.target_text} onChange={event => setConfigForm(current => ({...current,target_text:event.target.value}))} placeholder="Contoh: ≥ 80%" />
             </label>
             <label className="spmField">Definisi numerator
-              <textarea rows={2} value={configForm.numerator_definition} onChange={event => setConfigForm(current => ({...current,numerator_definition:event.target.value}))} />
+              <textarea disabled={saving} rows={2} value={configForm.numerator_definition} onChange={event => setConfigForm(current => ({...current,numerator_definition:event.target.value}))} />
             </label>
             <label className="spmField">Definisi denominator
-              <textarea rows={2} value={configForm.denominator_definition} onChange={event => setConfigForm(current => ({...current,denominator_definition:event.target.value}))} />
+              <textarea disabled={saving} rows={2} value={configForm.denominator_definition} onChange={event => setConfigForm(current => ({...current,denominator_definition:event.target.value}))} />
             </label>
             <p className="spmHelp">Formula dijalankan oleh mesin perhitungan AUREKA dengan metode terstruktur. Kode ekspresi bebas tidak dieksekusi untuk mencegah formula yang tidak aman atau tidak dapat direproduksi.</p>
+            {saving&&<p role="status">Menyimpan perubahan. Jangan tutup formulir.</p>}
             {notice && <p className="spmDialogNotice" role="alert">{notice}</p>}
-            <footer><button type="button" className="spmSecondary" onClick={() => setConfiguring(null)}>Batal</button><button type="submit" className="spmPrimary" disabled={saving}>{saving?'Menyimpan...':'Simpan konfigurasi'}</button></footer>
+            <footer><button type="button" className="spmSecondary" disabled={saving} onClick={() => {if(!saveInFlight.current)setConfiguring(null)}}>Batal</button><button type="submit" className="spmPrimary" disabled={saving}>{saving?'Menyimpan...':'Simpan konfigurasi'}</button></footer>
           </form>
         </div></div></div>,document.body
       )}
