@@ -189,7 +189,7 @@ const clockPair = (value: string) => {
 }
 
 export default function QualityWorkbookImportPanel({
-  roomId, roomName, year, importerKey, role, activeProfiles, onImported, dataOnly = false, profilesOnly = false, initialFile = null, onStandardWorkbook,
+  roomId, roomName, year, importerKey, role, activeProfiles, onImported, dataOnly = false, profilesOnly = false, initialFile = null, onStandardWorkbook, onBusyChange,
 }: {
   roomId: number
   roomName: string
@@ -202,6 +202,7 @@ export default function QualityWorkbookImportPanel({
   profilesOnly?: boolean
   onStandardWorkbook?: (file: File) => void
   initialFile?: File | null
+  onBusyChange?: (value: boolean) => void
 }) {
   const workbookRef = useRef<any>(null)
   const fileRef = useRef<File | null>(null)
@@ -228,6 +229,14 @@ export default function QualityWorkbookImportPanel({
   const [prepared, setPreview] = useState<Preview | null>(null)
   const preview = prepared?.master === activeProfiles ? prepared : null
   const [busy, setBusy] = useState(false)
+  const operationInFlight = useRef(false)
+  const [operationStatus, setOperationStatus] = useState('')
+  const beginOperation = (status: string) => {
+    if (operationInFlight.current) return false
+    operationInFlight.current = true; setBusy(true); setOperationStatus(status); onBusyChange?.(true)
+    return true
+  }
+  const endOperation = () => { operationInFlight.current = false; setBusy(false); setOperationStatus(''); onBusyChange?.(false) }
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [sourceNotes, setSourceNotes] = useState<string[]>([])
@@ -463,9 +472,9 @@ export default function QualityWorkbookImportPanel({
   // instance. Files remain in browser memory until the user validates/commits.
   useEffect(() => {
     if (!initialFile || lastInitialFile.current === initialFile) return
+    if (!beginOperation('Membaca workbook…')) return
     lastInitialFile.current = initialFile
-    setBusy(true)
-    void inspect(initialFile).finally(() => setBusy(false))
+    void inspect(initialFile).finally(endOperation)
     // The parent remounts this importer when room/year/workbook changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFile])
@@ -518,15 +527,15 @@ export default function QualityWorkbookImportPanel({
   }
 
   async function saveSelectedMappings() {
-    if (busy) return
-    setBusy(true); setError(''); setNotice('')
+    if (busy || !beginOperation('Menyimpan pemetaan kolom…')) return
+    setError(''); setNotice('')
     try {
       const saved = await persistMappings(activeProfiles)
       if (!saved) throw new Error('Tautkan minimal satu kolom sebelum menyimpan.')
       setNotice(saved.toLocaleString('id-ID') + ' tautan kolom tersimpan.')
     } catch (cause) {
       setError(toUserFacingError(cause, { fallback: 'Tautan kolom belum dapat disimpan.' }))
-    } finally { setBusy(false) }
+    } finally { endOperation() }
   }
 
   const buildPreview = async () => {
@@ -896,8 +905,10 @@ export default function QualityWorkbookImportPanel({
     if (importMode !== 'data_only' && !roleCanImportProfiles) { setError('Hanya Superadmin yang dapat mengimpor profil indikator.'); return }
     if (importMode !== 'profiles_only' && !preview.rows.length) { setError('Belum ada record valid untuk diimpor.'); return }
     if (!fileHash) { setError('Hash workbook belum tersedia; unggah ulang berkas.'); return }
-    setBusy(true); setError(''); setNotice(''); setBatchId('')
+    if (!beginOperation('Menyiapkan batch impor…')) return
+    setError(''); setNotice(''); setBatchId('')
     let createdBatch = ''
+    let commitStarted = false
     try {
       const { data: created, error: createError } = await q().rpc('create_quality_import_batch', {
         p_room_id: roomId, p_profile_year: year, p_importer_key: importerKey,
@@ -912,20 +923,25 @@ export default function QualityWorkbookImportPanel({
       setBatchId(createdBatch)
       for (let index = 0; index < preview.rows.length; index += 200) {
         const chunk = preview.rows.slice(index, index + 200)
+        setOperationStatus('Menyiapkan baris '+(index+1)+'–'+Math.min(index+200,preview.rows.length)+' dari '+preview.rows.length+'…')
         const { error: stageError } = await q().rpc('stage_quality_import_batch_rows', {
           p_batch_id: createdBatch, p_rows: chunk,
         })
         if (stageError) throw stageError
       }
+      setOperationStatus('Memvalidasi batch di server…')
       const { data: validation, error: validationError } = await q().rpc('validate_quality_import_batch', { p_batch_id: createdBatch })
       if (validationError) throw validationError
       if (validation?.status !== 'validated') throw new Error('Server belum menyatakan batch lolos validasi.')
+      setOperationStatus('Menyimpan batch di server…')
+      commitStarted = true
       const { data: committed, error: commitError } = await q().rpc('commit_quality_import_batch', { p_batch_id: createdBatch })
       if (commitError) throw commitError
       if (committed?.status !== 'committed') throw new Error('Server belum menyatakan batch berhasil di-commit.')
 
       let mappingSaved = 0
       if (canSaveMappings && importMode !== 'profiles_only') {
+        setOperationStatus('Menyimpan pemetaan kolom…')
         try { mappingSaved = await persistMappings(importMode === 'data_only' ? activeProfiles : preview.profiles) }
         catch (cause) { setError('Data sudah tersimpan. Tautan belum tersimpan: ' + toUserFacingError(cause)) }
       }
@@ -942,15 +958,15 @@ export default function QualityWorkbookImportPanel({
       setFileHash('')
       onImported()
     } catch (cause) {
-      setError(toUserFacingError(cause, { fallback: 'Impor belum selesai. Batch staging dipertahankan untuk pemeriksaan; tidak ada commit parsial.' }))
+      setError((commitStarted ? 'Status commit belum dapat dikonfirmasi. Periksa riwayat batch sebelum mengulang impor. ' : 'Batch belum mencapai tahap commit. ') + toUserFacingError(cause, { fallback: 'Impor belum selesai. Periksa batch dan koneksi.' }))
     } finally {
-      setBusy(false)
+      endOperation()
     }
   }
 
   const cancelBatch = async () => {
-    if (!batchId) return
-    setBusy(true); setError('')
+    if (!batchId || busy || !beginOperation('Membatalkan batch staging…')) return
+    setError('')
     try {
       const { error: rpcError } = await q().rpc('cancel_quality_import_batch', { p_batch_id: batchId })
       if (rpcError) throw rpcError
@@ -958,18 +974,17 @@ export default function QualityWorkbookImportPanel({
       setBatchId('')
     } catch (cause) {
       setError(toUserFacingError(cause, { fallback: 'Batch tidak dapat dibatalkan.' }))
-    } finally { setBusy(false) }
+    } finally { endOperation() }
   }
 
   const previewWorkbook = async () => {
-    if (busy) return
-    setBusy(true)
+    if (busy || !beginOperation('Membuat pratinjau…')) return
     try {
       await buildPreview()
     } catch (cause) {
       setError(toUserFacingError(cause, { fallback: 'Pratinjau gagal dibuat. Periksa workbook yang dipilih.' }))
     } finally {
-      setBusy(false)
+      endOperation()
     }
   }
 
@@ -1008,7 +1023,7 @@ export default function QualityWorkbookImportPanel({
         </select>
       </label>}
       <label style={fieldStyle}>{profilesOnly ? 'Workbook profil (.xlsx)' : dataOnly ? 'Workbook logbook (.xlsx)' : 'Workbook .xlsx'}
-        <input type="file" accept=".xlsx" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) { setBusy(true); void inspect(file).finally(() => setBusy(false)) }; event.currentTarget.value = '' }} style={{ ...selectStyle, padding: '6px 8px' }}/>
+        <input type="file" accept=".xlsx" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file && beginOperation('Membaca workbook…')) { void inspect(file).finally(endOperation) }; event.currentTarget.value = '' }} style={{ ...selectStyle, padding: '6px 8px' }}/>
       </label>
     </div>
     {busy && <p className="qwiHint" role="status">Memproses workbook…</p>}
@@ -1042,6 +1057,7 @@ export default function QualityWorkbookImportPanel({
       {preview.issues.slice(0, 100).map((issue,index)=><div key={index} style={{ padding: '5px 0', borderBottom: '1px solid #f5e9e6', fontSize: 11, color: '#7f5049' }}>{issue.sheet} · baris {issue.row || '-'} · {issue.field}: {issue.message}</div>)}
       {preview.issues.length>100&&<div style={{ marginTop: 6, fontSize: 11, color: '#92584e' }}>Menampilkan 100 masalah pertama dari {preview.issues.length}.</div>}
     </div> : null}
+    {busy && <div role="status" aria-live="polite" className="qwiHint">{operationStatus} Jangan tutup halaman saat proses berlangsung.</div>}
     {error && <div role="alert" style={{ padding: 10, borderRadius: 8, background: '#fff0ee', border: '1px solid #efd0ca', color: '#93463d', fontSize: 11 }}>{error}</div>}
     {notice && <div role="status" style={{ padding: 10, borderRadius: 8, background: '#eef7f2', border: '1px solid #d4e9dc', color: '#3c7253', fontSize: 11 }}>{notice}</div>}
     {importMode !== 'data_only' && !!preview?.profiles.length &&
