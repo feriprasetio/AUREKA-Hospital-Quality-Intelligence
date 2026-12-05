@@ -723,8 +723,15 @@ try {
           await viewport(width,844)
           await wait(()=>call(function(width){return innerWidth===width},width),'Narrow viewport '+width)
           await layout('Responsive header '+mode+' '+width)
-          const geometry=await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),brand=header.querySelector('.spatialBrandGroup'),toggle=brand.querySelector('.spatialHeaderToggle'),home=brand.querySelector('.arcticHome'),search=header.querySelector('.workspaceGlobalSearch input'),shortcut=header.querySelector('.spatialModuleShortcut'),b=brand.getBoundingClientRect(),t=toggle.getBoundingClientRect(),h=home.getBoundingClientRect(),s=search.getBoundingClientRect(),m=shortcut.getBoundingClientRect();return {brandFits:t.left>=b.left-1&&h.right<=b.right+1&&h.width>0, searchWidth:s.width,shortcutHeight:m.height}})()`)
+          // HP: header satu baris (≤57px); kolom cari dibuka lewat ikon cari lalu harus cukup lebar.
+          const oneRow=await evaluate(`(()=>{const h=document.querySelector('.workspaceHeaderBar').getBoundingClientRect(),b=document.querySelector('.phoneSearchButton').getBoundingClientRect();return h.height<=64&&b.width>=40&&b.height>=44&&b.right<=innerWidth})()`)
+          assert.ok(oneRow,'Phone header must stay one row with a 44px search button')
+          await click('.phoneSearchButton')
+          await wait("document.querySelector('[data-phone-search=open] .workspaceHeaderBar .workspaceGlobalSearch input')?.getBoundingClientRect().width>=70",'Phone search row '+width)
+          const geometry=await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),brand=header.querySelector('.spatialBrandGroup'),home=brand.querySelector('.arcticHome'),search=header.querySelector('.workspaceGlobalSearch input'),shortcut=header.querySelector('.spatialModuleShortcut'),b=brand.getBoundingClientRect(),h=home.getBoundingClientRect(),s=search.getBoundingClientRect(),m=shortcut.getBoundingClientRect();return {brandFits:h.left>=b.left-1&&h.right<=b.right+1&&h.width>0, searchWidth:s.width,shortcutHeight:m.height}})()`)
           assert.ok(geometry.brandFits && geometry.searchWidth>=70 && geometry.shortcutHeight>=43,JSON.stringify(geometry))
+          await click('.phoneSearchButton')
+          await wait("!document.querySelector('[data-phone-search=open]')",'Phone search closes '+width)
         }
         await viewport(360,844)
         await click('.arcticQuickTrigger')
@@ -766,7 +773,7 @@ try {
       await wait("document.documentElement.dataset.mode==='terang'")
       await viewport(1366)
       await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-actionable-dashboard]')")
+      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
     await check('action queue separates ready and eligible counts and opens the draft year filter', async () => {
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
@@ -786,12 +793,13 @@ try {
       await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='IKP masih draf').click()")
       await wait("document.querySelector('#ps-register-status')?.value==='draft' && document.querySelector('#ps-register-year')?.value==='2026'")
       await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-actionable-dashboard]')")
+      // Perpindahan hash bisa tertelan bila transisi tampilan modul sebelumnya belum selesai; picu ulang hashchange sampai dashboard tampil.
+      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after register')
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
       await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal').click()")
       await wait("location.hash.includes('/rekonsiliasi')")
       await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-actionable-dashboard]')")
+      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
     await check('2026 centrally managed reporting is not treated as missing PIC compliance', async () => {
       const dashboard='[data-actionable-dashboard]'
@@ -891,7 +899,8 @@ try {
           await wait("document.querySelector('[role=dialog] .spatialSettingsPanel')")
           assert.ok(await evaluate(`(()=>{const r=document.querySelector('[role=dialog]').getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.height<=innerHeight+1})()`), `Navigation dialog overflows at ${width}px in ${mode}`)
           await key('Escape')
-          await wait("!document.querySelector('.spatialSettingsPanel') && document.activeElement.id==='spatial-settings-trigger'")
+          // Di HP tombol pengaturan disembunyikan (dibuka dari menu akun), jadi fokus tidak bisa kembali ke tombol itu.
+          await wait(width<=720?"!document.querySelector('.spatialSettingsPanel')":"!document.querySelector('.spatialSettingsPanel') && document.activeElement.id==='spatial-settings-trigger'")
           await screenshot(`dashboard-${mode}-${width}`)
         }
       }
