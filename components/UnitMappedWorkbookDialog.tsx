@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import { useRef, useState, type ComponentProps } from 'react'
 import AurekaModal from '@/components/ui/AurekaModal'
 import QualityWorkbookImportSidebar from '@/components/quality/QualityWorkbookImportSidebar'
 import QualityWorkbookImportPanel from '@/components/QualityWorkbookImportPanel'
@@ -31,13 +31,17 @@ const PRESENTATION = `
 export default function UnitMappedWorkbookDialog({
   open, roomId, roomName, year, role, activeProfiles, onClose, onImported,
 }: Props) {
+  const [busy,setBusy]=useState(false)
+  const busyRef=useRef(false)
   const label = roomId === 8 ? 'Hemodialisa' : 'Radiologi'
   return <AurekaModal
     open={open}
     title={'Unggah workbook ' + label}
     subtitle={roomName + ' · ' + year + ' · pemetaan terarah'}
     size="xl"
-    onClose={onClose}
+    closeDisabled={busy}
+    closeOnBackdrop={false}
+    onClose={()=>{if(!busyRef.current)onClose()}}
   >
     <style>{PRESENTATION}</style>
     <div className="episodeWorkbook qiuBody qimuMappedLayout">
@@ -52,6 +56,7 @@ export default function UnitMappedWorkbookDialog({
           role={role}
           activeProfiles={activeProfiles}
           dataOnly
+          onBusyChange={value=>{busyRef.current=value;setBusy(value)}}
           onImported={onImported}
         />
       </div>
