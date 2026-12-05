@@ -39,7 +39,8 @@ test('new SPO, Secretariat and certificate flows do not upload binary objects', 
 })
 test('local reader never transfers File, Blob or binary to Supabase', () => {
   const source = read('lib/aureka/local-documents.ts')
-  assert.match(source, /readLocalDocument\(file: File\)/)
+  // Parameter opsi (mis. requireCompletePdfText) boleh ditambahkan; yang dijaga: input tetap File lokal.
+  assert.match(source, /readLocalDocument\(file: File[,)]/)
   assert.match(source, /makeStructuredDocx\(/)
   assert.doesNotMatch(source, /supabase|fetch\(/i)
 })
