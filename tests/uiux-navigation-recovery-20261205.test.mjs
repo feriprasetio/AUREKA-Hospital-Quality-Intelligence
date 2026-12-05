@@ -44,3 +44,20 @@ test('workspace recovery retains cancellation and retry controls',()=>{
   assert.match(results,/clearTimeout\(timer\)/)
   assert.match(results,/Pemuatan hasil audit melebihi batas waktu/)
 })
+
+
+test('shared UI exposes visible navigation and reachable overflowing options',()=>{
+  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
+  const nav=read('components/navigation/UnifiedModuleNavigation.tsx')
+  const quick=read('components/navigation/ArcticQuickNavigation.tsx')
+  const home=read('components/HomeClient.tsx')
+  const css=read('app/aureka-navigation-pill.css')
+  assert.match(quick,/<span>Cari modul<\/span>/)
+  assert.match(nav,/edges.left \|\| edges.right/)
+  assert.match(nav,/disabled=\{!edges.left\}/)
+  assert.match(nav,/disabled=\{!edges.right\}/)
+  assert.match(nav,/prefers-reduced-motion: reduce/)
+  assert.match(css,/\.workspacePillScrollControls > button \{ min-width: 44px; min-height: 44px; \}/)
+  assert.match(home,/breadcrumbParentLabel!==currentContainer/)
+  assert.match(home,/<strong aria-current="page">\{currentContainer\}/)
+})
