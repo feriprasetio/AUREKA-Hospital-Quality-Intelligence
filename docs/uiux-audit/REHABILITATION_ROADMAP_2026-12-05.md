@@ -1,0 +1,39 @@
+# AUREKA UI/UX Rehabilitation — roadmap and acceptance ledger
+
+Baseline: catalogue desktop 4 December 2026, 68 captured screens plus 14 unverified routes; source baseline f749a0398bd64dca392095d572701ea1e89416a0. Do not publish clinical screenshots, identifiers or private conversations. The catalogue is visual evidence, not proof of clinical data completeness.
+
+## Release increments
+
+| Stage | Scope | User-visible acceptance gate |
+| --- | --- | --- |
+| 1 — Shared UI & navigation | Sidebar, header, module search, breadcrumbs, contextual tabs, loading feedback | Clear active destination; visible module search; long labels readable; overflow controls operable; no route or access regression |
+| 2 — Responsive/accessibility | Desktop, tablet, phone, dark mode, text size, keyboard and focus | 360/390/768/1280/1366/1920 px, both modes, enlarged text, no unintended document overflow, touch targets 44px |
+| 3 — Dashboard & visualization | Dashboard, analytics, KPI, charts, period filters | Meaningful priorities and drill-down; zero distinguished from unavailable; existing formulas and units retained |
+| 4 — Tables/data management | Tables, filtering, sorting, pagination, exports | Clear headings, readable columns, accessible scrolling, complete totals and export parity |
+| 5 — Forms/workflows | Dialogs, imports, validation, editing, save/retry | Labels, safe confirmations, clear errors, no accidental duplicate writes or loss of input |
+| 6 — Module rehabilitation | Every public/internal catalogue screen and uncaptured destination | Screen-by-screen route, layout and interaction evidence; verify each role and unit scope |
+| 7 — Performance/reliability | Request cancellation, timeout, loading, error, query profiling | No indefinite spinner; explicit failure and safe retry; representative latency and no stale scope; prioritize known blockers throughout earlier stages |
+| 8 — Public/auth | Landing, login, registration, reset, incident reporting, verification | Working public routes, safe error messages and approved public aggregates only |
+| 9 — Final QA/release | All flows, devices, themes, roles, data contracts | CI, build, visual UAT, authorization negative cases, deployed SHA and rollback evidence |
+
+## Stage 1 increment, PR #748
+
+- Maintain the existing Arktik theme, surface ownership, canonical module registry, permissions, clinical calculations and database.
+- Distinguish module search from data search with an explicit visible label, icon and keyboard shortcut; support common hospital abbreviations using authorized metadata only.
+- Improve sidebar child typography, wrapping, target height, focus and active marker; remove duplicate breadcrumb text and mark current location.
+- Strengthen contextual tab active marker; provide left/right controls only for overflowing strips, respect motion preference, retain keyboard operation.
+- Previous recovery increment in this PR adds cancellation, timeout, retry and paginated candidate display for clinical/death audit, results timeout and slow-loading guidance.
+- Previous CI: 1220 passing and one failing source-contract assertion (filter moved to helper). Updated the assertion to require use of the helper and its planned-destination exclusion, with behavioral tests for unauthorized and planned destinations. New head CI and actual browser acceptance are separate and still require evidence.
+
+## Stage 1 manual verification checklist
+
+- [ ] Desktop/tablet/phone: header label and data search remain readable; no horizontal document overflow, including 360px with search text entered.
+- [ ] All eight category groups: active item, expanded/collapsed behavior, long label wrap, keyboard focus, no unreachable module.
+- [ ] Contextual tabs: selected route, both levels, overflow at 360/768px, scroll controls, disabled endpoints, reduced motion, no clipped focus.
+- [ ] Breadcrumb: Dashboard has no duplicate label; other pages show current location.
+- [ ] Module search: PMKP/SDM/IHT and keyboard arrows; only authorized destinations; no patient records.
+- [ ] Switch scope, role, back/forward, deep link and reload: preserve authorized route semantics, no stale data.
+- [ ] Both Arktik modes, compact/comfortable/spacious density, large text.
+- [ ] CI, TypeScript, build, isolated browser and owner acceptance. Record exact head/deployed SHA before declaring release accepted.
+
+No schema, RLS, clinical formula or production records changed in this increment. No claim of full visual or production acceptance until evidence is recorded. Known unresolved routes include Case Mix, Visite Dokter, SPM, reconciliation, clinical/death audit and results; timeout recovery is not proof of query performance repair.
