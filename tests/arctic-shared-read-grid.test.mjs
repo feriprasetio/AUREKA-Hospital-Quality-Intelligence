@@ -57,3 +57,20 @@ test('shared read grid exposes a bounded pager and clears search without alterin
  assert.match(viewport,/event.key==='End'&&edges.right/)
  assert.match(css,/\.workspaceTableHint button \{ width: 44px; height: 44px; min-height: 44px;/)
 })
+
+
+test('sort projection evaluates each selected column once per row and preserves stable ordering',()=>{
+ const rows=Array.from({length:2000},(_,id)=>Object.freeze({id,value:id%13===0?null:(id*37)%29,group:id%3}))
+ let valueReads=0,groupReads=0
+ const columns=[{id:'value',label:'Nilai',value:r=>{valueReads++;return r.value}},{id:'group',label:'Kelompok',value:r=>{groupReads++;return r.group}}]
+ const expected=[...rows].sort((a,b)=>{
+   if(a.value===null||b.value===null){if(a.value!==b.value)return a.value===null?1:-1}
+   else if(a.value!==b.value)return b.value-a.value
+   return a.group-b.group||a.id-b.id
+ })
+ const sorted=readGridRows(rows,columns,'',[{key:'value',direction:-1},{key:'group',direction:1}])
+ assert.deepEqual(sorted,expected)
+ assert.equal(valueReads,rows.length)
+ assert.equal(groupReads,rows.length)
+ assert.equal(rows[0].id,0)
+})
