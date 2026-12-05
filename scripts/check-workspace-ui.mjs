@@ -150,6 +150,15 @@ const handlePausedRequest = async ({ request, requestId }) => {
     if (request.method === 'OPTIONS') return await fulfill(requestId, {})
     if (url.pathname.includes('/auth/v1/token')) return await fulfill(requestId, { access_token: token, token_type: 'bearer', expires_in: 86400, refresh_token: 'isolated-ui-test', user })
     if (url.pathname.includes('/auth/v1/user')) return await fulfill(requestId, user)
+    if (resource === 'aureka_public_report_link_info') {
+      if(body.p_token==='synthetic-ui-report-token')return await fulfill(requestId,{room_name:'Unit Uji'})
+      return await fulfill(requestId,null)
+    }
+    if (resource === 'aureka_public_submit_incident') {
+      assert.equal(body.p_token,'synthetic-ui-report-token')
+      assert.ok(body.p_payload.A1)
+      return await fulfill(requestId,{ok:true,reference:'UI123456'})
+    }
     if (resource === 'aureka_public_intelligence') {
       if (++publicReadAttempts === 1) return await fulfill(requestId, { message: 'Synthetic temporary failure' }, 503)
       return await fulfill(requestId, {})
@@ -566,6 +575,29 @@ try {
     await clickText('.legalVerifyCard button', 'Coba lagi')
     await wait("document.querySelector('.legalVerifyCard h1')?.textContent === 'Persetujuan terverifikasi'")
     assert.equal(documentReadAttempts, 2)
+  })
+  await check('public incident QR validates required fields and prevents duplicate submission',async()=>{
+    const url=new URL('lapor/',appUrl)
+    await send('Page.navigate',{url:url.href})
+    await wait("document.body?.textContent.includes('Kode QR diperlukan.')")
+    assert.equal(await evaluate("Boolean(document.querySelector('.plCard form'))"),false)
+    url.searchParams.set('t','synthetic-ui-report-token')
+    await send('Page.navigate',{url:url.href})
+    await wait("document.querySelector('#pl-A1') && document.querySelector('.plHead').textContent.includes('Unit Uji')")
+    await viewport(390)
+    await fill('#pl-A1','Laporan uji sintetis untuk memeriksa formulir.')
+    await fill('#pl-A2','')
+    const before=requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length
+    await evaluate("document.querySelector('.plCard form').requestSubmit()")
+    await wait("document.querySelector('#pl-A2').getAttribute('aria-invalid')==='true'")
+    assert.equal(requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length,before)
+    await fill('#pl-A2','2026-01-01')
+    await click('#pl-A7')
+    await evaluate("(()=>{const f=document.querySelector('.plCard form');f.requestSubmit();f.requestSubmit()})()")
+    await wait("document.querySelector('.plDone')?.textContent.includes('UI123456')")
+    assert.equal(requests.filter(r=>r.resource==='aureka_public_submit_incident'&&r.method==='POST').length,before+1)
+    await screenshot('public-incident-confirmation-390')
+    await viewport(1366)
   })
   await login('ADMIN', false)
   await wait("document.querySelector('[data-actionable-dashboard]')")
