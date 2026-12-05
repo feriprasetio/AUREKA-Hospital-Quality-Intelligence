@@ -6,6 +6,40 @@
   min-width: 0;
   margin: 0 clamp(8px, 1.2vw, 16px) 8px;
 }
+.workspacePillBand {
+  flex: 1 1 0;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+}
+.workspacePillBand:only-child { flex: 1 1 auto; }
+.workspacePillScrollControls {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding-inline: 3px;
+}
+.workspacePillScrollControls > button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 40px;
+  padding: 2px;
+  border: 1px solid var(--aureka-control-edge);
+  border-radius: 7px;
+  color: var(--aureka-color-foreground);
+  background: var(--aureka-header-control);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.workspacePillScrollControls > button:disabled { opacity: .45; cursor: default; }
+.workspacePillScrollControls > button:focus-visible { outline: 2px solid var(--aureka-color-primary); outline-offset: -2px; }
+@media (pointer: coarse), (max-width: 720px) {
+  .workspacePillScrollControls > button { min-width: 44px; min-height: 44px; }
+}
 .workspacePillStrip {
   flex: 1 1 auto;
   display: flex;
@@ -58,7 +92,8 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk .workspacePil
 }
 .workspacePillStrip > button:disabled { opacity: .55; cursor: default; }
 @media (max-width: 720px) {
-  .workspacePillNavigation { flex-direction: column; gap: 0; }
+  .workspacePillNavigation { flex-direction: column; gap: 4px; }
+  .workspacePillBand { flex: 1 1 auto; }
   .workspacePillStrip[data-secondary] { border-inline-start: 0; }
 }
 @media (pointer: coarse) {
