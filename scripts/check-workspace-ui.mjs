@@ -692,6 +692,17 @@ try {
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook menunggu validasi')?.querySelector('b')?.textContent"),'7')
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook siap tetapi perlu rekonsiliasi')?.querySelector('b')?.textContent"),'5')
+      await wait("document.querySelector('.adSourceStatus [role=status]')?.textContent.includes('sumber tersedia')")
+      await click('.adSourceStatus summary')
+      assert.ok(await evaluate("document.querySelector('.adSourceStatus details').open && document.querySelectorAll('.adSourceStatus li').length>0"))
+      for(const [label,status] of [['Perlu tindakan','attention'],['Belum tersedia','unknown'],['Nihil','clear']]){
+        await clickText('.adActionFilters button',label)
+        await wait(()=>call(function(label){return Array.from(document.querySelectorAll('.adActionFilters button')).some(b=>b.textContent.includes(label)&&b.getAttribute('aria-pressed')==='true')},label),'Action filter '+label)
+        const counts=await call(function(status){const panel=document.querySelector('.adActionPanel'),active=panel.querySelector('.adActionFilters button[aria-pressed=true]'),rows=Array.from(panel.querySelectorAll('.adList button'));return {count:Number(active.querySelector('b').textContent),rows:rows.length,consistent:rows.every(b=>b.dataset.actionStatus===status)}},status)
+        assert.ok(counts.consistent && counts.count===counts.rows,JSON.stringify(counts))
+      }
+      await clickText('.adActionFilters button','Semua')
+      await wait("document.querySelector('.adActionFilters button:first-child').getAttribute('aria-pressed')==='true'")
       await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='IKP masih draf').click()")
       await wait("document.querySelector('#ps-register-status')?.value==='draft' && document.querySelector('#ps-register-year')?.value==='2026'")
       await evaluate("location.hash='#beranda'")
@@ -724,8 +735,9 @@ try {
         failDashboardPic=true
         await clickText(dashboard+' .adHead button','Segarkan data')
         await wait("document.querySelector('[data-actionable-dashboard] .adKpis .adValue')?.textContent==='Belum tersedia'")
+        await wait("document.querySelector('.adSourceStatus [role=status]')?.textContent.includes('gagal dibaca') && document.querySelector('.adSourceStatus [data-state=error]')")
         failDashboardPic=false
-        await clickText(dashboard+' .adHead button','Segarkan data')
+        await clickText('.adSourceSummary button','Coba lagi')
         await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('1 / 2')")
         await clickText(dashboard+' .adList button','PIC belum melapor')
         await wait("document.querySelector('.adPicMonitor tbody')?.textContent.includes('PIC Belum Melapor Uji')")
