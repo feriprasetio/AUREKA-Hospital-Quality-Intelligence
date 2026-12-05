@@ -37,3 +37,14 @@ Baseline: catalogue desktop 4 December 2026, 68 captured screens plus 14 unverif
 - [ ] CI, TypeScript, build, isolated browser and owner acceptance. Record exact head/deployed SHA before declaring release accepted.
 
 No schema, RLS, clinical formula or production records changed in this increment. No claim of full visual or production acceptance until evidence is recorded. Known unresolved routes include Case Mix, Visite Dokter, SPM, reconciliation, clinical/death audit and results; timeout recovery is not proof of query performance repair.
+
+
+## Stage 2 increment — narrow-phone layout and shared dialog
+
+Stage 1 head b6f546bc2dc45da97e53101439ed53c4e47c9709 passed all six PR workflows, including production/isolated build and Chromium synthetic smoke. It was not merged or deployed. Stage 2 is stacked on PR #748 to keep changes reviewable.
+
+- Header at <=420px uses a dedicated brand/account row, service row, and full-width search row. Keep 44px targets, safe-area spacing and existing module/data search distinctions; no role or navigation-position changes.
+- Shared AurekaModal follows visualViewport height/offset at normal scale, cleans up listeners, and does not disable pinch zoom. Header/footer can shrink and scroll; body remains independently scrollable. CSS uses existing theme tokens and native keyboard behavior.
+- Regression assertions and synthetic Chromium checks added for 320/360/390/412/430px in light/dark mode, header geometry, visible search and simulated short viewport with dialog open.
+- These checks simulate viewport resizing, not the actual iOS/Android keyboard. Real-device keyboard, zoom, assistive technology, cross-module visual review and production acceptance remain open.
+- No schema, permissions, clinical calculations, production records or user-saved layout preferences changed. No new stylesheet or dependency introduced.
