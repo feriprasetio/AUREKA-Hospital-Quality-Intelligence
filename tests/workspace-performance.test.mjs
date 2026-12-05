@@ -123,3 +123,27 @@ test('Rawat Inap Penyakit Dalam workbook importer is room-scoped, lazy-loaded, a
   assert.match(source, /authorized=\{canImportWorkbook\}/)
   assert.match(source, /const unitWorkbookFormat=roomId!=null\?unitWorkbookFormats\[roomId\]/)
 })
+
+
+test('speculative chunk warming is bounded, scoped and avoids constrained networks',()=>{
+ const shell=read('components/HomeClient.tsx')
+ const warm=shell.slice(shell.indexOf('// Warm at most three likely code chunks'),shell.indexOf('},[view,user?.id,role])')+24)
+ assert.ok(warm.length>200)
+ assert.match(warm,/view!=='workspace'/)
+ assert.match(warm,/conn\?\.saveData/)
+ assert.match(warm,/'slow-2g','2g','3g'/)
+ assert.match(warm,/document.visibilityState!=='visible'/)
+ assert.match(warm,/cancelIdleCallback/)
+ assert.match(warm,/loaders\[index\+\+\]/)
+ assert.doesNotMatch(warm,/\.rpc\(|\.from\(|localStorage/)
+ assert.equal((warm.match(/import\('/g)||[]).length,5)
+})
+test('grid pagination reuses prepared rows, and dashboard sources have read recovery',()=>{
+ const grid=read('components/workspace/ContinuumReadGrid.tsx')
+ assert.match(grid,/const filteredRows=useMemo\(\(\)=>readGridRows/)
+ assert.match(grid,/paginateGrid\(filteredRows,page,config.size\)/)
+ const sorter=read('components/TableSortEnhancer.tsx')
+ assert.match(sorter,/rows.map\(row => \(\{row,value:parseValue\(cellText\(row,state.col\)\)\}\)\)/)
+ assert.match(sorter,/records.some\(affectsTable\)/)
+ assert.match(read('components/workspace/ActionableDashboard.tsx'),/readWithDeadline\(load,controller.signal\)/)
+})
