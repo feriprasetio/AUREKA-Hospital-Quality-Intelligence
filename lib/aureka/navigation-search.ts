@@ -45,7 +45,7 @@ const CATEGORY_ALIASES: Record<string, string> = {
 }
 const DESTINATION_ALIASES: Record<string, string> = {
   human_resources: 'SDM',
-  quality_development: 'SPM SOP SPO',
+  quality_development: 'SPM',
   in_house_training: 'IHT',
   clinical_pathway: 'CP',
   clinical_audit_death: 'AKK',
@@ -61,7 +61,7 @@ export function searchVisibleDestinations<G extends SearchableGroup>(groups: rea
   return groups.flatMap(group => group.items
     .filter(item => item.status !== 'planned' && terms.every(term =>
       normalize([group.label, CATEGORY_ALIASES[group.id] ?? '', item.label, DESTINATION_ALIASES[item.id] ?? ''].join(' ')).includes(term)))
-    .map(item => ({ group, item })))
+    .map(item => ({ group, item: item as G['items'][number] })))
 }
 
 /** Do not mark a disabled or unrelated destination as the current page. */
