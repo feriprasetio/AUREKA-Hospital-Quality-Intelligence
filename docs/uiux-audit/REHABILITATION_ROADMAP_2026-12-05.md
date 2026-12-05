@@ -122,3 +122,31 @@ Stage 7 head c357d6c3399374d33df448251554fb98009c95f8: all six workflows passed,
 - Auth actions: synchronous in-flight guard across login, signup, resend, reset, password recovery and first-login password change; finally releases pending state on exceptions. Disable inputs/switch controls during requests; clear password on successful login/signup and when switching modes. Surface session/profile restoration failure. Force-password cannot bypass missing session/profile and only proceeds after active matching profile confirms completion.
 - Public incident QR: distinguish missing code, invalid link and unavailable lookup; in-page retry; validate real non-future date, incident category, required narrative and payload limits; disable controls during submit, prevent duplicate in-flight request, require server ok/reference before success, preserve uncertain outcome and direct reporter to Tim KP instead of encouraging another submission. No new persistent sensitive storage.
 - Tests: source contracts and isolated browser QR test with mock success and duplicate-submit attempts, no real report or credential changes. No schema/RLS, auth provider, token policy, password requirement, or clinical workflow changes. No server-side idempotency claim. Auth mutations intentionally have no arbitrary timeout or automatic retry; real signup/email, expired session, QR and uncertain outcome scenarios remain for acceptance testing. Latest CI pending.
+
+
+## Stage 9 — Final QA and release gate (2026-12-05)
+
+Stage 8 head 06ab15a9f5ed96844bf3ceae7172b8c23b7ac7fd: five of six workflows passed, including TypeScript/build. Chromium stopped at an Illegal invocation in the QR fixture because an HTMLInputElement setter was called on a textarea. Corrected the test helper to support HTMLTextAreaElement without weakening the validation assertions (89b85faafdd1ff1afaa9e9ce6b1bd2b3a928acc6). Subsequent head ff8b84ded0d82715bcd583ab70365fbd4f608975 adds QR lookup failure/recovery, missing-reference outcome, retained fields, duplicate-submit protection and 320px login/recovery/signup navigation checks. Results must be evaluated at the latest exact head.
+
+### Release coverage and acceptance ledger
+
+| Gate | Evidence required | State before final review |
+| --- | --- | --- |
+| G1 — repository validation | All six workflows green on the same final head; TypeScript, unit, regression, security, build, isolated Chromium | Await final-head results |
+| G2 — responsive synthetic UI | 12 primary destinations x 4 widths (320/390/820/1440) x 2 themes; header at 320/360/390/412/430; short visible modal | Included in smoke; not a real-device test |
+| G3 — access/UI routing | Eight role fixtures, allowed destinations, dashboard permission, role login/logout | Included in smoke; not live RLS verification |
+| G4 — public/auth recovery | QR, public publication, certificate/document verification, login/recovery/signup states | Synthetic scenarios; real email and session verification outstanding |
+| G5 — functional/clinical parity | Representative authorized test accounts, source reconciliation, complete counts, formulas and export parity, failure/recovery, import and save with disposable test data | Owner UAT required; no production mutation |
+| G6 — full catalogue | Revisit 68 baseline captures and 12 previously unstable routes; check two private routes without capturing private history | Outstanding; no production recapture |
+| G7 — actual device and performance | Android/iOS keyboard and zoom, assistive technology, real desktop/tablet, representative latency/transfer metrics | Outstanding |
+| G8 — deployment approval | Approved release head, rollback reference, deployment health check and sanitized evidence | Not deployed |
+
+### Controlled release procedure
+
+1. Review PR #748 and its exact head. Require all six CI workflows green at that SHA, not combined results from previous commits. Recheck base compatibility and repository rules; do not bypass checks or push directly to main.
+2. Use a controlled preview or approved test environment for owner UAT. Use synthetic/test records, scoped accounts, no identifiers or private screenshots in the repository. Verify all applicable roles and the previously unstable catalogue destinations. Confirm expected clinical calculations, filters, exports and authorized access; do not use actual patient data for write tests.
+3. Resolve blockers before approval: indefinite loading, incorrect values or stale scope, unintended navigation, unexpected access, duplicate transactions, lost draft, inaccessible controls, or failure to distinguish unknown results from zero. Record browser/device, route, scope (non-identifying), expected/actual and resolution SHA.
+4. After explicit release approval and successful gates, merge through PR. Record previous known-good main SHA and deployed SHA; check portal, authentication, authorized navigation, read-only data and smoke on the actual deployment. If a critical regression occurs, revert through repository workflow to known-good revision rather than improvising production data changes.
+5. Close this work only after the approved release and UAT evidence. No claims of 100% bug-free, server idempotency, real-device compatibility or measured production speedup based solely on synthetic CI.
+
+The PR diff contains no database migration or dependency manifest changes. The final QA increment is primarily verification, not a new redesign. All nine stages have been initiated; production acceptance and deployment are not yet complete.
