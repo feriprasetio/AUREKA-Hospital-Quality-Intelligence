@@ -3,9 +3,10 @@ import SourceLinkedActionsPanel from '@/components/governance/SourceLinkedAction
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 
+import AsyncStatePanel from '@/components/AsyncStatePanel'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
@@ -270,22 +271,30 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
   }, [roomMap])
 
   useEffect(() => { void loadTeamStaff() }, [loadTeamStaff])
+  const readController = useRef<AbortController | null>(null)
   const load = useCallback(async () => {
+    readController.current?.abort()
+    const controller = new AbortController()
+    readController.current = controller
+    const isCurrent = () => readController.current === controller
+    const timer = window.setTimeout(() => controller.abort(), 45000)
     setLoading(true)
     setMessage('')
     setLoadWarning('')
+    try {
     // Remove the legacy shared-browser PHI cache; never read or restore its contents.
     if (typeof window !== 'undefined') { try { window.localStorage.removeItem('aureka-quality-episode-cache-v3') } catch {} }
     const readEpisodes = async () => {
       const rows: any[] = []
       let from = 0
       while (true) {
+        if (controller.signal.aborted) throw new Error('Request timed out')
         const { data, error } = await q().from('quality_records')
           .select('id,room_id,profile_year,measurement_grain,record_date,subject_key,subject_json,core_data,status,created_at,updated_at')
           .eq('measurement_grain', 'patient_episode')
           .neq('status', 'archived')
-          .order('created_at', { ascending: false })
-          .range(from, from + 499)
+          .order('created_at', { ascending: false }).order('id', { ascending: false })
+          .range(from, from + 499).abortSignal(controller.signal)
         if (error) return { data: null, error }
         rows.push(...(data ?? []))
         if ((data ?? []).length < 500) break
@@ -297,10 +306,11 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
       const rows: any[] = []
       let from = 0
       while (true) {
+        if (controller.signal.aborted) throw new Error('Request timed out')
         const { data, error } = await q().from('clinical_death_audits')
           .select('*')
-          .order('updated_at', { ascending: false })
-          .range(from, from + 499)
+          .order('updated_at', { ascending: false }).order('id', { ascending: false })
+          .range(from, from + 499).abortSignal(controller.signal)
         if (error) return { data: null, error }
         rows.push(...(data ?? []))
         if ((data ?? []).length < 500) break
@@ -309,6 +319,9 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
       return { data: rows, error: null }
     }
     const [episodeResult, auditResult] = await Promise.all([readEpisodes(), readAudits()])
+    if (!isCurrent()) return
+    if (controller.signal.aborted) throw new Error('Request timed out')
+    if (episodeResult.error || auditResult.error) throw episodeResult.error || auditResult.error
     const databaseEpisodes: Episode[] = []
     if (episodeResult.error) {
       setLoadWarning('Data episode dari database belum dapat dibaca. Periksa koneksi dan hak akses; cache pada perangkat ini akan tetap diperiksa.')
@@ -319,26 +332,47 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
       setMessage('Data telaah belum dapat dimuat: ' + toUserFacingError(auditResult.error, { fallback: 'Periksa koneksi lalu coba lagi. Jika berulang, hubungi admin AUREKA.' }))
     } else {
       const nextAudits = (auditResult.data ?? []) as AuditRow[]
-      setAudits(nextAudits)
       const nextLinks: Record<string, string> = {}
       try {
         const auditIds = nextAudits.map((row) => String(row.id)).filter(Boolean)
         for (let offset = 0; offset < auditIds.length; offset += 100) {
           const { data: linkRows, error: linkError } = await q().from('staff_entity_attributions')
-            .select('entity_id,staff_id,field_key').eq('entity_type', 'clinical_death_audit').eq('field_key', 'dpjp').in('entity_id', auditIds.slice(offset, offset + 100))
+            .select('entity_id,staff_id,field_key').eq('entity_type', 'clinical_death_audit').eq('field_key', 'dpjp').in('entity_id', auditIds.slice(offset, offset + 100)).abortSignal(controller.signal)
           if (linkError) throw linkError
           ;(linkRows || []).forEach((link: any) => { nextLinks[String(link.entity_id)] = String(link.staff_id) })
         }
-        setAuditStaffIds(nextLinks)
-      } catch {
-        setAuditStaffIds({})
+      } catch (cause) {
+        throw cause
       }
+      if (!isCurrent()) return
+      if (controller.signal.aborted) throw new Error('Request timed out')
+      setAudits(nextAudits)
+      setAuditStaffIds(nextLinks)
     }
-    setEpisodes(databaseEpisodes)
-    setLoading(false)
+    if (isCurrent()) setEpisodes(databaseEpisodes)
+    } catch (cause) {
+      if (isCurrent()) {
+        setEpisodes([])
+        setAudits([])
+        setAuditStaffIds({})
+        setLoadWarning(controller.signal.aborted
+          ? 'Pemuatan data melebihi batas waktu. Silakan coba lagi.'
+          : toUserFacingError(cause, { fallback: 'Data audit belum dapat dimuat. Periksa koneksi dan coba lagi.' }))
+      }
+    } finally {
+      window.clearTimeout(timer)
+      if (isCurrent()) setLoading(false)
+    }
   }, [roomMap])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    return () => {
+      const controller = readController.current
+      readController.current = null
+      controller?.abort()
+    }
+  }, [load])
 
   const filteredEpisodes = useMemo(() => {
     return episodes.filter((episode) => {
@@ -572,24 +606,25 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
         className="acdHero"
         title={auditType === 'death' ? 'Audit Kematian' : 'Audit Klinis'}
         metrics={showList ? [
-          { label: 'Kandidat dalam cakupan', value: filteredEpisodes.length },
-          { label: 'Sudah ditelaah', value: startedCount },
+          { label: 'Kandidat dalam cakupan', value: loading || loadWarning ? '-' : filteredEpisodes.length },
+          { label: 'Sudah ditelaah', value: loading || loadWarning ? '-' : startedCount },
         ] : undefined}
         loading={loading}
         actions={<button type="button" className="acdBtn" disabled={loading || saving} onClick={() => void load()}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>}
       />
       <p className="workspaceClinicalDisclaimer" role="note">Penilaian bukan penetapan kesalahan individu atau kesimpulan otomatis bahwa kematian dapat dicegah.</p>
 
+      {loadWarning && !loading && <AsyncStatePanel state="error" title="Data audit belum dapat dimuat" description={loadWarning} onRetry={() => void load()} />}
       {!showList ? <section className="acdVisualOverview" aria-label="Ringkasan audit klinis dan kematian">
         <div className="acdKpis">
-          <article className="acdKpi"><span>Kandidat {auditType === 'death' ? 'audit kematian' : 'audit klinis'}</span><strong>{filteredEpisodes.length.toLocaleString('id-ID')}</strong><small>Episode sesuai cakupan dan tahun aktif</small></article>
-          <article className="acdKpi"><span>Sudah ditelaah</span><strong>{startedCount.toLocaleString('id-ID')}</strong><small>Memiliki rekam telaah pada periode</small></article>
-          <article className="acdKpi"><span>Belum diajukan / perlu perbaikan</span><strong>{pendingCount.toLocaleString('id-ID')}</strong><small>Perlu tindakan reviewer</small></article>
+          <article className="acdKpi"><span>Kandidat {auditType === 'death' ? 'audit kematian' : 'audit klinis'}</span><strong>{loading || loadWarning ? '-' : filteredEpisodes.length.toLocaleString('id-ID')}</strong><small>Episode sesuai cakupan dan tahun aktif</small></article>
+          <article className="acdKpi"><span>Sudah ditelaah</span><strong>{loading || loadWarning ? '-' : startedCount.toLocaleString('id-ID')}</strong><small>Memiliki rekam telaah pada periode</small></article>
+          <article className="acdKpi"><span>Belum diajukan / perlu perbaikan</span><strong>{loading || loadWarning ? '-' : pendingCount.toLocaleString('id-ID')}</strong><small>Perlu tindakan reviewer</small></article>
         </div>
         <section className="acdPanel">
           <div className="acdSectionTitle"><div><h5>Perkembangan telaah</h5><p>Ringkasan telaah tanpa identitas pasien.</p></div></div>
           <div className="acdActions">
-            <button type="button" className="acdBtn primary" disabled={loading} onClick={() => setShowList(true)}>{auditType === 'death' ? 'Lihat Daftar Pasien Meninggal' : 'Lihat Daftar Pasien dengan Audit Klinis'}</button>
+            <button type="button" className="acdBtn primary" disabled={loading || !!loadWarning} onClick={() => setShowList(true)}>{auditType === 'death' ? 'Lihat Daftar Pasien Meninggal' : 'Lihat Daftar Pasien dengan Audit Klinis'}</button>
             {onAskNara && <button type="button" className="acdBtn" onClick={() => onAskNara('Analisis agregat Audit ' + (auditType === 'death' ? 'Kematian' : 'Klinis') + ' pada cakupan dan periode yang sedang dipilih. Jelaskan jumlah kandidat, status telaah, kelengkapan data dan prioritas perbaikan. Jangan menampilkan nama atau nomor rekam medis dan jangan mengubah data.', 'Peningkatan Kinerja Klinis · Visual Intelligence · ' + (auditType === 'death' ? 'Audit Kematian' : 'Audit Klinis'))}>Analisis dengan NARA AI</button>}
             <button type="button" className="acdBtn" disabled={loading || saving} onClick={() => void load()}>{loading ? 'Memuat…' : 'Muat ulang data'}</button>
           </div>
@@ -609,18 +644,17 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
       </section>
 
       {!dataFirst&&supportPanels}
-      {loadWarning && <div className="acdInfo warn" role="status">{loadWarning}</div>}
       {message && !editorOpen && <div className="acdInfo" role="status">{message}</div>}
 
       <section className="acdPanel">
         <div className="acdListHead">
           <div><h3>Daftar kandidat audit</h3><p>{auditType === 'death' ? 'Episode dengan status akhir meninggal yang tercatat eksplisit.' : 'Episode pasien yang tersedia dan memenuhi filter.'}</p></div>
-          <span className="acdCount">{filteredEpisodes.length.toLocaleString('id-ID')} kasus</span>
+          <span className="acdCount">{loading || loadWarning ? '-' : filteredEpisodes.length.toLocaleString('id-ID')} kasus</span>
         </div>
         <WorkspaceTableViewport label="Daftar episode telaah klinis dan kematian" className="acdTableWrap" dataFirst={dataFirst}><table className="acdTable">
           <thead><tr><th>No.</th><th>Pasien / No. RM</th><th>Diagnosis / DPJP</th><th>Unit</th><th>Admisi – keluar</th><th>Hasil akhir</th><th>Status audit</th><th>Tindakan</th></tr></thead>
           <tbody>
-            {filteredEpisodes.map((episode, index) => {
+            {(!loading && !loadWarning ? filteredEpisodes : []).map((episode, index) => {
               const previous = existingFor(episode)
               return <tr key={episode.sourceKey}>
                 <td>{index + 1}</td>
@@ -633,10 +667,10 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
                 <td><button type="button" className="acdBtn primary" disabled={episode.roomId == null || (isValidator && (!previous || previous.status !== 'submitted'))} onClick={() => openReview(episode, previous)}>{previous ? 'Buka telaah' : 'Mulai telaah'}</button><span className="acdSource">{episode.source === 'local' ? 'Data tersimpan di perangkat' : 'Database'}</span></td>
               </tr>
             })}
-            {!filteredEpisodes.length && <tr><td colSpan={8}><div className="acdEmpty acdEmptyRich">
+            {(loading || !!loadWarning || !filteredEpisodes.length) && <tr><td colSpan={8}><div className="acdEmpty acdEmptyRich">
               <span className="acdEmptyIco" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6v2.5H9zM9 12h6M9 16h4"/></svg></span>
               <b>{loading ? 'Memuat episode pasien…' : loadWarning ? 'Data kandidat belum dapat dipastikan' : auditType === 'death' ? 'Belum ada kasus kematian untuk ditelaah' : 'Belum ada kasus untuk ditelaah'}</b>
-              {!loading && <p>{auditType === 'death' ? 'Kasus muncul bila status akhir episode tercatat meninggal. Diagnosis atau status logbook tidak dipakai sebagai pengganti.' : 'Kasus muncul setelah logbook episode pasien diisi di Register Pasien, atau setelah SIMRS terhubung. Coba ganti unit, tahun, atau topik.'}</p>}
+              {!loading && !loadWarning && <p>{auditType === 'death' ? 'Kasus muncul bila status akhir episode tercatat meninggal. Diagnosis atau status logbook tidak dipakai sebagai pengganti.' : 'Kasus muncul setelah logbook episode pasien diisi di Register Pasien, atau setelah SIMRS terhubung. Coba ganti unit, tahun, atau topik.'}</p>}
             </div></td></tr>}
           </tbody>
         </table></WorkspaceTableViewport>
