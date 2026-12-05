@@ -7,6 +7,7 @@ import AsyncStatePanel from '@/components/AsyncStatePanel'
 import WorkspaceSkeleton from '@/components/WorkspaceSkeleton'
 import AdaptiveWorkspaceShell from '@/components/workspace/AdaptiveWorkspaceShell'
 import {sanitizeNotificationText,toUserFacingError} from '@/lib/ui/error-feedback'
+import {readWithDeadline} from '@/lib/ui/read-deadline'
 import {parseAuthCallbackError} from '@/lib/aureka/auth-callback'
 import {resolveAdminWorkspaceRoomId} from '@/lib/aureka/workspace-scope'
 import {type SupabaseClient} from '@supabase/supabase-js'
@@ -94,7 +95,7 @@ type AurekaSidebarDomain=AurekaNavigationGroup
 const AUREKA_SIDEBAR_DOMAINS:readonly AurekaSidebarDomain[]=AUREKA_NAVIGATION_GROUPS
 type Room={id:number;name:string};type Profile={user_id:string;full_name:string;email:string;username?:string|null;primary_room_id:number|null;role_id:string|null;is_active:boolean;must_change_password?:boolean;role_code?:string|null;role_name?:string|null}
 const logo=(c='')=><span className={'brandLogoWrap '+c}><img className="brandLogoImage" src={LOGO} width={160} height={136} alt="Logo AUREKA Hospital Quality Intelligence" loading="eager" decoding="async" onError={e=>{e.currentTarget.style.display='none'}}/></span>
-async function rooms(){const {data,error}=await sb.from('master_rooms').select('id,name').eq('is_active',true).order('sort_order');return error?[]:(data??[]) as Room[]}
+async function rooms(){try{const {data,error}=await readWithDeadline(signal=>sb.from('master_rooms').select('id,name').eq('is_active',true).order('sort_order').abortSignal(signal),undefined,30_000);return error?[]:(data??[]) as Room[]}catch{return []}}
 // RPC opsional: bila belum terpasang di database (404/PGRST202), jangan panggil lagi di perangkat ini.
 function syncMyEmail(){try{if(localStorage.getItem('aureka-sync-email-missing')==='1')return}catch{}sb.rpc('aureka_sync_my_email').then(({error}:{error:any})=>{if(error&&(error.code==='PGRST202'||/not find|404/i.test(String(error.message||'')))){try{localStorage.setItem('aureka-sync-email-missing','1')}catch{}}},()=>{})}
 async function prof(_uid:string){const {data,error}=await sb.rpc('aureka_get_my_profile');if(error)throw error;const row=(Array.isArray(data)?data[0]:data) as (Profile&{role_code?:string|null;role_name?:string|null})|null;return row}
@@ -264,6 +265,9 @@ export default function HomeClient(){
  // Setiap pindah menu/submenu (dan setelah login) halaman mulai dari paling atas.
  useEffect(()=>{if(view!=='workspace'||typeof window==='undefined')return;const top=()=>{window.scrollTo({top:0,left:0,behavior:'auto'});document.querySelectorAll<HTMLElement>('.workspaceMain,.workspaceContent,#workspace-main-content').forEach(el=>{if(el.scrollTop)el.scrollTop=0})};top();const t=window.setTimeout(top,60);return()=>window.clearTimeout(t)},[view,active,patientsRegistryTab,settingsSection,qualityOpen,clinicalPathwayOpen,qualityResultsView,qualityResultsGroup,qualityReconciliationOpen,qualityMonitorOpen,safetyTab,riskTab,programTab,staffTab,qualityProfileOpen,analyticsDirectoryTab])
  const toggleUiMode=()=>setAurekaMode(uiMode==='terang'?'gelap':'terang')
+ const authInFlight=useRef(false)
+ const beginAuth=()=>{if(busy||authInFlight.current)return false;authInFlight.current=true;setBusy(true);return true}
+ const endAuth=()=>{authInFlight.current=false;setBusy(false)}
  // The public portal and login do not need the room directory.
  // Fetch it only when registration or an authenticated workspace needs it.
  useEffect(()=>{
@@ -276,7 +280,7 @@ export default function HomeClient(){
   })
   return()=>{active=false}
  },[view,roomOptionsLoaded])
- useEffect(()=>{const isRecovery=typeof window!=='undefined'&&/type=recovery/.test(window.location.hash);const verified=typeof window!=='undefined'&&/type=(signup|email_change|email)/.test(window.location.hash);if(verified)history.replaceState(null,'',window.location.pathname+window.location.search);sb.auth.getSession().then(async({data})=>{if(!data.session||isRecovery){clearContinuumSession();return;}let p:Profile|null=null;try{p=await prof(data.session.user.id)}catch{return}if(!p?.is_active){await sb.auth.signOut();if(verified){setView('login');setAuthInfo('Email berhasil diverifikasi ✓. Akun Anda sedang menunggu aktivasi oleh Komite PMKP.')}return}syncMyEmail();if(p?.is_active){setUser(data.session.user);setProfile(p);const currentRole=await roleCode(p);setRole(currentRole);if(p.primary_room_id){const {data:r}=await sb.from('master_rooms').select('id,name').eq('id',p.primary_room_id).maybeSingle();setRoom(r as Room|null);if(currentRole==='ADMIN'&&r)setSelectedWorkspaceRoomId(Number(r.id))}setActive('home');setQualityOpen(false);setView(p.must_change_password?'force-password':'workspace')}}).finally(()=>{requestAnimationFrame(()=>document.documentElement.removeAttribute('data-ak-booting'))})},[])
+ useEffect(()=>{const isRecovery=typeof window!=='undefined'&&/type=recovery/.test(window.location.hash);const verified=typeof window!=='undefined'&&/type=(signup|email_change|email)/.test(window.location.hash);if(verified)history.replaceState(null,'',window.location.pathname+window.location.search);sb.auth.getSession().then(async({data})=>{if(!data.session||isRecovery){clearContinuumSession();return;}let p:Profile|null=null;try{p=await prof(data.session.user.id)}catch{if(!authInFlight.current){setView('login');setMessage('Sesi ditemukan, tetapi profil belum dapat diperiksa. Silakan masuk kembali.')}return}if(!p?.is_active){await sb.auth.signOut();if(verified){setView('login');setAuthInfo('Email berhasil diverifikasi ✓. Akun Anda sedang menunggu aktivasi oleh Komite PMKP.')}return}syncMyEmail();if(p?.is_active){setUser(data.session.user);setProfile(p);const currentRole=await roleCode(p);setRole(currentRole);if(p.primary_room_id){const {data:r}=await sb.from('master_rooms').select('id,name').eq('id',p.primary_room_id).maybeSingle();setRoom(r as Room|null);if(currentRole==='ADMIN'&&r)setSelectedWorkspaceRoomId(Number(r.id))}setActive('home');setQualityOpen(false);setView(p.must_change_password?'force-password':'workspace')}}).catch(()=>{if(!isRecovery&&!authInFlight.current){setView('login');setMessage('Sesi belum dapat diperiksa. Periksa koneksi lalu masuk kembali.')}}).finally(()=>{requestAnimationFrame(()=>document.documentElement.removeAttribute('data-ak-booting'))})},[])
  const lastAppliedHash=useRef<string|null>(null)
  const [incomingHash,setIncomingHash]=useState<string|null>(null)
  useEffect(()=>{
@@ -326,35 +330,54 @@ export default function HomeClient(){
  },[view,routeReady,incomingHash,permissionsReady,active,patientsRegistryTab,patientPatternTab,pathwayInput,settingsSection,qualityOpen,clinicalPathwayOpen,realcostAuditOpen,clinicalAuditType,qualityResultsView,qualityResultsGroup,qualityReconciliationOpen,qualityMonitorOpen,qualityMonitorTab,safetyTab,riskTab,programTab,staffTab,qualityProfileOpen,analyticsDirectoryTab,spmOpen,spoOpen,secretariatSection,publicVerificationCode])
 
  const authError=(e:any,em?:string)=>{const m=e instanceof Error?e.message:String(e?.message||e||'');if(/email not confirmed/i.test(m)){if(em)setNeedVerify(em);return 'Email akun belum diverifikasi. Buka email Anda dan klik tautan verifikasi, atau kirim ulang di bawah.'}if(/invalid login credentials/i.test(m))return 'Username/email atau password salah.';if(/rate limit|too many/i.test(m))return 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.';if(/already registered|already been registered/i.test(m))return 'Email ini sudah terdaftar. Silakan masuk atau gunakan Lupa password.';return toUserFacingError(e,{fallback:'Autentikasi belum berhasil. Periksa informasi akun, lalu coba lagi.'})}
- const resendVerify=async()=>{if(busy||!needVerify)return;setBusy(true);try{if(needVerify.includes('@')){const {error}=await sb.auth.resend({type:'signup',email:needVerify,options:{emailRedirectTo:`${window.location.origin}${BASE_PATH}/`}});if(error)throw error}else await requestUsernameAuth('resend',needVerify);setAuthInfo('');setMessage('Jika akun memenuhi syarat, email verifikasi dikirim ulang. Cek juga folder Spam.')}catch(e){setMessage(authError(e))}finally{setBusy(false)}}
- const login=async()=>{if(busy)return;if(!email.trim()||!password){setAuthInfo('');setMessage('Lengkapi username/email dan password untuk melanjutkan.');return}setBusy(true);setMessage('');setNeedVerify('');setAuthInfo('');let em='';try{em=email.trim();const result=em.includes('@')?await sb.auth.signInWithPassword({email:em,password}):await sb.auth.setSession(await requestUsernameAuth('login',em,password));if(result.error)throw result.error;const data=result.data;if(!data.user)throw new Error('Invalid login credentials');syncMyEmail();const p=await prof(data.user.id);if(!p){await sb.auth.signOut();throw new Error('Profil AUREKA belum tersedia.')}if(!p.is_active){await sb.auth.signOut();throw new Error('Akun belum aktif. Hubungi Super Admin/Komite PMKP untuk aktivasi.')}setUser(data.user);setProfile(p);const currentRole=await roleCode(p);setRole(currentRole);if(p.primary_room_id){const {data:r}=await sb.from('master_rooms').select('id,name').eq('id',p.primary_room_id).maybeSingle();setRoom(r as Room|null);if(currentRole==='ADMIN'&&r)setSelectedWorkspaceRoomId(Number(r.id))}setActive('home');setQualityOpen(false);setClinicalPathwayOpen(false);if(p.must_change_password){setPassword('');setPassword2('');setView('force-password')}else{setView('workspace')}}catch(e){setMessage(authError(e,em))}finally{setBusy(false)}}
- const signup=async()=>{if(busy)return;setBusy(true);setMessage('');try{const un=username.trim().toLowerCase();if(!fullName.trim()||!signupRoom||(password.length<12||password.length>128))throw new Error('Nama, unit utama, dan password 12–128 karakter wajib diisi.');if(!roomsList.some(room=>String(room.id)===signupRoom))throw new Error('Unit kerja tidak tersedia atau belum dapat dimuat. Muat ulang daftar unit dan pilih unit aktif.');if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(un))throw new Error('Username 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau strip. Contoh: pic.isolasi');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))throw new Error('Email wajib diisi dengan benar (dipakai untuk verifikasi dan reset password).');const av=await sb.rpc('aureka_username_available',{p_username:un});if(!av.error&&av.data===false)throw new Error(`Username “${un}” sudah dipakai. Coba yang lain, misalnya ${un}2.`);const {data:su,error}=await sb.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:`${window.location.origin}${BASE_PATH}/`,data:{full_name:fullName.trim(),primary_room_id:signupRoom,username:un}}});if(error)throw error;if(su?.user&&Array.isArray((su.user as any).identities)&&(su.user as any).identities.length===0)throw new Error('Email ini sudah terdaftar. Silakan masuk atau gunakan Lupa password.');if(su?.session)await sb.auth.signOut();setUsername(un);setMessage('');setSignupDone(true)}catch(e){setMessage(authError(e))}finally{setBusy(false)}}
+ const resendVerify=async()=>{if(!needVerify||!beginAuth())return;try{if(needVerify.includes('@')){const {error}=await sb.auth.resend({type:'signup',email:needVerify,options:{emailRedirectTo:`${window.location.origin}${BASE_PATH}/`}});if(error)throw error}else await requestUsernameAuth('resend',needVerify);setAuthInfo('');setMessage('Jika akun memenuhi syarat, email verifikasi dikirim ulang. Cek juga folder Spam.')}catch(e){setMessage(authError(e))}finally{endAuth()}}
+ const login=async()=>{if(busy||authInFlight.current)return;if(!email.trim()||!password){setAuthInfo('');setMessage('Lengkapi username/email dan password untuk melanjutkan.');return}if(!beginAuth())return;setMessage('');setNeedVerify('');setAuthInfo('');let em='';try{em=email.trim();const result=em.includes('@')?await sb.auth.signInWithPassword({email:em,password}):await sb.auth.setSession(await requestUsernameAuth('login',em,password));if(result.error)throw result.error;const data=result.data;if(!data.user)throw new Error('Invalid login credentials');syncMyEmail();const p=await prof(data.user.id);if(!p){await sb.auth.signOut();throw new Error('Profil AUREKA belum tersedia.')}if(!p.is_active){await sb.auth.signOut();throw new Error('Akun belum aktif. Hubungi Super Admin/Komite PMKP untuk aktivasi.')}setUser(data.user);setProfile(p);const currentRole=await roleCode(p);setRole(currentRole);if(p.primary_room_id){const {data:r}=await sb.from('master_rooms').select('id,name').eq('id',p.primary_room_id).maybeSingle();setRoom(r as Room|null);if(currentRole==='ADMIN'&&r)setSelectedWorkspaceRoomId(Number(r.id))}setActive('home');setQualityOpen(false);setClinicalPathwayOpen(false);if(p.must_change_password){setPassword('');setPassword2('');setView('force-password')}else{setPassword('');setPassword2('');setShowPw(false);setView('workspace')}}catch(e){setMessage(authError(e,em))}finally{endAuth()}}
+ const signup=async()=>{if(!beginAuth())return;setMessage('');try{const un=username.trim().toLowerCase();if(!fullName.trim()||!signupRoom||(password.length<12||password.length>128))throw new Error('Nama, unit utama, dan password 12–128 karakter wajib diisi.');if(!roomsList.some(room=>String(room.id)===signupRoom))throw new Error('Unit kerja tidak tersedia atau belum dapat dimuat. Muat ulang daftar unit dan pilih unit aktif.');if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(un))throw new Error('Username 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau strip. Contoh: pic.isolasi');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))throw new Error('Email wajib diisi dengan benar (dipakai untuk verifikasi dan reset password).');const av=await sb.rpc('aureka_username_available',{p_username:un});if(!av.error&&av.data===false)throw new Error(`Username “${un}” sudah dipakai. Coba yang lain, misalnya ${un}2.`);const {data:su,error}=await sb.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:`${window.location.origin}${BASE_PATH}/`,data:{full_name:fullName.trim(),primary_room_id:signupRoom,username:un}}});if(error)throw error;if(su?.user&&Array.isArray((su.user as any).identities)&&(su.user as any).identities.length===0)throw new Error('Email ini sudah terdaftar. Silakan masuk atau gunakan Lupa password.');if(su?.session)await sb.auth.signOut();setUsername(un);setPassword('');setPassword2('');setShowPw(false);setMessage('');setSignupDone(true)}catch(e){setMessage(authError(e))}finally{endAuth()}}
  const intentionalLogoutRef=useRef(false)
  // Sesi hilang tanpa logout (refresh token gagal/kedaluwarsa): jangan biarkan modul memuat data sebagai tamu.
  const viewRef=useRef(view)
  useEffect(()=>{viewRef.current=view},[view])
- useEffect(()=>{const {data:sub}=sb.auth.onAuthStateChange((event)=>{if(event!=='SIGNED_OUT')return;clearContinuumSession();if(intentionalLogoutRef.current){intentionalLogoutRef.current=false;return}if(viewRef.current!=='workspace')return;setUser(null);setProfile(null);setRoom(null);setRole(null);setActive('home');setNotifications([]);setActiveToast(null);setAuthMode('normal');setMessage('');setAuthInfo('Sesi login Anda berakhir. Silakan masuk kembali, data Anda tetap aman.');setView('login')});return()=>{sub.subscription.unsubscribe()}},[])
+ useEffect(()=>{const {data:sub}=sb.auth.onAuthStateChange((event)=>{if(event!=='SIGNED_OUT')return;clearContinuumSession();if(intentionalLogoutRef.current){intentionalLogoutRef.current=false;return}if(viewRef.current!=='workspace'&&viewRef.current!=='force-password')return;setUser(null);setProfile(null);setRoom(null);setRole(null);setActive('home');setNotifications([]);setActiveToast(null);setAuthMode('normal');setMessage('');setAuthInfo('Sesi login Anda berakhir. Silakan masuk kembali, data Anda tetap aman.');setView('login')});return()=>{sub.subscription.unsubscribe()}},[])
  useEffect(()=>{if(typeof window==='undefined')return;const callbackError=parseAuthCallbackError(window.location.hash,window.location.search);if(!callbackError)return;history.replaceState(null,'',window.location.pathname);setAuthMode('normal');setAuthInfo('');setMessage(callbackError.message);setView('login')},[])
  useEffect(()=>{const {data:sub}=sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){setAuthMode('recovery');setMessage('');setPassword('');setPassword2('');setView('login')}});if(typeof window!=='undefined'&&/type=recovery/.test(window.location.hash)){setAuthMode('recovery');setView('login')}return()=>{sub.subscription.unsubscribe()}},[])
- const sendReset=async()=>{if(busy)return;setBusy(true);setMessage('');try{const em=email.trim();if(!em)throw new Error('Masukkan username atau email akun yang valid.');if(!em.includes('@')){await requestUsernameAuth('recover',em);setResetSent(true);return}if(!/^\S+@\S+\.\S+$/.test(em))throw new Error('Masukkan username atau email akun yang valid.');if(em.toLowerCase().endsWith('@aureka.invalid'))throw new Error('Akun unit ini tidak memakai email untuk pemulihan password. Hubungi Super Admin untuk menyetel password sementara.');const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:`${window.location.origin}${BASE_PATH}/`});if(error)throw error;setResetSent(true)}catch(e){setMessage(authError(e))}finally{setBusy(false)}}
- const saveNewPassword=async()=>{if(busy)return;if(password.length<12||password.length>128){setMessage('Password baru harus terdiri dari 12–128 karakter.');return}if(password!==password2){setMessage('Konfirmasi password tidak sama.');return}setBusy(true);setMessage('');const {error}=await sb.auth.updateUser({password});if(error){setBusy(false);setMessage(`Gagal menyimpan password: ${toUserFacingError(error,{fallback:'Password belum dapat diperbarui. Periksa koneksi dan coba kembali.'})}`);return}await sb.auth.signOut();setBusy(false);if(typeof window!=='undefined'&&window.location.hash)history.replaceState(null,'',window.location.pathname+window.location.search);setPassword('');setPassword2('');setAuthMode('normal');setMessage('');setResetSent(false);setView('login');setMessage('Password baru tersimpan. Silakan masuk dengan password baru.')}
- const saveFirstPassword=async()=>{
-  if(busy)return
-  if(!user?.id||!profile?.must_change_password){setView('workspace');return}
+ const sendReset=async()=>{if(!beginAuth())return;setMessage('');try{const em=email.trim();if(!em)throw new Error('Masukkan username atau email akun yang valid.');if(!em.includes('@')){await requestUsernameAuth('recover',em);setResetSent(true);return}if(!/^\S+@\S+\.\S+$/.test(em))throw new Error('Masukkan username atau email akun yang valid.');if(em.toLowerCase().endsWith('@aureka.invalid'))throw new Error('Akun unit ini tidak memakai email untuk pemulihan password. Hubungi Super Admin untuk menyetel password sementara.');const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:`${window.location.origin}${BASE_PATH}/`});if(error)throw error;setResetSent(true)}catch(e){setMessage(authError(e))}finally{endAuth()}}
+ const saveNewPassword=async()=>{
+  if(busy||authInFlight.current)return
   if(password.length<12||password.length>128){setMessage('Password baru harus terdiri dari 12–128 karakter.');return}
   if(password!==password2){setMessage('Konfirmasi password tidak sama.');return}
-  setBusy(true);setMessage('')
-  const {error}=await sb.auth.updateUser({password})
-  if(error){setBusy(false);setMessage(`Gagal mengganti password: ${toUserFacingError(error,{fallback:'Password belum dapat diperbarui. Periksa koneksi dan coba kembali.'})}`);return}
-  const {error:flagError}=await sb.rpc('aureka_complete_first_login_password_change')
-  if(flagError){setBusy(false);setMessage(`Password sudah diperbarui, tetapi status wajib ganti password belum dapat diselesaikan. ${toUserFacingError(flagError,{fallback:'Klik Simpan kembali untuk menyelesaikan proses.'})}`);return}
+  if(!beginAuth())return
+  setMessage('')
+  let updated=false
   try{
+   const {error}=await sb.auth.updateUser({password})
+   if(error)throw error
+   updated=true;setPassword('');setPassword2('');setShowPw(false)
+   const {error:signOutError}=await sb.auth.signOut()
+   if(signOutError)throw signOutError
+   if(typeof window!=='undefined'&&window.location.hash)history.replaceState(null,'',window.location.pathname+window.location.search)
+   setAuthMode('normal');setResetSent(false);setView('login');setAuthInfo('Password baru tersimpan. Silakan masuk dengan password baru.')
+  }catch(e){setMessage(updated?'Password sudah diperbarui, tetapi sesi belum berhasil ditutup. Tutup halaman ini dan masuk kembali dengan password baru.':toUserFacingError(e,{fallback:'Password belum dapat diperbarui. Periksa koneksi dan coba kembali.'}))}
+  finally{endAuth()}
+ }
+ const saveFirstPassword=async()=>{
+  if(busy||authInFlight.current)return
+  if(!user?.id||!profile?.must_change_password){setMessage('Sesi atau status akun belum terverifikasi. Masuk kembali untuk melanjutkan.');return}
+  if(password.length<12||password.length>128){setMessage('Password baru harus terdiri dari 12–128 karakter.');return}
+  if(password!==password2){setMessage('Konfirmasi password tidak sama.');return}
+  if(!beginAuth())return
+  setMessage('')
+  let updated=false
+  try{
+   const {error}=await sb.auth.updateUser({password})
+   if(error)throw error
+   updated=true
+   const {error:flagError}=await sb.rpc('aureka_complete_first_login_password_change')
+   if(flagError)throw flagError
    const next=await prof(user.id)
-   if(!next||next.must_change_password)throw new Error('Status wajib ganti password belum terkonfirmasi.')
-   setProfile(next);setPassword('');setPassword2('');setBusy(false);setMessage('');setView('workspace')
-  }catch(e){
-   setBusy(false);setMessage(toUserFacingError(e,{fallback:'Password berubah, tetapi profil belum dapat dimuat ulang. Muat ulang halaman dan masuk kembali.'}))
-  }
+   if(!next?.is_active||next.must_change_password||next.user_id!==user.id)throw new Error('Status wajib ganti password belum terkonfirmasi.')
+   setProfile(next);setPassword('');setPassword2('');setShowPw(false);setMessage('');setView('workspace')
+  }catch(e){setMessage(updated?'Password sudah diperbarui, tetapi status akun belum terkonfirmasi. Keluar dan masuk kembali menggunakan password baru. Jika masih diminta mengganti password, hubungi Super Admin.':toUserFacingError(e,{fallback:'Password belum dapat diperbarui. Periksa koneksi dan coba kembali.'}))}
+  finally{endAuth()}
  }
  const logout=async(scope:'global'|'local'='local')=>{clearContinuumSession();intentionalLogoutRef.current=true;try{sessionStorage.removeItem('aureka-staff-dir');Object.keys(localStorage).filter(k=>k.startsWith('aureka-tanya')||k.startsWith('aureka-nara-convos')||k.startsWith('aureka-ikp-draft')).forEach(k=>localStorage.removeItem(k));Object.keys(sessionStorage).filter(k=>k.startsWith('aureka-tanya')).forEach(k=>sessionStorage.removeItem(k));if(user?.id){sessionStorage.removeItem('aureka-quality-room:'+String(user.id));sessionStorage.removeItem('aureka-workspace-room:'+String(user.id))}Object.keys(sessionStorage).filter(k=>k.startsWith('aureka-ov:')).forEach(k=>sessionStorage.removeItem(k))}catch{};await sb.auth.signOut({scope});setUser(null);setProfile(null);setRoom(null);setRole(null);setPassword('');setPassword2('');setView('public');setActive('home');setQualityOpen(false);setClinicalPathwayOpen(false);setQualityResultsView(null);setSelectedWorkspaceRoomId(null);setSelectedQualityRoomId(null);setAllRoomsScope(true);}
  // Keluar otomatis hanya di perangkat ini (scope local): sesi di HP/PC lain yang sedang dipakai tidak ikut dicabut.
@@ -1015,8 +1038,8 @@ export default function HomeClient(){
  useEffect(()=>{if(!manager&&MANAGER_ONLY_MODULES.includes(active))setActive('home')},[manager,active])
  if(publicVerificationCode)return <DocumentVerificationPage verificationCode={publicVerificationCode}/>
  if(publicCertificateCode)return <PublicLandingPage logoSrc={LOGO} onLogin={()=>{window.location.hash='';setView('login')}} verificationCode={publicCertificateCode}/>
- if(view==='force-password')return <main className="authArctic"><header className="authArcticTopbar"><div className="brand">{logo()}<div><b>AUREKA</b><small>Hospital Quality Intelligence</small></div></div></header><div className="authArcticShell authArcticShellSingle"><section className="authArcticCard"><h1>Ganti password awal</h1><p>Akun ini wajib menggunakan password baru sebelum Anda dapat membuka workspace. Password awal hanya berlaku untuk masuk pertama kali.</p><div className="authArcticAlert ok" role="note"><b>Username:</b> {profile?.username||username||'akun unit'}<br/><b>Unit:</b> {room?.name||roomsList.find(r=>Number(r.id)===Number(profile?.primary_room_id))?.name||'belum ditetapkan, hubungi Super Admin'}<br/>Gunakan password baru minimal 12 karakter dan jangan gunakan password yang sama dengan akun lain.</div><form className="authArcticForm" onSubmit={e=>{e.preventDefault();saveFirstPassword()}} noValidate><div className="field"><label htmlFor="firstPassword">Password baru</label><div className="pwWrap"><input id="firstPassword" type={showPw?'text':'password'} autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 12 karakter" required/><button type="button" className="pwToggle" aria-pressed={showPw} onClick={()=>setShowPw(v=>!v)}>{showPw?'Sembunyikan':'Lihat'}</button></div></div><div className="field"><label htmlFor="firstPassword2">Konfirmasi password baru</label><input id="firstPassword2" type={showPw?'text':'password'} autoComplete="new-password" minLength={12} value={password2} onChange={e=>setPassword2(e.target.value)} placeholder="Ketik ulang password baru" required/></div>{message&&<div className="authArcticAlert" role="alert">{message}</div>}<button type="submit" className="authArcticWide" disabled={busy}>{busy?'Menyimpan password…':'Simpan password baru'}</button></form><button type="button" className="authArcticBack authArcticLogoutInline" onClick={()=>void logout()} disabled={busy}>Keluar dari akun</button></section></div></main>
- if(view==='login'&&authMode!=='normal'){const rec=authMode==='recovery';return <main className="authArctic"><header className="authArcticTopbar"><div className="brand">{logo()}<div><b>AUREKA</b><small>Hospital Quality Intelligence</small></div></div>{!rec&&!resetSent&&<button type="button" className="authArcticBack" onClick={()=>{setMessage('');setResetSent(false);setAuthMode('normal')}}>Kembali ke login</button>}</header>
+ if(view==='force-password')return <main className="authArctic"><header className="authArcticTopbar"><div className="brand">{logo()}<div><b>AUREKA</b><small>Hospital Quality Intelligence</small></div></div></header><div className="authArcticShell authArcticShellSingle"><section className="authArcticCard"><h1>Ganti password awal</h1><p>Akun ini wajib menggunakan password baru sebelum Anda dapat membuka workspace. Password awal hanya berlaku untuk masuk pertama kali.</p><div className="authArcticAlert ok" role="note"><b>Username:</b> {profile?.username||username||'akun unit'}<br/><b>Unit:</b> {room?.name||roomsList.find(r=>Number(r.id)===Number(profile?.primary_room_id))?.name||'belum ditetapkan, hubungi Super Admin'}<br/>Gunakan password baru minimal 12 karakter dan jangan gunakan password yang sama dengan akun lain.</div><form className="authArcticForm" aria-busy={busy} onSubmit={e=>{e.preventDefault();saveFirstPassword()}} noValidate><div className="field"><label htmlFor="firstPassword">Password baru</label><div className="pwWrap"><input disabled={busy} id="firstPassword" type={showPw?'text':'password'} autoComplete="new-password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 12 karakter" required/><button type="button" className="pwToggle" disabled={busy} aria-pressed={showPw} onClick={()=>setShowPw(v=>!v)}>{showPw?'Sembunyikan':'Lihat'}</button></div></div><div className="field"><label htmlFor="firstPassword2">Konfirmasi password baru</label><input disabled={busy} id="firstPassword2" type={showPw?'text':'password'} autoComplete="new-password" minLength={12} value={password2} onChange={e=>setPassword2(e.target.value)} placeholder="Ketik ulang password baru" required/></div>{message&&<div className="authArcticAlert" role="alert">{message}</div>}<button type="submit" className="authArcticWide" disabled={busy}>{busy?'Menyimpan password…':'Simpan password baru'}</button></form><button type="button" className="authArcticBack authArcticLogoutInline" onClick={()=>void logout()} disabled={busy}>Keluar dari akun</button></section></div></main>
+ if(view==='login'&&authMode!=='normal'){const rec=authMode==='recovery';return <main className="authArctic"><header className="authArcticTopbar"><div className="brand">{logo()}<div><b>AUREKA</b><small>Hospital Quality Intelligence</small></div></div>{!rec&&!resetSent&&<button type="button" className="authArcticBack" disabled={busy} onClick={()=>{setMessage('');setResetSent(false);setAuthMode('normal')}}>Kembali ke login</button>}</header>
   <div className="authArcticShell authArcticShellSingle">
    <section className="authArcticCard">
     {!rec&&resetSent?<div className="authArcticSuccess">
@@ -1028,16 +1051,16 @@ export default function HomeClient(){
       <li><b>Tidak menerima email?</b><span>Hubungi Super Admin/Komite PMKP untuk dibuatkan password sementara.</span></li>
      </ol>
      <button type="button" className="authArcticWide" onClick={()=>{setResetSent(false);setMessage('');setAuthMode('normal')}}>Kembali ke login</button>
-    </div>:<form className="authArcticForm" onSubmit={(e)=>{e.preventDefault();rec?saveNewPassword():sendReset()}} noValidate>
+    </div>:<form className="authArcticForm" aria-busy={busy} onSubmit={(e)=>{e.preventDefault();rec?saveNewPassword():sendReset()}} noValidate>
      <h1>{rec?'Buat password baru':'Lupa password'}</h1>
      <p>{rec?'Masukkan password baru untuk akun Anda.':'Masukkan username atau email akun. Jika akun memiliki email, tautan reset akan dikirim ke sana. Untuk akun unit tanpa email, hubungi Super Admin.'}</p>
      {rec?<>
-      <div className="field"><label htmlFor="newPassword">Password baru</label><div className="pwWrap"><input id="newPassword" type={showPw?'text':'password'} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 12 karakter"/><button type="button" className="pwToggle" aria-pressed={showPw} onClick={()=>setShowPw(v=>!v)} aria-label={showPw?'Sembunyikan password':'Tampilkan password'}>{showPw?'Sembunyikan':'Lihat'}</button></div></div>
-      <div className="field"><label htmlFor="newPassword2">Ulangi password baru</label><input id="newPassword2" type={showPw?'text':'password'} autoComplete="new-password" value={password2} onChange={e=>setPassword2(e.target.value)} placeholder="Ketik ulang password baru"/></div>
-     </>:<div className="field"><label htmlFor="forgotEmail">Username atau email</label><input id="forgotEmail" type="text" autoCapitalize="none" autoComplete="username" spellCheck={false} value={email} onChange={e=>setEmail(e.target.value)} placeholder="pic.isolasi atau nama@email.com"/></div>}
+      <div className="field"><label htmlFor="newPassword">Password baru</label><div className="pwWrap"><input disabled={busy} id="newPassword" type={showPw?'text':'password'} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimal 12 karakter"/><button type="button" className="pwToggle" disabled={busy} aria-pressed={showPw} onClick={()=>setShowPw(v=>!v)} aria-label={showPw?'Sembunyikan password':'Tampilkan password'}>{showPw?'Sembunyikan':'Lihat'}</button></div></div>
+      <div className="field"><label htmlFor="newPassword2">Ulangi password baru</label><input disabled={busy} id="newPassword2" type={showPw?'text':'password'} autoComplete="new-password" value={password2} onChange={e=>setPassword2(e.target.value)} placeholder="Ketik ulang password baru"/></div>
+     </>:<div className="field"><label htmlFor="forgotEmail">Username atau email</label><input disabled={busy} id="forgotEmail" type="text" autoCapitalize="none" autoComplete="username" spellCheck={false} value={email} onChange={e=>setEmail(e.target.value)} placeholder="pic.isolasi atau nama@email.com"/></div>}
      {message&&<div className="authArcticAlert" role="alert">{message}</div>}
      <button type="submit" className="authArcticWide" disabled={busy}>{busy?'Memproses…':rec?'Simpan password baru':'Kirim tautan reset'}</button>
-     {!rec&&<div className="authArcticSwitch">Ingat password? <button type="button" onClick={()=>{setMessage('');setAuthMode('normal')}}>Masuk di sini</button></div>}
+     {!rec&&<div className="authArcticSwitch">Ingat password? <button type="button" disabled={busy} onClick={()=>{setMessage('');setAuthMode('normal')}}>Masuk di sini</button></div>}
     </form>}
    </section>
   </div>
@@ -1052,7 +1075,7 @@ export default function HomeClient(){
      <div><b>AUREKA</b><small>Hospital Quality Intelligence</small></div>
     </div>
     <div className="authArcticTopbarActions">
-     <button type="button" className="authArcticBack" onClick={()=>{setMessage('');setSignupDone(false);setView('public')}}>
+     <button type="button" className="authArcticBack" disabled={busy} onClick={()=>{setMessage('');setSignupDone(false);setView('public')}}>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Kembali ke beranda
      </button>
     </div>
@@ -1072,7 +1095,7 @@ export default function HomeClient(){
        <li><b>Masuk ke AUREKA</b><span>Setelah aktif, login dengan username <i className="authStrong">{username||'-'}</i> (atau email) dan password Anda.</span></li>
       </ol>
       <button type="button" className="authArcticWide" onClick={()=>{setSignupDone(false);setMessage('');setPassword('');setView('login')}}>Ke halaman login</button>
-     </div>:<form className="authArcticForm" onSubmit={submit} noValidate>
+     </div>:<form className="authArcticForm" aria-busy={busy} onSubmit={submit} noValidate>
       <div className="authArcticFormIntro">
        <h1>{l?'Masuk ke AUREKA':'Daftar akun unit'}</h1>
        {!l&&<p>Akun dapat digunakan setelah verifikasi email dan aktivasi oleh Komite PMKP.</p>}
@@ -1081,37 +1104,38 @@ export default function HomeClient(){
       {!l&&<>
        <div className="field">
         <label htmlFor="fullName">Nama lengkap</label>
-        <input id="fullName" autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Nama sesuai identitas pegawai"/>
+        <input disabled={busy} id="fullName" autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Nama sesuai identitas pegawai"/>
        </div>
        <div className="field">
         <label htmlFor="signupRoom">Ruangan / unit</label>
-        <select id="signupRoom" value={signupRoom} onChange={e=>setSignupRoom(e.target.value)} disabled={!roomsList.length}>
+        <select id="signupRoom" value={signupRoom} onChange={e=>setSignupRoom(e.target.value)} disabled={busy||!roomsList.length}>
          <option value="">Pilih unit kerja</option>
          {roomsList.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
         {!roomOptionsLoaded&&<small className="fieldHint" role="status">Memuat daftar unit…</small>}
-        {roomOptionsLoaded&&roomsList.length===0&&<div role="alert"><small className="fieldHint">Daftar unit belum dapat dimuat.</small><button type="button" onClick={()=>{setRoomOptionsLoaded(false);rooms().then(rows=>{setRoomsList(rows);setRoomOptionsLoaded(true)})}}>Coba muat ulang unit</button></div>}
+        {roomOptionsLoaded&&roomsList.length===0&&<div role="alert"><small className="fieldHint">Daftar unit belum dapat dimuat.</small><button type="button" disabled={busy} onClick={()=>setRoomOptionsLoaded(false)}>Coba muat ulang unit</button></div>}
        </div>
        <div className="field">
         <label htmlFor="username">Username</label>
-        <input id="username" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/\s+/g,'.'))} placeholder="contoh: pic.isolasi"/>
+        <input disabled={busy} id="username" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={e=>setUsername(e.target.value.toLowerCase().replace(/\s+/g,'.'))} placeholder="contoh: pic.isolasi"/>
         <small className="fieldHint">Huruf kecil, angka, titik, garis bawah, atau strip.</small>
        </div>
       </>}
       <div className="field">
        <label htmlFor="email">{l?'Username atau email':'Email aktif'}</label>
-       <input id="email" type={l?'text':'email'} autoComplete={l?'username':'email'} autoCapitalize="none" spellCheck={false} value={email} onChange={e=>setEmail(e.target.value)} placeholder={l?'Masukkan username atau email':'nama@email.com'}/>
+       <input disabled={busy} id="email" type={l?'text':'email'} autoComplete={l?'username':'email'} autoCapitalize="none" spellCheck={false} value={email} onChange={e=>setEmail(e.target.value)} placeholder={l?'Masukkan username atau email':'nama@email.com'}/>
       </div>
       <div className="field authArcticPasswordField">
        <div className="authArcticFieldLabelRow">
         <label htmlFor="password">Password</label>
-        {l&&<button type="button" className="authArcticForgot" onClick={()=>{setMessage('');setResetSent(false);setAuthMode('forgot')}}>Lupa password?</button>}
+        {l&&<button type="button" className="authArcticForgot" disabled={busy} onClick={()=>{setMessage('');setAuthInfo('');setPassword('');setShowPw(false);setResetSent(false);setAuthMode('forgot')}}>Lupa password?</button>}
        </div>
        <div className="pwWrap">
-        <input id="password" type={showPw?'text':'password'} autoComplete={l?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={l?'Masukkan password':'Minimal 12 karakter'}/>
-        <button type="button" className="pwToggle" aria-pressed={showPw} onClick={()=>setShowPw(v=>!v)} aria-label={showPw?'Sembunyikan password':'Tampilkan password'}>{showPw?'Sembunyikan':'Tampilkan'}</button>
+        <input disabled={busy} id="password" type={showPw?'text':'password'} autoComplete={l?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={l?'Masukkan password':'Minimal 12 karakter'}/>
+        <button type="button" className="pwToggle" disabled={busy} aria-pressed={showPw} onClick={()=>setShowPw(v=>!v)} aria-label={showPw?'Sembunyikan password':'Tampilkan password'}>{showPw?'Sembunyikan':'Tampilkan'}</button>
        </div>
       </div>
+      {!l&&<small className="fieldHint">Gunakan 12–128 karakter. Jangan gunakan password akun lain.</small>}
       {authInfo&&<div className="authArcticAlert ok" role="status">{authInfo}</div>}
       {message&&<div className={/tersimpan|dikirim ulang/.test(message)?'authArcticAlert ok':'authArcticAlert'} role="alert">{message}</div>}
       {l&&needVerify&&<button type="button" className="authArcticResend" disabled={busy} onClick={resendVerify}>Kirim ulang email verifikasi</button>}
@@ -1121,7 +1145,7 @@ export default function HomeClient(){
       </button>
       <div className="authArcticSwitch">
        {l?'Belum memiliki akun unit?':'Sudah memiliki akun?'}
-       <button type="button" onClick={()=>{setMessage('');setView(l?'signup':'login')}}>{l?'Daftar akun unit':'Masuk di sini'}</button>
+       <button type="button" disabled={busy} onClick={()=>{setMessage('');setAuthInfo('');setPassword('');setShowPw(false);setView(l?'signup':'login')}}>{l?'Daftar akun unit':'Masuk di sini'}</button>
       </div>
      </form>}
     </section>
