@@ -25,7 +25,7 @@ export default function ArcticQuickNavigation({groups,contextKey,onSelect}:{grou
   const results=searchVisibleDestinations(groups,query)
   const choose=(group:string,item:Destination)=>{close();onSelect(group,item)}
   return <>
-    <button type="button" className="arcticQuickTrigger spatialModuleShortcut" title="Cari modul (Ctrl+K)" aria-label="Cari modul" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog" onClick={()=>{setQuery('');setOpen(true)}}><kbd>Ctrl K</kbd><span>Modul</span></button>
+    <button type="button" className="arcticQuickTrigger spatialModuleShortcut" title="Cari modul (Ctrl+K)" aria-label="Cari modul" aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog" onClick={()=>{setQuery('');setOpen(true)}}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Cari modul</span><kbd>Ctrl K</kbd></button>
     <AurekaModal open={open} onClose={close} size="lg" title="Cari modul" subtitle="Pilih kategori atau modul yang tersedia bagi akun ini.">
       <div className="arcticQuickBody">
         <label htmlFor="arctic-module-query">Nama kategori atau modul</label>
