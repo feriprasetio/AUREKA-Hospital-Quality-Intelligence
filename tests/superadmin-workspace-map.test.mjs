@@ -103,7 +103,10 @@ test('quality results always read every service-date source so single-unit views
   const dataset = read('lib/aureka/quality-result-dataset.ts')
   assert.match(results, /readIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
   assert.match(results, /setIndicatorData\(indicatorDataset\)/)
-  assert.match(dataset, /const indicatorRecordSelect = '[^']*core_record_date:core_data->>record_date,form_fields:core_data->form_fields,form_data:core_data->form_data,admission_at:core_data->>admission_at/)
+  assert.match(dataset, /const indicatorRecordSelect = '[^']*core_record_date:core_data->>record_date,admission_at:core_data->>admission_at/)
+  // Isi formulir dibaca terpisah hanya untuk catatan tanpa tanggal layanan atau indikator berbasis form.
+  assert.match(dataset, /const formSourceSelect = 'id,form_fields:core_data->form_fields,form_data:core_data->form_data'/)
+  assert.match(dataset, /isOutpatientWaitingIndicator\(p\.room_id, p\.code\)/)
   assert.match(dataset, /\.select\(indicatorRecordSelect\)/)
   assert.match(dataset, /if \(selectedRoom != null\) request = request\.eq\('room_id', selectedRoom\)/)
   assert.match(dataset, /record_date: row\.core_record_date/)

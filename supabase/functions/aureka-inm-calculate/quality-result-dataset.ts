@@ -1,12 +1,17 @@
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0'
 import { readAllPages } from './pagination.ts'
 import type { IndicatorProfileForResults, ResultRecord } from './quality-results-engine.ts'
+import { isOutpatientWaitingIndicator } from './outpatient-logbook.ts'
 type IndicatorResponseReview = { record_id: string; indicator_id: string; review_status: string | null; response_code?: number | null; response_label?: string | null; raw_value?: Record<string, any> | null }
 export type IndicatorResultDataset={profiles:IndicatorProfileForResults[];rows:ResultRecord[]}
 /** One read path for Hasil Capaian and public INM: same profile versions, record fields and review hydration. */
 export async function readIndicatorResultDataset(client:SupabaseClient,year:number,selectedRoom:number|null,signal:AbortSignal,inmOnly=false,statusMode:'all'|'validated'|'ready-and-validated'='all'):Promise<IndicatorResultDataset>{
   const q=()=>client.schema('aureka_quality')
-        const indicatorRecordSelect = 'id,room_id,profile_year,record_date,status,created_at,updated_at,measurement_grain,indicator_values:core_data->indicator_values,source_import:core_data->source_import,core_record_date:core_data->>record_date,form_fields:core_data->form_fields,form_data:core_data->form_data,admission_at:core_data->>admission_at,admit:core_data->>admit'
+        // Isi formulir (form_fields/form_data) bisa besar per catatan. Baca dulu kolom ringkas dan tanggal
+        // layanan; isi formulir hanya diambil untuk catatan yang benar-benar membutuhkannya (tanpa tanggal
+        // layanan yang terbaca, atau indikator waktu tunggu Rawat Jalan yang dihitung dari isian form).
+        const indicatorRecordSelect = 'id,room_id,profile_year,record_date,status,created_at,updated_at,measurement_grain,indicator_values:core_data->indicator_values,source_import:core_data->source_import,core_record_date:core_data->>record_date,admission_at:core_data->>admission_at,admit:core_data->>admit'
+        const formSourceSelect = 'id,form_fields:core_data->form_fields,form_data:core_data->form_data'
         const profileQuery = readAllPages<IndicatorProfileForResults>((from, to) => {
           let request = q().from('indicator_profiles')
             .select('id,room_id,code,title,indicator_type,category,unit_of_measure,target_text,target_operator,target_value,numerator_definition,denominator_definition,measurement_grain,schema_json,options_json,version,profile_year')
@@ -34,7 +39,19 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
           return [profiles,await recordQuery(roomIds)] as const
         })() : await Promise.all([profileQuery, recordQuery()])
         if (signal.aborted) throw new Error('Permintaan dibatalkan.')
-        const records = loadedRecords.map((row: any): ResultRecord => ({
+        const formRooms = new Set(activeProfiles.filter(p => isOutpatientWaitingIndicator(p.room_id, p.code)).map(p => Number(p.room_id)))
+        const readableDate = (value: unknown) => typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Date.parse(value.trim().slice(0, 10)))
+        const formIds = (loadedRecords as any[]).filter(row => formRooms.has(Number(row.room_id)) ||
+          !(readableDate(row.record_date) || readableDate(row.core_record_date) || readableDate(row.admission_at))).map(row => String(row.id))
+        const formById = new Map<string, any>()
+        for (let from = 0; from < formIds.length; from += 800) {
+          if (signal.aborted) throw new Error('Permintaan dibatalkan.')
+          const slice = formIds.slice(from, from + 800)
+          const parts = await Promise.all([0, 200, 400, 600].map(offset => slice.slice(offset, offset + 200)).filter(ids => ids.length).map(ids =>
+            readAllPages<any>((start, end) => q().from('quality_records').select(formSourceSelect).in('id', ids).order('id').range(start, end).abortSignal(signal))))
+          for (const rows of parts) for (const row of rows) formById.set(String(row.id), row)
+        }
+        const records = (loadedRecords as any[]).map(row => ({ ...row, ...(formById.get(String(row.id)) ?? {}) })).map((row: any): ResultRecord => ({
             ...row,
             core_data: {
               indicator_values: row.indicator_values ?? {},
