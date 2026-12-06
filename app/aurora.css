@@ -2227,3 +2227,19 @@ html body .adTaskHome{display:none}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .prActions>:not(button){flex:1 1 auto!important;text-align:center!important;font-size:12.5px!important;white-space:nowrap!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent :is(.prToolbar,.piActions,[class$="Actions"]):not(.spatialAccountActions){row-gap:8px!important}
 }
+
+/* HP: kurangi teks — paragraf panjang 2 baris (ketuk untuk selengkapnya), catatan teknis disembunyikan. Desktop tetap lengkap. */
+@media(max-width:720px){
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent [data-ph-clamp]:not([data-ph-expanded]){display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;cursor:pointer;position:relative}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent [data-ph-clamp]{font-size:13.5px!important;line-height:1.5!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent p[data-ph-clamp]:not([data-ph-expanded])::after{content:none}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent :is(.adFooter,.rmTiny,.psMuted,.stPanelHint,.acdInfo,.diklatVerificationNote,.soDesc):not(#_ph){display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adPanel>small{display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent details.workspaceUserHelp:not([open])>:not(summary){display:none!important}
+}
+@media(max-width:720px){
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList>button>span:first-child>small{display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList>button[data-action-status="unknown"] .adActionResult>small{display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList>button{min-height:52px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList>button strong{font-size:14px!important;font-weight:600!important}
+}
