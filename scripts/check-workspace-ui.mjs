@@ -653,6 +653,7 @@ try {
     await wait("document.querySelector('.adOverview .adCardAction') && document.querySelector('.adAdministration') && document.querySelector('.adActionPanel')")
     const hierarchy=await evaluate(`(()=>{const q=s=>document.querySelector(s),top=s=>q(s).getBoundingClientRect().top;const overview=q('.adOverview'),deck=q('.adDeck'),admin=q('.adAdministration'),status=q('.adSourceStatus');const card=q('.adCardAction'),style=getComputedStyle(card),panel=getComputedStyle(q('.adActionPanel .adPanelHead'));return {order:top('.adOverview')<top('.adDeck')&&top('.adDeck')<top('.adAdministration')&&top('.adAdministration')<top('.adSourceStatus'),heading:parseFloat(getComputedStyle(q('.adHead h1')).fontSize),metric:parseFloat(getComputedStyle(q('.adValue')).fontSize),edge:parseFloat(style.borderInlineStartWidth),panelRule:parseFloat(panel.borderTopWidth),overviewLabel:overview.querySelector('h2').textContent,administrationLabel:admin.querySelector('h2').textContent}})()`)
     assert.ok(hierarchy.order,JSON.stringify(hierarchy))
+    assert.ok(await evaluate("Array.from(document.querySelectorAll('.phoneHeaderOnly')).every(el=>getComputedStyle(el).display==='none')"),'phone-only controls leaked into desktop header')
     assert.ok(hierarchy.heading>=28&&hierarchy.metric>=25&&hierarchy.edge>=2&&hierarchy.panelRule>=2,JSON.stringify(hierarchy))
     assert.equal(hierarchy.overviewLabel,'Ringkasan kinerja')
     assert.equal(hierarchy.administrationLabel,'Pengelolaan mutu')
@@ -869,6 +870,7 @@ try {
     await check('logbook unit directory search filters real authorized rooms and restores results', async()=>{
       await evaluate("location.hash='#indikator-mutu/form-logbook'")
       await wait("document.querySelector('#aq-room-overview-search') && document.querySelector('.aqRoomOverviewCard')")
+      await wait("(()=>{const e=document.querySelector('#aq-room-overview-search'),r=e?.getBoundingClientRect();return r&&r.width>=120&&r.height>=44&&getComputedStyle(e).visibility==='visible'&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===e})()",'Logbook search physically visible and clickable')
       const total=await evaluate("document.querySelectorAll('.aqRoomOverviewCard').length")
       assert.ok(total>0)
       const first=await evaluate("document.querySelector('.aqRoomOverviewName strong').textContent")
@@ -880,6 +882,7 @@ try {
       assert.equal(await evaluate("document.querySelectorAll('.aqRoomOverviewCard').length"),0)
       await clickText('.aqRoomOverviewSearch button','Hapus')
       await wait(()=>call(function(total){return document.querySelectorAll('.aqRoomOverviewCard').length===total},total),'restore all rooms')
+      await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
       await screenshot('reconstructed-logbook-unit-directory')
       await evaluate("location.hash='#beranda'")
       await wait("document.querySelector('[data-actionable-dashboard]')")
