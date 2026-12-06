@@ -557,7 +557,7 @@ html[data-mode="gelap"] .authArctic {
 
 .authArctic .authArcticShell {
   display: grid;
-  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
   gap: 0;
   align-items: stretch;
   overflow: clip;
@@ -584,7 +584,7 @@ html[data-mode="gelap"] .authArctic {
 .authArctic .authArcticArt::before {
   content: "";
   z-index: -1;
-  background: linear-gradient(180deg, #102c481f 15%, #0a27479e 62%, #081e37f0 100%);
+  background: linear-gradient(155deg, #102c4824 0%, #0a2747a6 60%, #081e37f0 100%);
 }
 .authArctic .authArcticArt figcaption {
   max-width: 26ch;
@@ -598,7 +598,7 @@ html[data-mode="gelap"] .authArctic {
   display: grid;
   align-content: center;
   min-width: 0;
-  padding: clamp(20px, 5vw, 58px);
+  padding: clamp(20px, 5vw, 64px);
   color: var(--auth-ink);
   background: transparent;
 }
@@ -613,7 +613,7 @@ html[data-mode="gelap"] .authArctic {
 }
 .authArctic .authArcticCard p { margin: 0; color: var(--auth-muted); font-size: .875rem; line-height: 1.58; }
 .authArctic :is(.authArcticForm, .authArcticSuccess) { display: grid; min-width: 0; gap: 16px; }
-.authArctic .authArcticFormIntro { display: grid; gap: 8px; margin-bottom: 8px; }
+.authArctic .authArcticFormIntro { display: grid; gap: 10px; margin-bottom: 12px; padding-bottom: 20px; border-bottom: 1px solid color-mix(in srgb, var(--auth-edge) 55%, transparent); }
 .authArctic .authArcticCard .field { margin: 0; display: grid; min-width: 0; gap: 6px; }
 .authArctic .authArcticCard .field label { margin: 0; color: var(--auth-ink); font-size: .875rem; font-weight: 700; }
 .authArctic .authArcticFieldLabelRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; }
