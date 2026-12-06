@@ -2104,3 +2104,19 @@ html body .phoneMoreNode{display:none!important}
  html[data-mode="gelap"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme] .spatialNavigation .arcticMegaMenu[data-phone-more-step="pick"] .arcticExecutiveCategoryList>button .spatialGlyph{color:#9fd0ff!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme]:is([data-spatial-position="bottom"],[data-spatial-dock="true"]) .spatialNavigation .arcticMegaMenu[data-phone-more-step="pick"] .arcticExecutiveCategoryList>button[aria-pressed="true"]{background:rgba(47,111,168,.07)!important;color:inherit!important;border-color:var(--ph-line)!important}
 }
+
+/* HP: penyempurnaan — kartu tidak terpotong di Safari iOS, header lebih lega, judul dashboard ringkas, bilah bawah berjarak dari tepi. */
+@media(max-width:720px){
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard{height:auto!important;overflow:visible!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard>.adCardAction{height:auto!important;min-height:0!important;justify-content:flex-start!important;-webkit-appearance:none!important;appearance:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard .adLink{display:flex!important;width:100%!important;justify-content:space-between!important;padding-top:10px!important;margin-top:4px!important;border-top:1px solid var(--ph-line)!important;font-size:13px!important;font-weight:700!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar>:is(.workspaceImportButton,.phoneModuleButton){display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead .adKicker{display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead h1{font-size:20px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead .adScopeLine{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:12px!important;color:var(--ph-muted)!important;margin:4px 0 0!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead .adScopeLine>span{display:inline!important;border:0!important;padding:0!important;margin:0!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead .adScopeLine>span+span::before{content:" · "}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead .adScopeLine>span:nth-child(3){display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme]:is([data-spatial-position="bottom"],[data-spatial-dock="true"])>.workspaceContent>.spatialNavigation{padding-bottom:max(14px,env(safe-area-inset-bottom))!important;padding-top:6px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme]:is([data-spatial-position="bottom"],[data-spatial-dock="true"])>.workspaceContent{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+}

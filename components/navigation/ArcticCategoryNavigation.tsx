@@ -181,6 +181,9 @@ export default function ArcticCategoryNavigation({spatial,spatialMode,groups,act
             if(inline){setOpen(null);if(group.items.length===1&&group.items[0].status!=='planned'){setAccordion(group.id);onSelect(group.id,group.items[0]);return}setAccordion(value=>value===group.id?null:group.id);return}
             root.current?.style.setProperty('--arctic-anchor',Math.round(event.currentTarget.getBoundingClientRect().left-(root.current?.getBoundingClientRect().left||0))+'px')
             setPhoneMore(false)
+            /* HP bilah bawah: kategori dengan satu modul (mis. Dashboard) langsung dibuka, tanpa menu pilihan. */
+            const ready=group.items.filter(item=>item.status!=='planned')
+            if(spatial.position==='bottom'&&ready.length===1&&group.items.length===1&&typeof window!=='undefined'&&window.matchMedia('(max-width:720px)').matches){setOpen(null);onSelect(group.id,ready[0]);return}
             setOpen(value=>value===group.id?null:group.id)
           }}><SpatialGlyph name={group.icon}/><span className="arcticFullLabel">{group.label}</span><span className="arcticShortLabel" aria-hidden="true">{SHORT_LABELS[group.id]||group.label}</span><span className="spatialChevron" aria-hidden="true">{(inline?accordion===group.id:open===group.id)?'⌄':'›'}</span></button>
           {inline&&<div id={'spatial-children-'+group.id} className="spatialChildren" role="group" aria-label={'Modul '+group.label} hidden={accordion!==group.id}>{group.items.map(item=><button type="button" key={item.id} aria-current={isActive(item)?'page':undefined} disabled={item.status==='planned'} title={item.label} onClick={()=>onSelect(group.id,item)}>{item.label}{item.status==='planned'?' · Belum aktif':''}</button>)}{availableSkills.some(({skill})=>skill.ownerCategory===group.id)&&<button type="button" onClick={event=>{trigger.current=event.currentTarget;setOpen('skills:'+group.id)}}>Skills kategori</button>}</div>}
