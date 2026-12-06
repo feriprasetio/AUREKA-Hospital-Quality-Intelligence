@@ -1896,12 +1896,12 @@ html body:not(#_) .pmaGrid.pmaGridLos .prTable td:not(:first-child),html body:no
 html body:not(#_) .qraField select{min-width:max(96px,9ch)!important}
 
 /* ===== Konsistensi judul halaman (katalog desktop) =====
-   Satu gaya judul untuk semua modul: 22px / 750, tanpa pita latar. Sebelumnya 14–31px dan
+   Hierarki judul modul: 26px desktop, 21px mobile, dengan pemisah konten. Sebelumnya 14–31px dan
    beberapa header (rmHero, psHead, qraHero, acdHero, sdHead, stHead, oppeHeader) masih
    mewarisi latar "hero" lama sehingga tampil sebagai pita abu-abu. */
 html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter .workspaceModuleHeader:is(.rmHero,.psHead,.qraHero,.acdHero,.sdHead,.stHead,.oppeHeader,.ovHero){
  background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;
- border-bottom:1px solid var(--aureka-canvas-divider,rgba(120,140,160,.22))!important;border-radius:0!important;padding:6px 0!important;
+ border-bottom:2px solid var(--aureka-canvas-divider-strong,rgba(120,140,160,.27))!important;border-radius:0!important;padding:12px 0 18px!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter :is(
  .workspaceModuleHeader .workspaceIntelligenceHeading h2,
@@ -1914,7 +1914,7 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter :is(
  .soPanel>.soHead .soTitle,
  .legalWorkspace>.legalHero h1,
  .adaptiveWorkspaceContent>main:not([class])>header:first-child>h2){
- font-size:calc(1.375rem * var(--aureka-canvas-heading-scale,1))!important;font-weight:750!important;letter-spacing:-.02em!important;
+ font-size:calc(clamp(1.3125rem,2vw,1.625rem) * var(--aureka-canvas-heading-scale,1))!important;font-weight:800!important;letter-spacing:-.028em!important;
  line-height:1.25!important;margin:0!important;color:var(--aureka-color-foreground)!important}
 
 /* Tombol urut di kepala tabel tampil sebagai teks biasa, bukan pil/kartu (aturan tombol global
