@@ -205,6 +205,8 @@ export default function HomeClient(){
  const [spatialPhone,setSpatialPhone]=useState(false)
  // HP: kolom pencarian dilipat ke ikon agar header cukup satu baris.
  const [phoneSearchOpen,setPhoneSearchOpen]=useState(false)
+ // HP: paragraf panjang dipotong 2 baris oleh CSS; ketuk paragraf untuk membaca selengkapnya.
+ useEffect(()=>{if(typeof window==='undefined')return;const media=window.matchMedia('(max-width:720px)');const toggle=(event:MouseEvent)=>{if(!media.matches)return;const target=event.target instanceof Element?event.target.closest<HTMLElement>('.workspaceContent [data-ph-clamp]'):null;if(!target||(event.target instanceof Element&&event.target.closest('a,button,input,select,textarea,label')))return;if(target.dataset.phExpanded)delete target.dataset.phExpanded;else target.dataset.phExpanded='true'};const mark=()=>{if(!media.matches)return;document.querySelectorAll<HTMLElement>('.workspaceContent :is(p,div):not([data-ph-clamp])').forEach(node=>{if(node.tagName==='DIV'&&node.children.length)return;if(node.closest('[role=alert],[role=status],.adTaskHome,[role=dialog],form,table'))return;if((node.textContent||'').trim().length>90)node.dataset.phClamp='true'})};mark();const observer=new MutationObserver(()=>window.requestAnimationFrame(mark));observer.observe(document.body,{childList:true,subtree:true});document.addEventListener('click',toggle);return()=>{observer.disconnect();document.removeEventListener('click',toggle)}},[])
  useEffect(()=>{
   const media=window.matchMedia('(max-width:900px)'),phoneMedia=window.matchMedia('(max-width:720px)')
   const resize=()=>{setSpatialNarrow(media.matches);setSpatialPhone(phoneMedia.matches)}
