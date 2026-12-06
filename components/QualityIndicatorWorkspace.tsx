@@ -1441,7 +1441,7 @@ const isStaffNameField=(field:string)=>/(dpjp|dokter|perawat|bidan|petugas|penan
      <span className="aqRoomOverviewCount">{rooms.length.toLocaleString('id-ID')} ruangan aktif · {year}</span>
     </header>
     <div className="aqRoomOverviewToolbar">
-     <div className="aqRoomOverviewSearch"><label htmlFor="aq-room-overview-search">Cari unit kerja</label><div className="aqRoomOverviewSearchRow"><input id="aq-room-overview-search" type="search" value={roomOverviewQuery} maxLength={120} onChange={e=>setRoomOverviewQuery(e.target.value)} placeholder="Nama ruangan atau instalasi"/>{roomOverviewQuery&&<button type="button" className="aqBtn" onClick={()=>setRoomOverviewQuery('')}>Hapus</button>}</div></div>
+     <div className="aqRoomOverviewSearch"><label htmlFor="aq-room-overview-search">Cari unit kerja</label><div className="aqRoomOverviewSearchRow"><input id="aq-room-overview-search" data-workspace-local-search type="search" value={roomOverviewQuery} maxLength={120} onChange={e=>setRoomOverviewQuery(e.target.value)} placeholder="Nama ruangan atau instalasi"/>{roomOverviewQuery&&<button type="button" className="aqBtn" onClick={()=>setRoomOverviewQuery('')}>Hapus</button>}</div></div>
      <button type="button" className="aqBtn primary" onClick={()=>setExcelMappingOpen(value=>!value)}>{excelMappingOpen?'Tutup Pusat Pemetaan':'Pengaturan Pemetaan Excel Semua Unit'}</button>
     </div>
     {excelMappingOpen&&<QualityExcelMappingWorkspace rooms={rooms} initialRoomId={null} year={year} role="ADMIN" onClose={()=>setExcelMappingOpen(false)}/>}

@@ -135,9 +135,9 @@ html[data-theme] .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavig
   display: none !important;
   visibility: hidden !important;
 }
-.workspaceRoot .moduleEnter input[type="search"],
-.workspaceRoot .moduleEnter input[aria-label^="Cari "],
-.workspaceRoot .moduleEnter input[placeholder^="Cari "] {
+.workspaceRoot .moduleEnter input[type="search"]:not([data-workspace-local-search]),
+.workspaceRoot .moduleEnter input[aria-label^="Cari "]:not([data-workspace-local-search]),
+.workspaceRoot .moduleEnter input[placeholder^="Cari "]:not([data-workspace-local-search]) {
   display: none !important;
   visibility: hidden !important;
 }

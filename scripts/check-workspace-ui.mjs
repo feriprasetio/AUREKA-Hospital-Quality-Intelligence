@@ -790,7 +790,7 @@ try {
       await wait("document.documentElement.dataset.mode==='terang'")
       await viewport(1366)
       await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
+      await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
     await check('action queue separates ready and eligible counts and opens the draft year filter', async () => {
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
@@ -811,12 +811,12 @@ try {
       await wait("document.querySelector('#ps-register-status')?.value==='draft' && document.querySelector('#ps-register-year')?.value==='2026'")
       await evaluate("location.hash='#beranda'")
       // Perpindahan hash bisa tertelan bila transisi tampilan modul sebelumnya belum selesai; picu ulang hashchange sampai dashboard tampil.
-      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after register')
+      await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after register')
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
       await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal').click()")
       await wait("location.hash.includes('/rekonsiliasi')")
       await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
+      await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
     await check('2026 centrally managed reporting is not treated as missing PIC compliance', async () => {
       const dashboard='[data-actionable-dashboard]'
@@ -870,6 +870,7 @@ try {
     await check('logbook unit directory search filters real authorized rooms and restores results', async()=>{
       await evaluate("location.hash='#indikator-mutu/form-logbook'")
       await wait("document.querySelector('#aq-room-overview-search') && document.querySelector('.aqRoomOverviewCard')")
+      await evaluate("document.querySelector('#aq-room-overview-search').scrollIntoView({block:'center'})")
       await wait("(()=>{const e=document.querySelector('#aq-room-overview-search'),r=e?.getBoundingClientRect();return r&&r.width>=120&&r.height>=44&&getComputedStyle(e).visibility==='visible'&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===e})()",'Logbook search physically visible and clickable')
       const total=await evaluate("document.querySelectorAll('.aqRoomOverviewCard').length")
       assert.ok(total>0)
