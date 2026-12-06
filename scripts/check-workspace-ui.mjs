@@ -648,6 +648,22 @@ try {
   })
   await login('ADMIN', false)
   await wait("document.querySelector('[data-actionable-dashboard]')")
+  await check('reconstructed dashboard visibly prioritizes performance and decisions before administration',async()=>{
+    await viewport(1366)
+    await wait("document.querySelector('.adOverview .adCardAction') && document.querySelector('.adAdministration') && document.querySelector('.adActionPanel')")
+    const hierarchy=await evaluate(`(()=>{const q=s=>document.querySelector(s),top=s=>q(s).getBoundingClientRect().top;const overview=q('.adOverview'),deck=q('.adDeck'),admin=q('.adAdministration'),status=q('.adSourceStatus');const card=q('.adCardAction'),style=getComputedStyle(card),panel=getComputedStyle(q('.adActionPanel'));return {order:top('.adOverview')<top('.adDeck')&&top('.adDeck')<top('.adAdministration')&&top('.adAdministration')<top('.adSourceStatus'),heading:parseFloat(getComputedStyle(q('.adHead h1')).fontSize),metric:parseFloat(getComputedStyle(q('.adValue')).fontSize),edge:parseFloat(style.borderInlineStartWidth),panelRule:parseFloat(panel.borderTopWidth),overviewLabel:overview.querySelector('h2').textContent,administrationLabel:admin.querySelector('h2').textContent}})()`)
+    assert.ok(hierarchy.order,JSON.stringify(hierarchy))
+    assert.ok(hierarchy.heading>=28&&hierarchy.metric>=25&&hierarchy.edge>=2&&hierarchy.panelRule>=2,JSON.stringify(hierarchy))
+    assert.equal(hierarchy.overviewLabel,'Ringkasan kinerja')
+    assert.equal(hierarchy.administrationLabel,'Pengelolaan mutu')
+    await screenshot('reconstructed-dashboard-desktop-1366')
+    await viewport(390)
+    await layout('Reconstructed dashboard 390')
+    assert.ok(await evaluate("document.querySelector('.adOverview').getBoundingClientRect().top<document.querySelector('.adAdministration').getBoundingClientRect().top"))
+    await screenshot('reconstructed-dashboard-phone-390')
+    await viewport(1366)
+  })
+
   await check('personal PMKP validation is hidden for non-owner ADMIN and runs audited pipeline only for owner',async()=>{
     await wait(()=>personalValidationCalls.includes('access'))
     assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-personal-validation]'))"),false)
