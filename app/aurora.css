@@ -2243,3 +2243,23 @@ html body .adTaskHome{display:none}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList>button{min-height:52px!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList>button strong{font-size:14px!important;font-weight:600!important}
 }
+
+/* HP: halaman bagian tidak "hampa" — judul ganda dibuang, blok aksi jadi kartu, angka 3 sejajar, panel daftar dalam kartu. */
+@media(max-width:720px){
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceModuleHeader:has(~.secToolbar){display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent :is([class$="Eyebrow"],[class*="Eyebrow "],.adKicker):not(#_ph){display:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secToolbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;padding:16px!important;margin:0 0 12px!important;border-radius:18px!important;border:1px solid var(--ph-line)!important;background:linear-gradient(135deg,rgba(47,111,168,.12),rgba(43,122,95,.08)),var(--ph-card)!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secToolbar h2{font-size:18px!important;margin:0!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secToolbar p{margin:4px 0 0!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secToolbar>button{width:100%!important;min-height:48px!important;border-radius:14px!important;justify-content:center!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] :is(.priMetrics,.acdKpis,.ihtMetrics,.secSummary,.spmKpis,.soKpis,.cpGrid):has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] :is(.priMetrics,.acdKpis,.ihtMetrics,.secSummary,.spmKpis,.soKpis,.cpGrid):has(>:nth-child(3):last-child)>*{padding:10px 10px!important;align-items:center!important;text-align:center!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] :is(.priMetrics,.acdKpis,.ihtMetrics,.secSummary,.spmKpis,.soKpis,.cpGrid):has(>:nth-child(3):last-child)>* :is(span,small,p,dt){font-size:11px!important;text-align:center!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent details.arcticDomainSummary{margin:0 0 12px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent details.arcticDomainSummary>summary{font-size:13px!important;font-weight:700!important;color:var(--ph-muted)!important;padding:6px 2px!important;min-height:36px!important;display:flex!important;align-items:center!important;gap:6px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secTablePanel{margin:0!important;padding:14px!important;border-radius:18px!important;border:1px solid var(--ph-line)!important;background:var(--ph-card)!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secTableToolbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secTableToolbar h3{font-size:16px!important;margin:0!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secTableToolbar input{width:100%!important;min-height:44px!important;border-radius:12px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .secEmpty{padding:24px 12px!important;border-radius:14px!important;background:rgba(47,111,168,.06)!important;text-align:center!important}
+}
