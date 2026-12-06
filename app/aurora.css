@@ -1896,12 +1896,12 @@ html body:not(#_) .pmaGrid.pmaGridLos .prTable td:not(:first-child),html body:no
 html body:not(#_) .qraField select{min-width:max(96px,9ch)!important}
 
 /* ===== Konsistensi judul halaman (katalog desktop) =====
-   Satu gaya judul untuk semua modul: 22px / 750, tanpa pita latar. Sebelumnya 14–31px dan
+   Hierarki judul modul: 26px desktop, 21px mobile, dengan pemisah konten. Sebelumnya 14–31px dan
    beberapa header (rmHero, psHead, qraHero, acdHero, sdHead, stHead, oppeHeader) masih
    mewarisi latar "hero" lama sehingga tampil sebagai pita abu-abu. */
 html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter .workspaceModuleHeader:is(.rmHero,.psHead,.qraHero,.acdHero,.sdHead,.stHead,.oppeHeader,.ovHero){
  background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;
- border-bottom:1px solid var(--aureka-canvas-divider,rgba(120,140,160,.22))!important;border-radius:0!important;padding:6px 0!important;
+ border-bottom:2px solid var(--aureka-canvas-divider-strong,rgba(120,140,160,.27))!important;border-radius:0!important;padding:12px 0 18px!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter :is(
  .workspaceModuleHeader .workspaceIntelligenceHeading h2,
@@ -1914,7 +1914,7 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot .moduleEnter :is(
  .soPanel>.soHead .soTitle,
  .legalWorkspace>.legalHero h1,
  .adaptiveWorkspaceContent>main:not([class])>header:first-child>h2){
- font-size:calc(1.375rem * var(--aureka-canvas-heading-scale,1))!important;font-weight:750!important;letter-spacing:-.02em!important;
+ font-size:calc(clamp(1.3125rem,2vw,1.625rem) * var(--aureka-canvas-heading-scale,1))!important;font-weight:800!important;letter-spacing:-.028em!important;
  line-height:1.25!important;margin:0!important;color:var(--aureka-color-foreground)!important}
 
 /* Tombol urut di kepala tabel tampil sebagai teks biasa, bukan pil/kartu (aturan tombol global
@@ -1968,7 +1968,7 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,but
    Logo · cari data · cari modul · impor · NARA · pesan · notifikasi · profil. Kolom pencarian
    muncul sebagai baris kedua hanya saat ikon cari ditekan (atau ada kata kunci aktif).
    Tampilan navigasi & tema dipindah ke menu akun. */
-@media(min-width:721px){html body .phoneHeaderOnly{display:none!important}}
+@media(min-width:721px){html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar>.phoneHeaderOnly{display:none!important}}
 @media(max-width:720px){
  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar{
   display:grid!important;grid-template-areas:none!important;grid-template-columns:minmax(44px,1fr)!important;grid-auto-columns:40px!important;grid-auto-flow:column!important;grid-template-rows:auto!important;align-items:center!important;gap:4px 2px!important;
@@ -1986,7 +1986,6 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,but
 @media(max-width:359px){
  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .phoneModuleButton{display:none!important}
 }
-
 /* HP: tata letak dashboard ala aplikasi (satu kolom, kartu putih, jarak lega). Warna Arktik tetap. */
 @media(max-width:720px){
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position]{--ph-card:rgba(255,255,255,.86);--ph-line:rgba(43,66,87,.10);--ph-muted:#5d6f80;--ph-bar:#ffffff}
@@ -2002,6 +2001,7 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,but
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead p{font-size:12px!important;color:var(--ph-muted)!important;margin:4px 0 0!important;line-height:1.4!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead>.adControls{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr))!important;grid-auto-flow:column!important;gap:6px!important;flex-wrap:nowrap!important;overflow:visible!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead>.adControls>button{min-width:0!important;width:100%!important;min-height:44px!important;height:auto!important;padding:4px 6px!important;font-size:11.5px!important;font-weight:600!important;line-height:1.15!important;white-space:normal!important;text-align:center!important;border-radius:12px!important;border:1px solid var(--ph-line)!important;background:var(--ph-card)!important;box-shadow:none!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard>.adHead>.adControls>button.adPrimaryAction{background:var(--aureka-color-primary)!important;color:var(--aureka-color-on-primary,#fff)!important;border-color:var(--aureka-color-primary)!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard :is(.adSourceStatus,.adPanel,.adCard,.adMode){background:var(--ph-card)!important;border:1px solid var(--ph-line)!important;border-radius:16px!important;box-shadow:0 1px 2px rgba(16,32,48,.04)!important;margin:0!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adSourceStatus{padding:10px 14px!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adSourceStatus strong{font-size:12px!important}
@@ -2026,7 +2026,6 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,but
 }
 @media(max-width:720px){
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard{padding:4px 0 24px!important}
- html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard :is(.adPanel>small,[data-pmkp-transition]>small,.adActionPanel>small){display:none!important}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList>button{padding-top:10px!important;padding-bottom:10px!important}
 }
 
@@ -2067,3 +2066,4 @@ html[data-skin] body:not(#_):not(#__) .workspaceRoot th :is(button.rmSortBtn,but
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme]:is([data-spatial-position="bottom"],[data-spatial-dock="true"]) .spatialNavigation .arcticCategoryStrip button[data-arctic-category="director_supervisory_board"]::after{content:"Direksi"}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme]:is([data-spatial-position="bottom"],[data-spatial-dock="true"]) .spatialNavigation .arcticCategoryStrip button[data-arctic-category="settings"]::after{content:"Atur"}
 }
+

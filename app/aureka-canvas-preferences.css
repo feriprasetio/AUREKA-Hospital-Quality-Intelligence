@@ -7,7 +7,7 @@
 /* Arktik material tokens: one palette per mode, independent of layout/density.
    Canvas is static; translucency never relies on a filter on a navigation ancestor. */
 html[data-skin="arktik"] {
-  --arctic-material-base:#f4f8fc;
+  --arctic-material-base:#f4f8fb;
   --arctic-ice-rgb:159,204,245;
   --arctic-cyan-rgb:162,221,225;
   --arctic-lavender-rgb:190,201,243;
@@ -28,7 +28,7 @@ html[data-skin="arktik"] {
   --arctic-material-field:#f8fbfe;
   --arctic-material-data:#fff;
   --arctic-material-data-header:#edf3f9;
-  --arctic-canvas-acrylic:radial-gradient(ellipse at 8% 0%,rgba(var(--arctic-ice-rgb),.64),transparent 48%),radial-gradient(ellipse at 97% 35%,rgba(var(--arctic-cyan-rgb),.45),transparent 46%),radial-gradient(ellipse at 35% 100%,rgba(var(--arctic-lavender-rgb),.36),transparent 54%),linear-gradient(145deg,var(--arctic-material-base),var(--arctic-material-base));
+  --arctic-canvas-acrylic:radial-gradient(ellipse at 8% 0%,rgba(var(--arctic-ice-rgb),.25),transparent 42%),radial-gradient(ellipse at 97% 35%,rgba(var(--arctic-cyan-rgb),.16),transparent 42%),radial-gradient(ellipse at 35% 100%,rgba(var(--arctic-lavender-rgb),.12),transparent 48%),linear-gradient(145deg,var(--arctic-material-base),var(--arctic-material-base));
   --arctic-canvas-aurora:radial-gradient(ellipse at 5% 0%,rgba(var(--arctic-ice-rgb),.93),transparent 55%),radial-gradient(ellipse at 99% 38%,rgba(var(--arctic-cyan-rgb),.75),transparent 55%),radial-gradient(ellipse at 35% 100%,rgba(var(--arctic-lavender-rgb),.66),transparent 61%),linear-gradient(145deg,var(--arctic-material-base),var(--arctic-material-base));
   --arctic-panel-acrylic:linear-gradient(145deg,var(--arctic-material-panel-a),var(--arctic-material-panel-b));
   --arctic-panel-aurora:linear-gradient(145deg,var(--arctic-material-panel-a),var(--arctic-material-panel-c));
@@ -102,15 +102,15 @@ html[data-skin="arktik"] {
   --aureka-header-hover: rgba(22, 80, 122, .12);
   --aureka-control-edge: #8da8bf;
   --aureka-control-surface: rgba(255, 255, 255, .55);
-  --aureka-canvas-divider: rgba(38, 75, 106, .18);
+  --aureka-canvas-divider: rgba(38, 75, 106, .23);
   --aureka-canvas-divider-strong: rgba(38, 75, 106, .27);
   --aureka-canvas-muted: #496178;
   --aureka-canvas-body-size: 14px;
   --aureka-canvas-small-size: 12px;
   --aureka-canvas-heading-scale: 1;
-  --aureka-canvas-section-gap: 20px;
-  --aureka-canvas-block-pad: 12px;
-  --aureka-canvas-table-y: 10px;
+  --aureka-canvas-section-gap: 26px;
+  --aureka-canvas-block-pad: 16px;
+  --aureka-canvas-table-y: 12px;
   --aureka-canvas-reading-width: 100%;
   --aureka-canvas-header-pad: 3px clamp(8px, 1.2vw, 16px);
   --aureka-canvas-header-min: 50px;
@@ -296,10 +296,11 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   box-shadow: none !important;
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter table > thead > tr > th {
-  background: transparent !important;
+  background: var(--arctic-material-data-header) !important;
   background-image: none !important;
-  color: var(--aureka-canvas-muted) !important;
-  border-block-end: 1px solid var(--aureka-canvas-divider-strong) !important;
+  color: var(--aureka-color-foreground) !important;
+  border-block-end: 2px solid var(--aureka-canvas-divider-strong) !important;
+  font-weight: 750 !important;
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter :is(table td, table th) {
   padding-block: var(--aureka-canvas-table-y) !important;
@@ -313,6 +314,11 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   background: color-mix(in srgb, var(--aureka-color-primary) 5%, transparent) !important;
 }
 
+/* Deliberate table surfaces are data regions, not information cards.
+   Keep risk matrix/cell colors, custom row selection and editing semantics. */
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter :is(.workspaceTableFrame,.workspaceTableViewport) table:not([data-arctic-risk-table]):not(.arcticReportMetrics)>tbody>tr:not([class]):nth-child(even):not(:hover) {
+  background: color-mix(in srgb,var(--arctic-material-data-header) 42%,transparent) !important;
+}
 /* S063: a legible reading surface with the same native table on narrow screens. */
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter table[data-arctic-risk-table] :is(th, td) {
   color: var(--aureka-color-foreground) !important;
@@ -377,6 +383,35 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   outline-offset: 2px;
 }
 
+/* Dashboard panels remain cardless: hierarchy through rules, type and spacing. */
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adDeck>.adPanel {
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  padding:var(--aureka-canvas-block-pad) 0 !important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adDeck>.adPanel>.adPanelHead {
+  border-top:2px solid var(--aureka-canvas-divider-strong) !important;
+  padding-top:12px !important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adKpis>.adCard {
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:0 !important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adKpis .adCardAction {
+  border-inline-start:2px solid var(--aureka-canvas-divider-strong) !important;
+  padding:12px clamp(12px,1.7vw,24px) !important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adKpis>.adCard:first-child .adCardAction {
+  border-inline-start-color:var(--aureka-color-primary) !important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adHead .adPrimaryAction {
+  background:var(--aureka-color-primary) !important;
+  color:var(--aureka-color-on-primary,#fff) !important;
+  border-color:var(--aureka-color-primary) !important;
+}
 /* Canonical header: avoids fragmented density pills and white nested capsules. */
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar {
   position: sticky !important;
