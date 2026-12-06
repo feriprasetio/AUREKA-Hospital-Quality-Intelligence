@@ -773,7 +773,7 @@ try {
       await wait("document.documentElement.dataset.mode==='terang'")
       await viewport(1366)
       await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
+      await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
     await check('action queue separates ready and eligible counts and opens the draft year filter', async () => {
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
@@ -793,13 +793,13 @@ try {
       await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='IKP masih draf').click()")
       await wait("document.querySelector('#ps-register-status')?.value==='draft' && document.querySelector('#ps-register-year')?.value==='2026'")
       await evaluate("location.hash='#beranda'")
-      // Perpindahan hash bisa tertelan bila transisi tampilan modul sebelumnya belum selesai; picu ulang hashchange sampai dashboard tampil.
-      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after register')
+      // Modul sebelumnya bisa menimpa hash saat masih memuat; ulangi ke #beranda sampai dashboard tampil.
+      await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after register')
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
       await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal').click()")
       await wait("location.hash.includes('/rekonsiliasi')")
       await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-actionable-dashboard]')||(dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
+      await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
     await check('2026 centrally managed reporting is not treated as missing PIC compliance', async () => {
       const dashboard='[data-actionable-dashboard]'
