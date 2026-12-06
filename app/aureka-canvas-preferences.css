@@ -386,10 +386,13 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 /* Dashboard panels remain cardless: hierarchy through rules, type and spacing. */
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adDeck>.adPanel {
   border:0 !important;
-  border-top:2px solid var(--aureka-canvas-divider-strong) !important;
   background:transparent !important;
   box-shadow:none !important;
   padding:var(--aureka-canvas-block-pad) 0 !important;
+}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adDeck>.adPanel>.adPanelHead {
+  border-top:2px solid var(--aureka-canvas-divider-strong) !important;
+  padding-top:12px !important;
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adKpis>.adCard {
   background:transparent !important;
