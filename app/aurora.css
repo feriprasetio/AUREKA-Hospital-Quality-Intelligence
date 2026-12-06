@@ -2211,3 +2211,19 @@ html body .adTaskHome{display:none}
  html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspacePillStrip[data-secondary="true"]>button[aria-current="page"]{background:rgba(47,111,168,.14)!important;border-color:transparent!important;color:#1f4766!important}
  html[data-mode="gelap"][data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspacePillStrip[data-secondary="true"]>button[aria-current="page"]{background:rgba(159,208,255,.16)!important;color:#cfe6ff!important}
 }
+
+/* HP: jarak antar bagian (konteks ruangan, tab, judul) dan perbaikan bertabrakan (tanggal, paginasi). */
+@media(max-width:720px){
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .spatialWorkspaceContext{margin-bottom:14px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspacePillNavigation{margin:0 0 16px!important;padding:0 16px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent :is(h1,h2):first-child{margin-top:2px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent :is(h1,h2){line-height:1.2!important;text-wrap:balance}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent :is(h1,h2)+:is(p,div,section,button,nav){margin-top:8px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] input:is([type=date],[type=month],[type=time],[type=datetime-local]){min-width:0!important;max-width:100%!important;width:100%!important;-webkit-appearance:none!important;appearance:none!important;box-sizing:border-box!important;min-height:44px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .piDate{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;min-width:0!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .piDate>*{min-width:0!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .prActions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .prActions>button{flex:0 0 auto!important;min-width:0!important;padding:0 14px!important;min-height:44px!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .prActions>:not(button){flex:1 1 auto!important;text-align:center!important;font-size:12.5px!important;white-space:nowrap!important}
+ html[data-skin] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceContent :is(.prToolbar,.piActions,[class$="Actions"]):not(.spatialAccountActions){row-gap:8px!important}
+}
