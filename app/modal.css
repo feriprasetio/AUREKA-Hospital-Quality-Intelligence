@@ -109,14 +109,19 @@
 
 html[data-mode="gelap"] .akModal { color-scheme: dark; }
 
-@media (max-width: 640px) {
-  .akModalRoot { --ak-gutter-bottom: 0px; place-items: end stretch; }
-  .akModal, .akModal-md, .akModal-xl { width: 100%; border-radius: 14px 14px 0 0; }
+@media (max-width: 768px) {
+  .akModalRoot { --ak-gutter-bottom: 0px; place-items: end stretch; padding-inline: 0; }
+  .akModal, .akModal-md, .akModal-xl { width: 100%; border-radius: 24px 24px 0 0; }
+  .akModal::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 999px; background: var(--text-muted); opacity: .65; flex: 0 0 4px; margin: 10px auto 2px; }
   .akModalHead { padding-block: 12px; }
+  .akModalClose { flex-basis: 48px; width: 48px; height: 48px; }
+  .akModal :is(button, select, textarea, input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"])) { min-height: 48px; }
+  .akModal button { min-width: 48px; }
+  .akModal :is(input:not([type="checkbox"],[type="radio"],[type="range"]),select,textarea) { font-size: 16px; }
   .akModalBody:last-child, .akModalFoot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .akModalFoot > .akBtn { flex: 1 1 120px; }
   .akModalFoot > * { overflow-wrap: anywhere; }
-  .akModalFoot button { min-height: 44px; white-space: normal; }
+  .akModalFoot button { min-height: 48px; white-space: normal; }
   .akModalBody :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) { font-size: 16px; }
 }
 
@@ -130,7 +135,7 @@ html[data-mode="gelap"] .akModal { color-scheme: dark; }
   @keyframes akmUp { from { translate: 0 100%; } to { translate: none; } }
   .akModalRoot { animation: akmFade .22s ease; }
   .akModal { animation: akmIn .24s cubic-bezier(.22, 1, .36, 1); }
-  @media (max-width: 640px) { .akModal { animation: akmUp .25s cubic-bezier(.22, 1, .36, 1); } }
+  @media (max-width: 768px) { .akModal { animation: akmUp 200ms cubic-bezier(.2, 0, 0, 1); } }
 }
 
 html[data-aureka-motion="off"] :is(.akModalRoot, .akModal, .akModal button) { animation: none !important; transition: none !important; }
