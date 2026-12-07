@@ -36,6 +36,13 @@ jobs:
       - name: Run unit tests, data validation, and TypeScript checks
         run: npm test
 
+      - name: Verify Rust Wasm kernel and JavaScript parity
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo test --locked --offline --manifest-path crates/aureka-engine/Cargo.toml --target-dir target
+          AUREKA_REQUIRE_WASM=1 npm run build:quality-worker
+          node scripts/verify-aureka-wasm.mjs
+
       - name: Validate production Supabase build configuration
         env:
           AUREKA_BUILD_TARGET: production

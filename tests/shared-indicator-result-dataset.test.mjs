@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
 test('public INM and internal results share one dataset and one calculation engine',()=>{
  for(const p of ['components/QualityResultsWorkspace.tsx','supabase/functions/aureka-inm-calculate/index.ts']){
-  const source=read(p);assert.match(source,/read(?:Cached)?IndicatorResultDataset/);assert.match(source,/calculateIndicatorResultsForProfiles/);assert.doesNotMatch(source,/normalizedResponseByKey/)
+  const source=read(p);assert.match(source,/read(?:Cached)?IndicatorResultDataset/);assert.match(source,/calculateIndicatorResultsForProfiles|computeQualityInWorker/);assert.doesNotMatch(source,/normalizedResponseByKey/)
  }
  assert.match(read('lib/aureka/public-publication-source.ts'),/functions\.invoke\('aureka-inm-calculate'/)
  const loader=read('lib/aureka/quality-result-dataset.ts')

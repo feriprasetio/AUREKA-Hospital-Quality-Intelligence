@@ -33,7 +33,8 @@ test('Logbook editor remains an accessible centered modal with responsive intern
 test('Results tab retains the validated room-aware indicator engine and balanced presentation', () => {
   const source = read('components/QualityResultsWorkspace.tsx')
   const engine = read('lib/aureka/quality-results-engine.ts')
-  assert.match(source, /calculateIndicatorResultsForProfiles\(/)
+  assert.match(source, /computeQualityInWorker\(/)
+  assert.match(read('lib/aureka/quality-computation.ts'), /calculateIndicatorResultsForProfiles\(/)
   assert.match(engine, /export function calculateIndicatorResult\(/)
   assert.match(source, /aggregateClinicalPathwayRows\(/)
   assert.match(source, /aggregateClinicalDeathAudits\(/)

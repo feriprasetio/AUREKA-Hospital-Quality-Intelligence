@@ -12,6 +12,8 @@ npm-debug.log*
 
 # Generated static Realcost worker (built by prebuild/predev)
 /public/realcost-worker/
+/public/quality-worker/
+/target/
 
 # Local scratch inspection artifacts
 .tmp/
