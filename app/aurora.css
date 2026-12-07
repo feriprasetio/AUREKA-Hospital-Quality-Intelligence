@@ -40,6 +40,13 @@ html[data-skin="arktik"][data-mode="gelap"]:root body:not(#_) {
   background-attachment: fixed !important;
 }
 
+html[data-skin="arktik"]:root body:not(#_):has(> .aurekaPublic),
+html[data-skin="arktik"][data-mode="gelap"]:root body:not(#_):has(> .aurekaPublic) {
+  background: var(--bg-canvas) !important;
+  color: var(--text-primary);
+}
+
+
 /* Sidebar: menu aktif arang dengan ikon cyan, seperti logo */
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .sidebarNav > button.navActive,
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .sidebarNavGroup > button.navActive {

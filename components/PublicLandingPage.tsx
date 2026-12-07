@@ -68,7 +68,7 @@ function AggregatePanel({title,rows,privacy=false}:{title:string;rows?:Aggregate
         {records.map((row,index)=>{
           const value=Math.max(0,number(row.count)??number(row.total)??0)
           return <div className="aurekaPublicBarRow" key={(row.label||row.period||row.category||'row')+index}>
-            <div><span>{row.label||row.period||row.category||'Kategori'}</span><strong>{display(value)}</strong></div>
+            <div><span className={!row.label&&row.period?'aurekaPublicNumber':undefined}>{row.label||row.period||row.category||'Kategori'}</span><strong>{display(value)}</strong></div>
             <div className="aurekaPublicBarTrack"><span style={{width:(100*value/max)+'%'}}/></div>
           </div>
         })}
@@ -99,7 +99,7 @@ function CertificateVerification({code,logoSrc}:{code:string;logoSrc:string}){
   return <main className="aurekaPublic aurekaPublicVerification">
     <header className="aurekaPublicHeader"><div className="aurekaPublicContainer aurekaPublicHeaderInner">
       <a href="#" className="aurekaPublicBrand" onClick={event=>{event.preventDefault();goBack()}}>
-        <img src={logoSrc} alt="" width={160} height={136}/><span><strong>AUREKA</strong><small>Certificate Trust Center</small></span>
+        <img src={logoSrc} alt="" width={160} height={136}/><span><strong>AUREKA</strong><small>Verifikasi sertifikat</small></span>
       </a>
       <button className="aurekaPublicSecondary" type="button" onClick={goBack}>Kembali ke portal</button>
     </div></header>
@@ -109,18 +109,18 @@ function CertificateVerification({code,logoSrc}:{code:string;logoSrc:string}){
         <p className="aurekaPublicEyebrow">PENGESAHAN SERTIFIKAT · AUREKA</p>
         {loading?<><h1>Memeriksa sertifikat</h1><p>Memastikan status melalui register penerbitan resmi.</p></>:
           error?<><h1>Pemeriksaan belum tersedia</h1><p>{error}</p><button type="button" className="aurekaPublicPrimary" onClick={()=>setAttempt(v=>v+1)}>Coba lagi</button></>:
-          result?.status==='revoked'?<><h1>Sertifikat telah dicabut</h1><p>Nomor {result.certificate_number||'-'} tidak lagi berstatus aktif dalam register Aureka.</p></>:
+          result?.status==='revoked'?<><h1>Sertifikat telah dicabut</h1><p>Nomor <span className="aurekaPublicNumber">{result.certificate_number||'-'}</span> tidak lagi berstatus aktif dalam register Aureka.</p></>:
           result?.status==='not_ready'?<><h1>Pengesahan belum lengkap</h1><p>Manifest penerbitan sertifikat belum tersedia untuk divalidasi.</p></>:
           !valid?<><h1>Sertifikat tidak ditemukan</h1><p>Kode verifikasi tidak dikenali. Periksa bahwa QR atau nomor verifikasi berasal dari sertifikat yang diterbitkan melalui Aureka.</p></>:
           <><h1>Sertifikat terverifikasi</h1><p>Metadata penerbitan ditemukan dan sertifikat belum tercatat sebagai dicabut.</p>
             <dl className="aurekaPublicVerifyDetails">
-              <div><dt>Nomor sertifikat</dt><dd>{result.certificate_number||'-'}</dd></div>
+              <div><dt>Nomor sertifikat</dt><dd className="aurekaPublicNumber">{result.certificate_number||'-'}</dd></div>
               <div><dt>Penerima</dt><dd>{result.recipient_name||'-'}</dd></div>
               <div><dt>Kegiatan</dt><dd>{result.event_title||'-'}</dd></div>
               <div><dt>Jenis kegiatan</dt><dd>{result.event_type==='student_orientation'?'Orientasi Mahasiswa':'In House Training'}</dd></div>
-              <div><dt>Tanggal terbit</dt><dd>{dateText(result.issue_date)}</dd></div>
+              <div><dt>Tanggal terbit</dt><dd className="aurekaPublicNumber">{dateText(result.issue_date)}</dd></div>
               <div><dt>Penerbit</dt><dd>{result.issuer||'-'}</dd></div>
-              <div><dt>Integritas manifest</dt><dd className="aurekaPublicHash">{result.manifest_sha256||'-'}</dd></div>
+              <div><dt>Integritas manifest</dt><dd className="aurekaPublicHash aurekaPublicNumber">{result.manifest_sha256||'-'}</dd></div>
             </dl>
           </>}
         <p className="aurekaPublicVerifyDisclaimer">Verifikasi ini memastikan status pencatatan dalam register Aureka. QR bukan tanda tangan elektronik tersertifikasi dan halaman ini tidak menggantikan verifikasi tanda tangan kriptografis pada berkas PDF.</p>
@@ -182,7 +182,7 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
         <div className="aurekaPublicContainer aurekaPublicHeroGrid">
           <div>
             <p className="aurekaPublicEyebrow">Portal informasi publik</p>
-            <h1>Mutu dan keselamatan pasien <em>di RSUD Kota Pontianak</em></h1>
+            <h1>Mutu dan keselamatan pasien di RSUD Kota Pontianak</h1>
             <p className="aurekaPublicLead">Jelajahi indikator mutu nasional, upaya keselamatan pasien, manajemen risiko, serta pengesahan sertifikat melalui satu portal institusional.</p>
             <div className="aurekaPublicHeroButtons"><a className="aurekaPublicPrimary" href="#inm">Lihat capaian mutu</a><a className="aurekaPublicSecondary" href="#trust">Verifikasi sertifikat</a></div>
             <p className="aurekaPublicInstitution">UPT RSUD Sultan Syarif Mohamad Alkadrie · Kota Pontianak</p>
@@ -195,7 +195,7 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
             </div>
             <div className="aurekaPublicPreview">
               <strong>Periode publikasi</strong>
-              <p>{updated?'Pembaruan terakhir '+dateText(updated):loading||loadError?feedUnavailable:'Belum ada dataset yang disetujui untuk tayang di ruang publik.'}</p>
+              <p className={updated?'aurekaPublicNumber':undefined}>{updated?'Pembaruan terakhir '+dateText(updated):loading||loadError?feedUnavailable:'Belum ada dataset yang disetujui untuk tayang di ruang publik.'}</p>
               {loadError&&<div role="alert">
                 <p>{feed?'Data yang ditampilkan berasal dari pembaruan terakhir. Layanan belum dapat memuat data terbaru.':'Layanan data publik belum dapat dijangkau.'}</p>
                 <button type="button" className="aurekaPublicSecondary" onClick={()=>{setLoadError(false);setLoading(true);setFeedAttempt(attempt=>attempt+1)}}>Coba lagi</button>
@@ -215,8 +215,8 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
       </section>
 
       <section className="aurekaPublicSection aurekaPublicContainer" aria-labelledby="inm-title">
-        <DomainHeader id="inm" kicker="Indikator mutu" title="Indikator Nasional Mutu" description="Jelajahi 13 indikator mutu rumah sakit. Nilai hanya ditampilkan bila sudah direkonsiliasi dan disetujui untuk publikasi."/>
-        <div className="aurekaPublicSectionMeta" id="inm-title"><span>{feed?.inm?'Periode: '+feed.inm.period:feedUnavailable}</span><span>{feed?.inm?'Terbit: '+dateText(feed.inm.published_at):'Data tidak direkayasa'}</span></div>
+        <DomainHeader id="inm" kicker="01 · INDIKATOR NASIONAL MUTU" title="Indikator Nasional Mutu" description="Jelajahi 13 indikator mutu rumah sakit. Nilai hanya ditampilkan bila sudah direkonsiliasi dan disetujui untuk publikasi."/>
+        <div className="aurekaPublicSectionMeta" id="inm-title"><span className={feed?.inm?'aurekaPublicNumber':undefined}>{feed?.inm?'Periode: '+feed.inm.period:feedUnavailable}</span><span className={feed?.inm?'aurekaPublicNumber':undefined}>{feed?.inm?'Terbit: '+dateText(feed.inm.published_at):'Data tidak direkayasa'}</span></div>
         <div className="aurekaPublicCatalogToolbar">
           <label htmlFor="public-inm-search">Cari indikator</label>
           <input id="public-inm-search" type="search" value={indicatorQuery} onChange={event=>{setIndicatorQuery(event.target.value);setExpandedIndicator(null)}} placeholder="Nama atau kode indikator" autoComplete="off"/>
@@ -230,15 +230,15 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
               const expanded=expandedIndicator===code
               const detailId='public-inm-detail-'+code
               return <Fragment key={code}>
-                <tr><th scope="row">{title}</th><td>{item?.period||feed?.inm?.period||(loading||loadError?feedUnavailable:'Belum ada data resmi')}</td><td className="aurekaPublicIndicatorValue">{item&&number(item.actual)!==null?display(item.actual,item.unit):'—'}</td><td><button type="button" className="aurekaPublicSecondary aurekaPublicDetailButton" aria-label={(expanded?'Tutup rincian ':'Lihat rincian ')+title} aria-expanded={expanded} aria-controls={expanded?detailId:undefined} onClick={()=>setExpandedIndicator(expanded?null:code)}>{expanded?'Tutup':'Detail'}</button></td></tr>
+                <tr><th scope="row">{title}</th><td className={item?.period||feed?.inm?.period?'aurekaPublicNumber':undefined}>{item?.period||feed?.inm?.period||(loading||loadError?feedUnavailable:'Belum ada data resmi')}</td><td className="aurekaPublicIndicatorValue">{item&&number(item.actual)!==null?display(item.actual,item.unit):'—'}</td><td><button type="button" className="aurekaPublicSecondary aurekaPublicDetailButton" aria-label={(expanded?'Tutup rincian ':'Lihat rincian ')+title} aria-expanded={expanded} aria-controls={expanded?detailId:undefined} onClick={()=>setExpandedIndicator(expanded?null:code)}>{expanded?'Tutup':'Detail'}</button></td></tr>
                 {expanded&&<tr id={detailId} className="aurekaPublicCatalogDetail"><td colSpan={4}><div className="aurekaPublicIndicatorDetail">
-                <div><span>Target</span><strong>{item?display(item.target,item.unit):'Belum tersedia'}</strong></div>
+                <div><span>Target</span><strong className="aurekaPublicNumber">{item?display(item.target,item.unit):'Belum tersedia'}</strong></div>
                 <div><span>Status capaian</span><strong>{item?.status||'Belum dapat dinilai'}</strong></div>
-                <div><span>Numerator</span><strong>{display(item?.numerator)}</strong></div>
-                <div><span>Denominator</span><strong>{display(item?.denominator)}</strong></div>
+                <div><span>Numerator</span><strong className="aurekaPublicNumber">{display(item?.numerator)}</strong></div>
+                <div><span>Denominator</span><strong className="aurekaPublicNumber">{display(item?.denominator)}</strong></div>
                 {item?.definition&&<p><b>Definisi:</b> {item.definition}</p>}
                 {item?.source&&<p><b>Sumber:</b> {item.source}</p>}
-                {item?.trend&&item.trend.length>0&&<div className="aurekaPublicTrend">{item.trend.slice(-12).map((p,i)=><div key={i}><span>{p.period}</span><strong>{display(p.actual,item.unit)}</strong></div>)}</div>}
+                {item?.trend&&item.trend.length>0&&<div className="aurekaPublicTrend">{item.trend.slice(-12).map((p,i)=><div key={i}><span className="aurekaPublicNumber">{p.period}</span><strong>{display(p.actual,item.unit)}</strong></div>)}</div>}
                 {!item&&<p>{loading||loadError?feedUnavailable:'Belum ada nilai indikator yang terpublikasi.'}</p>}
               </div></td></tr>}
               </Fragment>
@@ -249,8 +249,8 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
       </section>
 
       <section className="aurekaPublicSection aurekaPublicTint" aria-labelledby="safety-title"><div className="aurekaPublicContainer">
-        <DomainHeader id="safety" kicker="PATIENT SAFETY INTELLIGENCE" title="Keselamatan Pasien" description="Kinerja pelaporan dan tindak lanjut ditampilkan pada tingkat agregat. Identitas pasien, pelapor, kronologi individu, dan rincian investigasi tetap rahasia."/>
-        <div className="aurekaPublicSectionMeta" id="safety-title"><span>{feed?.safety?'Periode: '+feed.safety.period:feedUnavailable}</span><span>Agregat ditinjau untuk risiko identifikasi ulang</span></div>
+        <DomainHeader id="safety" kicker="02 · KESELAMATAN PASIEN" title="Keselamatan Pasien" description="Kinerja pelaporan dan tindak lanjut ditampilkan pada tingkat agregat. Identitas pasien, pelapor, kronologi individu, dan rincian investigasi tetap rahasia."/>
+        <div className="aurekaPublicSectionMeta" id="safety-title"><span className={feed?.safety?'aurekaPublicNumber':undefined}>{feed?.safety?'Periode: '+feed.safety.period:feedUnavailable}</span><span>Agregat ditinjau untuk risiko identifikasi ulang</span></div>
         {!feed?.safety?loading||loadError?<p role="status">{feedUnavailable}</p>:<EmptyData message="Informasi keselamatan akan muncul setelah memenuhi ambang privasi, validasi, dan persetujuan publikasi."/>:
           <div className="aurekaPublicTwoColumns">
             <AggregatePanel title="Komposisi klasifikasi insiden" rows={feed.safety.payload.classifications} privacy/>
@@ -261,8 +261,8 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
       </div></section>
 
       <section className="aurekaPublicSection aurekaPublicContainer" aria-labelledby="risk-title">
-        <DomainHeader id="risk" kicker="RISK INTELLIGENCE" title="Manajemen Risiko" description="Gambaran institusional pengendalian risiko tanpa membuka detail kerentanan operasional, nama penanggung jawab, atau isi risk register internal."/>
-        <div className="aurekaPublicSectionMeta" id="risk-title"><span>{feed?.risk?'Periode: '+feed.risk.period:feedUnavailable}</span><span>Hanya kategori yang aman diungkapkan</span></div>
+        <DomainHeader id="risk" kicker="03 · MANAJEMEN RISIKO" title="Manajemen Risiko" description="Gambaran institusional pengendalian risiko tanpa membuka detail kerentanan operasional, nama penanggung jawab, atau isi risk register internal."/>
+        <div className="aurekaPublicSectionMeta" id="risk-title"><span className={feed?.risk?'aurekaPublicNumber':undefined}>{feed?.risk?'Periode: '+feed.risk.period:feedUnavailable}</span><span>Hanya kategori yang aman diungkapkan</span></div>
         {!feed?.risk?loading||loadError?<p role="status">{feedUnavailable}</p>:<EmptyData message="Profil risiko akan muncul setelah ringkasan institusional disetujui dan rincian sensitif dikeluarkan."/>:
           <div className="aurekaPublicTwoColumns">
             <AggregatePanel title="Distribusi tingkat risiko" rows={feed.risk.payload.levels}/>
@@ -272,7 +272,7 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
       </section>
 
       <section className="aurekaPublicSection aurekaPublicTint" aria-labelledby="trust-title"><div className="aurekaPublicContainer">
-        <DomainHeader id="trust" kicker="CERTIFICATE TRUST CENTER" title="Verifikasi keaslian sertifikat" description="Penerima In House Training dan Orientasi Mahasiswa dapat memindai QR pada sertifikat atau memasukkan kode verifikasi, tanpa memiliki akun Aureka."/>
+        <DomainHeader id="trust" kicker="04 · VERIFIKASI SERTIFIKAT" title="Verifikasi keaslian sertifikat" description="Penerima In House Training dan Orientasi Mahasiswa dapat memindai QR pada sertifikat atau memasukkan kode verifikasi, tanpa memiliki akun Aureka."/>
         <div className="aurekaPublicTrustGrid">
           <div className="aurekaPublicPanel">
             <h3 id="trust-title">Periksa sertifikat</h3>

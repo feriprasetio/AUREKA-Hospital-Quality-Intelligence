@@ -10,6 +10,23 @@
 :root {
   color-scheme: light;
 
+  /* Clinical Editorial */
+  --bg-canvas: #F7F8F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFF3F2;
+  --border-hairline: #DDE4E2;
+  --border-strong: #C2CECB;
+  --brand-primary: #0F4C5C;
+  --brand-hover: #0B3A47;
+  --brand-tint: #E8F1F3;
+  --text-primary: #111C1E;
+  --text-secondary: #4E5F63;
+  --text-muted: #718286;
+  --status-pass-bg: #EAF6F1;
+  --status-pass-text: #136F50;
+  --status-pending-bg: #F1F5F9;
+  --status-pending-text: #475569;
+
   /* Brand */
   --aureka-color-primary: #16507a;
   --aureka-color-primary-hover: #0f2a44;
@@ -37,8 +54,6 @@
   --surface-soft: var(--aureka-color-surface-muted);
   --surface-input: var(--aureka-color-surface-raised);
   --border-subtle: var(--aureka-color-border-strong);
-  --text-primary: var(--aureka-color-foreground);
-  --text-secondary: var(--aureka-color-foreground-secondary);
   --text-tertiary: var(--aureka-color-muted);
   --aureka-color-on-primary: #fff;
 
@@ -61,7 +76,7 @@
 
   /* Typography — opt-in per component during progressive migration */
   --aureka-font-sans: var(--font-aureka), "Plus Jakarta Sans", system-ui, sans-serif;
-  --aureka-font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --aureka-font-mono: var(--font-aureka-mono, "IBM Plex Mono"), monospace;
   --aureka-font-size-xs: 0.75rem;
   --aureka-font-size-sm: 0.8125rem;
   --aureka-font-size-base: 0.875rem;
@@ -120,6 +135,19 @@
 
 :root[data-skin="arktik"][data-mode="gelap"] {
   color-scheme: dark;
+  --bg-canvas: #111C1E;
+  --bg-surface: #19292C;
+  --bg-subtle: #223538;
+  --border-hairline: #3A5053;
+  --border-strong: #688183;
+  --brand-tint: #233C42;
+  --text-primary: #F0F6F5;
+  --text-secondary: #BCCDCB;
+  --text-muted: #9BB0AC;
+  --status-pass-bg: #1B392F;
+  --status-pass-text: #A7E6CB;
+  --status-pending-bg: #283744;
+  --status-pending-text: #D2E0EB;
   --aureka-color-background: #0d1420;
   --aureka-color-surface: #172331;
   --aureka-color-surface-muted: #1d2a39;
