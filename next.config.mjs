@@ -8,6 +8,9 @@ const nextConfig = {
   basePath,
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   trailingSlash: true,
+  experimental: {
+    optimizePackageImports: ['@supabase/supabase-js'],
+  },
   images: {
     unoptimized: true,
   },
