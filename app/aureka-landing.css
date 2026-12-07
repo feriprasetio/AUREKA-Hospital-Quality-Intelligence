@@ -395,6 +395,14 @@
 .aurekaPublicTrend>div{min-width:85px;display:flex;flex-direction:column;border:1px solid var(--ap-line);border-radius:8px;padding:9px}
 .aurekaPublicFootnote{font-size:12px;color:var(--ap-muted);line-height:1.8;margin:22px 0 0}
 .aurekaPublicTint{background:var(--ap-soft);border-block:1px solid var(--ap-line)}
+.aurekaPublicGovernanceGrid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.aurekaPublicGovernanceDomain{display:flex;flex-direction:column;min-width:0;gap:12px}
+.aurekaPublicGovernanceDomain .aurekaPublicSectionHead{flex:1}
+.aurekaPublicGovernanceDomain .aurekaPublicSectionMeta{margin:0}
+.aurekaPublicGovernanceDomain .aurekaPublicTwoColumns{grid-template-columns:minmax(0,1fr);gap:10px}
+.aurekaPublicGovernanceNote{margin-top:auto;padding:13px 15px;border:1px solid var(--ap-line);border-inline-start:3px solid var(--brand-primary);border-radius:8px;background:var(--ap-soft);color:var(--ap-muted);font-size:12px}
+.aurekaPublicGovernanceNote strong{display:block;color:var(--ap-ink)}
+.aurekaPublicGovernanceNote p{margin:5px 0 0}
 .aurekaPublicTwoColumns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .aurekaPublicPanel{min-width:0;border:1px solid var(--ap-line);border-radius:12px;background:var(--ap-surface);padding:23px}
 .aurekaPublicPanel h3{font-size:16px;margin:0 0 18px;line-height:1.45}
@@ -407,17 +415,28 @@
 .aurekaPublicBarRow strong{font-variant-numeric:tabular-nums}
 .aurekaPublicBarTrack{height:10px;border-radius:10px;background:var(--ap-soft);margin-top:8px;overflow:hidden}
 .aurekaPublicBarTrack span{height:100%;display:block;background:var(--ap-accent);border-radius:10px}
-.aurekaPublicTrustGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.aurekaPublicTrustCard{border:1px solid var(--border-strong);border-radius:12px;background:var(--ap-surface);overflow:hidden}
+.aurekaPublicTrustHeader{padding:clamp(18px,3vw,30px);background:var(--bg-subtle);border-bottom:1px solid var(--ap-line)}
+.aurekaPublicTrustHeader .aurekaPublicSectionHead{padding-bottom:0;border-bottom:0}
+.aurekaPublicTrustGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:clamp(14px,3vw,24px)}
+.aurekaPublicTrustGrid .aurekaPublicPanel{padding:clamp(14px,2vw,22px)}
+.aurekaPublicTrustGrid #public-cert-code{height:56px;font-size:clamp(16px,2.1vw,22px)}
+.aurekaPublicTrustGrid .aurekaPublicVerifyForm button{background:var(--brand-primary);border-color:var(--brand-primary)}
+.aurekaPublicTrustGrid .aurekaPublicVerifyForm button:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
 .aurekaPublicVerifyForm{display:flex;flex-direction:column;align-items:stretch;gap:9px}
 .aurekaPublicVerifyForm label{font-size:12px;font-weight:750}
 .aurekaPublicVerifyForm input{width:100%;min-width:0;height:49px;border:1px solid var(--border-strong);border-radius:10px;padding:12px 14px;background:var(--ap-bg);color:var(--ap-ink);font-size:16px}
 .aurekaPublicVerifyForm button{align-self:flex-start;margin-top:5px}
-.aurekaPublicSteps{padding-left:21px;margin:0 0 13px;display:flex;flex-direction:column;gap:10px;color:var(--ap-muted);font-size:12px}
-.aurekaPublicFooter{background:var(--ap-navy);color:#e8f1f9;padding:43px 0 50px}
-:root[data-mode="gelap"] .aurekaPublicFooter{background:#06111d}
+.aurekaPublicSteps{list-style:none;margin:0 0 13px;padding:0;color:var(--ap-muted);font-size:13px}
+.aurekaPublicSteps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:10px 0;align-items:baseline;border-bottom:1px solid var(--ap-line)}
+.aurekaPublicSteps li span{color:var(--ap-accent);font-family:var(--aureka-font-mono);font-variant-numeric:tabular-nums;font-weight:600}
+.aurekaPublicFooter{background:var(--ap-surface);color:var(--ap-ink);border-top:1px solid var(--ap-line);padding:28px 0 32px}
 .aurekaPublicFooter>.aurekaPublicContainer{display:grid;grid-template-columns:1fr 1fr;gap:32px}
 .aurekaPublicFooter strong{font-size:13px}
-.aurekaPublicFooter p{max-width:550px;line-height:1.75;color:#b6c9d8;font-size:12px}
+.aurekaPublicFooter p{max-width:550px;line-height:1.75;color:var(--ap-muted);font-size:12px}
+.aurekaPublicFooter nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 20px;border-top:1px solid var(--ap-line);padding-top:4px}
+.aurekaPublicFooter nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--ap-accent);font-size:12px;font-weight:600}
+.aurekaPublicFooter nav a:hover{text-decoration:underline}
 .aurekaPublicBottomNav{display:none}
 .aurekaPublicVerification{display:flex;flex-direction:column}
 .aurekaPublicVerifyWrap{width:min(750px,calc(100% - 30px));margin:clamp(26px,7vw,70px) auto;flex:1}
@@ -462,7 +481,7 @@
  .aurekaPublicHighlights{gap:8px}
  .aurekaPublicHighlights>div{padding:13px}
  .aurekaPublicHighlights strong{font-size:22px}
- .aurekaPublicIndicatorGrid,.aurekaPublicTwoColumns,.aurekaPublicTrustGrid{grid-template-columns:1fr}
+ .aurekaPublicIndicatorGrid,.aurekaPublicTwoColumns,.aurekaPublicTrustGrid,.aurekaPublicGovernanceGrid{grid-template-columns:minmax(0,1fr)}
  .aurekaPublicIndicator>summary{padding:13px;gap:10px}
  .aurekaPublicIndicatorValue{font-size:12px}
  .aurekaPublicPanel{padding:18px}

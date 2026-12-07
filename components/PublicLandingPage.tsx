@@ -268,31 +268,39 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
         <p className="aurekaPublicFootnote">Catatan metodologis: target, operator pembanding, numerator, denominator, grain pengukuran, dan versi profil wajib mengikuti standar indikator yang disahkan. Belum tersedia bukan berarti capaian nol.</p>
       </section>
 
-      <section className="aurekaPublicSection aurekaPublicTint" aria-labelledby="safety-title"><div className="aurekaPublicContainer">
+      <div className="aurekaPublicSection aurekaPublicContainer aurekaPublicGovernanceGrid">
+      <section className="aurekaPublicGovernanceDomain" aria-labelledby="safety-title">
         <DomainHeader id="safety" kicker="02 · KESELAMATAN PASIEN" title="Keselamatan Pasien" description="Kinerja pelaporan dan tindak lanjut ditampilkan pada tingkat agregat. Identitas pasien, pelapor, kronologi individu, dan rincian investigasi tetap rahasia."/>
-        <div className="aurekaPublicSectionMeta" id="safety-title"><span className={feed?.safety?'aurekaPublicNumber':undefined}>{feed?.safety?'Periode: '+feed.safety.period:feedUnavailable}</span><span>Agregat ditinjau untuk risiko identifikasi ulang</span></div>
+        <div className="aurekaPublicSectionMeta" id="safety-title"><span className={feed?.safety?'aurekaPublicNumber':undefined}>{feed?.safety?'Periode: '+feed.safety.period:feedUnavailable}</span></div>
         {!feed?.safety?loading||loadError?<p role="status">{feedUnavailable}</p>:<EmptyData message="Informasi keselamatan akan muncul setelah memenuhi ambang privasi, validasi, dan persetujuan publikasi."/>:
           <div className="aurekaPublicTwoColumns">
             <AggregatePanel title="Komposisi klasifikasi insiden" rows={feed.safety.payload.classifications} privacy/>
             <AggregatePanel title="Tren pelaporan" rows={feed.safety.payload.monthly} privacy/>
             <AggregatePanel title="Status tindak lanjut" rows={feed.safety.payload.actions} privacy/>
           </div>}
-        <p className="aurekaPublicFootnote">Peningkatan jumlah laporan tidak otomatis berarti penurunan keselamatan. Data perlu ditafsirkan bersama kematangan budaya pelaporan dan tindakan perbaikan.</p>
-      </div></section>
+        <aside className="aurekaPublicGovernanceNote">
+          <strong>Agregat ditinjau untuk risiko identifikasi ulang</strong>
+          <p>Peningkatan jumlah laporan tidak otomatis berarti penurunan keselamatan. Data perlu ditafsirkan bersama kematangan budaya pelaporan dan tindakan perbaikan.</p>
+        </aside>
+      </section>
 
-      <section className="aurekaPublicSection aurekaPublicContainer" aria-labelledby="risk-title">
+      <section className="aurekaPublicGovernanceDomain" aria-labelledby="risk-title">
         <DomainHeader id="risk" kicker="03 · MANAJEMEN RISIKO" title="Manajemen Risiko" description="Gambaran institusional pengendalian risiko tanpa membuka detail kerentanan operasional, nama penanggung jawab, atau isi risk register internal."/>
-        <div className="aurekaPublicSectionMeta" id="risk-title"><span className={feed?.risk?'aurekaPublicNumber':undefined}>{feed?.risk?'Periode: '+feed.risk.period:feedUnavailable}</span><span>Hanya kategori yang aman diungkapkan</span></div>
+        <div className="aurekaPublicSectionMeta" id="risk-title"><span className={feed?.risk?'aurekaPublicNumber':undefined}>{feed?.risk?'Periode: '+feed.risk.period:feedUnavailable}</span></div>
         {!feed?.risk?loading||loadError?<p role="status">{feedUnavailable}</p>:<EmptyData message="Profil risiko akan muncul setelah ringkasan institusional disetujui dan rincian sensitif dikeluarkan."/>:
           <div className="aurekaPublicTwoColumns">
             <AggregatePanel title="Distribusi tingkat risiko" rows={feed.risk.payload.levels}/>
             <AggregatePanel title="Efektivitas pengendalian" rows={feed.risk.payload.controls}/>
             <AggregatePanel title="Perkembangan berkala" rows={feed.risk.payload.monthly}/>
           </div>}
+        <aside className="aurekaPublicGovernanceNote"><strong>Hanya kategori yang aman diungkapkan</strong></aside>
       </section>
+      </div>
 
-      <section className="aurekaPublicSection aurekaPublicTint" aria-labelledby="trust-title"><div className="aurekaPublicContainer">
-        <DomainHeader id="trust" kicker="04 · VERIFIKASI SERTIFIKAT" title="Verifikasi keaslian sertifikat" description="Penerima In House Training dan Orientasi Mahasiswa dapat memindai QR pada sertifikat atau memasukkan kode verifikasi, tanpa memiliki akun Aureka."/>
+      <section className="aurekaPublicSection aurekaPublicTint" aria-labelledby="trust-title"><div className="aurekaPublicContainer aurekaPublicTrustCard">
+        <div className="aurekaPublicTrustHeader">
+        <DomainHeader id="trust" kicker="04 · PUSAT VERIFIKASI SERTIFIKAT" title="Verifikasi keaslian sertifikat" description="Penerima In House Training dan Orientasi Mahasiswa dapat memindai QR pada sertifikat atau memasukkan kode verifikasi, tanpa memiliki akun Aureka."/>
+        </div>
         <div className="aurekaPublicTrustGrid">
           <div className="aurekaPublicPanel">
             <h3 id="trust-title">Periksa sertifikat</h3>
@@ -304,15 +312,26 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
             <p className="aurekaPublicMuted">Pemindaian QR akan membuka halaman verifikasi langsung. Tidak perlu login atau mengunggah dokumen.</p>
           </div>
           <div className="aurekaPublicPanel"><h3>Bagaimana Aureka mengesahkan?</h3>
-            <ol className="aurekaPublicSteps"><li>Sertifikat diterbitkan dari register kegiatan resmi.</li><li>Identitas penerbitan dan manifest dibekukan untuk audit.</li><li>Status diperiksa saat tautan QR diakses.</li><li>Pencabutan sertifikat terlihat melalui sumber resmi.</li></ol>
+            <ol className="aurekaPublicSteps">
+              <li><span aria-hidden="true">01</span>Sertifikat diterbitkan dari register kegiatan resmi.</li>
+              <li><span aria-hidden="true">02</span>Identitas penerbitan dan manifest dibekukan untuk audit.</li>
+              <li><span aria-hidden="true">03</span>Status diperiksa saat tautan QR diakses.</li>
+              <li><span aria-hidden="true">04</span>Pencabutan sertifikat terlihat melalui sumber resmi.</li>
+            </ol>
             <p className="aurekaPublicMuted">Verifikasi register berbeda dengan tanda tangan elektronik tersertifikasi.</p>
           </div>
         </div>
       </div></section>
 
       <footer className="aurekaPublicFooter"><div className="aurekaPublicContainer">
-        <div><strong>AUREKA</strong><p>Hospital Quality Intelligence · RSUD Sultan Syarif Mohamad Alkadrie Kota Pontianak</p></div>
+        <div><strong>AUREKA</strong><p>UPT RSUD Sultan Syarif Mohamad Alkadrie · Kota Pontianak</p></div>
         <div><strong>Transparansi yang bertanggung jawab</strong><p>Hanya data agregat yang telah disetujui untuk publikasi. Data operasional, identitas pasien, investigasi dan dokumen sumber tetap berada di lingkungan internal.</p></div>
+        <nav aria-label="Tautan portal">
+          <a href="#inm">Indikator Mutu</a>
+          <a href="#safety">Keselamatan Pasien</a>
+          <a href="#risk">Manajemen Risiko</a>
+          <a href="#trust">Verifikasi</a>
+        </nav>
       </div></footer>
     </div>
     <nav className="aurekaPublicBottomNav" aria-label="Navigasi publik ponsel">
