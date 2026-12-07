@@ -72,7 +72,8 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
         if (profileById.size) {
           const recordIds = records.map(row => String(row.id))
           const batches: string[][] = []
-          for (let from = 0; from < recordIds.length; from += 100) batches.push(recordIds.slice(from, from + 100))
+          // Bound UUID query length and retain the existing six-request concurrency ceiling.
+          for (let from = 0; from < recordIds.length; from += 150) batches.push(recordIds.slice(from, from + 150))
           for (let from = 0; from < batches.length; from += 6) {
             if (signal.aborted) throw new Error('Permintaan dibatalkan.')
             const results = await Promise.all(batches.slice(from, from + 6).map(ids =>
