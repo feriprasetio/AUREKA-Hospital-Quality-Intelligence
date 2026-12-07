@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { callBrowserFunction } from './cdp-browser-call.mjs'
+import { wasCancelledInterception } from './cdp-interception-cancellation.mjs'
 
 const appUrl = process.env.AUREKA_UI_URL || 'http://localhost:3000/'
 const cdpUrl = process.env.AUREKA_CDP_URL || 'http://localhost:9222'
@@ -368,11 +369,15 @@ socket.addEventListener('message', event => {
   if (message.method !== 'Fetch.requestPaused' || stopping) return
   const { networkId, request } = message.params
   const operation = handlePausedRequest(message.params)
-    .catch(error => {
+    .catch(async error => {
       if (isCancelledInterception(error)) return
-      if (/Invalid InterceptionId/i.test(error.message) &&
-          (!isBackendRequest(new URL(request.url)) || cancelledNetworkRequests.has(networkId))) return
-      exceptions.push('Request interception: ' + error.message)
+      if (/Invalid InterceptionId/i.test(error.message)) {
+        if (!isBackendRequest(new URL(request.url))) return
+        // Chromium can reject fulfillment before emitting Network.loadingFailed.
+        // Suppress only an invalid interception with matching cancellation evidence.
+        if (await wasCancelledInterception(error, networkId, cancelledNetworkRequests)) return
+      }
+      exceptions.push('Request interception: ' + request.method + ' ' + new URL(request.url).pathname + ': ' + error.message)
     })
     .finally(() => interceptions.delete(operation))
   interceptions.add(operation)
