@@ -15,15 +15,18 @@ test('Realcost optional acceleration preserves deterministic fallback',()=>{
   assert.deepEqual(reconcileRealcostEpisodes(rows,()=>{called=true;throw Error('Wasm unavailable')}),expected)
   assert.equal(called,true)
   assert.deepEqual(reconcileRealcostEpisodes(rows,()=>({component_total_mismatch_count:-1})),expected)
-  assert.deepEqual(reconcileRealcostEpisodes(rows.slice(0,10),()=>{assert.fail('small batch must stay JS')}),reconcileRealcostEpisodes(rows.slice(0,10)))
+  let smallCalled=false
+  assert.deepEqual(reconcileRealcostEpisodes(rows.slice(0,10),()=>{smallCalled=true;throw Error('small batch must stay JS')}),reconcileRealcostEpisodes(rows.slice(0,10)))
+  assert.equal(smallCalled,false)
   assert.throws(()=>createWasmRealcostReconciler({}),/Invalid Realcost Wasm ABI/)
 })
 const asset=new URL('../public/realcost-worker/aureka_engine.wasm',import.meta.url)
 test('Realcost Rust and JS agree on missing billing, tolerance and ordered decimal sums',{skip:!existsSync(asset)&&process.env.AUREKA_REQUIRE_WASM!=='1'},async()=>{
   const {instance}=await WebAssembly.instantiate(readFileSync(asset))
   const kernel=createWasmRealcostReconciler(instance.exports)
-  let called=false
-  const actual=reconcileRealcostEpisodes(rows,packed=>{called=true;return kernel(packed)})
-  assert.equal(called,true)
-  assert.deepEqual(actual,reconcileRealcostEpisodes(rows))
+  let direct
+  const actual=reconcileRealcostEpisodes(rows,packed=>{direct=kernel(packed);return direct})
+  const expected=reconcileRealcostEpisodes(rows)
+  assert.deepEqual(direct,expected,'direct Wasm result must match before fallback')
+  assert.deepEqual(actual,expected)
 })
