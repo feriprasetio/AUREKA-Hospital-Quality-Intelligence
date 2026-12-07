@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 
 test('authoritative Arctic layout layer resolves shell and navigation geometry across breakpoints', () => {
   const bundle = read('app/aureka-global.css')
-  const css = read('app/aureka-layout-integrity.css')
+  const css = read('app/aureka-layout-integrity.css') + '\n' + read('app/aureka-navigation-system.css')
   assert.ok(bundle.indexOf("@import './aureka-layout-integrity.css';") < bundle.lastIndexOf("@import './aureka-navigation-pill.css';"))
   assert.ok(css.includes('grid-template-columns: 264px minmax(0, 1fr) !important'))
   assert.ok(css.includes('grid-template-columns: 238px minmax(0, 1fr) !important'))
@@ -89,8 +89,12 @@ test('overflow navigation items stay hidden until their disclosure menu is opene
 
   assert.ok(globalNavigation.includes('.workspaceRoot details.workspaceNavigationOverflow:not([open]) > .workspaceNavigationOverflowMenu {'))
   assert.ok(globalNavigation.includes('.workspaceRoot details.workspaceNavigationOverflow[open] > .workspaceNavigationOverflowMenu {'))
-  assert.ok(repair.includes('details.workspaceNavigationOverflow:not([open]) > .workspaceNavigationOverflowMenu {'))
-  assert.ok(repair.includes('details.workspaceNavigationOverflow[open] > .workspaceNavigationOverflowMenu {'))
+  const owner = read('app/aureka-layout-integrity.css')
+  const closed = declarationsFor(owner, 'details.workspaceNavigationOverflow:not([open]) > .workspaceNavigationOverflowMenu {')
+  assert.match(closed, /display:\s*none\s*!important/)
+  assert.match(closed, /visibility:\s*hidden\s*!important/)
+  assert.match(closed, /pointer-events:\s*none\s*!important/)
+  assert.match(declarationsFor(owner, 'details.workspaceNavigationOverflow[open] > .workspaceNavigationOverflowMenu {'), /display:\s*grid\s*!important/)
 
   const globalBase = declarationsFor(globalNavigation, '.workspaceRoot .workspaceNavigationOverflowMenu {')
   const globalArktik = declarationsFor(globalNavigation, '.workspaceNavigationRail .workspaceNavigationOverflowMenu {')
@@ -114,6 +118,6 @@ test('workspace navigation rails constrain tab widths without clipping the activ
   assert.ok(css.includes('.workspaceNavigationRailItems,'))
   assert.ok(css.includes('min-width: max-content !important'))
   assert.ok(css.includes('overflow-x: auto !important'))
-  assert.ok(css.includes('.workspacePageHint > span'))
-  assert.ok(css.includes('overflow-wrap: anywhere !important'))
+  const hint = read('app/aureka-layout-integrity.css')
+  assert.match(hint, /\.workspacePageHint > span\s*\{[^}]*min-width:\s*0\s*!important[^}]*overflow-wrap:\s*anywhere\s*!important/)
 })
