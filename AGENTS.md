@@ -34,7 +34,7 @@ npm run build
 - Jangan mengulang isi file yang tidak berubah atau menampilkan log/diff besar; kutip bagian relevan saja.
 
 ## Tampilan (UI) — JANGAN diubah tanpa persetujuan Feri
-- Tema baku: **Porcelain**; Warm Silk dan Velvet Onyx disimpan melalui `localStorage['aureka-theme']` dan diterapkan sebelum first paint. `data-skin="arktik"` serta `data-mode` tetap sebagai alias kompatibilitas.
+- Tema baku: **Alkadrie**; Minimalis dan Modern tersedia. Keluarga tema disimpan di `localStorage['aureka-theme']`, mode independen Terang/Gelap/Sistem di `localStorage['aureka-mode-preference']`; keduanya diterapkan sebelum first paint. `data-skin="arktik"` dan `data-mode` tetap sebagai alias kompatibilitas.
 - Jangan menghidupkan kembali stylesheet Solid Default atau material Arktik lama. Ketiga tema Pure CSS memakai satu kontrak token; jangan menimpa pilihan pengguna.
 - Font: Plus Jakarta Sans (`next/font`, variabel `--font-aureka`).
 - Urutan stylesheet didefinisikan oleh `app/aureka-global.css` (diimpor dari `app/layout.tsx`), bukan daftar import individual di layout. **Kebijakan permukaan tunggal** untuk semua workspace adalah `app/aureka-canvas-preferences.css` di posisi terakhir setelah seluruh legacy navigation. Ini adalah pemilik desain Canvas v2, bukan tempat menumpuk patch. Perbaiki aturan komponen di file asal bila memungkinkan; perubahan sistem permukaan bersama hanya boleh melalui kebijakan ini, dengan tes regresi, mode terang/gelap dan verifikasi visual. Jangan menambah stylesheet override lain.
