@@ -22,18 +22,17 @@ const excelRoot = dirname(require.resolve('exceljs-hardened/package.json'))
 const browserBundle = ['dist/exceljs.min.js', 'dist/exceljs.js'].map(name => join(excelRoot,name)).find(existsSync)
 if (!browserBundle) throw new Error('Locked ExcelJS browser distribution not found')
 copyFileSync(browserBundle, join(out,'exceljs.js'))
-// A classic worker can use the UMD browser distribution (no Node APIs).
+// The UMD browser distribution exposes ExcelJS on the worker global.
 // Queue the first message while native module imports resolve.
 writeFileSync(join(out,'boot.js'), [
   "const queued = [];",
   "self.onmessage = event => queued.push(event);",
-  "try {",
-  "  importScripts('./exceljs.js');",
-  "  import('./realcost-import.worker.js').then(() => {",
+  "import('./exceljs.js').then(() => {",
+  "  return import('./realcost-import.worker.js').then(() => {",
   "    const handler = self.onmessage;",
   "    for (const event of queued.splice(0)) handler(event);",
   "  }).catch(() => self.postMessage({kind:'error',message:'Pembaca Excel gagal dimuat.'}));",
-  "} catch { self.postMessage({kind:'error',message:'Mesin Excel tidak dapat dimuat.'}); }",
+  "}, () => self.postMessage({kind:'error',message:'Mesin Excel tidak dapat dimuat.'}));",
 ].join('\n'))
 if (!existsSync(join(out,'realcost-import.worker.js'))) throw new Error('Missing emitted Realcost worker')
 console.log('Realcost worker built as local JavaScript assets.')
