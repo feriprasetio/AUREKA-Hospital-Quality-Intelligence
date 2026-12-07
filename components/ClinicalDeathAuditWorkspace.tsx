@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import { paginateGrid } from '@/lib/aureka/grid-pagination'
-import { readAllCreatedPages, createdCursorFilter } from '@/lib/aureka/pagination'
+import { readAllCreatedPages, createdCursorFilter } from '@/lib/aureka/cursor-pagination'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 
 type Room = { id: number; name: string }

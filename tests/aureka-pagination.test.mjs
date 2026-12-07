@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readAllPages, readPagesWithLimit, readAllCreatedPages, createdCursorFilter } from '../lib/aureka/pagination.ts'
+import { readAllPages, readPagesWithLimit } from '../lib/aureka/pagination.ts'
+import { readAllCreatedPages, createdCursorFilter } from '../lib/aureka/cursor-pagination.ts'
 
 test('reads every page beyond the former 20,000-row cap', async () => {
   const total = 20321
