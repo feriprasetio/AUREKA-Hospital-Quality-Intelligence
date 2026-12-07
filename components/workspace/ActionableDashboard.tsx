@@ -1,4 +1,5 @@
 'use client'
+import {AUREKA_WASM_MIN_ROWS,loadAurekaEngine} from '@/lib/aureka/aureka-engine'
 import {readWithDeadline} from '@/lib/ui/read-deadline'
 import {useEffect,useMemo,useState,type ReactNode} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
@@ -55,7 +56,14 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  const picAccess=allowed('quality','pic-performance'),picActive=picReportingActive(month),picAllowed=picAccess&&picActive,qualityAllowed=allowed('quality','result-unit'),safetyAllowed=allowed('safety','incidents'),fmeaAllowed=allowed('safety','fmea-reactive')
  const key=JSON.stringify([userId,roomId,year,month,revision])
  const pic=useSource<PicMonth>(picAllowed,key,async signal=>{const r=await client.rpc('aureka_actionable_pic_month',{p_month:month,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parsePicMonth(r.data,month,roomId)})
- const quality=useSource<IndicatorResult[]>(qualityAllowed,key,async signal=>{const d=await readIndicatorResultDataset(client,year,roomId,signal);return calculateIndicatorResultsForProfiles(d.profiles,enteredQualityRows(d.rows),year,true)})
+ const quality=useSource<IndicatorResult[]>(qualityAllowed,key,async signal=>{
+  const dataset = await readIndicatorResultDataset(client,year,roomId,signal)
+  const rows = enteredQualityRows(dataset.rows)
+  const engine = rows.length >= AUREKA_WASM_MIN_ROWS
+    ? await loadAurekaEngine(new URL(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/realcost-worker/`, window.location.origin))
+    : undefined
+  return calculateIndicatorResultsForProfiles(dataset.profiles,rows,year,true,engine?.summarize_indicator)
+ })
  const safety=useSource<SafetySnapshot>(safetyAllowed,key+':'+fmeaAllowed,async signal=>{const r=await client.rpc('aureka_actionable_safety',{p_year:year,p_room:roomId,p_include_fmea:fmeaAllowed}).abortSignal(signal);if(r.error)throw r.error;return parseSafetySnapshot(r.data,year)})
  const signals=useSource<OperationalSignals>(ready&&panels.includes('actions'),key,async signal=>{const r=await client.rpc('aureka_operational_signals',{p_year:year,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parseOperationalSignals(r.data,year,roomId)})
  const people=useMemo(()=>pic.data?summarizePic(pic.data.rows):null,[pic.data])

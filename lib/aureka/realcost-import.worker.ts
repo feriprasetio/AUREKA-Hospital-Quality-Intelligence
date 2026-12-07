@@ -1,3 +1,4 @@
+import { AUREKA_WASM_MIN_ROWS, loadAurekaEngine } from './aureka-engine.ts'
 import { hashRealcostWorkbook, prepareRealcostImport, type RealcostPreparedImport } from './realcost-xlsx-import.ts'
 import { realcostWorksheetGrid, type RealcostWorksheet } from './realcost-worksheet-grid.ts'
 import { checkRealcostZipBudget } from './realcost-zip-budget.ts'
@@ -38,9 +39,12 @@ async function read(buffer: ArrayBuffer) {
       try {
         const grid = realcostWorksheetGrid(sheet)
         if (!grid) continue
+        const engine = grid.length >= AUREKA_WASM_MIN_ROWS
+          ? await loadAurekaEngine(new URL('.', globalThis.location.href))
+          : undefined
         prepared = await prepareRealcostImport(grid, sheet.name, (processed, total) => {
           progress('Memvalidasi baris ' + processed + ' dari ' + total)
-        })
+        }, engine?.reconcile_realcost)
         break
       } catch (error) {
         // Parser errors describe row numbers and field names, never raw cell contents.

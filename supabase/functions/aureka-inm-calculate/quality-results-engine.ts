@@ -65,6 +65,16 @@ export type IndicatorResult = {
   targetMet: boolean | null
 }
 
+type IndicatorMeasurement = Pick<MonthlyIndicatorResult, 'numerator' | 'denominator' | 'rate' | 'mean' | 'targetAttainment'>
+export type IndicatorSummarizer = (
+  rows: Float64Array, continuous: boolean, useAttainment: boolean,
+) => {
+  monthly: IndicatorMeasurement[]
+  annual: IndicatorMeasurement
+  monthlyMeanRate: number | null
+  assessedValue: number | null
+}
+
 type MeasurementObservation = {
   month: number
   numerator: number
@@ -408,6 +418,7 @@ export function calculateIndicatorResultsForProfiles(
   rows: ResultRecord[],
   year: number,
   includeReady = false,
+  summarize?: IndicatorSummarizer,
 ): IndicatorResult[] {
   const byRoom = new Map<number, ResultRecord[]>()
   for (const row of rows) {
@@ -417,8 +428,18 @@ export function calculateIndicatorResultsForProfiles(
     if (roomRows) roomRows.push(row)
     else byRoom.set(roomId, [row])
   }
+  // Each record date is independent of the profile and can be shared by
+  // indicators that consume the same unit's records.
+  const dates = new WeakMap<ResultRecord, string | null>()
+  const readDate = (row: ResultRecord) => {
+    const cached = dates.get(row)
+    if (cached !== undefined) return cached
+    const date = recordDate(row)
+    dates.set(row, date)
+    return date
+  }
   return profiles.map(profile => calculateIndicatorResult(
-    profile, profile.room_id == null ? rows : byRoom.get(Number(profile.room_id)) ?? [], year, includeReady,
+    profile, profile.room_id == null ? rows : byRoom.get(Number(profile.room_id)) ?? [], year, includeReady, summarize, readDate,
   ))
 }
 
@@ -432,6 +453,8 @@ export function calculateIndicatorResult(
   rows: ResultRecord[],
   year: number,
   includeReady = false,
+  summarize?: IndicatorSummarizer,
+  readDate = recordDate,
 ): IndicatorResult {
   const kind = isOutpatientWaitingIndicator(profile.room_id, profile.code) ? 'ratio' : resolveMeasurementKind(profile)
   const continuous = !usesCategoricalResponseCapture(profile) && (kind === 'door' || kind === 'minutes' || kind === 'numeric')
@@ -451,10 +474,23 @@ export function calculateIndicatorResult(
   let validatedRecords = 0
   let latestInputAt: string | null = null
 
+  const packed = summarize ? new Float64Array(rows.length * 5) : null
+  let packedLength = 0
+  const accumulate = (month: number, numerator: number, denominator: number, value: number | null, targetMet: boolean | null) => {
+    const bucket = accumulators[month - 1]
+    bucket.numerator += numerator
+    bucket.denominator += denominator
+    if (value != null) bucket.values.push(value)
+    if (targetMet != null) {
+      bucket.targetDenominator++
+      if (targetMet) bucket.targetMet++
+    }
+  }
+
   for (const row of profileIssue ? [] : rows) {
     const status = String(row.status ?? '').toLowerCase()
     if (status !== 'ready' && status !== 'validated') continue
-    const date = recordDate(row)
+    const date = readDate(row)
     if (!date || Number(date.slice(0, 4)) !== year) continue
     const observation = extractObservation(profile, row, Number(date.slice(5, 7)))
     if (!observation) continue
@@ -469,33 +505,64 @@ export function calculateIndicatorResult(
       readyRecords += 1
     }
     if (isResultStatusIncluded(status, includeReady)) {
-      bucket.numerator += observation.numerator
-      bucket.denominator += observation.denominator
-      if (observation.value != null) bucket.values.push(observation.value)
-      if (observation.targetMet != null) {
-        bucket.targetDenominator += 1
-        if (observation.targetMet) bucket.targetMet += 1
+      const { month, numerator, denominator, value, targetMet } = observation
+      if (packed) {
+        packed[packedLength++] = month
+        packed[packedLength++] = numerator
+        packed[packedLength++] = denominator
+        packed[packedLength++] = value ?? NaN
+        packed[packedLength++] = targetMet == null ? NaN : Number(targetMet)
+      } else {
+        accumulate(month, numerator, denominator, value, targetMet)
       }
     }
     if (observation.inputAt && (!latestInputAt || observation.inputAt > latestInputAt)) latestInputAt = observation.inputAt
   }
 
-  const monthly = accumulators.map((bucket) => {
+  const useAttainment = continuous && usesContinuousAttainmentTarget(profile)
+  const result = (summary: ReturnType<IndicatorSummarizer>): IndicatorResult => ({
+    profile,
+    kind,
+    continuous,
+    unit: String(profile.unit_of_measure ?? ''),
+    monthly: accumulators.map(({ month, observations, readyRecords, validatedRecords }, index) => ({
+      month, ...summary.monthly[index], observations, readyRecords, validatedRecords,
+    })),
+    annualNumerator: summary.annual.numerator,
+    annualDenominator: summary.annual.denominator,
+    annualRate: summary.annual.rate,
+    annualMean: summary.annual.mean,
+    annualTargetAttainment: summary.annual.targetAttainment,
+    monthlyMeanRate: summary.monthlyMeanRate,
+    observations: accumulators.reduce((sum, bucket) => sum + bucket.observations, 0),
+    readyRecords,
+    validatedRecords,
+    latestInputAt,
+    targetMet: summary.assessedValue == null ? null : compareToTarget(profile, summary.assessedValue, kind === 'door' || kind === 'minutes' ? '<=' : '='),
+  })
+  if (summarize && packed) {
+    try {
+      return result(summarize(packed.subarray(0, packedLength), continuous, useAttainment))
+    } catch {
+      for (let i = 0; i < packedLength; i += 5) {
+        const [month, numerator, denominator, value, met] = packed.subarray(i, i + 5)
+        accumulate(month, numerator, denominator, Number.isNaN(value) ? null : value, Number.isNaN(met) ? null : met === 1)
+      }
+    }
+  }
+
+  const monthly = accumulators.map((bucket): IndicatorMeasurement => {
     const mean = bucket.values.length ? bucket.values.reduce((sum, value) => sum + value, 0) / bucket.values.length : null
     const targetAttainment = bucket.targetDenominator ? (bucket.targetMet / bucket.targetDenominator) * 100 : null
     const rate = continuous
       ? targetAttainment
       : bucket.denominator > 0 ? (bucket.numerator / bucket.denominator) * 100 : null
     return {
-      month: bucket.month,
       numerator: bucket.numerator,
       denominator: bucket.denominator,
       rate: round2(rate),
       mean: round2(mean),
       targetAttainment: round2(targetAttainment),
-      observations: bucket.observations,
-      readyRecords: bucket.readyRecords,
-      validatedRecords: bucket.validatedRecords,
     }
   })
 
@@ -507,32 +574,21 @@ export function calculateIndicatorResult(
   const annualMean = allObservations.length
     ? allObservations.reduce((sum, value) => sum + value, 0) / allObservations.length
     : null
-  const annualRate = continuous
-    ? (targetDenominator ? (targetCount / targetDenominator) * 100 : null)
-    : (annualDenominator ? (annualNumerator / annualDenominator) * 100 : null)
-  const assessedValue = continuous ? (usesContinuousAttainmentTarget(profile) ? annualRate : annualMean) : annualRate
-
-  return {
-    profile,
-    kind,
-    continuous,
-    unit: String(profile.unit_of_measure ?? ''),
+  const annualAttainment = targetDenominator ? (targetCount / targetDenominator) * 100 : null
+  const annualRate = continuous ? annualAttainment : annualDenominator ? (annualNumerator / annualDenominator) * 100 : null
+  const rates = monthly.map((item) => item.rate).filter((value): value is number => value != null)
+  return result({
     monthly,
-    annualNumerator,
-    annualDenominator,
-    annualRate: round2(annualRate),
-    annualMean: round2(annualMean),
-    annualTargetAttainment: targetDenominator ? round2((targetCount / targetDenominator) * 100) : null,
-    monthlyMeanRate: (() => {
-      const rates = monthly.map((item) => item.rate).filter((value): value is number => value != null)
-      return rates.length ? round2(rates.reduce((sum, value) => sum + value, 0) / rates.length) : null
-    })(),
-    observations: accumulators.reduce((sum, bucket) => sum + bucket.observations, 0),
-    readyRecords,
-    validatedRecords,
-    latestInputAt,
-    targetMet: assessedValue == null ? null : compareToTarget(profile, assessedValue, kind === 'door' || kind === 'minutes' ? '<=' : '='),
-  }
+    annual: {
+      numerator: annualNumerator,
+      denominator: annualDenominator,
+      rate: round2(annualRate),
+      mean: round2(annualMean),
+      targetAttainment: round2(annualAttainment),
+    },
+    monthlyMeanRate: rates.length ? round2(rates.reduce((sum, value) => sum + value, 0) / rates.length) : null,
+    assessedValue: continuous && !useAttainment ? annualMean : annualRate,
+  })
 }
 
 function numericFrom(source: any, fallback: number | null = null): number | null {
