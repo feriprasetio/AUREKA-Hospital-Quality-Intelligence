@@ -85,17 +85,16 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlHeroEyebrow { display: inline-flex; align-items: center; gap: 10px; text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; opacity: 1 !important; }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlHeroEyebrow::before { content: ""; width: 28px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--aurora-cyan), var(--aurora-green)); }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlHeroChip { background: rgba(255, 255, 255, 0.7) !important; border-color: rgba(255, 255, 255, 0.9) !important; }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn { background: rgba(255, 255, 255, 0.7) !important; border-color: rgba(255, 255, 255, 0.9) !important; color: var(--aurora-ink) !important; }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn * { color: var(--aurora-ink) !important; -webkit-text-fill-color: currentColor !important; }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn:hover { background: #ffffff !important; }
+
+
+
 
 html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard { background: rgba(255, 255, 255, 0.06) !important; border-color: rgba(255, 255, 255, 0.13) !important; box-shadow: none !important; color: #eef2f7 !important; }
 html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard :is(.hlHeroChip, .hlHeroChip *, .hlHeroEyebrow, .hlUnitHint, p, small, span) { color: #c3ccd8 !important; }
 html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlGreeting { color: #eef2f7 !important; }
 
 html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard :is(.hlHeroChip, .hlPwBtn) { background: rgba(255, 255, 255, 0.08) !important; border-color: rgba(255, 255, 255, 0.16) !important; }
-html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn,
-html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn * { color: #eef2f7 !important; }
+
 
 /* Panel Beranda: kaca dengan sudut lebih bulat */
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlPanel:not(.hlReminder) { background: rgba(255, 255, 255, 0.4) !important; border: 1px solid rgba(255, 255, 255, 0.85) !important; border-radius: 24px !important; box-shadow: none !important; }
@@ -183,7 +182,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlAuroraHero 
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlAuroraHero .hlHeroText { display: grid; gap: 8px; min-width: 0; }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlAuroraHero .hlHeroSub { font-size: 14px !important; font-weight: 500; }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlAuroraHero .hlHeroActions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlAuroraHero .hlPwBtn { position: static !important; order: -1; }
+
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlHeroBtn { min-height: 46px; padding: 0 20px; border-radius: 14px; border: 1px solid rgba(31, 36, 48, 0.14); background: rgba(255, 255, 255, 0.75); color: var(--aurora-ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background-color .15s ease, translate .15s cubic-bezier(.22, 1, .36, 1); }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlHeroBtn.primary { background: var(--aurora-ink); border-color: var(--aurora-ink); color: #ffffff; }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot .homeLanding .hlHeroBtn:active { translate: 0 1px; }
@@ -342,91 +341,79 @@ html body:not(#_) .auroraBg span:nth-child(3) { left: 22vw; bottom: -36vh; width
 html body:not(#_) .auroraDot { display: inline-block; flex: 0 0 auto; width: 9px; height: 9px; border-radius: 99px; background: #22d3ee; animation: auroraPulse 2s ease-out infinite; }
 
 /* Halaman awal */
-html body:not(#_) .a2-landing { position: relative; background: #eef1f5 !important; color: #1f2430; isolation: isolate; }
-html body:not(#_) .a2-landing > .auroraBg { z-index: -1; }
-html body:not(#_) .a2-landing .a2-header { background: rgba(255, 255, 255, 0.42) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.8) !important; box-shadow: none !important; }
-html body:not(#_) .a2-landing .a2-button-primary { background: #1f2430 !important; border-color: #1f2430 !important; color: #fff !important; border-radius: 14px !important; box-shadow: 0 12px 26px rgba(31, 36, 48, 0.18) !important; transition: transform .12s ease, background-color .2s ease; }
-html body:not(#_) .a2-landing .a2-button-primary:active { transform: scale(0.98); }
-html body:not(#_) .a2-landing .a2-brand-mark { background: transparent !important; box-shadow: none !important; border: 0 !important; }
-html body:not(#_) .a2-landing .a2-hero-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; font-size: 14px; font-weight: 700; color: #334155; }
-html body:not(#_) .a2-landing .a2-hero h1, html body:not(#_) .a2-landing .a2-hero h1 * { color: #1f2430 !important; -webkit-text-fill-color: currentColor !important; background: none !important; }
-html body:not(#_) .a2-landing .a2-hero-description { color: #334155 !important; }
-html body:not(#_) .a2-landing .a2-hero-links a:first-child { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 16px; background: #1f2430; color: #fff !important; font-weight: 700; text-decoration: none; box-shadow: 0 14px 30px rgba(31, 36, 48, 0.2); transition: transform .12s ease; }
-html body:not(#_) .a2-landing .a2-hero-links a:first-child:active { transform: scale(0.98); }
-html body:not(#_) .a2-landing .a2-hero-links a:not(:first-child) { display: inline-flex; align-items: center; min-height: 52px; padding: 0 22px; border-radius: 16px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.9); color: #1f2430 !important; font-weight: 700; text-decoration: none; }
-html body:not(#_) .a2-landing .a2-hero-principles span { background: rgba(255, 255, 255, 0.5) !important; border: 1px solid rgba(255, 255, 255, 0.85) !important; color: #1f2430 !important; border-radius: 14px !important; }
-html body:not(#_) .a2-landing :is(.a2-domain-card, .a2-module-card, .a2-workflow-card, .a2-governance-panel, .a2-transparency-panel, .a2-institution-strip, .a2-product-note, .a2-faq-list > *) {
-  background: rgba(255, 255, 255, 0.45) !important; border: 1px solid rgba(255, 255, 255, 0.85) !important; box-shadow: none !important; border-radius: 24px !important;
-}
-html body:not(#_) .a2-landing .a2-hero-showcase { animation: auroraFloatIn .8s cubic-bezier(.22, 1, .36, 1) .35s both; }
-html body:not(#_) .a2-landing .a2-hero-showcase > :first-child { animation: auroraBob 6s ease-in-out 1.2s infinite; }
-html body:not(#_) .a2-landing .a2-hero-copy > * { animation: auroraRise .55s cubic-bezier(.22, 1, .36, 1) both; }
-html body:not(#_) .a2-landing .a2-hero-copy > :nth-child(1) { animation-delay: .05s; }
-html body:not(#_) .a2-landing .a2-hero-copy > :nth-child(2) { animation-delay: .12s; }
-html body:not(#_) .a2-landing .a2-hero-copy > :nth-child(3) { animation-delay: .2s; }
-html body:not(#_) .a2-landing .a2-hero-copy > :nth-child(4) { animation-delay: .28s; }
-html body:not(#_) .a2-landing .a2-hero-copy > :nth-child(n+5) { animation-delay: .36s; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Halaman masuk */
-html body:not(#_) .authPage.authProfessional { background: #eef1f5 !important; color: #1f2430; isolation: isolate; }
-html body:not(#_) .authPage.authProfessional .landingAura span:nth-child(1) { background: radial-gradient(closest-side, rgba(94, 196, 207, 0.37), rgba(94, 196, 207, 0)) !important; filter: none !important; }
-html body:not(#_) .authPage.authProfessional .landingAura span:nth-child(2) { background: radial-gradient(closest-side, rgba(125, 211, 168, 0.3), rgba(125, 211, 168, 0)) !important; filter: none !important; }
-html body:not(#_) .authPage.authProfessional .landingAura span:nth-child(3) { background: radial-gradient(closest-side, rgba(160, 196, 232, 0.4), rgba(160, 196, 232, 0)) !important; filter: none !important; }
-html body:not(#_) .authPage.authProfessional .authArchitecture { display: none !important; }
-html body:not(#_) .authPage.authProfessional .authAside { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #1f2430 !important; }
-html body:not(#_) .authPage.authProfessional .authAside :is(h2, small, span) { color: #1f2430 !important; -webkit-text-fill-color: currentColor !important; }
-html body:not(#_) .authPage.authProfessional .authAsideEyebrow { display: inline-flex !important; align-items: center; gap: 10px; text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; font-weight: 700 !important; color: #334155 !important; }
-html body:not(#_) .authPage.authProfessional .authAside h2 { font-size: clamp(34px, 4vw, 54px) !important; line-height: 1.05 !important; letter-spacing: -0.035em !important; font-weight: 800 !important; animation: auroraRise .55s cubic-bezier(.22, 1, .36, 1) .15s both; }
-html body:not(#_) .authPage.authProfessional .authAsideBottomMark { display: none !important; }
-html body:not(#_) .authPage.authProfessional .authCard {
-  background: rgba(255, 255, 255, 0.55) !important; border: 1px solid rgba(255, 255, 255, 0.9) !important; border-radius: 30px !important;
-  box-shadow: 0 30px 70px rgba(31, 36, 48, 0.14) !important; animation: auroraCard .6s cubic-bezier(.22, 1, .36, 1) .1s both;
-}
-html body:not(#_) .authPage.authProfessional .authFormEyebrow { text-transform: none !important; letter-spacing: 0 !important; color: #0e7490 !important; font-weight: 700 !important; }
-html body:not(#_) .authPage.authProfessional .authForm h1 { color: #1f2430 !important; letter-spacing: -0.02em !important; }
-html body:not(#_) .authPage.authProfessional .field :is(input, select) {
-  border-radius: 14px !important; background: rgba(255, 255, 255, 0.78) !important; border: 1px solid rgba(31, 36, 48, 0.12) !important;
-  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease !important;
-}
-html body:not(#_) .authPage.authProfessional .field :is(input, select):focus { border-color: #22d3ee !important; box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.22) !important; background: #fff !important; outline: none !important; }
-html body:not(#_) .authPage.authProfessional .landingCta.authWide {
-  display: inline-flex !important; align-items: center; justify-content: center; gap: 10px;
-  background: #1f2430 !important; border-color: #1f2430 !important; color: #fff !important; border-radius: 16px !important; min-height: 54px !important;
-  box-shadow: 0 14px 30px rgba(31, 36, 48, 0.2) !important; transition: transform .12s ease, background-color .2s ease !important;
-}
-html body:not(#_) .authPage.authProfessional .landingCta.authWide:active:not(:disabled) { transform: scale(0.98); }
-html body:not(#_) .authPage.authProfessional .landingCta.authWide:disabled { background: #3a4252 !important; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 html body:not(#_) .authSpin { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 99px; border: 2.5px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; box-sizing: border-box; animation: auroraSpin .8s linear infinite; }
-html body:not(#_) .authPage.authProfessional .authTopbar .brandLogoWrap { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+
 
 /* Logo "terbang" dari halaman awal ke halaman masuk (View Transitions, hanya peramban yang mendukung) */
-html body:not(#_) .a2-landing .a2-brand-mark img, html body:not(#_) .authPage .authTopbar .brandLogoImage { view-transition-name: aureka-logo; }
+
 ::view-transition-group(aureka-logo) { animation-duration: .5s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
 
 /* Ponsel: kartu masuk muncul seperti lembar dari bawah */
 @media (max-width: 720px) {
   html body:not(#_) .auroraBg span:nth-child(1), html body:not(#_) .auroraBg span:nth-child(2) { animation-duration: 34s; }
-  html body:not(#_) .authPage.authProfessional .authCard { animation: auroraSheet .55s cubic-bezier(.32, .72, 0, 1) .1s both; border-radius: 28px !important; }
+  
 }
 @keyframes auroraSheet { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   html body:not(#_) :is(.auroraBg span, .auroraDot, .authSpin) { animation: none !important; }
-  html body:not(#_) .a2-landing :is(.a2-hero-showcase, .a2-hero-showcase > :first-child, .a2-hero-copy > *) { animation: none !important; }
-  html body:not(#_) .authPage.authProfessional :is(.authCard, .authAside h2) { animation: none !important; }
+  
+  
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 /* Halaman masuk: lapisan aurora sendiri (landingAura disembunyikan tema lama), shell & kartu kaca */
-html body:not(#_) .authPage:is(.authProfessional, .authRedesigned) { position: relative; isolation: isolate; background: #eef1f5 !important; }
-html body:not(#_) .authPage:is(.authProfessional, .authRedesigned) > .auroraBg { z-index: -1; }
-html body:not(#_) .authPage.authProfessional .authShell { background: rgba(255, 255, 255, 0.32) !important; border: 1px solid rgba(255, 255, 255, 0.85) !important; border-radius: 30px !important; box-shadow: 0 30px 70px rgba(31, 36, 48, 0.12) !important; }
-html body:not(#_) .authPage.authProfessional .authTopbar { background: rgba(255, 255, 255, 0.45) !important; border: 1px solid rgba(255, 255, 255, 0.85) !important; box-shadow: none !important; border-radius: 22px !important; }
-html body:not(#_) .authPage.authProfessional .authBack { margin-top: 14px !important; background: rgba(255, 255, 255, 0.6) !important; border: 1px solid rgba(255, 255, 255, 0.9) !important; color: #1f2430 !important; }
-html body:not(#_) .authPage.authProfessional .authCard { border-radius: 0 30px 30px 0 !important; box-shadow: none !important; background: rgba(255, 255, 255, 0.6) !important; }
-@media (max-width: 900px) { html body:not(#_) .authPage.authProfessional .authCard { border-radius: 26px !important; } }
-html[data-mode="gelap"] body:not(#_) .authPage:is(.authProfessional, .authRedesigned) { background: #0f1218 !important; }
+
+
+
+
+
+
+@media (max-width: 900px) {  }
+
 
 /* ── Desktop-only decorative glass: no translucent/blurred tablet drawer ── */
 @media (min-width: 1181px) and (pointer: fine) {
@@ -475,19 +462,16 @@ html[data-mode="gelap"] body:not(#_) .authPage:is(.authProfessional, .authRedesi
 }
 
 /* Halaman awal: blok CAPA tetap gelap (teksnya putih), tanpa garis fokus di kontainer utama */
-html body:not(#_) .a2-landing .a2-capa-section {
-  background: radial-gradient(60% 80% at 0% 0%, rgba(34, 211, 238, 0.22), transparent 70%), radial-gradient(50% 70% at 100% 100%, rgba(74, 222, 128, 0.16), transparent 70%), #1f2430 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important; border-radius: 28px !important; box-shadow: 0 30px 70px rgba(31, 36, 48, 0.18) !important;
-}
-html body:not(#_) .a2-landing #main-content:focus, html body:not(#_) .a2-landing #main-content:focus-visible { outline: none !important; box-shadow: none !important; }
+
+
 
 /* ── Halaman masuk: tombol "Kembali ke beranda" tidak lagi tertutup header ── */
 @media (min-width: 721px) {
-  html body:not(#_) .authPage.authProfessional { padding-top: 128px !important; }
-  html body:not(#_) .authPage.authProfessional .authBack { margin: 0 auto 12px !important; position: static !important; }
+  
+  
 }
 @media (max-width: 720px) {
-  html body:not(#_) .authPage.authProfessional { padding-top: 128px !important; }
+  
 }
 
 /* ── Submenu modul: teks tab tidak terpotong, tanpa garis/cincin ganda ── */
@@ -509,7 +493,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot .workspaceNavigationRailIte
 
 
 /* ── Halaman awal: header tidak berubah tinggi saat digulir (penyebab "bergetar") ── */
-html body:not(#_) .a2-landing .a2-header-inner, html body:not(#_) .a2-landing.a2-scrolled .a2-header-inner { min-height: 72px !important; transition: none !important; }
+
 
 /* ── Halaman awal: tiap isi beranimasi sendiri mengikuti gulir (maju saat turun, mundur saat naik) ── */
 @keyframes auRevealUp { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
@@ -522,26 +506,26 @@ html body:not(#_) .a2-landing .a2-header-inner, html body:not(#_) .a2-landing.a2
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     /* Matikan animasi muncul lama (JS) agar tidak bertabrakan */
-    html body:not(#_) .a2-landing.a2-motion .a2-reveal { opacity: 1 !important; translate: none !important; scale: none !important; transition: none !important; }
-    html body:not(#_) .a2-landing .a2-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; transform-origin: 0 50%; background: linear-gradient(90deg, #22d3ee, #4ade80); animation: auProgress linear both; animation-timeline: scroll(root); }
+    
+    
 
-    html body:not(#_) .a2-landing :is(.a2-section-heading, .a2-transparency-head, .a2-capa-copy, .a2-faq-intro) > .a2-eyebrow { animation: auRevealLeft linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
-    html body:not(#_) .a2-landing :is(.a2-section-heading, .a2-transparency-head, .a2-capa-copy, .a2-faq-intro) > :is(h2, h3) { animation: auRevealUp linear both; animation-timeline: view(); animation-range: entry 5% cover 28%; }
-    html body:not(#_) .a2-landing :is(.a2-section-heading, .a2-transparency-head, .a2-capa-copy, .a2-faq-intro) > p { animation: auRevealUp linear both; animation-timeline: view(); animation-range: entry 15% cover 34%; }
-    html body:not(#_) .a2-landing .a2-institution-strip { animation: auRevealZoom linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+    
+    
+    
+    
 
-    html body:not(#_) .a2-landing :is(.a2-domain-card, .a2-workflow-card):nth-child(odd) { animation: auRevealTilt linear both; animation-timeline: view(); animation-range: entry 0% cover 32%; }
-    html body:not(#_) .a2-landing :is(.a2-domain-card, .a2-workflow-card):nth-child(even) { animation: auRevealTilt linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
-    html body:not(#_) .a2-landing .a2-module-card:nth-child(3n+1) { animation: auRevealLeft linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
-    html body:not(#_) .a2-landing .a2-module-card:nth-child(3n+2) { animation: auRevealUp linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
-    html body:not(#_) .a2-landing .a2-module-card:nth-child(3n) { animation: auRevealRight linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
-    html body:not(#_) .a2-landing :is(.a2-domain-icon, .a2-module-icon, .a2-workflow-icon, .a2-step-number, .a2-workflow-number) { animation: auRevealPop linear both; animation-timeline: view(); animation-range: entry 20% cover 38%; }
-    html body:not(#_) .a2-landing .a2-capa-step:nth-child(odd) { animation: auRevealRight linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
-    html body:not(#_) .a2-landing .a2-capa-step:nth-child(even) { animation: auRevealRight linear both; animation-timeline: view(); animation-range: entry 8% cover 36%; }
-    html body:not(#_) .a2-landing :is(.a2-capa-sources > *, .a2-module-tags > *) { animation: auRevealZoom linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
-    html body:not(#_) .a2-landing :is(.a2-governance-panel, .a2-transparency-panel) { animation: auRevealZoom linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
-    html body:not(#_) .a2-landing .a2-faq-list > * { animation: auRevealUp linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
-    html body:not(#_) .a2-landing .a2-footer-main > * { animation: auRevealUp linear both; animation-timeline: view(); animation-range: entry 0% cover 20%; }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
   }
 }
 
@@ -1176,24 +1160,24 @@ html body:not(#_) .workspaceRoot .rmLandMatrix .rmMatrixCell { height: 100%; }
 }
 
 /* ===== Halaman depan: progres gulir (bilah atas) + rel bab di tepi kanan ===== */
-html body:not(#_) .a2-landing .a2-progress { position: fixed; inset: 0 0 auto; z-index: 60; height: 3px; pointer-events: none; }
-html body:not(#_) .a2-landing .a2-progress i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, #22d3ee, #0e7490); }
-html body:not(#_) .a2-landing .a2-railnav { display: none; }
+
+
+
 @media (min-width: 1100px) {
-  html body:not(#_) .a2-landing .a2-railnav { display: block; position: fixed; z-index: 40; right: 18px; top: 50%; translate: 0 -50%; }
-  html body:not(#_) .a2-landing .a2-railnav ol { position: relative; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
-  html body:not(#_) .a2-landing .a2-railnav-track { position: absolute; right: 5px; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: rgba(15, 35, 60, .12); }
-  html body:not(#_) .a2-landing .a2-railnav-track i { position: absolute; inset: 0 0 auto; height: calc(var(--p, 0) * 100%); border-radius: 2px; background: linear-gradient(180deg, #22d3ee, #0e7490); transition: height .35s cubic-bezier(.22, 1, .36, 1); }
-  html body:not(#_) .a2-landing .a2-railnav li { position: relative; display: flex; justify-content: flex-end; }
-  html body:not(#_) .a2-landing .a2-railnav a { position: relative; display: block; width: 12px; height: 12px; border-radius: 50%; background: #eef2f7; border: 2px solid rgba(15, 35, 60, .2); transition: background-color .25s ease, border-color .25s ease, transform .25s cubic-bezier(.22, 1, .36, 1); }
-  html body:not(#_) .a2-landing .a2-railnav li.done a { background: #0e7490; border-color: #0e7490; }
-  html body:not(#_) .a2-landing .a2-railnav li.active a { background: #22d3ee; border-color: #0e7490; transform: scale(1.3); box-shadow: 0 0 0 4px rgba(34, 211, 238, .2); }
-  html body:not(#_) .a2-landing .a2-railnav a span { position: absolute; right: calc(100% + 12px); top: 50%; translate: 0 -50%; padding: 4px 10px; border-radius: 999px; background: rgba(31, 36, 48, .92); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; opacity: 0; transform: translateX(6px); pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
-  html body:not(#_) .a2-landing .a2-railnav li.active a span { transform: none; scale: calc(1 / 1.3); }
-  html body:not(#_) .a2-landing .a2-railnav a:is(:hover, :focus-visible) span, html body:not(#_) .a2-landing .a2-railnav li.active a span { opacity: 1; transform: none; }
-  html body:not(#_) .a2-landing .a2-railnav a:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 }
-@media (prefers-reduced-motion: reduce) { html body:not(#_) .a2-landing :is(.a2-railnav a, .a2-railnav a span, .a2-railnav-track i) { transition: none; } }
+@media (prefers-reduced-motion: reduce) {  }
 
 /* Penjelasan halaman dalam bahasa awam (di bawah navigasi modul). */
 html body:not(#_) .workspaceRoot .workspacePageHint { display: flex; align-items: flex-start; gap: 8px; margin: -4px 24px 14px; padding: 8px 10px 8px 12px; border-radius: 12px; background: rgba(14, 116, 144, .06); color: #3b4a5c; font-size: 13px; line-height: 1.45; }
@@ -1300,32 +1284,32 @@ html[data-mode="gelap"] body:not(#_) .workspaceRoot .ifProgramStats .ifKpi span 
 
 /* ===== Ponsel: halaman masuk & daftar muat satu layar ===== */
 @media (max-width: 720px) {
-  html body:not(#_) main.authPage.authRedesigned { position: relative !important; padding-top: calc(env(safe-area-inset-top, 0px) + 100px) !important; padding-bottom: 12px !important; min-height: 100svh; gap: 0 !important; row-gap: 0 !important; }
-  html body:not(#_) .authPage .authTopbar { padding: 8px 10px !important; }
-  html body:not(#_) .authPage .authTopbar .brand small { display: none !important; }
-  html body:not(#_) .authPage .authTopbar .authBack { min-height: 36px !important; height: 36px !important; padding: 0 12px 0 8px !important; font-size: 13px !important; }
-  html body:not(#_) .authPage .authShell { margin-top: 0 !important; }
-  html body:not(#_) .authPage .authCard { padding: 20px 18px !important; }
-  html body:not(#_) .authPage .authFormIntro { margin-bottom: 14px !important; }
-  html body:not(#_) .authPage .authFormIntro .authBrandMark { width: auto !important; height: 34px !important; margin: 0 auto 8px !important; }
-  html body:not(#_) .authPage .authFormIntro h1 { font-size: 24px !important; line-height: 1.2 !important; margin: 4px 0 !important; }
-  html body:not(#_) .authPage .authFormIntro p { font-size: 13px !important; margin: 0 auto !important; text-align: center !important; }
-  html body:not(#_) .authPage .authForm .field { margin: 10px 0 !important; gap: 6px !important; }
-  html body:not(#_) .authPage .authForm input { min-height: 46px !important; height: 46px !important; }
-  html body:not(#_) .authPage .authWide { margin-top: 6px !important; padding-block: 13px !important; }
-  html body:not(#_) .authPage .authSwitch { margin-top: 12px !important; padding-top: 12px !important; }
-  html body:not(#_) .authPage .authFormFootnote { margin-top: 10px !important; padding-top: 10px !important; font-size: 12px !important; line-height: 1.45 !important; }
-  html body:not(#_) .authPage .authForm .fieldHint { font-size: 11.5px !important; line-height: 1.35 !important; margin-top: 2px !important; }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   /* Daftar akun unit (form yang punya pilihan ruangan) dipadatkan lagi */
-  html body:not(#_) .authPage .authCard:has(select) { padding-top: 16px !important; padding-bottom: 14px !important; }
-  html body:not(#_) .authPage .authForm:has(select) .authFormIntro { margin-bottom: 8px !important; }
-  html body:not(#_) .authPage .authForm:has(select) .authFormIntro :is(.authBrandMark, .authFormEyebrow, p) { display: none !important; }
-  html body:not(#_) .authPage .authForm:has(select) .authFormIntro h1 { font-size: 22px !important; margin: 0 !important; }
-  html body:not(#_) .authPage .authForm:has(select) .field { margin: 6px 0 !important; gap: 4px !important; }
-  html body:not(#_) .authPage .authForm:has(select) :is(input, select) { min-height: 44px !important; height: 44px !important; }
-  html body:not(#_) .authPage .authForm:has(select) :is(.field > label, .authFieldLabelRow) { font-size: 12.5px !important; margin: 0 !important; }
-  html body:not(#_) .authPage .authForm:has(select) .authSwitch { margin-top: 8px !important; padding-top: 8px !important; }
-  html body:not(#_) .authPage .authForm:has(select) .authFormFootnote { margin-top: 6px !important; padding-top: 8px !important; }
+  
+  
+  
+  
+  
+  
+  
+  
+  
 }
 
 /* ===== Pencarian: di ponsel jadi ikon; kolom cari muncul saat ikon ditekan ===== */
@@ -1416,8 +1400,8 @@ html body:not(#_) .rmEditor .rmSteps, html body:not(#_) .rmEditor :is(.rmStepPre
 @media (prefers-reduced-motion: reduce) { html body:not(#_) .rmEditor .rmStepBody { animation: none !important; } }
 
 /* Tombol "Kembali ke beranda" di dalam bilah merek (kanan atas), sama di PC & ponsel. */
-html body:not(#_) .authPage .authTopbar .authTopbarActions { display: flex !important; align-items: center; margin-left: auto; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; letter-spacing: normal !important; text-transform: none !important; }
-html body:not(#_) .authPage .authTopbar .authTopbarActions .authBack { position: static !important; display: inline-flex !important; align-items: center; gap: 6px; margin: 0 !important; min-height: 40px; padding: 0 16px 0 12px; border-radius: 999px; white-space: nowrap; }
+
+
 
 /* Pemberitahuan versi baru */
 html body:not(#_) .akUpdateBar { position: fixed; z-index: 1300; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); translate: -50% 0; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 10px 10px 16px; border-radius: 16px; background: #1f2430; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 16px 40px rgba(15, 18, 24, .3); animation: akTourIn .28s cubic-bezier(.22, 1, .36, 1) both; }
@@ -1455,20 +1439,20 @@ html[data-mode="gelap"] body:not(#_) [aria-modal="true"] select option { backgro
 }
 
 /* Halaman masuk/daftar dalam mode gelap: kartu gelap dengan teks & isian terbaca. */
-html[data-mode="gelap"] body:not(#_) .authPage .authCard { background: rgba(15, 20, 29, .88) !important; border-color: rgba(255, 255, 255, .1) !important; box-shadow: 0 24px 60px rgba(0, 0, 0, .35) !important; }
-html[data-mode="gelap"] body:not(#_) .authPage .authTopbar { background: rgba(15, 20, 29, .7) !important; border-color: rgba(255, 255, 255, .1) !important; }
-html[data-mode="gelap"] body:not(#_) .authPage :is(.authTopbar b, .authFormIntro h1) { color: #f1f5f9 !important; }
-html[data-mode="gelap"] body:not(#_) .authPage :is(.authFormIntro p, .authSwitch, .authFormFootnote, .authFormFootnote p, .fieldHint) { color: #a3b0c2 !important; }
-html[data-mode="gelap"] body:not(#_) .authPage :is(.field label, .authFieldLabelRow, .authFieldLabelRow label) { color: #e2e8f0 !important; }
-html[data-mode="gelap"] body:not(#_) .authPage :is(.authForgot, .authSwitch button, .authSwitch a, .authFormEyebrow) { color: #67e8f9 !important; }
-html[data-mode="gelap"] body:not(#_) .authPage .authForm :is(input, select) { background: rgba(255, 255, 255, .06) !important; border: 1px solid rgba(255, 255, 255, .18) !important; color: #f1f5f9 !important; }
-html[data-mode="gelap"] body:not(#_) .authPage .authForm input::placeholder { color: #8b98aa !important; }
-html[data-mode="gelap"] body:not(#_) .authPage .authForm :is(input, select):focus { background: #1b2433 !important; color: #f1f5f9 !important; border-color: #22d3ee !important; box-shadow: 0 0 0 3px rgba(34, 211, 238, .2) !important; outline: none !important; }
-html[data-mode="gelap"] body:not(#_) .authPage .pwWrap { background: transparent !important; }
-html[data-mode="gelap"] body:not(#_) .authPage .pwToggle { background: rgba(255, 255, 255, .1) !important; color: #f1f5f9 !important; }
-html[data-mode="gelap"] body:not(#_) .authPage.authPage .authCard .landingCta.authWide:not(:disabled) { background: #eef2f7 !important; border-color: #eef2f7 !important; color: #0f1218 !important; }
-html[data-mode="gelap"] body:not(#_) .authPage .authBack { background: rgba(255, 255, 255, .08) !important; border-color: rgba(255, 255, 255, .16) !important; color: #f1f5f9 !important; }
-html[data-mode="gelap"] body:not(#_) .authPage :is(.authSwitch, .authFormFootnote) { border-color: rgba(255, 255, 255, .1) !important; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Ponsel: semua kotak isian minimal 16px supaya iPhone tidak memperbesar layar saat mengetik. */
 @media (max-width: 720px) {
@@ -1544,7 +1528,7 @@ html[data-mode="gelap"] body:not(#_) :is(.psModalTop, .psModalBar, .psFormFooter
 html[data-mode="gelap"] body:not(#_) .psModalBackdrop { background: rgba(5, 8, 13, .72) !important; }
 
 /* Saat sesi login sedang diperiksa: jangan kedipkan halaman depan, tampilkan layar muat singkat. */
-html[data-ak-booting] .a2-landing { visibility: hidden !important; }
+
 html[data-ak-booting] body::after {
   content: ""; position: fixed; inset: 0; z-index: 9999;
   background: #f4f8fb;
@@ -1654,7 +1638,7 @@ html body:not(#_) .workspaceRoot .icImport button { min-height: 36px; padding: 6
 html[data-mode="gelap"] body:not(#_) .workspaceRoot .icImport { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .14); color: #c9d4e3; }
 
 /* Mode gelap: kolom login yang terisi otomatis (autofill) / sedang fokus tidak boleh berubah putih. */
-html[data-mode="gelap"] body:not(#_) .authPage .authForm input:is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus, :-webkit-autofill:active) { -webkit-text-fill-color: #f1f5f9 !important; caret-color: #f1f5f9 !important; -webkit-box-shadow: 0 0 0 1000px #1b2433 inset !important; box-shadow: 0 0 0 1000px #1b2433 inset !important; transition: background-color 9999s ease-out 0s; }
+
 
 /* Beranda: daftar RTL lewat tenggat di bawah peringatan. */
 html body:not(#_) .workspaceRoot .hlDeadline:has(.hlRtlList) { flex-wrap: wrap; }
