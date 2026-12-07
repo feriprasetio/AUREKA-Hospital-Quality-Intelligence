@@ -10,10 +10,12 @@ test('patient care operational preview includes ready records by default, with e
  assert.match(s,/bukan hasil resmi OPPE atau publikasi/)
  assert.match(s,/data&&!ready&&data\.records===0/)
 })
-test('quality results retain ready preview even after partial official validation',()=>{
+test('quality results always use entered rows, without a preview switch, and retain formal exports',()=>{
  const s=read('components/QualityResultsWorkspace.tsx')
- assert.match(s,/includeReadyPreference \?\? \(rawReadyCount > 0\)/)
- assert.match(s,/initialDashboardFocus\?\.preview \?\? null/)
+ assert.match(s,/enteredQualityRows\(indicatorData\.rows\)/)
+ assert.match(s,/indicatorData\.profiles, operationalRows, year, true/)
+ assert.doesNotMatch(s,/includeReadyPreference|setIncludeReady|Hitung juga laporan yang belum divalidasi/)
+ assert.match(s,/buildInmRows\(officialIndicatorResults/)
  assert.match(s,/const officialIndicatorResults = useMemo\(\(\) => calculateIndicatorResultsForProfiles\(\s*indicatorData\.profiles, indicatorData\.rows, year,\s*\)/)
 })
 

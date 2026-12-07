@@ -681,6 +681,7 @@ try {
     await login('ADMIN',false)
     await openReconciliation()
     await wait("document.querySelector('[data-pmkp-validate-all]')")
+    await click('[data-pmkp-formal-disclosure] summary')
     await viewport(320)
     await layout('PMKP personal validation 320px')
     assert.ok(await evaluate(`(()=>{const p=document.querySelector('.adValidationControls'),i=p.querySelector('input').getBoundingClientRect(),b=p.querySelector('button').getBoundingClientRect();return i.bottom<=b.top+1&&i.height>=44&&b.height>=44})()`),'Validation year and primary action must stack at narrow widths')
@@ -802,7 +803,8 @@ try {
     })
     await check('dashboard links to incident register without validation work queues', async () => {
       await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='IKP masih draf')")
-      assert.equal(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adMode'))"),false)
+      assert.equal(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adMode input'))"),false)
+      assert.ok(await evaluate("document.querySelector('.adOverview').textContent.includes('Data tercatat')"))
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).some(b=>b.textContent.includes('Logbook menunggu validasi')||b.textContent.includes('Logbook layak validasi massal'))"),false)
       for(const [label,status] of [['Perlu tindakan','attention'],['Belum tersedia','unknown'],['Nihil','clear']]){
         await clickText('.adActionFilters button',label)

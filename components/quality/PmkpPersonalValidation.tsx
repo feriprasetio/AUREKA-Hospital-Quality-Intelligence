@@ -56,7 +56,7 @@ export default function PmkpPersonalValidation({client,userId,defaultYear,onComp
   finally{running.current=false;if(mounted.current){setBusy(false);if(reconciled||validated)onCompleted()}}
  }
  if(!allowed)return null
- return <section className="adPanel" data-pmkp-personal-validation aria-label="Validasi khusus Statistisi PMKP">
+ return <details data-pmkp-formal-disclosure><summary>Arsip pengesahan formal (opsional untuk capaian internal)</summary><section className="adPanel" data-pmkp-personal-validation aria-label="Validasi khusus Statistisi PMKP">
   <div className="adPanelHead"><div><h2>Validasi data mutu AUREKA</h2><p>Statistisi PMKP · Seluruh unit rumah sakit · Tahun {year}</p></div></div>
   <div className="adControls adValidationControls">
    <label>Tahun data <input aria-label="Tahun validasi seluruh unit" type="number" min={2000} max={2100} value={Number.isFinite(year)?year:''} disabled={busy} onChange={e=>{setYear(e.currentTarget.valueAsNumber);setSummary(null);setMessage('');setError('')}}/></label>
@@ -72,5 +72,5 @@ export default function PmkpPersonalValidation({client,userId,defaultYear,onComp
   </div>}
   {message&&<p role="status" aria-live="polite">{message}</p>}{error&&<p role="alert">{error}</p>}
   <small>Validasi ini khusus indikator mutu, bukan persetujuan klinis atau publikasi.</small>
- </section>
+ </section></details>
 }

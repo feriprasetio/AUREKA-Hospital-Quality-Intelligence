@@ -114,7 +114,7 @@ export default function QualityCategoryIntelligence({
         <div><h4>{definition.name}</h4><p>{definition.description} · {scopeLabel} · {year}</p></div>
         <button type="button" className="qciAction" disabled={!onAskNara || !selected?.validatedObservations}
           onClick={() => selected && onAskNara?.(
-            (includeReady ? 'PRATINJAU: mencakup data belum disahkan, jangan dianggap laporan resmi.\n' : '') +
+            (includeReady ? 'CAPAIAN INTERNAL: mencakup semua data tercatat yang dapat dihitung; pengesahan formal dan publikasi terpisah.\n' : '') +
               buildCategoryNaraBrief(selected, year, scopeLabel),
             'Hasil Capaian · ' + definition.name,
           )}>Analisis NARA AI</button>
@@ -162,7 +162,7 @@ export default function QualityCategoryIntelligence({
         {definition.kind === 'inm' && <div className="qciExplain">Kandidat publikasi internal saja: tanpa identitas pasien. Publikasi landing page tidak dilakukan otomatis dan memerlukan peninjauan definisi nasional, hasil, serta otorisasi.</div>}
       </>}
     </article>}
-    {includeReady && <p className="qciExplain qciWarning" role="status">Pratinjau termasuk laporan belum disahkan. Jangan gunakan angka pratinjau sebagai laporan resmi atau sumber publikasi.</p>}
+    {includeReady && <p className="qciExplain qciWarning" role="status">Capaian internal memakai semua catatan aktif yang dapat dihitung; pengesahan formal dan publikasi dikelola terpisah.</p>}
     {!definition && <div className="qciExplain">Pilih kategori untuk membuka analitik khusus. Tabel hasil di bawah dapat menampilkan seluruh kategori tanpa mengambil data dari profil bawaan lama.</div>}
   </section>
 }

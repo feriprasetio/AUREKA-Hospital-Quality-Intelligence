@@ -10,6 +10,7 @@ test('personal validation shortcut is server authorized and limited to all-unit 
  assert.match(home,/qualityReconciliationOpen\?<>.*<PmkpPersonalValidation/)
  assert.match(home,/admin&&permissionsReady&&user\?\.id&&<section[^\n]*<PmkpPersonalValidation/)
  assert.doesNotMatch(dash,/PmkpPersonalValidation|aureka_superadmin_validation_preview/)
+ assert.match(ui,/if\(!allowed\)return null\s+return <details data-pmkp-formal-disclosure/)
  assert.match(ui,/p_operation:'access'/)
  assert.match(ui,/data===true/)
  assert.match(ui,/if\(!allowed\)return null/)

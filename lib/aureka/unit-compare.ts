@@ -46,12 +46,12 @@ export const isInm = (r: IndicatorResult) => /\bINM\b|indikator nasional mutu/i.
 
 export const INM_COLUMNS = ['Tahun', 'Bulan', 'Kode', 'Indikator', 'Unit', 'Numerator', 'Denumerator', 'Capaian', 'Satuan', 'Target']
 
-/** Satu baris per indikator INM per bulan yang punya data tervalidasi. */
-export function buildInmRows(results: IndicatorResult[], year: number, roomName: (id: number) => string) {
+/** Satu baris per indikator INM per bulan yang punya data tervalidasi, atau pengamatan internal bila diminta eksplisit. */
+export function buildInmRows(results: IndicatorResult[], year: number, roomName: (id: number) => string, mode: 'formal' | 'internal' = 'formal') {
   const rows: Record<string, unknown>[] = []
   for (const r of results.filter(isInm)) {
     for (const m of r.monthly) {
-      if (!m.validatedRecords) continue
+      if (mode === 'internal' ? !m.observations : !m.validatedRecords) continue
       const value = r.continuous ? m.mean : m.rate
       rows.push({
         Tahun: year,
