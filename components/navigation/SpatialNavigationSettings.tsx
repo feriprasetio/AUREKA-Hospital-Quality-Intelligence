@@ -1,15 +1,18 @@
 'use client'
 import AurekaModal from '@/components/ui/AurekaModal'
-import {useAurekaTheme,setAurekaTheme} from '@/lib/ui/aureka-mode'
-import {AUREKA_THEMES,type AurekaTheme} from '@/lib/ui/aureka-theme'
+import {useAurekaTheme,setAurekaTheme,useAurekaAppearance,setAurekaAppearance,useAurekaMode} from '@/lib/ui/aureka-mode'
+import {AUREKA_THEMES,AUREKA_APPEARANCES,type AurekaTheme,type AurekaAppearance} from '@/lib/ui/aureka-theme'
 import { DEFAULT_SPATIAL, SPATIAL_POSITIONS, SPATIAL_MODES, type SpatialMode, type SpatialPreferences, type SpatialPosition } from '@/lib/ui/spatial-navigation'
 
 const POSITIONS:Record<SpatialPosition,string>={left:'Kiri',top:'Atas',bottom:'Bawah',right:'Kanan'}
 const MODES:Record<SpatialMode,{label:string;hint:string}>={expanded:{label:'Lengkap',hint:'Ikon dan nama modul'},compact:{label:'Ringkas',hint:'Ikon saja, ruang kerja lebih luas'},hidden:{label:'Tersembunyi',hint:'Sembunyikan navigasi utama'}}
-const MATERIALS:Record<AurekaTheme,{label:string;hint:string}>={porcelain:{label:'Porcelain',hint:'Terang netral'},'warm-silk':{label:'Warm Silk',hint:'Terang hangat'},'velvet-onyx':{label:'Velvet Onyx',hint:'Gelap'}}
+const MATERIALS:Record<AurekaTheme,{label:string;hint:string}>={alkadrie:{label:'Alkadrie',hint:'Hijau institusi dan aksen kuning'},minimalis:{label:'Minimalis',hint:'Monokrom, putih bersih'},modern:{label:'Modern',hint:'Navy dan biru kontemporer'}}
+const APPEARANCE_LABELS:Record<AurekaAppearance,string>={terang:'Terang',gelap:'Gelap',system:'Sistem'}
 export function ThemeMaterialChoices(){
  const theme=useAurekaTheme()
- return <fieldset><legend>Tema material</legend><div className="aurekaThemeChoices" role="group" aria-label="Tema material">{AUREKA_THEMES.map(value=><button key={value} type="button" aria-pressed={theme===value} data-theme-option={value} onClick={()=>setAurekaTheme(value)}><span className="aurekaThemeSwatches" data-theme={value} aria-hidden="true"><i/><i/><i/><i/></span><strong>{MATERIALS[value].label}</strong><small>{MATERIALS[value].hint}</small></button>)}</div></fieldset>
+ const appearance=useAurekaAppearance()
+ const mode=useAurekaMode()
+ return <><fieldset><legend>Tema</legend><div className="aurekaThemeChoices" role="group" aria-label="Tema">{AUREKA_THEMES.map(value=><button key={value} type="button" aria-pressed={theme===value} data-theme-option={value} onClick={()=>setAurekaTheme(value)}><span className="aurekaThemeSwatches" data-theme={value} data-mode={mode} aria-hidden="true"><i/><i/><i/><i/></span><strong>{MATERIALS[value].label}</strong><small>{MATERIALS[value].hint}</small></button>)}</div></fieldset><fieldset><legend>Mode tampilan</legend><div className="spatialModeChoices" role="group" aria-label="Mode tampilan">{AUREKA_APPEARANCES.map(value=><button key={value} type="button" aria-pressed={appearance===value} onClick={()=>setAurekaAppearance(value)}><strong>{APPEARANCE_LABELS[value]}</strong></button>)}</div></fieldset></>
 }
 function Preview({position,mode}:{position:SpatialPosition;mode:SpatialMode}){
  const side=position==='left'||position==='right',width=mode==='compact'?13:32
