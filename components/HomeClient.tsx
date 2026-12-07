@@ -29,6 +29,7 @@ import { clearContinuumSession } from '@/lib/aureka/continuum-session'
 import UnifiedModuleNavigation from '@/components/navigation/UnifiedModuleNavigation'
 import ArcticCategoryNavigation from '@/components/navigation/ArcticCategoryNavigation'
 import ArcticQuickNavigation from '@/components/navigation/ArcticQuickNavigation'
+import CorakInsang from '@/components/ui/CorakInsang'
 import SpatialNavigationSettings from '@/components/navigation/SpatialNavigationSettings'
 import AurekaModal from '@/components/ui/AurekaModal'
 import UnifiedImportCenter from '@/components/UnifiedImportCenter'
@@ -206,7 +207,6 @@ export default function HomeClient(){
  const [spatialNarrow,setSpatialNarrow]=useState(false)
  const [spatialPhone,setSpatialPhone]=useState(false)
  // HP: kolom pencarian dilipat ke ikon agar header cukup satu baris.
- const [phoneSearchOpen,setPhoneSearchOpen]=useState(false)
  // HP: paragraf panjang dipotong 2 baris oleh CSS; ketuk paragraf untuk membaca selengkapnya.
  useEffect(()=>{if(typeof window==='undefined')return;const media=window.matchMedia('(max-width:720px)');const toggle=(event:MouseEvent)=>{if(!media.matches)return;const target=event.target instanceof Element?event.target.closest<HTMLElement>('.workspaceContent [data-ph-clamp]'):null;if(!target||(event.target instanceof Element&&event.target.closest('a,button,input,select,textarea,label')))return;if(target.dataset.phExpanded)delete target.dataset.phExpanded;else target.dataset.phExpanded='true'};const mark=()=>{if(!media.matches)return;document.querySelectorAll<HTMLElement>('.workspaceContent :is(p,div):not([data-ph-clamp])').forEach(node=>{if(node.tagName==='DIV'&&node.children.length)return;if(node.closest('[role=alert],[role=status],.adTaskHome,[role=dialog],form,table'))return;if((node.textContent||'').trim().length>90)node.dataset.phClamp='true'})};mark();const observer=new MutationObserver(()=>window.requestAnimationFrame(mark));observer.observe(document.body,{childList:true,subtree:true});document.addEventListener('click',toggle);return()=>{observer.disconnect();document.removeEventListener('click',toggle)}},[])
  useEffect(()=>{
@@ -1179,15 +1179,15 @@ export default function HomeClient(){
       : <strong>{manager?"Seluruh rumah sakit":room?.name||"Unit belum dipetakan"}</strong>}
      <span>{currentContainer}</span>
     </div>
- if(view==='workspace')return <main data-aureka-theme="arktik" data-arctic-shell="continuum" data-arctic-preview={arcticPreview?'true':undefined} data-spatial-position={spatial.position} data-spatial-mode={spatialMode} data-phone-search={phoneSearchOpen||globalSearch.trim()?'open':undefined} data-spatial-dock={spatial.mode==='hidden'&&spatial.dock?'true':undefined} className="workspaceRoot workspaceDesk">
+ if(view==='workspace')return <main data-aureka-theme="arktik" data-arctic-shell="continuum" data-arctic-preview={arcticPreview?'true':undefined} data-spatial-position={spatial.position} data-spatial-mode={spatialMode} data-spatial-dock={spatial.mode==='hidden'&&spatial.dock?'true':undefined} className="workspaceRoot workspaceDesk">
  <button type="button" className="workspaceSkipLink" onClick={()=>{const content=document.getElementById('workspace-main-content');content?.focus();content?.scrollIntoView({block:'start'})}}>Lewati navigasi ke area kerja</button>
  <section className="workspaceContent">
-  <header className="workspaceHeaderBar">
+  <header className="workspaceHeaderBar"><CorakInsang className="corakInsangTopbar"/>
    <div className="spatialBrandGroup"><button type="button" id="spatial-navigation-toggle" className="spatialHeaderToggle" title={spatialMode==='hidden'?'Tampilkan navigasi':spatialMode==='expanded'?'Ringkas navigasi':'Sembunyikan navigasi'} aria-label={spatialMode==='hidden'?'Tampilkan navigasi':spatialMode==='expanded'?'Ringkas navigasi':'Sembunyikan navigasi'} aria-expanded={spatialMode!=='hidden'} aria-controls="arctic-spatial-navigation" onClick={()=>updateSpatial({...spatial,mode:spatial.mode!==spatialMode?'hidden':cycleSpatialMode(spatial.mode)})}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d={spatial.position==='right'?'M15 4v16':spatial.position==='top'?'M3 10h18':spatial.position==='bottom'?'M3 14h18':'M9 4v16'}/></svg></button><button type="button" className="arcticHome workspaceSidebarToggle" aria-label="AUREKA — Dashboard" title="Dashboard" onClick={()=>openMainModule('home')}>{logo('workspaceLogo')}<span className="arcticWordmark" aria-hidden="true"><b>AUREKA</b><small>Hospital Quality Intelligence</small></span></button></div>
-   <div className="workspaceGlobalSearch" data-open="true" onKeyDown={event=>{
-    // The module dialog is portaled to body; its keyboard events must not alter data search.
+   <div className="workspaceGlobalSearch" data-open="true">
+    <ArcticQuickNavigation groups={visibleSidebarDomains} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer} onSelect={selectDomainDestination} dataQuery={globalSearch} renderData={close=><div className="commandDataPanel" onKeyDown={event=>{
+    // Data navigation stays within this panel; Escape is handled by the shared modal.
     if(!event.currentTarget.contains(event.target as Node))return
-    if(event.key==='Escape'){event.preventDefault();dispatchWorkspaceSearch('');document.getElementById('workspaceGlobalSearchInput')?.focus();return}
     if(!['ArrowDown','ArrowUp'].includes(event.key))return
     const options=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'))
     if(!options.length)return
@@ -1196,22 +1196,22 @@ export default function HomeClient(){
     event.preventDefault()
     options[event.key==='ArrowDown'?(index+1)%options.length:index<0?options.length-1:(index+options.length-1)%options.length].focus()
    }}>
-    <button type="button" className="workspaceSearchToggle spatialSearchIcon" aria-label="Fokus pencarian data" title="Cari data pada halaman aktif" onClick={()=>document.getElementById('workspaceGlobalSearchInput')?.focus()}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.2 4.2"/></svg></button>
-    <input id="workspaceGlobalSearchInput" type="search" name="aureka-workspace-search" autoComplete="off" autoCorrect="off" spellCheck={false} data-lpignore="true" data-1p-ignore="true" data-form-type="other" role="combobox" aria-autocomplete="list" aria-expanded={Boolean(globalSearch.trim())} aria-controls={globalSearch.trim()?'workspace-search-results':undefined} value={globalSearch} onChange={e=>dispatchWorkspaceSearch(e.target.value)} placeholder="Cari data dalam modul ini…" aria-label="Cari catatan atau data yang sudah diinput"/>
+
+    <label htmlFor="workspaceGlobalSearchInput">Data dalam {currentContainer}</label>
+    <input id="workspaceGlobalSearchInput" type="search" name="aureka-workspace-search" autoComplete="off" autoCorrect="off" spellCheck={false} data-lpignore="true" data-1p-ignore="true" data-form-type="other" data-dialog-autofocus role="combobox" aria-autocomplete="list" aria-expanded={Boolean(globalSearch.trim())} aria-controls={globalSearch.trim()?'workspace-search-results':undefined} value={globalSearch} onChange={e=>dispatchWorkspaceSearch(e.target.value)} placeholder="Cari data dalam modul ini…" aria-label="Cari catatan atau data yang sudah diinput"/>
     {globalSearch&&<button type="button" className="workspaceSearchClear" onClick={()=>{dispatchWorkspaceSearch('');document.getElementById('workspaceGlobalSearchInput')?.focus()}} aria-label="Hapus pencarian">×</button>}
-    <div className="arcticExecutiveCommand"><ArcticQuickNavigation groups={visibleSidebarDomains} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer} onSelect={selectDomainDestination}/></div>
     {globalSearch.trim()&&<div id="workspace-search-results" className="workspaceSearchResults" role="listbox" aria-label="Hasil pencarian">
      <div className="workspaceSearchResultsHead"><b>Hasil dalam {currentContainer}</b><span>{searchResultsQuery===globalSearch.trim()?searchResults.length+' hasil':'Mencari…'}</span></div>
-     {searchResults.length?searchResults.map((result,index)=><button type="button" role="option" aria-selected="false" key={index+'-'+result.text} onClick={()=>jumpToSearchResult(result)}>
+     {searchResults.length?searchResults.map((result,index)=><button type="button" role="option" aria-selected="false" key={index+'-'+result.text} onClick={()=>{close();requestAnimationFrame(()=>jumpToSearchResult(result))}}>
       <span className="workspaceSearchResultTag">{result.tag}</span><span>{result.text}</span>
      </button>):<p>Tidak ditemukan kata kunci yang cocok pada kontainer ini.</p>}
     </div>}
+    <button type="button" className="commandApplyFilter" onClick={close}>Terapkan filter</button>
+    </div>}/>
    </div>
    {permissionsReady&&<UnifiedImportCenter key={String(user?.id)+'|'+role} role={role} rooms={roomsList} roomId={effectiveQualityRoomId} canOpenRealcost={canAccessRealcost} canOpen={canOpenContinuumWorkspace} onOpen={destination=>{navigateWorkspace(destination.module,destination.section)}}/>}
-   <button type="button" className="workspaceHeaderIcon phoneHeaderOnly phoneSearchButton" aria-label={phoneSearchOpen?'Tutup pencarian data':'Cari data dalam modul ini'} title="Cari data" aria-expanded={phoneSearchOpen||!!globalSearch.trim()} aria-controls="workspaceGlobalSearchInput" onClick={()=>{const next=!(phoneSearchOpen||!!globalSearch.trim());setPhoneSearchOpen(next);if(next)window.setTimeout(()=>document.getElementById('workspaceGlobalSearchInput')?.focus(),30);else dispatchWorkspaceSearch('')}}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-   <button type="button" className="workspaceHeaderIcon phoneHeaderOnly phoneModuleButton" aria-label="Cari modul" title="Cari modul" onClick={()=>document.querySelector<HTMLButtonElement>('.workspaceHeaderBar .arcticQuickTrigger')?.click()}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></button>
    <button type="button" className="workspaceHeaderIcon workspaceGlobalServiceButton workspaceNaraButton" title="Buka NARA AI" aria-label="Buka NARA AI" onClick={()=>active==='nara'?openMainModule('nara'):openNaraWithContext('Analisis halaman '+currentContainer+' pada cakupan '+(activeWorkspaceRoom?.name||room?.name||'unit yang diizinkan')+'. Gunakan hanya data AUREKA yang tersedia dan diizinkan oleh role saya. Sajikan ringkasan, tren, anomali, sumber dan periode data, keterbatasan, serta rekomendasi prioritas. Jangan menampilkan identitas pasien, jangan mengubah data, dan tandai bagian yang memerlukan verifikasi manusia.',activeNavModuleLabel+' · '+currentContainer)}>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span className="srOnly">NARA AI</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span className="workspaceNaraLabel" aria-hidden="true">NARA</span>
    </button>
    <button type="button" className="workspaceHeaderIcon workspaceGlobalServiceButton workspaceInboxButton" data-workspace-popover-trigger="inbox" title="Buka Pusat Komunikasi" aria-label="Buka Pusat Komunikasi" aria-expanded={supportOpen} aria-controls={supportOpen?'workspace-popover-inbox':undefined} onClick={()=>{openSupportChat('admin');setNotificationHistoryOpen(false)}}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 7l8 6 8-6M4 15h5l1.5 2h3L15 15h5"/></svg><span className="srOnly">Pusat Komunikasi</span>
