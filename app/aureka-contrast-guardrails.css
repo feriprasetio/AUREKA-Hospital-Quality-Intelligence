@@ -33,6 +33,18 @@ html[data-skin="arktik"][data-mode="gelap"] {
   --aureka-focus-contrast: #fbbf46;
 }
 
+html[data-skin="arktik"][data-theme][data-mode] {
+  --aureka-action-bg:var(--theme-accent);
+  --aureka-action-hover:var(--theme-accent);
+  --aureka-action-fg:var(--theme-accent-contrast);
+  --aureka-action-disabled-bg:var(--theme-surface-subtle);
+  --aureka-action-disabled-fg:var(--theme-text-muted);
+  --aureka-neutral-action-bg:var(--theme-surface);
+  --aureka-neutral-action-fg:var(--theme-text-primary);
+  --aureka-neutral-action-edge:var(--theme-border);
+  --aureka-focus-contrast:var(--theme-accent);
+}
+
 /*
  * Reach both workspace-local UI and document.body portals. Specificity and
  * !important are intentional: the older Arktik theme carries important rules

@@ -481,7 +481,7 @@ const login = async (role, legacy = true) => {
   destination.searchParams.delete('nav')
   await send('Page.navigate', { url: destination.href })
   await wait("document.querySelector('button.aurekaPublicPrimary')")
-  await wait("document.documentElement.dataset.theme==='solid'", 'React hydration before clicking the login action')
+  await wait("document.documentElement.dataset.aurekaHydrated==='true'", 'React hydration before clicking the login action')
   await click('button.aurekaPublicPrimary')
   await wait("document.querySelector('#password')")
   await fill('#email', user.email)
@@ -650,7 +650,7 @@ try {
   })
   await check('auth screens preserve navigation and clear password when switching flow',async()=>{
     await send('Page.navigate',{url:appUrl})
-    await wait("document.querySelector('button.aurekaPublicPrimary') && document.documentElement.dataset.theme==='solid'")
+    await wait("document.querySelector('button.aurekaPublicPrimary') && document.documentElement.dataset.aurekaHydrated==='true'")
     await click('button.aurekaPublicPrimary')
     await wait("document.querySelector('#password')")
     await viewport(320)
@@ -769,9 +769,27 @@ try {
     await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   if (currentSmoke) {
+    await check('three material palettes change canvas and header and survive reload',async()=>{
+      const cases=[['porcelain','rgb(247, 248, 250)','rgb(15, 25, 23)','terang'],['warm-silk','rgb(250, 249, 246)','rgb(25, 24, 22)','terang'],['velvet-onyx','rgb(11, 12, 14)','rgb(8, 9, 11)','gelap']]
+      for(const [theme,canvas,topbar,mode] of cases){
+        await click('#spatial-settings-trigger')
+        await click('[data-theme-option="'+theme+'"]')
+        await wait(()=>call(function(theme,mode){return document.documentElement.dataset.theme===theme&&document.documentElement.dataset.mode===mode&&localStorage.getItem('aureka-theme')===theme},theme,mode))
+        await clickText('.spatialSettingsFooter button','Selesai')
+        const actual=await evaluate("({canvas:getComputedStyle(document.querySelector('.workspaceRoot')).backgroundColor,topbar:getComputedStyle(document.querySelector('.workspaceHeaderBar')).backgroundColor})")
+        assert.deepEqual(actual,{canvas,topbar})
+        await screenshot('material-'+theme)
+      }
+      await send('Page.reload')
+      await wait("document.querySelector('.workspaceHeaderBar') && document.documentElement.dataset.theme==='velvet-onyx'")
+      assert.equal(await evaluate("localStorage.getItem('aureka-theme')"),'velvet-onyx')
+      await click('#spatial-settings-trigger')
+      await click('[data-theme-option="porcelain"]')
+      await clickText('.spatialSettingsFooter button','Selesai')
+    })
     await check('narrow phone header and short visible dialog remain usable in both themes', async () => {
       const originalMode=await evaluate('document.documentElement.dataset.mode')
-      const chooseTheme=async mode=>{await click('#spatial-settings-trigger');await clickText('.arcticThemeModes button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai');await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)}
+      const chooseTheme=async mode=>{await click('#spatial-settings-trigger');await click('[data-theme-option="'+(mode==='gelap'?'velvet-onyx':'porcelain')+'"]');await clickText('.spatialSettingsFooter button','Selesai');await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)}
       for(const mode of ['terang','gelap']){
         if(await evaluate('document.documentElement.dataset.mode')!==mode)await chooseTheme(mode)
         await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)

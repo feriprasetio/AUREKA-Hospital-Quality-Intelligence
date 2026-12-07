@@ -34,12 +34,12 @@ npm run build
 - Jangan mengulang isi file yang tidak berubah atau menampilkan log/diff besar; kutip bagian relevan saja.
 
 ## Tampilan (UI) — JANGAN diubah tanpa persetujuan Feri
-- Tema baku: **Arktik** (`<html data-skin="arktik">`), dengan mode `terang`/`gelap` yang dipilih pengguna (disimpan di `localStorage['aureka-mode']`).
-- **Jangan** mengganti ke tema Solid / "Solid Default", jangan memaksa mode terang, jangan menghidupkan lagi komponen atau dokumen desain lama yang sudah dihapus.
+- Tema baku: **Porcelain**; Warm Silk dan Velvet Onyx disimpan melalui `localStorage['aureka-theme']` dan diterapkan sebelum first paint. `data-skin="arktik"` serta `data-mode` tetap sebagai alias kompatibilitas.
+- Jangan menghidupkan kembali stylesheet Solid Default atau material Arktik lama. Ketiga tema Pure CSS memakai satu kontrak token; jangan menimpa pilihan pengguna.
 - Font: Plus Jakarta Sans (`next/font`, variabel `--font-aureka`).
 - Urutan stylesheet didefinisikan oleh `app/aureka-global.css` (diimpor dari `app/layout.tsx`), bukan daftar import individual di layout. **Kebijakan permukaan tunggal** untuk semua workspace adalah `app/aureka-canvas-preferences.css` di posisi terakhir setelah seluruh legacy navigation. Ini adalah pemilik desain Canvas v2, bukan tempat menumpuk patch. Perbaiki aturan komponen di file asal bila memungkinkan; perubahan sistem permukaan bersama hanya boleh melalui kebijakan ini, dengan tes regresi, mode terang/gelap dan verifikasi visual. Jangan menambah stylesheet override lain.
 - Arah gaya rinci ada di `DESIGN.md` (ukuran huruf, kontras, blur, bayangan, label, target sentuh). Baca sebelum mengubah tampilan.
-- Prinsip: **Canvas Arktik tanpa kartu solid untuk informasi, KPI dan panel baca**, form/dialog/konfirmasi dan input tetap memiliki permukaan serta batas yang jelas. Semua preferensi peramban diatur melalui Pengaturan > Preferensi Tampilan (`lib/ui/appearance-preferences.ts`), tanpa toggle Nyaman/Ringkas di header. Navigasi memakai satu registry tujuan dengan penyajian berbeda: sidebar permanen desktop dan tablet (tidak tersembunyi di drawer), dock bawah smartphone + drawer hanya untuk lebar hingga 720px. Jangan menduplikasi hak akses atau rute. Animasi menghormati `prefers-reduced-motion`.
+- Prinsip: **Canvas tanpa kartu solid untuk informasi, KPI dan panel baca**, form/dialog/konfirmasi dan input tetap memiliki permukaan serta batas yang jelas. Semua preferensi peramban diatur melalui Pengaturan > Preferensi Tampilan (`lib/ui/appearance-preferences.ts`), tanpa toggle Nyaman/Ringkas di header. Navigasi memakai satu registry tujuan dengan penyajian berbeda: sidebar permanen desktop dan tablet (tidak tersembunyi di drawer), dock bawah smartphone + drawer hanya untuk lebar hingga 720px. Jangan menduplikasi hak akses atau rute. Animasi menghormati `prefers-reduced-motion`.
 
 ## Alur kerja
 - Kerjakan di branch lalu buka Pull Request; **jangan push langsung ke `main`**.

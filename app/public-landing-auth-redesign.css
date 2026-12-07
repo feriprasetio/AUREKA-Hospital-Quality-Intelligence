@@ -854,3 +854,7 @@ html[data-mode="gelap"] .authArctic.authArcticLogin .authArcticWide {
   cursor: pointer;
 }
 .aurekaEntryTheme svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+
+/* Use the shared palette without changing the compact auth layout. */
+html[data-skin="arktik"][data-theme][data-mode] .authArctic{--auth-surface:var(--theme-surface);--auth-control:var(--theme-surface);--auth-edge:var(--theme-border);--auth-accent:var(--theme-accent);--auth-ink:var(--theme-text-primary);--auth-muted:var(--theme-text-muted);background:var(--theme-canvas-bg)!important}
+html[data-skin="arktik"][data-theme][data-mode] .authArctic .authArcticCard{background:var(--theme-surface)}
