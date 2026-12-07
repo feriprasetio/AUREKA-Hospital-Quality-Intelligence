@@ -5,7 +5,8 @@ import { aurekaSupabase } from '@/lib/aureka/supabase'
 import {readWithDeadline} from '@/lib/ui/read-deadline'
 import { createExpiringRequestCache } from '@/lib/aureka/expiring-request-cache'
 import { setAurekaMode, useAurekaMode } from '@/lib/ui/aureka-mode'
-import { NATIONAL_INDICATORS, NATIONAL_INDICATOR_CLUSTERS } from '@/lib/aureka/national-indicators'
+import { NATIONAL_INDICATORS } from '@/lib/aureka/national-indicators'
+import { NATIONAL_INDICATOR_CLUSTERS } from '@/lib/aureka/public-indicator-clusters'
 
 type Indicator = {
   code?: string; title?: string; actual?: number | null; target?: number | null
