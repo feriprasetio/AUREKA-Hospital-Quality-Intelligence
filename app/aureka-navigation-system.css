@@ -249,16 +249,11 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] {
     grid-template-columns: 238px minmax(0, 1fr) !important;
   }
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] > aside.sidebar {
-    width: 238px !important;
-    max-width: 238px !important;
-  }
+  
 }
 
 @media (min-width: 721px) and (max-width: 860px) {
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] {
-    grid-template-columns: 210px minmax(0, 1fr) !important;
-  }
+  
   html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] > aside.sidebar {
     width: 210px !important;
     max-width: 210px !important;

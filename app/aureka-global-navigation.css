@@ -368,12 +368,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   line-height: 1.3 !important;
   white-space: nowrap !important;
 }
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRail .workspaceNavigationRailItem.active {
-  border-color: #b8d0e5 !important;
-  background: #dcebf8 !important;
-  color: #164b7a !important;
-  font-weight: 750 !important;
-}
+
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRail .workspaceNavigationOverflow {
   position: relative !important;
   flex: 0 0 auto !important;

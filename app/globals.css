@@ -36,10 +36,10 @@
 .workspaceRoot.sidebarIsCollapsed .workspaceContent{padding-left:18px}
 @media(max-width:760px){
  .sideHeader{min-height:60px}
- .sidebarToggle{display:none!important}
+ 
  .sidebarNav>button span{display:inline}
- .workspaceRoot.sidebarIsCollapsed{grid-template-columns:1fr}
- .workspaceRoot.sidebarIsCollapsed .sidebar{padding:18px}
+ 
+ 
  .workspaceRoot.sidebarIsCollapsed .sideBrand>div{display:block}
  .workspaceRoot.sidebarIsCollapsed .navLabel{display:block}
  .workspaceRoot.sidebarIsCollapsed .sidebarNav>button{justify-content:flex-start;padding:11px 12px}
@@ -893,7 +893,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
  .sidebar.mobileOpen{left:7px}
  .workspaceContent{padding:0 1px 22px}
  .workspaceHeaderBar{position:sticky;top:0;grid-template-columns:32px minmax(0,1fr) auto;gap:7px;min-height:54px;margin-bottom:10px;padding:6px;border-radius:13px}
- .workspaceContext{display:none}
+ 
  .workspaceGlobalSearch{grid-column:2;grid-row:1;height:36px;padding:0 8px;gap:6px}
  .mobileMenuButton{grid-column:1;grid-row:1;display:grid;place-items:center}
  .moduleEnter .aqFilters .aqGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -923,8 +923,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
 .sidebarToggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .workspaceHeaderBar{grid-template-columns:minmax(0,205px) minmax(160px,1fr) 34px;gap:8px;min-height:50px;padding:6px 8px}
 .workspaceGlobalSearch{height:34px;border-radius:10px;padding:0 9px;gap:7px}
-.workspaceGlobalSearch:focus-within{outline:none!important;box-shadow:none!important;border-color:var(--border)!important}
-.workspaceGlobalSearch input:focus,.workspaceGlobalSearch input:focus-visible{outline:none!important;box-shadow:none!important;border-color:transparent!important}
+
+
 .workspaceGlobalSearch input{font-size:12px}
 .moduleEnter{width:100%;max-width:none}
 .moduleEnter .aq{gap:8px}
@@ -1191,8 +1191,8 @@ html[data-mode="gelap"] :is(.workspaceNotificationPanel, .workspaceSupportPanel)
 .moduleEnter .aqField select,.moduleEnter .aqField input{min-height:32px!important;height:32px!important;padding:5px 8px!important;border-radius:8px!important;font-size:12px!important}
 .moduleEnter .aqDataBar{padding:3px 5px!important;border-radius:9px!important;min-height:30px!important}
 .moduleEnter .aqDataBar>div{gap:4px!important;padding:2px 7px!important}
-.moduleEnter .aqDataBar>div span{font-size:12px!important}
-.moduleEnter .aqDataBar>div strong{font-size:12px!important}
+
+
 .moduleEnter .aqDataBar .aqImportButton{min-height:24px!important;padding:3px 8px!important;font-size:12px!important}
 .moduleEnter .aqTableHead{min-height:36px!important;padding:6px 9px!important}
 .moduleEnter .aqTableHead h4{font-size:13px!important}
@@ -1460,11 +1460,11 @@ html[data-mode="gelap"] :is(.workspaceNotificationPanel, .workspaceSupportPanel)
 .moduleEnter table th,.moduleEnter table td{word-break:normal}
 .moduleEnter :is(.rmTable,.psTable,.sdTable,.stTable,.oppeTable,.cpTable,.cwTable) th{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;hyphens:none!important}
 .dynamicIslandToast{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--border)!important;box-shadow:0 10px 30px rgba(0,0,0,.13)!important}
-.dynamicIslandToast .dynamicIslandIcon{background:var(--accent-soft)!important;color:var(--ink)!important}
+
 .dynamicIslandToast.error .dynamicIslandIcon{background:color-mix(in srgb,#d64d45 14%,var(--surface))!important;color:#d64d45!important}
 .dynamicIslandToast.success .dynamicIslandIcon{background:color-mix(in srgb,#16995e 14%,var(--surface))!important;color:#16804f!important}
-.dynamicIslandText strong,.dynamicIslandText span{color:var(--ink)!important}
-.dynamicIslandToast>button{color:var(--muted)!important}
+
+
 @media(max-width:760px){
  .workspaceRoot{height:auto!important;min-height:100dvh!important;overflow:visible!important}
  .workspaceContent{display:flex!important;flex-direction:column!important;height:auto!important;min-height:100dvh!important;overflow:visible!important;padding:5px 8px!important}

@@ -439,13 +439,8 @@ html[data-skin="arktik"] .workspaceHeaderBar :is(button, select, input):focus-vi
 
 /* Tablet: use two deliberate header rows instead of compressing controls. */
 @media (min-width: 721px) and (max-width: 1180px) {
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] {
-    grid-template-columns: 238px minmax(0, 1fr) !important;
-  }
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] > aside.sidebar {
-    width: 238px !important;
-    max-width: 238px !important;
-  }
+  
+  
   html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar {
     display: grid !important;
     grid-template-columns: 38px minmax(0, 1fr) repeat(5, 34px) minmax(108px, 160px) !important;
@@ -478,13 +473,8 @@ html[data-skin="arktik"] .workspaceHeaderBar :is(button, select, input):focus-vi
 }
 
 @media (min-width: 721px) and (max-width: 860px) {
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] {
-    grid-template-columns: 210px minmax(0, 1fr) !important;
-  }
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] > aside.sidebar {
-    width: 210px !important;
-    max-width: 210px !important;
-  }
+  
+  
 }
 
 /* Narrow phones and tablets: preserve the two independent tab groups with horizontal scroll. */
@@ -760,9 +750,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .m
 /* Mobile workspace navigation: drawer + contextual breadcrumb + one tab row. */
 .workspaceMobileNavigation { display: none; }
 @media (max-width: 720px) {
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk.mobileWorkspaceTabsEnabled[data-aureka-theme] .workspaceNavigationRail {
-    display: none !important;
-  }
+  
   html[data-skin="arktik"] body .workspaceRoot.workspaceDesk.mobileWorkspaceTabsEnabled[data-aureka-theme] .workspaceMobileNavigation {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;

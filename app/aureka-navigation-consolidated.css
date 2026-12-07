@@ -165,7 +165,7 @@ html[data-theme] .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavig
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .workspaceRoot .workspaceNavigationRailItem { transition: none !important; }
+  
 }
 
 /* The dark surface follows the active AUREKA Arktik palette. */

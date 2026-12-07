@@ -10,9 +10,7 @@ html[data-skin="arktik"][data-mode]:root body:not(#_) { --arktik-blur: none; }
 
 /* Kaca tetap dipertahankan untuk "bingkai" aplikasi saja */
 html[data-skin="arktik"]:root body:not(#_) .workspaceRoot .workspaceHeaderBar,
-html[data-skin="arktik"]:root body:not(#_) .workspaceRoot aside.sidebar,
-html[data-skin="arktik"]:root body:not(#_) .authPage .authTopbar,
-html[data-skin="arktik"]:root body:not(#_) .a2-landing .a2-header {
+html[data-skin="arktik"]:root body:not(#_) .workspaceRoot aside.sidebar {
   -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
   backdrop-filter: blur(16px) saturate(160%) !important;
 }
@@ -32,9 +30,6 @@ html .workspaceRoot .workspaceContent tbody tr:nth-child(n+21) {
 
 @media (max-width: 760px), (pointer: coarse) {
   html[data-skin="arktik"]:root body:not(#_) { background-attachment: scroll !important; }
-  html[data-skin="arktik"]:root body:not(#_) :is(.a2-landing, .authPage.authRedesigned) { background-attachment: scroll !important; }
-  /* Gumpalan cahaya beranimasi di halaman masuk: diam di HP (blur besar mahal) */
-  html body .landingAura span { animation: none !important; filter: blur(40px) !important; }
   /* Sidebar HP muncul sebagai laci: blur ringan saja */
   html[data-skin="arktik"]:root body:not(#_) .workspaceRoot aside.sidebar {
     -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important;
