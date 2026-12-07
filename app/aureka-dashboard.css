@@ -319,7 +319,7 @@ html[data-mode="gelap"] .adPicMonitor {
 .adPanel > small { margin-top: auto; padding-top: 2px; font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px); line-height: 1.5; color: var(--dash-muted); }
 
 /* ===== 7. Segmented queue filters: one row, scroll within the panel ===== */
-.adActionFilterScroll{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;padding:3px;scrollbar-width:thin}
+.adActionFilterScroll{box-sizing:border-box;width:100%;max-width:100%;min-width:0;contain:inline-size;overflow-x:auto;overscroll-behavior-inline:contain;padding:3px;scrollbar-width:thin}
 .adActionFilters{display:inline-flex;flex-wrap:nowrap;align-items:stretch;width:max-content;min-width:0;white-space:nowrap;gap:0;border:1px solid var(--dash-edge);border-radius:10px;background:var(--theme-surface-subtle);padding:2px}
 .adActionFilters button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--dash-ink);font:inherit;font-size:calc(var(--aureka-canvas-small-size,12px) + .5px);font-weight:600;line-height:1.2;cursor:pointer;white-space:nowrap;overflow-wrap:normal}
 .adActionFilters b{padding:1px 4px;font-variant-numeric:tabular-nums;font-weight:750;white-space:nowrap}
@@ -870,11 +870,13 @@ html body .adTaskHome { display: none; }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adDeck {
     display: flex !important;
     flex-direction: column !important;
+    align-items: stretch !important;
+    min-width: 0 !important;
     gap: 12px !important;
     margin: 0 !important;
     padding: 0 !important;
   }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adPanel { padding: 13px 15px !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adPanel { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; padding: 13px 15px !important; }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adPanel h2 { font-size: calc(15.5px * var(--aureka-canvas-heading-scale, 1)) !important; font-weight: 800 !important; margin: 0 !important; }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adPanel :is(.adPanelHead p,small) { font-size: var(--aureka-canvas-small-size, 12px) !important; color: var(--dash-muted) !important; }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList > button { padding-top: 9px !important; padding-bottom: 9px !important; }
