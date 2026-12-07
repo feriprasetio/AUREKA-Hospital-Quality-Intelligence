@@ -90,3 +90,16 @@ test('public surface removes overview and promotional copy, retains verification
  assert.match(publicCss,/#F5F5F7/)
  assert.match(publicCss,/height:52px/)
 })
+
+
+test('editorial catalog clusters preserve every national indicator once and retain master detail and search',()=>{
+ const clusters=read('lib/aureka/public-indicator-clusters.ts')
+ const codes=[...clusters.matchAll(/codes: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1]))
+ const canonical=[...catalog.matchAll(/^  \['([^']+)',/gm)].map(m=>m[1])
+ assert.equal(new Set(codes).size,13)
+ assert.deepEqual(codes.sort(),canonical.sort())
+ assert.match(landing,/clusterCodes\.includes\(code\)/)
+ assert.match(landing,/indicatorTerms\.every/)
+ assert.match(landing,/aria-label="Kelompok indikator mutu"/)
+ assert.match(css,/\.aurekaPublicClusterFilters button\[aria-pressed="true"\]/)
+})

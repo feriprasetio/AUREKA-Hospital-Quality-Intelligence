@@ -568,6 +568,13 @@ try {
   })
   await check('public INM catalog provides searchable and expandable accessible rows', async () => {
     await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
+    await clickText('.aurekaPublicClusterFilters button','Pencegahan Infeksi')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===2")
+    await fill('#public-inm-search','Kebersihan Tangan')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===1")
+    await fill('#public-inm-search','')
+    await clickText('.aurekaPublicClusterFilters button','Semua')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
     await fill('#public-inm-search','Kebersihan Tangan')
     await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===1")
     assert.match(await evaluate("document.querySelector('.aurekaPublicCatalog li').textContent"),/Kebersihan Tangan/i)
