@@ -1,3 +1,6 @@
+#[cfg(feature = "realcost")]
+mod realcost;
+
 const MAX_LEN: usize = 1_000_000;
 
 pub fn ordered_sum(values: &[f64]) -> f64 {
