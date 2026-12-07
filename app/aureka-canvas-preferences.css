@@ -390,9 +390,11 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   box-shadow:none !important;
   padding:var(--aureka-canvas-block-pad) 0 !important;
 }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adDeck>.adPanel>.adPanelHead {
+@media(min-width:721px) {
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"][data-spatial-position] .moduleEnter .adDashboard .adDeck>.adPanel>.adPanelHead {
   border-top:2px solid var(--aureka-canvas-divider-strong) !important;
   padding-top:12px !important;
+}
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adKpis>.adCard {
   background:transparent !important;
@@ -400,12 +402,16 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   box-shadow:none !important;
   padding:0 !important;
 }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adKpis .adCardAction {
+@media(min-width:721px) {
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"][data-spatial-position] .moduleEnter .adDashboard .adKpis .adCardAction {
   border-inline-start:2px solid var(--aureka-canvas-divider-strong) !important;
   padding:12px clamp(12px,1.7vw,24px) !important;
 }
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adKpis>.adCard:first-child .adCardAction {
+}
+@media(min-width:721px) {
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-arctic-shell="continuum"][data-spatial-position] .moduleEnter .adDashboard .adKpis>.adCard:first-child .adCardAction {
   border-inline-start-color:var(--aureka-color-primary) !important;
+}
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter .adDashboard .adHead .adPrimaryAction {
   background:var(--aureka-color-primary) !important;

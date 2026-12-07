@@ -6,6 +6,7 @@ import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 import { useEffect, useMemo, useState } from 'react'
 import { readPagesWithLimit } from '@/lib/aureka/pagination'
 import { readIndicatorResultDataset } from '@/lib/aureka/quality-result-dataset'
+import { enteredQualityRows } from '@/lib/aureka/entered-quality-data'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import AurekaModal from '@/components/ui/AurekaModal'
 import SpcChart from '@/components/quality/SpcChart'
@@ -183,7 +184,7 @@ function indicatorMonthlyLabel(result: ReturnType<typeof calculateIndicatorResul
 }
 
 function attainmentCaption(result: ReturnType<typeof calculateIndicatorResult>, includeReady: boolean): string {
-  if (result.validatedRecords === 0 && !(includeReady && result.readyRecords > 0)) return 'Belum ada data tervalidasi'
+  if (result.validatedRecords === 0 && !(includeReady && result.readyRecords > 0)) return 'Belum ada pengamatan yang dapat dihitung'
   if (result.continuous) {
     return result.annualTargetAttainment == null
       ? 'Rerata pengukuran; target per observasi belum dapat dihitung'
@@ -241,12 +242,11 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   const [targetMonth,setTargetMonth]=useState(initialDashboardFocus?.month??0)
   const [clinicalTab, setClinicalTab] = useState<ClinicalTab>('clinical')
   const [indicatorData, setIndicatorData] = useState<IndicatorDataset>({ profiles: [], rows: [] })
-  // Official INM export always uses the validated dataset. The checkbox adds ready reports to the on-screen view.
-  const [includeReadyPreference, setIncludeReady] = useState<boolean | null>(initialDashboardFocus?.preview ?? null)
-  const rawReadyCount = useMemo(() => indicatorData.rows.filter((row) => String(row.status ?? '').toLowerCase() === 'ready').length, [indicatorData])
-  const rawValidatedCount = useMemo(() => indicatorData.rows.filter((row) => String(row.status ?? '').toLowerCase() === 'validated').length, [indicatorData])
-  // Keep operational visibility even when the first official records have been validated.
-  const includeReady = includeReadyPreference ?? (rawReadyCount > 0)
+  // Internal acceptance is independent of historic manual sign-off.
+  const operationalRows=useMemo(()=>enteredQualityRows(indicatorData.rows),[indicatorData.rows])
+  const rawValidatedCount=useMemo(()=>indicatorData.rows.filter(row=>String(row.status??'').toLowerCase()==='validated').length,[indicatorData.rows])
+  const rawEnteredCount=operationalRows.length
+  const includeReady=true
   const [pathwayData, setPathwayData] = useState<PathwayDataset>([])
   const [clinicalData, setClinicalData] = useState<ClinicalDataset>([])
   const [reading, setLoading] = useState(true)
@@ -339,15 +339,21 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   const officialIndicatorResults = useMemo(() => calculateIndicatorResultsForProfiles(
     indicatorData.profiles, indicatorData.rows, year,
   ), [indicatorData, year])
-  const indicatorResults = useMemo(() => includeReady ? calculateIndicatorResultsForProfiles(
-    indicatorData.profiles, indicatorData.rows, year, true,
-  ) : officialIndicatorResults, [includeReady, indicatorData, year, officialIndicatorResults])
+  const indicatorResults = useMemo(() => calculateIndicatorResultsForProfiles(
+    indicatorData.profiles, operationalRows, year, true,
+  ), [operationalRows, indicatorData.profiles, year])
   const assessedIndicators = indicatorResults.filter((result) => result.observations > 0 && result.targetMet != null)
   const roomNameOf = (id: number) => rooms.find((room) => Number(room.id) === id)?.name ?? 'Unit ' + id
   const compareGroups = useMemo(() => roomId == null ? groupComparable(indicatorResults, roomNameOf, includeReady) : [], [indicatorResults, roomId, rooms, includeReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const [compareOpen, setCompareOpen] = useState(false)
   const hasInm = indicatorResults.some(isInm)
   const inmHasData = useMemo(() => buildInmRows(officialIndicatorResults, year, () => '').length > 0, [officialIndicatorResults, year])
+  const internalInmHasData = useMemo(() => buildInmRows(indicatorResults, year, () => '', 'internal').length > 0, [indicatorResults, year])
+  const exportInternalInm=()=>{
+    if(loading||error)return
+    const rows=buildInmRows(indicatorResults,year,roomNameOf,'internal').map(row=>({...row,Dasar:'Capaian internal — data tercatat'}))
+    if(rows.length)downloadCsv('aureka-inm-internal-'+year+(roomId==null?'-semua-unit':'-unit-'+roomId)+'.csv',buildCsv(rows,[...INM_COLUMNS,'Dasar']))
+  }
   const exportInm = () => {
     if (loading || error) return
     const rows = buildInmRows(officialIndicatorResults, year, roomNameOf)
@@ -355,7 +361,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     downloadCsv('aureka-inm-' + year + (roomId == null ? '-semua-unit' : '-unit-' + roomId) + '.csv', buildCsv(rows, INM_COLUMNS))
   }
   const [whyFor, setWhyFor] = useState<IndicatorProfileForResults | null>(null)
-  const whyDiagnosis = useMemo(() => whyFor ? diagnoseIndicator(whyFor, indicatorData.rows, year) : null, [whyFor, indicatorData, year])
+  const whyDiagnosis = useMemo(() => whyFor ? diagnoseIndicator(whyFor, operationalRows, year) : null, [whyFor, operationalRows, year])
   const [spcFor, setSpcFor] = useState<ReturnType<typeof calculateIndicatorResult> | null>(null)
   const [sourceFor, setSourceFor] = useState<IndicatorProfileForResults | null>(null)
   const [sourceMonth, setSourceMonth] = useState<number | null>(null)
@@ -434,7 +440,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   const pharmacyMetricSummary = useMemo(() => {
     if (mode !== 'indicators' || Number(roomId) !== 5) return null
 
-    const yearRows = indicatorData.rows.filter((row) => operationalCalendarParts(row)?.year === year)
+    const yearRows = operationalRows.filter((row) => operationalCalendarParts(row)?.year === year)
     const validatedRows = yearRows.filter((row) => String(row.status ?? '').toLowerCase() === 'validated')
     const readyRecords = yearRows.filter((row) => String(row.status ?? '').toLowerCase() === 'ready').length
     const pharmacyRows = yearRows.filter(row => isResultStatusIncluded(row.status, includeReady)).map((row) => ({
@@ -462,12 +468,12 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
       readyRecords,
       periodLabel: String(year),
     }
-  }, [mode, roomId, indicatorData, includeReady, year])
+  }, [mode, roomId, indicatorData, operationalRows, includeReady, year])
 
   const outpatientClinicSummary = useMemo(() => {
     if (mode !== 'indicators' || Number(roomId) !== 11) return null
 
-    const yearRows = indicatorData.rows.filter((row) => operationalCalendarParts(row)?.year === year)
+    const yearRows = operationalRows.filter((row) => operationalCalendarParts(row)?.year === year)
     const includedRows = yearRows.filter((row) =>
       isResultStatusIncluded(row.status, includeReady) &&
       row.core_data?.source_import?.exclude_from_profile_year_metrics !== true
@@ -496,7 +502,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
       includedRecords: includedRows.length,
       periodLabel: String(year),
     }
-  }, [mode, roomId, indicatorData, includeReady, year])
+  }, [mode, roomId, indicatorData, operationalRows, includeReady, year])
 
   const pathway = useMemo(() => aggregateClinicalPathwayRows(pathwayData), [pathwayData])
   const pathwayMonthly = useMemo(() => aggregatePathwayByMonth(pathwayData, year), [pathwayData, year])
@@ -658,7 +664,8 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
           {YEARS.map((value) => <option key={value} value={value}>{value}</option>)}
         </select></label>
         <button type="button" className="qraBtn" disabled={loading} onClick={() => setReload((value) => value + 1)}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>
-        {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !inmHasData} onClick={exportInm} title={inmHasData ? 'Unduh capaian bulanan Indikator Nasional Mutu untuk dilaporkan ke Kemenkes' : 'Belum ada data INM tervalidasi tahun ' + year}>Ekspor INM (CSV)</button>}
+        {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !internalInmHasData} onClick={exportInternalInm}>Ekspor INM internal (CSV)</button>}
+        {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !inmHasData} onClick={exportInm} title={inmHasData ? 'Unduh capaian bulanan Indikator Nasional Mutu untuk dilaporkan ke Kemenkes' : 'Belum ada data INM tervalidasi tahun ' + year}>Ekspor INM formal (CSV)</button>}
       </div>}
     />
 
@@ -672,18 +679,18 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
             <div className="qraKpis">
               <Kpi label="Capaian Mutu Unit Secara Keseluruhan" value={overallIndicatorAchievement == null ? '-' : formatPct(overallIndicatorAchievement)} detail={assessedIndicators.length ? metIndicators + ' dari ' + assessedIndicators.length + ' indikator dengan target terukur memenuhi target' : 'Belum ada indikator dengan data yang dapat dinilai'} />
               <Kpi label="Indikator aktif" value={formatCount(indicatorResults.length)} detail="Profil terbit dan aktif pada tahun terpilih" />
-              <Kpi label="Laporan masuk" value={formatCount(rawReadyCount + rawValidatedCount)} detail={formatCount(rawValidatedCount) + ' sudah divalidasi · ' + formatCount(rawReadyCount) + ' belum divalidasi'} />
+              <Kpi label="Data tercatat" value={formatCount(rawEnteredCount)} detail="Seluruh catatan aktif yang tersimpan pada cakupan terpilih" />
               
             </div>
             <div className="qraNotice" role="status" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-              <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={includeReady} onChange={(event) => setIncludeReady(event.target.checked)} /> Hitung juga laporan yang belum divalidasi</label>
-              {includeReady ? <span>Pratinjau operasional: laporan siap validasi dan tervalidasi. Respons yang masih perlu rekonsiliasi tetap dikecualikan. Ekspor INM memakai laporan tervalidasi.</span> : rawReadyCount > 0 && <span>{formatCount(rawReadyCount)} laporan siap validasi belum masuk tampilan resmi. Aktifkan pratinjau untuk melihat data yang dapat dihitung.</span>}
+              <span>Data yang sudah masuk otomatis digunakan untuk capaian internal. Isian kosong, respons yang tidak dapat dipetakan, atau profil tidak sesuai tetap tidak menghasilkan angka. Riwayat pengesahan formal dan ekspor resmi dipertahankan terpisah.</span>
             </div>
+            <details className="qraPanel"><summary>Arsip pengesahan formal dan laporan resmi</summary>
             {arcticBriefing&&<ValidatedIndicatorBriefing key={scope} results={officialIndicatorResults} year={year} scopeLabel={selectedRoomName} validatedRecords={rawValidatedCount}/>}
-            <IndicatorReviewPanel key={scope} results={officialIndicatorResults}/>
+            <IndicatorReviewPanel key={scope} results={officialIndicatorResults}/></details>
             {groupBy === 'category' && <section className="qraPanel" aria-label="Capaian per kategori indikator">
               <QualityCategoryIntelligence
-                results={indicatorResults} records={indicatorData.rows} year={year}
+                results={indicatorResults} records={operationalRows} year={year}
                 scopeLabel={selectedRoomName} selectedCategoryId={categoryFilter}
                 onSelectCategory={setCategoryFilter} includeReady={includeReady}
                 onAskNara={onAskNara} roomName={roomNameOf}/>
@@ -718,14 +725,14 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                     {result.monthly.filter(month=>!targetMonth||month.month===targetMonth).map((month) => <td key={month.month} className={month.observations === 0 ? 'qraDim' : ''}>
                       <button type="button" className="qraSourceCell" onClick={() => openSourceTrace(result.profile, month.month)} title={'Telusuri nilai sumber Excel untuk ' + MONTHS[month.month - 1]}>
                         <strong>{indicatorMonthlyLabel(result, month.month)}</strong>
-                        <small>{month.observations ? [month.validatedRecords ? 'Valid n=' + formatCount(month.validatedRecords) : '', month.readyRecords ? formatCount(month.readyRecords) + ' siap ditinjau' : '', !result.continuous && month.denominator > 0 ? 'N/D ' + formatCount(month.numerator) + '/' + formatCount(month.denominator) : ''].filter(Boolean).join(' · ') : 'Belum ada hasil tercatat'}</small>
+                        <small>{month.observations ? ['n=' + formatCount(month.validatedRecords + month.readyRecords), !result.continuous && month.denominator > 0 ? 'N/D ' + formatCount(month.numerator) + '/' + formatCount(month.denominator) : ''].filter(Boolean).join(' · ') : 'Belum ada hasil tercatat'}</small>
                         <em>Lacak Excel</em>
                       </button>
                     </td>)}
-                    <td><strong>{result.continuous ? (result.annualMean == null ? '-' : result.annualMean.toFixed(2).replace('.', ',') + (result.unit ? ' ' + result.unit : '')) : formatPct(result.annualRate)}</strong><small>{attainmentCaption(result, includeReady)}{result.monthlyMeanRate == null ? '' : ' · rerata bulanan ' + formatPct(result.monthlyMeanRate)}{result.readyRecords ? ' · ' + formatCount(result.readyRecords) + ' siap ditinjau' : ''}</small></td>
+                    <td><strong>{result.continuous ? (result.annualMean == null ? '-' : result.annualMean.toFixed(2).replace('.', ',') + (result.unit ? ' ' + result.unit : '')) : formatPct(result.annualRate)}</strong><small>{attainmentCaption(result, includeReady)}{result.monthlyMeanRate == null ? '' : ' · rerata bulanan ' + formatPct(result.monthlyMeanRate)}</small></td>
                     <td><StatusPill value={targetFor(result)} /></td>
                     <td>{formatDateTime(result.latestInputAt)}</td>
-                    <td><strong>{formatCount(result.observations)}</strong><small>{formatCount(result.readyRecords)} siap · {formatCount(result.validatedRecords)} valid</small>{indicatorProfileIssue(result.profile) && <small>Profil memerlukan koreksi</small>}{(result.observations === 0 || (!includeReady && result.validatedRecords === 0)) && <button type="button" className="qraWhyBtn" onClick={() => setWhyFor(result.profile)}>Kenapa kosong?</button>}</td>
+                    <td><strong>{formatCount(result.observations)}</strong><small>Observasi dengan hasil yang dapat dihitung</small>{indicatorProfileIssue(result.profile) && <small>Profil memerlukan koreksi</small>}{(result.observations === 0 || (!includeReady && result.validatedRecords === 0)) && <button type="button" className="qraWhyBtn" onClick={() => setWhyFor(result.profile)}>Kenapa kosong?</button>}</td>
                   </tr>)}</tbody>
                 </table></WorkspaceTableViewport>}
               <AurekaModal open={!!whyFor} size="md" onClose={() => setWhyFor(null)}
@@ -743,7 +750,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
               </AurekaModal>
               <AurekaModal open={!!spcFor} size="lg" onClose={() => setSpcFor(null)}
                 title={spcFor ? (spcFor.profile.code ? spcFor.profile.code + ' · ' : '') + (spcFor.profile.title ?? 'Indikator') : ''}
-                subtitle={spcFor ? 'Grafik kendali ' + year + (includeReady ? ' · pratinjau sementara' : '') + ' · ' + (rooms.find((room) => Number(room.id) === Number(spcFor.profile.room_id))?.name ?? selectedRoomName) + ' · target ' + targetLabel(spcFor.profile) : ''}>
+                subtitle={spcFor ? 'Grafik kendali ' + year + ' · data tercatat' + ' · ' + (rooms.find((room) => Number(room.id) === Number(spcFor.profile.room_id))?.name ?? selectedRoomName) + ' · target ' + targetLabel(spcFor.profile) : ''}>
                 {spcFor && <SpcChart
                   percent={!spcFor.continuous && spcFor.kind !== 'ratio'}
                   unit={spcFor.continuous ? (spcFor.unit ? ' ' + spcFor.unit : '') : '%'}
@@ -758,7 +765,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                 subtitle={sourceFor ? 'Jejak data sumber untuk unit ' + roomNameOf(Number(sourceFor.room_id)) + ' · ' + year + (sourceMonth == null ? ' · seluruh bulan' : ' · ' + MONTHS[sourceMonth - 1]) : ''}
               >
                 {sourceFor && sourceLineage && <section className="qraInfo" data-indicator-lineage aria-label="Lineage perhitungan indikator" style={{ margin: 14, display: 'grid', gap: 6 }}>
-                  <strong>Lineage perhitungan · {sourceLineage.includeReady ? 'Pratinjau sementara' : 'Tervalidasi'}</strong>
+                  <strong>Lineage perhitungan · Data tercatat</strong>
                   <div>Sumber: profil aktif terbit, logbook mutu dan hasil rekonsiliasi respons pada cakupan yang dimuat.</div>
                   <div>Profil: <b>{sourceFor.code || 'Belum tercatat'}</b> · Versi: <b>{sourceLineage.version ?? 'Belum tercatat'}</b> · Tahun profil: <b>{sourceLineage.profileYear ?? 'Belum tercatat'}</b></div>
                   <div>Unit: <b>{roomNameOf(Number(sourceFor.room_id))}</b> · Periode: <b>{year}{sourceMonth == null ? ' · tahunan' : ' · ' + MONTHS[sourceMonth - 1]}</b></div>
@@ -775,8 +782,8 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
                     <div>Rumus: jumlah pembilang ÷ jumlah penyebut × 100%; penyebut kosong atau nol tidak menghasilkan persentase.</div>
                     <div>Pembilang: <b>{sourceLineage.numerator?.toLocaleString('id-ID') ?? 'Tidak berlaku'}</b> · Penyebut: <b>{sourceLineage.denominator?.toLocaleString('id-ID') ?? 'Tidak berlaku'}</b> · Capaian: <b>{sourceLineage.rate == null ? 'Belum ada hasil' : formatPct(sourceLineage.rate)}</b></div>
                   </>}
-                  <div>Observasi teridentifikasi: {formatCount(sourceLineage.observations)} · Tervalidasi: {formatCount(sourceLineage.validatedRecords)} · Siap ditinjau: {formatCount(sourceLineage.readyRecords)}.</div>
-                  <small>Catatan belum tervalidasi hanya dihitung dalam mode pratinjau. Perhitungan menggunakan profil indikator aktif.</small>
+                  <div>Observasi teridentifikasi: {formatCount(sourceLineage.observations)} · Data yang masuk perhitungan: {formatCount(sourceLineage.validatedRecords + sourceLineage.readyRecords)}.</div>
+                  <small>Perhitungan internal memakai seluruh catatan aktif dengan pengamatan yang dapat dihitung dan profil indikator aktif.</small>
                 </section>}
                 {sourceFor && sourceProvenance && <div style={{ display: 'grid', gap: 12, padding: 14 }}>
                   <div className="qraInfo">
@@ -822,11 +829,10 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
               {pharmacyMetricSummary && <section className="qraPanel" aria-label="Rekap capaian indikator Farmasi">
                 <div className="qraPanelHead">
                   <div><h3>Rekap capaian indikator Farmasi</h3></div>
-                  <span className="qraPill">{pharmacyMetricSummary.periodLabel} · {pharmacyMetricSummary.validatedRecords} tervalidasi</span>
+                  <span className="qraPill">{pharmacyMetricSummary.periodLabel} · {pharmacyMetricSummary.validatedRecords + pharmacyMetricSummary.readyRecords} catatan</span>
                 </div>
                 <div className="qraKpis qraKpisThree">
-                  <Kpi label="Catatan tervalidasi" value={formatCount(pharmacyMetricSummary.validatedRecords)} detail="" />
-                  <Kpi label="Siap ditinjau" value={formatCount(pharmacyMetricSummary.readyRecords)} detail={includeReady ? "Termasuk dalam pratinjau" : "Menunggu validasi"} />
+                  <Kpi label="Catatan masuk" value={formatCount(pharmacyMetricSummary.validatedRecords + pharmacyMetricSummary.readyRecords)} detail="Data tercatat pada periode ini" />
                   <Kpi label="Indikator Farmasi" value={formatCount(pharmacyMetricSummary.metrics.length)} detail="Empat indikator pada rekap operasional" />
                 </div>
                 <WorkspaceTableViewport label="Rekap capaian indikator Farmasi" className="qraTableWrap">
@@ -854,7 +860,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
               {outpatientClinicSummary && <section className="qraPanel" aria-label="Rekap capaian waktu tunggu Rawat Jalan">
                 <div className="qraPanelHead">
                   <div><h3>Rekap waktu tunggu Rawat Jalan per klinik</h3></div>
-                  <span className="qraPill">{outpatientClinicSummary.periodLabel} · {outpatientClinicSummary.includedRecords} {includeReady ? 'catatan dalam rekap' : 'tervalidasi'}</span>
+                  <span className="qraPill">{outpatientClinicSummary.periodLabel} · {outpatientClinicSummary.includedRecords} catatan dalam rekap</span>
                 </div>
                 <div className="qraKpis qraKpisThree">
                   <Kpi label="Pengukuran berangka" value={formatCount(outpatientClinicSummary.recordsWithMinutes)} detail={outpatientClinicSummary.periodLabel} />

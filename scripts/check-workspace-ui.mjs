@@ -673,6 +673,7 @@ try {
     personalValidationCalls.length=0
     await login('ADMIN',false)
     await wait("document.querySelector('[data-pmkp-validate-all]')")
+    await click('[data-pmkp-formal-disclosure] summary')
     await viewport(320)
     await layout('PMKP personal validation 320px')
     assert.ok(await evaluate(`(()=>{const p=document.querySelector('.adValidationControls'),i=p.querySelector('input').getBoundingClientRect(),b=p.querySelector('button').getBoundingClientRect();return i.bottom<=b.top+1&&i.height>=44&&b.height>=44})()`),'Validation year and primary action must stack at narrow widths')
@@ -792,10 +793,11 @@ try {
       await evaluate("location.hash='#beranda'")
       await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
-    await check('action queue separates ready and eligible counts and opens the draft year filter', async () => {
-      await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
-      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook menunggu validasi')?.querySelector('b')?.textContent"),'7')
-      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook siap tetapi perlu rekonsiliasi')?.querySelector('b')?.textContent"),'5')
+    await check('action queue excludes routine logbook validation and preserves incident navigation and filters', async () => {
+      await wait("document.querySelector('.adActionPanel .adList button')")
+      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adActionPanel .adList button')).some(b=>/Logbook.*(validasi|rekonsiliasi)/i.test(b.textContent))"),false)
+      assert.equal(await evaluate("Boolean(document.querySelector('.adMode input'))"),false)
+      assert.ok(await evaluate("document.querySelector('.adOverview').textContent.includes('Data tercatat')"))
       await wait("document.querySelector('.adSourceStatus [role=status]')?.textContent.includes('sumber tersedia')")
       await click('.adSourceStatus summary')
       assert.ok(await evaluate("document.querySelector('.adSourceStatus details').open && document.querySelectorAll('.adSourceStatus li').length>0"))
@@ -812,11 +814,7 @@ try {
       await evaluate("location.hash='#beranda'")
       // Perpindahan hash bisa tertelan bila transisi tampilan modul sebelumnya belum selesai; picu ulang hashchange sampai dashboard tampil.
       await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after register')
-      await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal'&&b.querySelector('b')?.textContent==='2')")
-      await evaluate("Array.from(document.querySelectorAll('.adList button')).find(b=>b.querySelector('strong')?.textContent==='Logbook layak validasi massal').click()")
-      await wait("location.hash.includes('/rekonsiliasi')")
-      await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
+      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adActionPanel .adList button')).some(b=>/Logbook.*validasi/i.test(b.textContent))"),false)
     })
     await check('2026 centrally managed reporting is not treated as missing PIC compliance', async () => {
       const dashboard='[data-actionable-dashboard]'
