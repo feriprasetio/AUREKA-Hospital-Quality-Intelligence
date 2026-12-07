@@ -4,8 +4,8 @@ import {useEffect,useMemo,useState,type ReactNode} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {localDay,parsePicMonth,parseSafetySnapshot,picProgress,summarizePic,summarizeTargets,type DashboardTarget,type PicMonth,type SafetySnapshot} from '@/lib/aureka/actionable-dashboard'
 import {readCachedIndicatorResultDataset,invalidateIndicatorResultDatasetCache} from '@/lib/aureka/browser-indicator-result-cache'
-import {enteredQualityRows} from '@/lib/aureka/entered-quality-data'
-import {calculateIndicatorResultsForProfiles,type IndicatorResult} from '@/lib/aureka/quality-results-engine'
+import {computeQualityInWorker} from '@/lib/aureka/browser-quality-computation'
+import type {IndicatorResult} from '@/lib/aureka/quality-results-engine'
 import {compareToTarget,usesContinuousAttainmentTarget} from '@/lib/aureka/indicator-engine'
 import {missingPicAction,picReportingActive,dashboardActionView,dashboardActionStatus,type DashboardActionFilter} from '@/lib/aureka/actionable-dashboard'
 import {parseOperationalSignals,type OperationalSignals} from '@/lib/aureka/operational-signals'
@@ -55,7 +55,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  const picAccess=allowed('quality','pic-performance'),picActive=picReportingActive(month),picAllowed=picAccess&&picActive,qualityAllowed=allowed('quality','result-unit'),safetyAllowed=allowed('safety','incidents'),fmeaAllowed=allowed('safety','fmea-reactive')
  const key=JSON.stringify([userId,roomId,year,month,revision])
  const pic=useSource<PicMonth>(picAllowed,key,async signal=>{const r=await client.rpc('aureka_actionable_pic_month',{p_month:month,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parsePicMonth(r.data,month,roomId)})
- const quality=useSource<IndicatorResult[]>(qualityAllowed,key,async signal=>{const d=await readCachedIndicatorResultDataset(client,year,roomId,signal);return calculateIndicatorResultsForProfiles(d.profiles,enteredQualityRows(d.rows),year,true)})
+ const quality=useSource<IndicatorResult[]>(qualityAllowed,key,async signal=>{const d=await readCachedIndicatorResultDataset(client,year,roomId,signal);return (await computeQualityInWorker({profiles:d.profiles,rows:d.rows,year,formal:false},signal)).operational})
  const safety=useSource<SafetySnapshot>(safetyAllowed,key+':'+fmeaAllowed,async signal=>{const r=await client.rpc('aureka_actionable_safety',{p_year:year,p_room:roomId,p_include_fmea:fmeaAllowed}).abortSignal(signal);if(r.error)throw r.error;return parseSafetySnapshot(r.data,year)})
  const signals=useSource<OperationalSignals>(ready&&panels.includes('actions'),key,async signal=>{const r=await client.rpc('aureka_operational_signals',{p_year:year,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parseOperationalSignals(r.data,year,roomId)})
  const people=useMemo(()=>pic.data?summarizePic(pic.data.rows):null,[pic.data])
