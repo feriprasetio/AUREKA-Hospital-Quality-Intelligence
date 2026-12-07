@@ -2,7 +2,14 @@
 export class SessionDatasetCache<T> {
   private entries = new WeakMap<object, {scope:string; values:Map<string,{expires:number; value:T}>}>()
   private generation = 0
-  constructor(private readonly ttl = 90_000, private readonly limit = 2, private readonly now = Date.now) {}
+  private readonly ttl:number
+  private readonly limit:number
+  private readonly now:()=>number
+  constructor(ttl = 90_000, limit = 2, now = Date.now) {
+    this.ttl=ttl
+    this.limit=limit
+    this.now=now
+  }
   clear() {
     this.generation++
     this.entries = new WeakMap()
