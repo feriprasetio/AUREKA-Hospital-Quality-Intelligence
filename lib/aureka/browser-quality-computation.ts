@@ -26,13 +26,15 @@ export async function computeQualityInWorker(request:QualityComputeRequest,signa
     }
     worker.onmessage=event=>{
       const reply=event.data
-      if(reply?.kind==='unavailable'){fallback();return}
+      const result=reply?.data as QualityComputed|undefined
+      if(reply?.kind!=='result'||!Array.isArray(result?.operational)||result.operational.length!==request.profiles.length||
+        !Array.isArray(result?.formal)||result.formal.length!==(request.formal?request.profiles.length:0)){
+        fallback()
+        return
+      }
       if(!cleanup())return
       try{
         check()
-        if(reply?.kind!=='result')throw Error('Perhitungan indikator tidak dapat diselesaikan.')
-        const result=reply.data as QualityComputed
-        if(!Array.isArray(result?.operational)||result.operational.length!==request.profiles.length||!Array.isArray(result?.formal)||result.formal.length!==(request.formal?request.profiles.length:0))throw Error('Hasil worker tidak lengkap.')
         // Restore original profile identity for source lineage and detail dialogs.
         const bind=(rows:QualityComputed['operational'])=>rows.map((row,i)=>({...row,profile:request.profiles[i]}))
         resolve({operational:bind(result.operational),formal:bind(result.formal)})
