@@ -101,7 +101,7 @@ test('Superadmin logbook opens a privacy-safe index of every active room', () =>
 
 test('quality results always read every service-date source so single-unit views do not drop records', () => {
   const dataset = read('lib/aureka/quality-result-dataset.ts')
-  assert.match(results, /readIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
+  assert.match(results, /readCachedIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
   assert.match(results, /setIndicatorData\(indicatorDataset\)/)
   assert.match(dataset, /const indicatorRecordSelect = '[^']*core_record_date:core_data->>record_date,admission_at:core_data->>admission_at/)
   // Isi formulir dibaca terpisah hanya untuk catatan tanpa tanggal layanan atau indikator berbasis form.

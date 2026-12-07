@@ -66,7 +66,7 @@ test('ICU importer requires BHP/Linen source mapping, stores exact header/value,
 test('results load provenance for every unit and offer a clickable source-column detail', () => {
   const results = read('components/QualityResultsWorkspace.tsx')
   const dataset = read('lib/aureka/quality-result-dataset.ts')
-  assert.match(results, /readIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
+  assert.match(results, /readCachedIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
   assert.match(results, /setIndicatorData\(indicatorDataset\)/)
   assert.match(dataset, /indicator_values:core_data->indicator_values,source_import:core_data->source_import/)
   assert.match(dataset, /source_import: row\.source_import/)
