@@ -520,8 +520,10 @@ const openImportOperations = async () => {
   await wait("document.querySelector('[data-arctic-operations-center]')")
 }
 const openReconciliation = async () => {
+  // Login resolves the shell before permission-scoped hash routing is ready.
+  await wait("document.querySelector('[data-actionable-dashboard]') && location.hash==='#beranda'")
   await evaluate("location.hash='#indikator-mutu/rekonsiliasi'")
-  await wait("location.hash.includes('/rekonsiliasi') && document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='quality'")
+  await wait("location.hash.includes('/rekonsiliasi') && document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='quality' || (location.hash!=='#indikator-mutu/rekonsiliasi'?(location.hash='#indikator-mutu/rekonsiliasi'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Canonical reconciliation route')
 }
 const logoutWorkspace = async () => {
   await click('.workspaceHeaderProfile')
