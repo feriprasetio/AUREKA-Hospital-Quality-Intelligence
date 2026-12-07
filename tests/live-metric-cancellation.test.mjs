@@ -29,11 +29,14 @@ test('incident count query supports cancellation without discarding its unit fil
   assert.deepEqual(signals,[controller.signal])
   assert.ok(filters.some(x=>x[0]==='eq'&&x[1]==='unit_name'&&x[2]==='Synthetic unit'))
 })
-test('dashboard and home cancel requests on scope cleanup; missing named unit never becomes global overdue query',()=>{
+test('dashboard and analytics cancel requests on scope cleanup and preserve unit scope',()=>{
   const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
-  const home=read('components/HomeKpis.tsx')
+  const home=read('components/workspace/ActionableDashboard.tsx')
   const dashboard=read('components/governance/InfographicsDashboard.tsx')
   assert.match(home,/controller\.abort\(\)/)
-  assert.match(home,/showSafety&&\(roomId==null\|\|roomName\)\?readAurekaOverdueIncidents/)
+  assert.match(home,/JSON\.stringify\(\[userId,roomId,year,month,revision\]\)/)
+  assert.match(home,/p_room:roomId/)
+  assert.match(home,/readIndicatorResultDataset\(client,year,roomId,signal/)
+  assert.doesNotMatch(home,/readAurekaOverdueIncidents/)
   assert.match(dashboard,/controller\.abort\(\)/)
 })

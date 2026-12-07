@@ -8,7 +8,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 
 test('Dashboard isolates actionable overview from on-demand analytics and tools without extra sidebar trees', () => {
   const home = read('components/HomeClient.tsx')
-  const landing = read('components/HomeLandingWorkspace.tsx')
+  const reminders = read('components/workspace/WorkspaceReminders.tsx')
   const registry = read('lib/aureka/module-registry.ts')
   const navStart = registry.indexOf('export const AUREKA_NAVIGATION_GROUPS')
   const navEnd = registry.indexOf('] as const', navStart)
@@ -17,7 +17,10 @@ test('Dashboard isolates actionable overview from on-demand analytics and tools 
   assert.ok(registry.includes("routeHash:'#beranda'"))
   assert.ok(home.includes("active==='home'?<>"))
   assert.ok(home.includes('<ActionableDashboard'))
-  assert.ok(home.includes('<DashboardTools title="Alat operasional'))
+  const dashboardRoute = home.slice(home.indexOf("active==='home'?<>"), home.indexOf("active==='insights'?<>"))
+  assert.doesNotMatch(dashboardRoute, /DashboardTools|HomeLandingWorkspace|WorkspaceReminders|PmkpPersonalValidation|OperationsCenter/)
+  assert.match(home, /<WorkspaceReminders/)
+  assert.match(read('components/UnifiedImportCenter.tsx'), /<OperationsCenter/)
   assert.ok(home.includes("active==='insights'?<><InfographicsDashboard mode=\"full\""))
   assert.doesNotMatch(home.slice(home.indexOf("active==='home'?<>"),home.indexOf("active==='insights'?<>")),/<InfographicsDashboard/)
   assert.equal(readWorkspaceHash('#analitik-rumah-sakit').module,'insights')
@@ -27,8 +30,8 @@ test('Dashboard isolates actionable overview from on-demand analytics and tools 
   const dashboard = nav.slice(dashboardStart, patientStart)
   assert.match(dashboard, /id:'dashboard', label:'Dashboard', moduleId:'home'/)
   assert.doesNotMatch(dashboard, /nara_ai|cross_domain_analytics|insights/)
-  assert.ok(landing.includes('onAskNara'))
-  assert.ok(landing.includes('NARA'))
+  assert.ok(reminders.includes('onOpenMessage'))
+  assert.ok(home.includes('openNaraWithContext'))
   assert.equal(readWorkspaceHash("#analitik-laporan").module, "home")
   assert.doesNotMatch(home, /homeTab|setHomeTab/)
 })
@@ -45,7 +48,7 @@ test('Annual Program appears under Sekretariat and workforce remains independent
 
 test('shared metric contracts preserve unavailable states and reuse secured sources', () => {
   const metrics = read('lib/aureka/metric-contracts.ts')
-  const kpis = read('components/HomeKpis.tsx')
+  const kpis = read('components/workspace/ActionableDashboard.tsx')
   const dashboard = read('components/governance/InfographicsDashboard.tsx')
   for (const fn of ['readAurekaPortfolioSummary','readAurekaQualityRoomReportingStatus','readAurekaOverdueIncidents','readAurekaProgramList']) {
     assert.ok(metrics.includes(fn), 'Missing shared contract ' + fn)
@@ -54,9 +57,10 @@ test('shared metric contracts preserve unavailable states and reuse secured sour
   assert.match(metrics, /data: null/)
   assert.match(metrics, /aureka_gov_infographics_summary_secure/)
   assert.match(metrics, /aureka_quality_room_reporting_status/)
-  assert.match(kpis, /dataStatus/)
-  assert.match(kpis, /done\?'-'/)
-  assert.match(kpis, /<time dateTime=\{t.retrievedAt\}/)
+  assert.match(kpis, /state:'loading'\|'ready'\|'error'\|'hidden'/)
+  assert.match(kpis, /readIndicatorResultDataset/)
+  assert.match(kpis, /Belum tersedia/)
+  assert.match(kpis, /canOpen\(\{module,section\}\)/)
   assert.match(dashboard, /readAurekaPortfolioSummary/)
   assert.match(dashboard, /Analisis dengan NARA/)
 })
@@ -98,10 +102,10 @@ test('NARA accepts contextual handoff and exposes response provenance', () => {
 
 test('Home and reminder handoffs retain global role scope and explicit send confirmation', () => {
   const home = read('components/HomeClient.tsx')
-  const landing = read('components/HomeLandingWorkspace.tsx')
+  const reminders = read('components/workspace/WorkspaceReminders.tsx')
   const chat = read('components/TanyaAureka.tsx')
   assert.match(home, /role==='DEWAN_PENGAWAS'\|\|\(manager&&!admin\)\?null/)
-  assert.match(landing, /isAdmin\|\|manager/)
+  assert.match(reminders, /manager\|\|roomId==null/)
   assert.match(chat, /Konfirmasi pengiriman pengingat/)
   assert.match(chat, /await aurekaConfirm/)
 })

@@ -514,9 +514,16 @@ const openQuickActions = async () => {
   await wait("document.querySelector('.spatialAdvancedShortcuts')")
   if(!await evaluate("document.querySelector('.spatialAdvancedShortcuts').open"))await click('.spatialAdvancedShortcuts summary')
 }
-const openDashboardTools = async () => {
-  await wait("document.querySelector('[data-actionable-dashboard] .adTools')")
-  if(!await evaluate("document.querySelector('[data-actionable-dashboard] .adTools').open"))await click('[data-actionable-dashboard] .adTools summary')
+const openImportOperations = async () => {
+  await click('.workspaceImportButton')
+  await clickText('.aicTabs button','Operasi impor')
+  await wait("document.querySelector('[data-arctic-operations-center]')")
+}
+const openReconciliation = async () => {
+  // Login resolves the shell before permission-scoped hash routing is ready.
+  await wait("document.querySelector('[data-actionable-dashboard]') && location.hash==='#beranda'")
+  await evaluate("location.hash='#indikator-mutu/rekonsiliasi'")
+  await wait("location.hash.includes('/rekonsiliasi') && document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='quality' || (location.hash!=='#indikator-mutu/rekonsiliasi'?(location.hash='#indikator-mutu/rekonsiliasi'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Canonical reconciliation route')
 }
 const logoutWorkspace = async () => {
   await click('.workspaceHeaderProfile')
@@ -648,30 +655,33 @@ try {
   })
   await login('ADMIN', false)
   await wait("document.querySelector('[data-actionable-dashboard]')")
-  await check('reconstructed dashboard visibly prioritizes performance and decisions before administration',async()=>{
+  await check('single dashboard prioritizes performance and decisions without embedded administration',async()=>{
     await viewport(1366)
-    await wait("document.querySelector('.adOverview .adCardAction') && document.querySelector('.adAdministration') && document.querySelector('.adActionPanel')")
-    const hierarchy=await evaluate(`(()=>{const q=s=>document.querySelector(s),top=s=>q(s).getBoundingClientRect().top;const overview=q('.adOverview'),deck=q('.adDeck'),admin=q('.adAdministration'),status=q('.adSourceStatus');const card=q('.adCardAction'),style=getComputedStyle(card),panel=getComputedStyle(q('.adActionPanel .adPanelHead'));return {order:top('.adOverview')<top('.adDeck')&&top('.adDeck')<top('.adAdministration')&&top('.adAdministration')<top('.adSourceStatus'),heading:parseFloat(getComputedStyle(q('.adHead h1')).fontSize),metric:parseFloat(getComputedStyle(q('.adValue')).fontSize),edge:parseFloat(style.borderInlineStartWidth),panelRule:parseFloat(panel.borderTopWidth),overviewLabel:overview.querySelector('h2').textContent,administrationLabel:admin.querySelector('h2').textContent}})()`)
+    await wait("document.querySelector('.adOverview .adCardAction') && document.querySelector('.adActionPanel')")
+    const hierarchy=await evaluate(`(()=>{const q=s=>document.querySelector(s),top=s=>q(s).getBoundingClientRect().top;const card=q('.adCardAction'),style=getComputedStyle(card),panel=getComputedStyle(q('.adActionPanel .adPanelHead'));return {order:top('.adOverview')<top('.adDeck'),heading:parseFloat(getComputedStyle(q('.adHead h1')).fontSize),metric:parseFloat(getComputedStyle(q('.adValue')).fontSize),edge:parseFloat(style.borderInlineStartWidth),panelRule:parseFloat(panel.borderTopWidth),overviewLabel:q('.adOverview h2').textContent,duplicate:!!q('[data-actionable-dashboard] .commandCentre,[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adTools')}})()`)
     assert.ok(hierarchy.order,JSON.stringify(hierarchy))
     assert.ok(await evaluate("Array.from(document.querySelectorAll('.phoneHeaderOnly')).every(el=>getComputedStyle(el).display==='none')"),'phone-only controls leaked into desktop header')
     assert.ok(hierarchy.heading>=28&&hierarchy.metric>=25&&hierarchy.edge>=2&&hierarchy.panelRule>=2,JSON.stringify(hierarchy))
     assert.equal(hierarchy.overviewLabel,'Ringkasan kinerja')
-    assert.equal(hierarchy.administrationLabel,'Pengelolaan mutu')
+    assert.equal(hierarchy.duplicate,false)
     await screenshot('reconstructed-dashboard-desktop-1366')
     await viewport(390)
     await layout('Reconstructed dashboard 390')
-    assert.ok(await evaluate("document.querySelector('.adOverview').getBoundingClientRect().top<document.querySelector('.adAdministration').getBoundingClientRect().top"))
+    assert.ok(await evaluate("document.querySelector('.adOverview').getBoundingClientRect().top<document.querySelector('.adDeck').getBoundingClientRect().top"))
     await screenshot('reconstructed-dashboard-phone-390')
     await viewport(1366)
   })
 
   await check('personal PMKP validation is hidden for non-owner ADMIN and runs audited pipeline only for owner',async()=>{
+    assert.equal(personalValidationCalls.length,0,'dashboard must not request validation access')
+    await openReconciliation()
     await wait(()=>personalValidationCalls.includes('access'))
     assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-personal-validation]'))"),false)
     assert.deepEqual(personalValidationCalls,['access'])
     personalValidationOwner=true
     personalValidationCalls.length=0
     await login('ADMIN',false)
+    await openReconciliation()
     await wait("document.querySelector('[data-pmkp-validate-all]')")
     await click('[data-pmkp-formal-disclosure] summary')
     await viewport(320)
@@ -793,14 +803,11 @@ try {
       await evaluate("location.hash='#beranda'")
       await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
-    await check('action queue excludes routine logbook validation and preserves incident navigation and filters', async () => {
-      await wait("document.querySelector('.adActionPanel .adList button')")
-      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adActionPanel .adList button')).some(b=>/Logbook.*(validasi|rekonsiliasi)/i.test(b.textContent))"),false)
-      assert.equal(await evaluate("Boolean(document.querySelector('.adMode input'))"),false)
+    await check('dashboard links to incident register without validation work queues', async () => {
+      await wait("Array.from(document.querySelectorAll('.adList button')).some(b=>b.querySelector('strong')?.textContent==='IKP masih draf')")
+      assert.equal(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adMode input'))"),false)
       assert.ok(await evaluate("document.querySelector('.adOverview').textContent.includes('Data tercatat')"))
-      await wait("document.querySelector('.adSourceStatus [role=status]')?.textContent.includes('sumber tersedia')")
-      await click('.adSourceStatus summary')
-      assert.ok(await evaluate("document.querySelector('.adSourceStatus details').open && document.querySelectorAll('.adSourceStatus li').length>0"))
+      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).some(b=>b.textContent.includes('Logbook menunggu validasi')||b.textContent.includes('Logbook layak validasi massal'))"),false)
       for(const [label,status] of [['Perlu tindakan','attention'],['Belum tersedia','unknown'],['Nihil','clear']]){
         await clickText('.adActionFilters button',label)
         await wait(()=>call(function(label){return Array.from(document.querySelectorAll('.adActionFilters button')).some(b=>b.textContent.includes(label)&&b.getAttribute('aria-pressed')==='true')},label),'Action filter '+label)
@@ -814,21 +821,21 @@ try {
       await evaluate("location.hash='#beranda'")
       // Perpindahan hash bisa tertelan bila transisi tampilan modul sebelumnya belum selesai; picu ulang hashchange sampai dashboard tampil.
       await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after register')
-      assert.equal(await evaluate("Array.from(document.querySelectorAll('.adActionPanel .adList button')).some(b=>/Logbook.*validasi/i.test(b.textContent))"),false)
+      assert.equal(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard] .adAdministration'))"),false)
     })
     await check('2026 centrally managed reporting is not treated as missing PIC compliance', async () => {
       const dashboard='[data-actionable-dashboard]'
-      await wait("document.querySelector('[data-pmkp-transition]')")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
       assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('PIC sudah melapor')"),false)
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).some(b=>b.textContent.includes('PIC belum melapor'))"),false)
       await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('Draf · belum dilaporkan')")
       assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adCard:last-child .adValue')?.textContent"),'0')
       const before=requests.filter(r=>r.resource==='aureka_actionable_pic_month').length
-      await clickText(dashboard+' [data-pmkp-transition] button','Persiapan PIC')
+      await evaluate("location.hash='#indikator-mutu/monitoring/kinerja-pic'")
       await wait("document.querySelector('[data-pic-transition]')")
       assert.equal(requests.filter(r=>r.resource==='aureka_actionable_pic_month').length,before)
       await evaluate("location.hash='#beranda'")
-      await wait("document.querySelector('[data-pmkp-transition]')")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
       // Advance only the browser clock in this synthetic session, then restore it.
       await evaluate(`(()=>{const Native=Date;window.__nativePicDate=Native;window.Date=new Proxy(Native,{construct(t,args){return Reflect.construct(t,args.length?args:['2027-01-02T00:00:00+07:00'])},get(t,k){return Reflect.get(t,k)}})})()`)
       try{
@@ -850,7 +857,7 @@ try {
         failDashboardPic=false
         await evaluate("window.Date=window.__nativePicDate;delete window.__nativePicDate;location.hash='#beranda'")
       }
-      await wait("document.querySelector('[data-pmkp-transition]')")
+      await wait("document.querySelector('[data-actionable-dashboard]')")
     })
     await check('canonical navigation opens the quality workspace', async () => {
       const trigger = '[data-arctic-category="quality_patient_safety"]'
@@ -942,9 +949,8 @@ try {
       }
       await viewport(1366)
     })
-    await click('.adTools summary')
   } else {
-  await wait("document.querySelector('.ccSectionHead')")
+  await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   await check('default card capsule layout and remembered data-first opt-in', async () => {
     await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]')")
     assert.equal(await evaluate("Boolean(document.querySelector('aside.sidebar'))"),false)
@@ -961,11 +967,9 @@ try {
   await screenshot('overview-1366')
   }
   await check('durable import summary jobs use actual server state and scoped export', async () => {
-    await openDashboardTools()
+    await openImportOperations()
     const root='[data-arctic-operations-center]'
     const panel='[data-arctic-import-summary-jobs]'
-    await wait("document.querySelector('.adTools summary')")
-    if (!await evaluate("document.querySelector('.adTools').open")) await click('.adTools summary')
     await wait(root&&"document.querySelector('[data-arctic-operations-center]')")
     await clickText(root+' button','Buka pusat operasi')
     if(await evaluate("Boolean(document.querySelector('[data-arctic-operations-center] select'))")){
@@ -996,6 +1000,7 @@ try {
       assert.match(await evaluate("window.summaryDownload.filename"),/^ringkasan-impor-mutu-1-\d{4}\.csv$/)
     }finally{await evaluate("URL.createObjectURL=window.summaryBlobFactory;HTMLAnchorElement.prototype.click=window.summaryAnchorClick;delete window.summaryDownload;delete window.summaryBlobFactory;delete window.summaryAnchorClick")}
     await clickText(root+' button','Tutup pusat operasi')
+    await key('Escape')
   })
   await check('dialog shortcuts require a safe explicitly registered action', async () => {
     const result = await evaluate(`(()=>{
@@ -1021,16 +1026,11 @@ try {
   })
   if (currentSmoke) {
     await check('dashboard honors the configured PIC permission across eight roles', async () => {
-      const grants = new Set(['ADMIN','PMKP','MANAGEMENT','KABID','PIC'])
       for (const role of ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS','PIC','VALIDATOR']) {
         const requestStart = requests.length
         await login(role, false)
         await wait("document.querySelector('[data-actionable-dashboard] .adFooter [role=status]')?.textContent.includes('Data sesuai kewenangan')")
-        if (grants.has(role)) {
-          await wait("document.querySelector('[data-pmkp-transition]')")
-        } else {
-          assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-transition]'))"),false,role)
-        }
+        assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-transition]'))"),false,role)
         assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('PIC sudah melapor')"),false,role)
         assert.equal(requests.slice(requestStart).some(request=>request.resource==='aureka_actionable_pic_month'),false,role)
         await layout('Dashboard ' + role)
@@ -1732,14 +1732,7 @@ try {
       await wait("document.querySelector('[data-arctic-shell=continuum]')")
       const labels=await evaluate("Array.from(document.querySelectorAll('[data-arctic-category]')).map(b=>b.getAttribute('aria-label'))")
       assert.deepEqual(labels,before.map(g=>g.label),role+' category ownership')
-      await openDashboardTools()
-      await wait(() => call(function (role) { return document.querySelector('[data-dashboard-role-workspace]')?.getAttribute('data-dashboard-role-workspace')===role }, role), 'Dashboard role '+role)
-      const roleDestinations=await evaluate("Array.from(document.querySelectorAll('[data-dashboard-destination]')).map(b=>b.dataset.dashboardDestination)")
-      assert.ok(roleDestinations.length>0,role+' has no permitted priority shortcuts')
-      if(role==='ADMIN')assert.ok(roleDestinations.includes('settings:users'))
-      else assert.ok(!roleDestinations.includes('settings:users'),role+' received administrator shortcut')
-      if(role==='PMKP')assert.ok(roleDestinations.includes('quality:quality-reconciliation'))
-      if(role==='DEWAN_PENGAWAS')assert.ok(!roleDestinations.includes('quality:audit-indicators'))
+      assert.equal(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard] .commandCentre,[data-actionable-dashboard] [data-dashboard-role-workspace]'))"),false,role+' duplicate dashboard')
       for(const group of before){
         const selector=await call(function (label) { const b=Array.from(document.querySelectorAll('[data-arctic-category]')).find(b=>b.getAttribute('aria-label')===label);return b?.dataset.arcticCategory }, group.label)
         await click('[data-arctic-category='+selector+']')

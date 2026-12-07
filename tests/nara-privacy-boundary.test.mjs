@@ -66,7 +66,7 @@ test('all five providers are included when their secrets exist; DeepSeek and LLM
 test('NARA identity and the single-entry UI are consistent', () => {
   assert.match(gateway, /NARA AI \(AUREKA Intelligence\)/)
   const home = read('components/HomeClient.tsx')
-  const landing = read('components/HomeLandingWorkspace.tsx')
+  const landing = read('components/workspace/ActionableDashboard.tsx')
   assert.doesNotMatch(home, /Chat AI|supportTab==='ai'|workspaceCommunicationTrigger|TanyaAureka/)
   assert.match(home, /Pesan Admin/)
   assert.doesNotMatch(landing, /TanyaAureka|hlAi/)
@@ -151,9 +151,9 @@ test('NARA context includes secure diagnosis, indicator, safety, OPPE/FPPE, and 
   assert.match(gateway, /catatan_disclosure/)
 })
 
-test('legacy assistant is absent from Beranda and NARA is the only embedded AI workspace', () => {
+test('legacy assistant is absent from Beranda and NARA is the dedicated AI workspace', () => {
   const home = read('components/HomeClient.tsx')
-  const landing = read('components/HomeLandingWorkspace.tsx')
+  const landing = read('components/workspace/ActionableDashboard.tsx')
   const nara = read('components/NaraAIWorkspace.tsx')
   assert.doesNotMatch(home, /TanyaAureka|workspaceCommunicationTrigger/)
   assert.doesNotMatch(landing, /TanyaAureka|hlAi/)
