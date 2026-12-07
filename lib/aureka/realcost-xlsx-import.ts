@@ -1,7 +1,8 @@
 import {
   REALCOST_COST_COMPONENTS,
   reconcileRealcostEpisodes,
-  type RealcostReconciler, type RealcostEpisode,
+  type RealcostEpisode,
+  type RealcostReconciler,
   type RealcostCostMap,
 } from './realcost-engine.ts'
 
@@ -318,18 +319,18 @@ export async function prepareRealcostImport(grid: unknown[][], sheetName: string
   }
 
   if (!episodes.length) throw new Error('Tidak ada episode yang lolos validasi. ' + (errors[0] ?? 'Periksa kembali isi worksheet.'))
-  const calculated = reconcileRealcostEpisodes(episodes, accelerate)
-  if (calculated.component_total_mismatch_count > 0 && warnings.length < 25) {
-    warnings.push(calculated.component_total_mismatch_count + ' episode memiliki jumlah 18 komponen yang berbeda dari TARIF_RS.')
+  const reconciliation = reconcileRealcostEpisodes(episodes, accelerate)
+  if (reconciliation.component_total_mismatch_count > 0 && warnings.length < 25) {
+    warnings.push(reconciliation.component_total_mismatch_count + ' episode memiliki jumlah 18 komponen yang berbeda dari TARIF_RS.')
   }
-  if (calculated.c2_billing_group_mismatch_count > 0 && warnings.length < 25) {
+  if (reconciliation.c2_billing_group_mismatch_count > 0 && warnings.length < 25) {
     warnings.push('Rincian billing_group C2 tidak sama dengan nilai komponen biaya.')
   }
-  if (calculated.c2_total_tarif_mismatch_count > 0 && warnings.length < 25) {
+  if (reconciliation.c2_total_tarif_mismatch_count > 0 && warnings.length < 25) {
     warnings.push('Nilai total_tarif_rs di C2 tidak sama dengan TARIF_RS.')
   }
-  if (calculated.total_tarif_vs_package_mismatch_count > 0 && warnings.length < 25) {
-    warnings.push('TOTAL_TARIF berbeda dari TARIF_INACBG + TARIF_POLI_EKS pada ' + calculated.total_tarif_vs_package_mismatch_count + ' episode; perlu konfirmasi definisi sumber, tidak otomatis dianggap kesalahan.')
+  if (reconciliation.total_tarif_vs_package_mismatch_count > 0 && warnings.length < 25) {
+    warnings.push('TOTAL_TARIF berbeda dari TARIF_INACBG + TARIF_POLI_EKS pada ' + reconciliation.total_tarif_vs_package_mismatch_count + ' episode; perlu konfirmasi definisi sumber, tidak otomatis dianggap kesalahan.')
   }
 
   return {
@@ -344,10 +345,10 @@ export async function prepareRealcostImport(grid: unknown[][], sheetName: string
       duplicate_episode_keys: duplicateEpisodeKeys,
       period_start: [...periodDates].sort()[0] ?? '',
       period_end: [...periodDates].sort().at(-1) ?? '',
-      cost_component_mismatches: calculated.component_total_mismatch_count,
-      c2_billing_group_mismatches: calculated.c2_billing_group_mismatch_count,
-      c2_tarif_mismatches: calculated.c2_total_tarif_mismatch_count,
-      total_tarif_package_exceptions: calculated.total_tarif_vs_package_mismatch_count,
+      cost_component_mismatches: reconciliation.component_total_mismatch_count,
+      c2_billing_group_mismatches: reconciliation.c2_billing_group_mismatch_count,
+      c2_tarif_mismatches: reconciliation.c2_total_tarif_mismatch_count,
+      total_tarif_package_exceptions: reconciliation.total_tarif_vs_package_mismatch_count,
       warnings,
       errors,
     },

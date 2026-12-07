@@ -145,5 +145,5 @@ test('grid pagination reuses prepared rows, and dashboard sources have read reco
  const sorter=read('components/TableSortEnhancer.tsx')
  assert.match(sorter,/rows.map\(row => \(\{row,value:parseValue\(cellText\(row,state.col\)\)\}\)\)/)
  assert.match(sorter,/records.some\(affectsTable\)/)
- assert.match(read('components/workspace/ActionableDashboard.tsx'),/readWithDeadline\(load,controller.signal\)/)
+ assert.match(read('components/workspace/ActionableDashboard.tsx'),/readWithDeadline\(load,controller.signal,deadline\)/)
 })

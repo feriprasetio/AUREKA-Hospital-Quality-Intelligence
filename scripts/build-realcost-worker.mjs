@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, copyFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, copyFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { spawnSync } from 'node:child_process'
@@ -22,9 +22,26 @@ const excelRoot = dirname(require.resolve('exceljs-hardened/package.json'))
 const browserBundle = ['dist/exceljs.min.js', 'dist/exceljs.js'].map(name => join(excelRoot,name)).find(existsSync)
 if (!browserBundle) throw new Error('Locked ExcelJS browser distribution not found')
 copyFileSync(browserBundle, join(out,'exceljs.js'))
+// Keep the default Edge/INM kernel unchanged; only this build enables Realcost.
+let wasm=false
+const required=process.env.AUREKA_REQUIRE_WASM==='1'
+const cargo=spawnSync('cargo',['--version'],{encoding:'utf8'})
+const rustc=spawnSync('rustc',['--print','target-libdir','--target','wasm32-unknown-unknown'],{encoding:'utf8'})
+if(!cargo.error&&cargo.status===0&&!rustc.error&&rustc.status===0&&existsSync(rustc.stdout.trim())){
+  const target=join(root,'target')
+  const build=spawnSync('cargo',['build','--locked','--offline','--release','--features','browser-kernels','--target','wasm32-unknown-unknown','--manifest-path','crates/aureka-engine/Cargo.toml','--target-dir',target],{cwd:root,stdio:'inherit'})
+  if(build.error||build.status!==0)throw build.error??Error('Installed Realcost Wasm toolchain failed to build')
+  copyFileSync(join(target,'wasm32-unknown-unknown/release/aureka_engine.wasm'),join(out,'aureka_engine.wasm'))
+  wasm=true
+}else if(required)throw Error('Required Realcost Wasm toolchain unavailable')
+else console.log('Realcost uses deterministic JavaScript (Rust Wasm toolchain unavailable).')
+// The existing optimized JS path benchmarked faster in the earlier proposal.
+// Build and verify the optional kernel; enable only for controlled measurements.
+const enabled=wasm&&process.env.AUREKA_ENABLE_REALCOST_WASM==='1'
 // A classic worker can use the UMD browser distribution (no Node APIs).
 // Queue the first message while native module imports resolve.
 writeFileSync(join(out,'boot.js'), [
+  "self.aurekaRealcostWasmAvailable="+JSON.stringify(enabled)+";",
   "const queued = [];",
   "self.onmessage = event => queued.push(event);",
   "try {",
@@ -36,44 +53,4 @@ writeFileSync(join(out,'boot.js'), [
   "} catch { self.postMessage({kind:'error',message:'Mesin Excel tidak dapat dimuat.'}); }",
 ].join('\n'))
 if (!existsSync(join(out,'realcost-import.worker.js'))) throw new Error('Missing emitted Realcost worker')
-const crate = join(root, 'crates/aureka-engine')
-const engine = join(out, 'aureka-engine')
-const wasmTarget = 'wasm32-unknown-unknown'
-const available = command => spawnSync(command, ['--version'], { stdio: 'ignore' }).status === 0
-const run = (command, args) => spawnSync(command, args, { cwd: crate, stdio: 'inherit' }).status === 0
-mkdirSync(engine, { recursive: true })
-let wasm = false
-if (available('wasm-pack')) {
-  wasm = run('wasm-pack', [
-    'build', '--target', 'web', '--release', '--no-opt', '--no-pack', '--no-typescript',
-    '--no-gitignore', '--out-dir', engine, '--out-name', 'aureka_engine', '.', '--locked',
-  ])
-}
-if (!wasm && available('cargo')) {
-  const version = readFileSync(join(crate, 'Cargo.lock'), 'utf8').match(/name = "wasm-bindgen"\nversion = "([^"]+)"/)?.[1]
-  const targetDir = join(crate, 'target')
-  const toolDir = join(targetDir, 'wasm-bindgen-' + version)
-  const localBindgen = join(toolDir, 'bin', process.platform === 'win32' ? 'wasm-bindgen.exe' : 'wasm-bindgen')
-  const bindgenVersion = spawnSync('wasm-bindgen', ['--version'], { encoding: 'utf8' }).stdout?.trim()
-  if (version && run('cargo', ['build', '--locked', '--release', '--target', wasmTarget, '--target-dir', targetDir])) {
-    const bindgen = bindgenVersion === 'wasm-bindgen ' + version ? 'wasm-bindgen' : localBindgen
-    const cliReady = available(bindgen) || run('cargo', ['install', '--locked', 'wasm-bindgen-cli', '--version', version, '--root', toolDir])
-    wasm = cliReady && run(bindgen, [
-      '--target', 'web', '--no-typescript', '--out-dir', engine, '--out-name', 'aureka_engine',
-      join(targetDir, wasmTarget, 'release', 'aureka_engine.wasm'),
-    ])
-  }
-}
-wasm = wasm && existsSync(join(engine, 'aureka_engine.js')) && existsSync(join(engine, 'aureka_engine_bg.wasm'))
-if (!wasm) {
-  rmSync(engine, { recursive: true, force: true })
-  mkdirSync(engine, { recursive: true })
-}
-writeFileSync(join(engine, 'loader.js'), wasm ? [
-  "export async function load() {",
-  "  const engine = await import('./aureka_engine.js');",
-  "  await engine.default();",
-  "  return engine;",
-  "}",
-].join('\n') : 'export async function load() { return undefined; }\n')
-console.log('Realcost worker built as local JavaScript assets (' + (wasm ? 'WASM engine available' : 'JavaScript fallback') + ').')
+console.log('Realcost worker built as local JavaScript assets.')

@@ -78,18 +78,88 @@ export type RealcostDashboard = {
   top_diagnoses: Array<{ code: string; episodes: number }>
   top_procedures: Array<{ code: string; episodes: number }>
   discharge_status_distribution: Array<{ code: string; episodes: number }>
-  reconciliation: {
+  reconciliation: RealcostReconciliation
+}
+
+export type RealcostReconciliation = {
     component_total_mismatch_count: number
     component_total_mismatch_amount: number
     c2_billing_group_mismatch_count: number
     c2_total_tarif_mismatch_count: number
     total_tarif_vs_package_mismatch_count: number
   }
-}
 
 function finite(value: unknown): number {
   const n = Number(value)
   return Number.isFinite(n) ? n : 0
+}
+
+function emptyReconciliation(): RealcostReconciliation {
+  return {
+    component_total_mismatch_count: 0,
+    component_total_mismatch_amount: 0,
+    c2_billing_group_mismatch_count: 0,
+    c2_total_tarif_mismatch_count: 0,
+    total_tarif_vs_package_mismatch_count: 0,
+  }
+}
+
+// Shared per-episode reconciliation: import validation needs these controls,
+// not rankings, percentiles or the full dashboard. Preserve the original
+// ordered sums, Rp 1 tolerance and missing-billing behavior.
+function reconcileEpisode(row: RealcostEpisode, result: RealcostReconciliation, components?: Map<string, number>) {
+  const tarifRs = finite(row.tarif_rs)
+  const tarifInacbg = finite(row.tariff_inacbg)
+  const hasBillingGroup = Object.keys(row.billing_group ?? {}).length > 0
+  let componentTotal = 0
+  let billingRowMismatch = false
+  for (const item of REALCOST_COST_COMPONENTS) {
+    const amount = finite(row.cost_components[item.key])
+    componentTotal += amount
+    if (components) components.set(item.key, (components.get(item.key) ?? 0) + amount)
+    const billingAmount = row.billing_group[item.billingKey]
+    if (hasBillingGroup && (billingAmount == null || Math.abs(finite(billingAmount) - amount) > 1)) billingRowMismatch = true
+  }
+  if (billingRowMismatch) result.c2_billing_group_mismatch_count++
+  if (Math.abs(componentTotal - tarifRs) > 1) {
+    result.component_total_mismatch_count++
+    result.component_total_mismatch_amount += componentTotal - tarifRs
+  }
+  if (row.billing_group_total_tarif_rs == null || Math.abs(finite(row.billing_group_total_tarif_rs) - tarifRs) > 1) result.c2_total_tarif_mismatch_count++
+  if (Math.abs(finite(row.total_tarif) - (tarifInacbg + finite(row.tarif_poli_eks))) > 1) result.total_tarif_vs_package_mismatch_count++
+}
+
+export type RealcostReconciler = (values: Float64Array) => RealcostReconciliation
+export const REALCOST_WASM_MIN_ROWS = 1000
+export function reconcileRealcostEpisodes(rows: readonly RealcostEpisode[], accelerate?: RealcostReconciler): RealcostReconciliation {
+  const width=6+2*REALCOST_COST_COMPONENTS.length
+  // Bound allocation and preserve ordered summation: oversized workbooks use the proven JS path.
+  if(accelerate&&rows.length>=REALCOST_WASM_MIN_ROWS&&rows.length*width<=1_000_000){
+    try{
+      const packed=new Float64Array(rows.length*width)
+      let offset=0
+      for(const row of rows){
+        packed[offset]=finite(row.tarif_rs)
+        packed[offset+1]=finite(row.tariff_inacbg)
+        packed[offset+2]=finite(row.total_tarif)
+        packed[offset+3]=finite(row.tarif_poli_eks)
+        packed[offset+4]=row.billing_group_total_tarif_rs==null?NaN:finite(row.billing_group_total_tarif_rs)
+        packed[offset+5]=Number(Object.keys(row.billing_group??{}).length>0)
+        for(let i=0;i<REALCOST_COST_COMPONENTS.length;i++){
+          const item=REALCOST_COST_COMPONENTS[i]
+          const billing=row.billing_group[item.billingKey]
+          packed[offset+6+i]=finite(row.cost_components[item.key])
+          packed[offset+6+REALCOST_COST_COMPONENTS.length+i]=billing==null?NaN:finite(billing)
+        }
+        offset+=width
+      }
+      const r=accelerate(packed)
+      if(Number.isFinite(r.component_total_mismatch_amount)&&[r.component_total_mismatch_count,r.c2_billing_group_mismatch_count,r.c2_total_tarif_mismatch_count,r.total_tarif_vs_package_mismatch_count].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=rows.length))return r
+    }catch{/* The original ordered JavaScript computation remains authoritative on failure. */}
+  }
+  const result = emptyReconciliation()
+  for (const row of rows) reconcileEpisode(row, result)
+  return result
 }
 
 function median(values: number[]): number {
@@ -111,72 +181,6 @@ function percentile(values: number[], p: number): number {
 
 function monthOf(value: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.slice(0, 7) : 'Tidak diketahui'
-}
-
-export type RealcostReconciliation = RealcostDashboard['reconciliation']
-export type RealcostReconciler = (rows: Float64Array) => RealcostReconciliation
-
-function emptyReconciliation(): RealcostReconciliation {
-  return {
-    component_total_mismatch_count: 0,
-    component_total_mismatch_amount: 0,
-    c2_billing_group_mismatch_count: 0,
-    c2_total_tarif_mismatch_count: 0,
-    total_tarif_vs_package_mismatch_count: 0,
-  }
-}
-
-function reconcileEpisode(row: RealcostEpisode, result: RealcostReconciliation, totals?: Map<string, number>) {
-  const tarifRs = finite(row.tarif_rs)
-  const hasBilling = Object.keys(row.billing_group).length > 0
-  let componentTotal = 0
-  let billingMismatch = false
-  for (const { key, billingKey } of REALCOST_COST_COMPONENTS) {
-    const amount = finite(row.cost_components[key])
-    const billing = row.billing_group[billingKey]
-    componentTotal += amount
-    if (totals) totals.set(key, (totals.get(key) ?? 0) + amount)
-    if (hasBilling && (billing == null || Math.abs(finite(billing) - amount) > 1)) billingMismatch = true
-  }
-  const difference = componentTotal - tarifRs
-  if (Math.abs(difference) > 1) {
-    result.component_total_mismatch_count++
-    result.component_total_mismatch_amount += difference
-  }
-  if (billingMismatch) result.c2_billing_group_mismatch_count++
-  if (row.billing_group_total_tarif_rs == null || Math.abs(finite(row.billing_group_total_tarif_rs) - tarifRs) > 1) {
-    result.c2_total_tarif_mismatch_count++
-  }
-  if (Math.abs(finite(row.total_tarif) - (finite(row.tariff_inacbg) + finite(row.tarif_poli_eks))) > 1) {
-    result.total_tarif_vs_package_mismatch_count++
-  }
-}
-
-export function reconcileRealcostEpisodes(rows: RealcostEpisode[], accelerate?: RealcostReconciler): RealcostReconciliation {
-  if (accelerate) {
-    const width = REALCOST_COST_COMPONENTS.length
-    const packed = new Float64Array(rows.length * (6 + width * 2))
-    let offset = 0
-    for (const row of rows) {
-      packed[offset++] = finite(row.tarif_rs)
-      packed[offset++] = finite(row.tariff_inacbg)
-      packed[offset++] = finite(row.total_tarif)
-      packed[offset++] = finite(row.tarif_poli_eks)
-      packed[offset++] = row.billing_group_total_tarif_rs == null ? NaN : finite(row.billing_group_total_tarif_rs)
-      packed[offset++] = Number(Object.keys(row.billing_group).length > 0)
-      for (const { key, billingKey } of REALCOST_COST_COMPONENTS) {
-        const billing = row.billing_group[billingKey]
-        packed[offset] = finite(row.cost_components[key])
-        packed[offset + width] = billing == null ? NaN : finite(billing)
-        offset++
-      }
-      offset += width
-    }
-    try { return accelerate(packed) } catch { /* The JS calculation remains available. */ }
-  }
-  const result = emptyReconciliation()
-  for (const row of rows) reconcileEpisode(row, result)
-  return result
 }
 
 export function analyzeRealcostEpisodes(rows: RealcostEpisode[]): RealcostDashboard {

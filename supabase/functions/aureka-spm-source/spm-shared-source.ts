@@ -47,12 +47,28 @@ export function hydrateSpmSource(profiles:IndicatorProfileForResults[],rows:Resu
  return records
 }
 const expected=new Set(['14.4','18.4','19.8','20.8','22.7','23.5','24.8','25.12','26.7','27.9','37.6'])
-export function buildSpmVisitSource(profiles:IndicatorProfileForResults[],rows:ResultRecord[],year:number){
+type SpmRollup = (values: Float64Array) => Float64Array | null
+export function buildSpmVisitSource(profiles:IndicatorProfileForResults[],rows:ResultRecord[],year:number,rollup?:SpmRollup){
  const ps=projectSpmProfiles(profiles)
  if(ps.length!==11||new Set(ps.map(p=>p.code)).size!==11||ps.some(p=>!expected.has(String(p.code))||p.profile_year!==year||Number(p.room_id)!==Number(String(p.code).split('.')[0])||indicatorProfileIssue(p)))throw new Error('Profil visite SPM belum lengkap atau konsisten.')
  const provisional=calculateIndicatorResultsForProfiles(ps,rows,year,true)
  const official=calculateIndicatorResultsForProfiles(ps,rows,year,false)
  if(provisional.some(r=>r.continuous)||official.some(r=>r.continuous))throw new Error('Jenis pengukuran visite tidak ekuivalen.')
+ if(rollup){
+  const values=new Float64Array(ps.length*72)
+  for(let profile=0;profile<ps.length;profile++){
+   for(let month=0;month<12;month++){
+    const offset=profile*72+month*6
+    const draft=provisional[profile].monthly[month],validated=official[profile].monthly[month]
+    values.set([draft.numerator,draft.denominator,validated.numerator,validated.denominator,draft.readyRecords,draft.validatedRecords],offset)
+   }
+  }
+  const totals=rollup(values)
+  if(totals?.length===72)return Array.from({length:12},(_,i)=>{
+   const [numerator,denominator,validated_numerator,validated_denominator,ready_records,validated_records]=totals.subarray(i*6,i*6+6)
+   return {month:i+1,numerator,denominator,validated_numerator,validated_denominator,ready_records,validated_records}
+  })
+ }
  return Array.from({length:12},(_,i)=>({
  month:i+1,numerator:provisional.reduce((n,r)=>n+r.monthly[i].numerator,0),denominator:provisional.reduce((n,r)=>n+r.monthly[i].denominator,0),
  validated_numerator:official.reduce((n,r)=>n+r.monthly[i].numerator,0),validated_denominator:official.reduce((n,r)=>n+r.monthly[i].denominator,0),

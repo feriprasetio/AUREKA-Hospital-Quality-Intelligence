@@ -76,7 +76,7 @@ test('header has no density portal and workspace follows global density state', 
   assert.match(settings,/APPEARANCE_FIELDS/)
   assert.match(settings,/resetAppearancePreferences\(\)/)
   assert.match(settings,/saveAppearancePreferences/)
-  for(const key of ['textSize','surface','material','density','contrast','dividers','tableDensity','header','readingWidth','motion']) {
+  for(const key of ['textSize','surface','density','contrast','dividers','tableDensity','header','readingWidth','motion']) {
     assert.match(settings,new RegExp("key: '"+key+"'"))
   }
 })
@@ -124,9 +124,9 @@ test('Arctic materials migrate old preferences and reject arbitrary CSS',()=>{
  const layout=read('app/layout.tsx'),menu=read('components/navigation/SpatialNavigationSettings.tsx')
  assert.match(layout,/material:\['solid','acrylic','aurora'\]/)
  assert.match(layout,/material:'acrylic'/)
- assert.match(menu,/APPEARANCE_OPTIONS.material.map/)
- assert.match(menu,/saveAppearancePreferences/)
- assert.match(menu,/useAurekaMode/)
+ assert.match(menu,/AUREKA_THEMES.map/)
+ assert.match(menu,/setAurekaTheme/)
+ assert.match(menu,/useAurekaTheme/)
 })
 test('single static canvas exposes both palettes without changing geometry or clinical cells',()=>{
  const css=read('app/aureka-global.css'),tokens=read('app/aureka-canvas-preferences.css')

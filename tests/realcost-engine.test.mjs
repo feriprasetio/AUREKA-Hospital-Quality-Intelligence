@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { analyzeRealcostEpisodes, REALCOST_COST_COMPONENTS } from '../lib/aureka/realcost-engine.ts'
+import { analyzeRealcostEpisodes, reconcileRealcostEpisodes, REALCOST_COST_COMPONENTS } from '../lib/aureka/realcost-engine.ts'
 
 function episode(overrides = {}) {
   const costs = Object.fromEntries(REALCOST_COST_COMPONENTS.map(item => [item.key, 0]))
@@ -68,4 +68,23 @@ test('monthly and CBG summaries are reproducible and retain encounter-level deno
   assert.equal(result.top_diagnoses[0].episodes, 2)
   assert.equal(result.top_procedures[0].code, 'PROC01')
   assert.equal(result.top_procedures[0].episodes, 2)
+})
+
+test('import reconciliation is identical to dashboard, including tolerance and absent billing evidence', () => {
+  const rows = [
+    episode(),
+    episode({ cost_components: { KAMAR_AKOMODASI: 61, OBAT: 40 } }),
+    episode({ cost_components: { KAMAR_AKOMODASI: 62, OBAT: 40 } }),
+    episode({ billing_group: {}, billing_group_total_tarif_rs: null }),
+    episode({ billing_group: { drug_amt: 40 }, total_tarif: 82 }),
+    episode({ tarif_rs: 101.5, total_tarif: 81, billing_group_total_tarif_rs: 101.5 }),
+  ]
+  const expected = {
+    component_total_mismatch_count: 2, component_total_mismatch_amount: 0.5,
+    c2_billing_group_mismatch_count: 2, c2_total_tarif_mismatch_count: 1,
+    total_tarif_vs_package_mismatch_count: 1,
+  }
+  assert.deepEqual(reconcileRealcostEpisodes(rows), expected)
+  assert.deepEqual(analyzeRealcostEpisodes(rows).reconciliation, expected)
+  assert.deepEqual(reconcileRealcostEpisodes([]), analyzeRealcostEpisodes([]).reconciliation)
 })

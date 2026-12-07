@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs-hardened'
+import type { CellValue } from 'exceljs-hardened'
 
 export type IndicatorProfileTransferScope = {
   room_id: number | null
@@ -272,7 +272,7 @@ const XLSX_COLUMNS = [
   ['excel_notes_header', 'Header Catatan Excel'],
 ] as const
 
-function excelCellValue(value: ExcelJS.CellValue): unknown {
+function excelCellValue(value: CellValue): unknown {
   if (value && typeof value === 'object') {
     if ('formula' in value || 'sharedFormula' in value) {
       throw new Error('Berkas Excel tidak boleh berisi formula pada kolom data profil. Gunakan nilai tetap.')
@@ -286,7 +286,7 @@ function excelCellValue(value: ExcelJS.CellValue): unknown {
 }
 
 function jsonCell(value: unknown, field: string, rowNumber: number): unknown {
-  const raw = excelCellValue(value as ExcelJS.CellValue)
+  const raw = excelCellValue(value as CellValue)
   if (raw === null || raw === undefined || raw === '') {
     throw new Error(field + ' wajib diisi pada baris Excel ' + rowNumber + '.')
   }
@@ -299,6 +299,7 @@ function jsonCell(value: unknown, field: string, rowNumber: number): unknown {
 }
 
 export async function buildIndicatorProfileXlsx(backup: IndicatorProfileBackup): Promise<Uint8Array> {
+  const { default: ExcelJS } = await import('exceljs-hardened')
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'AUREKA Hospital Quality Intelligence'
   workbook.subject = 'Transfer Profil Indikator Mutu'
@@ -390,6 +391,7 @@ export async function buildIndicatorProfileXlsx(backup: IndicatorProfileBackup):
 }
 
 export async function parseIndicatorProfileXlsx(data: ArrayBuffer | Uint8Array): Promise<IndicatorProfileBackup> {
+  const { default: ExcelJS } = await import('exceljs-hardened')
   const workbook = new ExcelJS.Workbook()
   await workbook.xlsx.load(data as never)
   const meta = workbook.getWorksheet(XLSX_META_SHEET)
@@ -401,8 +403,8 @@ export async function parseIndicatorProfileXlsx(data: ArrayBuffer | Uint8Array):
   const metadata = new Map<string, unknown>()
   meta.eachRow((row, rowNumber) => {
     if (rowNumber < 2) return
-    const key = excelCellValue(row.getCell(1).value as ExcelJS.CellValue)
-    const value = excelCellValue(row.getCell(2).value as ExcelJS.CellValue)
+    const key = excelCellValue(row.getCell(1).value as CellValue)
+    const value = excelCellValue(row.getCell(2).value as CellValue)
     if (typeof key === 'string' && key.trim()) metadata.set(key.trim(), value)
   })
   if (metadata.get('Format') !== FORMAT || Number(metadata.get('Versi Format')) !== 1) {
@@ -414,7 +416,7 @@ export async function parseIndicatorProfileXlsx(data: ArrayBuffer | Uint8Array):
     ? null : Number(rawScope)
   const headers = new Map<string, number>()
   sheet.getRow(1).eachCell((cell, colNumber) => {
-    const value = excelCellValue(cell.value as ExcelJS.CellValue)
+    const value = excelCellValue(cell.value as CellValue)
     if (typeof value === 'string' && value.trim()) headers.set(value.trim(), colNumber)
   })
   for (const [key, header] of XLSX_COLUMNS) {
@@ -430,7 +432,7 @@ export async function parseIndicatorProfileXlsx(data: ArrayBuffer | Uint8Array):
     for (const [key, header] of XLSX_COLUMNS) {
       const col = headers.get(header)
       if (col == null) continue
-      values[key] = excelCellValue(row.getCell(col).value as ExcelJS.CellValue)
+      values[key] = excelCellValue(row.getCell(col).value as CellValue)
     }
     if (Object.values(values).every((value) => value === null || value === undefined || value === '')) return
     values.schema_json = jsonCell(values.schema_json, 'Konfigurasi Teknis JSON', rowNumber)

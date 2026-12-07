@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { callBrowserFunction } from './cdp-browser-call.mjs'
+import { wasCancelledInterception } from './cdp-interception-cancellation.mjs'
 
 const appUrl = process.env.AUREKA_UI_URL || 'http://localhost:3000/'
 const cdpUrl = process.env.AUREKA_CDP_URL || 'http://localhost:9222'
@@ -218,6 +219,9 @@ const handlePausedRequest = async ({ request, requestId }) => {
       }
       return await fulfill(requestId, (grants[body.p_permission] || []).includes(testRole))
     }
+    if (resource === 'aureka_indicator_result_read_page') {
+      return await fulfill(requestId, { code: 'PGRST202', message: 'RPC belum tersedia pada fixture' }, 404)
+    }
     if (resource === 'aureka_actionable_pic_month') {
       if (failDashboardPic) return await fulfill(requestId, { message: 'Synthetic PIC read failure' }, 503)
       const first = body.p_month + 'T08:00:00+07:00'
@@ -368,11 +372,15 @@ socket.addEventListener('message', event => {
   if (message.method !== 'Fetch.requestPaused' || stopping) return
   const { networkId, request } = message.params
   const operation = handlePausedRequest(message.params)
-    .catch(error => {
+    .catch(async error => {
       if (isCancelledInterception(error)) return
-      if (/Invalid InterceptionId/i.test(error.message) &&
-          (!isBackendRequest(new URL(request.url)) || cancelledNetworkRequests.has(networkId))) return
-      exceptions.push('Request interception: ' + error.message)
+      if (/Invalid InterceptionId/i.test(error.message)) {
+        if (!isBackendRequest(new URL(request.url))) return
+        // Chromium can reject fulfillment before emitting Network.loadingFailed.
+        // Suppress only an invalid interception with matching cancellation evidence.
+        if (await wasCancelledInterception(error, networkId, cancelledNetworkRequests)) return
+      }
+      exceptions.push('Request interception: ' + request.method + ' ' + new URL(request.url).pathname + ': ' + error.message)
     })
     .finally(() => interceptions.delete(operation))
   interceptions.add(operation)
@@ -441,15 +449,16 @@ const layout = async label => {
   assert.ok(sizes.document <= sizes.viewport + 1, label + ' horizontal overflow: ' + JSON.stringify(sizes))
   if (sizes.viewport <= 720) assert.ok(sizes.content >= sizes.available - 2, label + ' leaves an unused page column: ' + JSON.stringify(sizes))
   assert.ok(sizes.content > 300 || sizes.viewport < 340, label + ' content is unusably narrow')
-  const clippedControls = await evaluate(`Array.from(document.querySelectorAll('.moduleEnter button,.moduleEnter input,.moduleEnter select,.moduleEnter textarea,.workspaceHeaderProfile')).filter(e=>e.getClientRects().length&&!e.closest('.workspaceTableViewport,[role="dialog"],.oppePrintOnly')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left<0)}).map(e=>({label:e.getAttribute('aria-label')||e.title||e.textContent.slice(0,70)||e.tagName,className:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))`)
+  const clippedControls = await evaluate(`Array.from(document.querySelectorAll('.moduleEnter button,.moduleEnter input,.moduleEnter select,.moduleEnter textarea,.workspaceHeaderProfile')).filter(e=>e.getClientRects().length&&!e.closest('.workspaceTableViewport,[role="dialog"],.oppePrintOnly,.adActionFilterScroll')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left<0)}).map(e=>({label:e.getAttribute('aria-label')||e.title||e.textContent.slice(0,70)||e.tagName,className:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))`)
   assert.deepEqual(clippedControls, [], label + ' has clipped controls')
-  const headerCollisions = await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),search=header.querySelector('.workspaceGlobalSearch'),context=document.querySelector('.spatialWorkspaceContext');if(!header||!search||!context)return ['missing header/search/context'];const box=e=>e.getBoundingClientRect(),h=box(header),s=box(search),c=box(context),issues=[];const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;const children=Array.from(header.children).filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none'&&box(e).width>0&&box(e).height>0);if(getComputedStyle(header).display!=='grid')issues.push('header not grid');if(getComputedStyle(search).position!=='relative')issues.push('search out of flow');if(s.top<h.top-1||s.bottom>h.bottom+1||s.left<h.left-1||s.right>h.right+1)issues.push('search outside header');if(overlap(s,c))issues.push('search overlaps breadcrumb/scope');for(let i=0;i<children.length;i++){const a=box(children[i]);if(a.left<h.left-1||a.right>h.right+1||a.top<h.top-1||a.bottom>h.bottom+1)issues.push('header child outside: '+children[i].className);for(let j=i+1;j<children.length;j++)if(overlap(a,box(children[j])))issues.push('header overlap: '+children[i].className+' / '+children[j].className)}return issues})()`)
+  const headerCollisions = await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),search=header.querySelector('.workspaceGlobalSearch'),context=document.querySelector('.spatialWorkspaceContext');if(!header||!search||!context)return ['missing header/search/context'];const box=e=>e.getBoundingClientRect(),h=box(header),s=box(search),c=box(context),issues=[];const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;const children=Array.from(header.children).filter(e=>!e.matches('.corakInsangTopbar')&&e.getClientRects().length&&getComputedStyle(e).display!=='none'&&box(e).width>0&&box(e).height>0);if(getComputedStyle(header).display!=='grid')issues.push('header not grid');if(getComputedStyle(search).position!=='relative')issues.push('search out of flow');if(s.top<h.top-1||s.bottom>h.bottom+1||s.left<h.left-1||s.right>h.right+1)issues.push('search outside header');if(overlap(s,c))issues.push('search overlaps breadcrumb/scope');for(let i=0;i<children.length;i++){const a=box(children[i]);if(a.left<h.left-1||a.right>h.right+1||a.top<h.top-1||a.bottom>h.bottom+1)issues.push('header child outside: '+children[i].className);for(let j=i+1;j<children.length;j++)if(overlap(a,box(children[j])))issues.push('header overlap: '+children[i].className+' / '+children[j].className)}return issues})()`)
   assert.deepEqual(headerCollisions, [], label + ' header geometry conflict')
 }
 const goModule = async (id,label) => {
   await evaluate('window.scrollTo(0,0)')
   const ids={home:'dashboard',quality:'quality_indicators',safety:'patient_safety',risk:'risk_management',staff:'human_resources',analytics:'recommendations',settings:'account_preferences'}
   await click('.arcticQuickTrigger')
+  await clickText('.commandScope button','Modul')
   await wait("document.querySelector('#arctic-module-query')")
   await click('[data-arctic-quick='+ids[id]+']')
   if(id==='quality')await evaluate("location.hash='#indikator-mutu/form-logbook'")
@@ -476,7 +485,7 @@ const login = async (role, legacy = true) => {
   destination.searchParams.delete('nav')
   await send('Page.navigate', { url: destination.href })
   await wait("document.querySelector('button.aurekaPublicPrimary')")
-  await wait("document.documentElement.dataset.theme==='solid'", 'React hydration before clicking the login action')
+  await wait("document.documentElement.dataset.aurekaHydrated==='true'", 'React hydration before clicking the login action')
   await click('button.aurekaPublicPrimary')
   await wait("document.querySelector('#password')")
   await fill('#email', user.email)
@@ -552,24 +561,36 @@ try {
   await viewport(1366)
   await check('public feed shows recovery and only reports empty on success', async () => {
     await send('Page.navigate', { url: appUrl })
-    await wait("document.querySelector('.aurekaPublicPreview [role=alert]')")
-    assert.equal(await evaluate("document.body.textContent.includes('Belum ada dataset yang disetujui')"), false)
+    await wait("document.querySelector('.aurekaPublicPreview[role=alert]')")
+    assert.equal(await evaluate("document.body.textContent.includes('Belum ada data terpublikasi')"), false)
     await clickText('.aurekaPublicPreview button', 'Coba lagi')
-    await wait("document.body.textContent.includes('Belum ada dataset yang disetujui')")
+    await wait("document.body.textContent.includes('Belum ada data terpublikasi')")
   })
   await check('public INM catalog provides searchable and expandable accessible rows', async () => {
-    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===13")
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
+    await clickText('.aurekaPublicClusterFilters button','Pencegahan Infeksi')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===2")
     await fill('#public-inm-search','Kebersihan Tangan')
-    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===1")
-    assert.match(await evaluate("document.querySelector('.aurekaPublicCatalog tbody th').textContent"),/Kebersihan Tangan/i)
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===1")
+    await fill('#public-inm-search','')
+    await clickText('.aurekaPublicClusterFilters button','Semua')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
+    await fill('#public-inm-search','Kebersihan Tangan')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===1")
+    assert.match(await evaluate("document.querySelector('.aurekaPublicCatalog li').textContent"),/Kebersihan Tangan/i)
     await click('.aurekaPublicDetailButton')
     await wait("document.querySelector('.aurekaPublicCatalogDetail')")
     assert.equal(await evaluate("document.querySelector('.aurekaPublicDetailButton').getAttribute('aria-expanded')"),'true')
     await fill('#public-inm-search','zzzz-no-indicator')
-    await wait("document.querySelector('.aurekaPublicCatalog tbody').textContent.includes('Tidak ada indikator sesuai pencarian')")
+    await wait("document.querySelector('.aurekaPublicCatalog').textContent.includes('Tidak ada indikator sesuai pencarian')")
     await fill('#public-inm-search','')
-    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===13")
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
     await viewport(390)
+    await wait("!document.querySelector('.aurekaPublicCatalogDetail')")
+    await click('.aurekaPublicDetailButton')
+    await wait("document.querySelector('dialog.aurekaPublicSheet[open]')")
+    await click('dialog.aurekaPublicSheet button')
+    await wait("!document.querySelector('dialog.aurekaPublicSheet')")
     assert.ok(await evaluate("document.querySelector('.aurekaPublicCatalog').getBoundingClientRect().right<=innerWidth+1"))
     await screenshot('arctic-public-inm-390')
     await viewport(1366)
@@ -578,9 +599,17 @@ try {
     await evaluate("localStorage.setItem('aureka-latihan', '1'); window.legacyTrainingReload = true")
     const before = publicReadAttempts
     await send('Page.reload')
-    await wait("!window.legacyTrainingReload && document.body?.textContent.includes('Belum ada dataset yang disetujui')")
+    await wait("!window.legacyTrainingReload && document.body?.textContent.includes('Belum ada data terpublikasi')")
     assert.ok(publicReadAttempts > before, 'Reload did not reach the backend mock')
     assert.equal(await evaluate("Boolean(document.querySelector('[role=alertdialog]'))"), false)
+  })
+  await check('certificate query deep link prefills the existing input and scrolls to verification', async () => {
+    const url=new URL(appUrl)
+    url.searchParams.set('kode','cert-synthetic-123')
+    await send('Page.navigate',{url:url.href})
+    await wait("document.querySelector('#public-cert-code')?.value==='CERT-SYNTHETIC-123'")
+    await wait("document.getElementById('trust')?.getBoundingClientRect().top < innerHeight")
+    assert.equal(await evaluate("Boolean(document.querySelector('.aurekaPublicVerifyForm'))"),true)
   })
   await check('public document verification can retry a temporary failure', async () => {
     await evaluate("location.hash = '#v/fixture'")
@@ -632,7 +661,7 @@ try {
   })
   await check('auth screens preserve navigation and clear password when switching flow',async()=>{
     await send('Page.navigate',{url:appUrl})
-    await wait("document.querySelector('button.aurekaPublicPrimary') && document.documentElement.dataset.theme==='solid'")
+    await wait("document.querySelector('button.aurekaPublicPrimary') && document.documentElement.dataset.aurekaHydrated==='true'")
     await click('button.aurekaPublicPrimary')
     await wait("document.querySelector('#password')")
     await viewport(320)
@@ -640,18 +669,41 @@ try {
     await wait("document.querySelector('.authArcticAlert[role=alert]')?.textContent.includes('Lengkapi username/email')")
     await fill('#email',user.email)
     await fill('#password','isolated-ui-test-only')
-    await clickText('.authArcticForgot','Lupa password?')
+    await clickText('.authArcticForgot','Lupa kata sandi?')
     await wait("document.querySelector('#forgotEmail')")
     await clickText('.authArcticBack','Kembali ke login')
     await wait("document.querySelector('#password')")
     assert.equal(await evaluate("document.querySelector('#password').value"),'')
     assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    assert.ok(await evaluate("Boolean(document.querySelector('.authArcticEntry .authArcticShellSingle')) && !document.querySelector('.authArcticArt')"),'Login must have the compact shell without decorative artwork')
+    assert.ok(await evaluate("document.querySelector('.authArcticEntryHome').getBoundingClientRect().top >= document.querySelector('.authArcticShellSingle').getBoundingClientRect().bottom"),'Home action must follow the form')
+    await click('.authArcticEntry .pwToggle')
+    assert.equal(await evaluate("document.querySelector('#password').type"),'text')
+    await click('.authArcticEntry .pwToggle')
+    assert.equal(await evaluate("document.querySelector('#password').type"),'password')
     await screenshot('auth-login-320')
+    await viewport(1366)
+    assert.ok(await evaluate("document.querySelector('.authArcticShellSingle').getBoundingClientRect().width <= 421"),'Desktop login must stay compact')
+    await screenshot('auth-login-1366')
+    const entryStyle = "(()=>{const q=s=>document.querySelector(s),cs=s=>getComputedStyle(q(s));return {width:q('.authArcticShellSingle').getBoundingClientRect().width,brand:q('.authArcticTopbar .brand').textContent,cardPadding:cs('.authArcticCard').padding,fieldRadius:cs('#password').borderRadius,buttonBackground:cs('.authArcticWide').backgroundColor,togglePosition:cs('.pwToggle').position}})()"
+    const loginStyle = await evaluate(entryStyle)
+    await viewport(320)
     await clickText('.authArcticSwitch button','Daftar akun unit')
     await wait("document.querySelector('#signupRoom')?.options.length>1")
     assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    assert.ok(await evaluate("Boolean(document.querySelector('.authArcticEntry[data-auth-view=signup] .authArcticShellSingle')) && !document.querySelector('.authArcticArt')"),'Registration must use the same compact shell')
+    assert.ok(await evaluate("document.querySelector('.authArcticEntryHome').getBoundingClientRect().top >= document.querySelector('.authArcticShellSingle').getBoundingClientRect().bottom"),'Registration home action must follow the form')
+    await click('.authArcticEntry .pwToggle')
+    assert.equal(await evaluate("document.querySelector('#password').type"),'text')
+    await click('.authArcticEntry .pwToggle')
+    assert.equal(await evaluate("document.querySelector('#password').type"),'password')
     await screenshot('auth-signup-320')
     await viewport(1366)
+    assert.deepEqual(await evaluate(entryStyle),loginStyle,'Desktop login and registration must use the same visual styles')
+    await screenshot('auth-signup-1366')
+    await clickText('.authArcticSwitch button','Masuk di sini')
+    await wait("document.querySelector('.authArcticEntry[data-auth-view=login]')")
+    assert.equal(await evaluate("document.querySelector('#password').value"),'')
   })
   await login('ADMIN', false)
   await wait("document.querySelector('[data-actionable-dashboard]')")
@@ -741,9 +793,37 @@ try {
     await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   if (currentSmoke) {
+    await check('three adaptive themes in both appearances change canvas and header and survive reload',async()=>{
+      const cases=[
+        ['alkadrie','rgb(247, 250, 248)','rgb(255, 255, 255)','terang'],
+        ['alkadrie','rgb(11, 20, 16)','rgb(20, 32, 26)','gelap'],
+        ['minimalis','rgb(255, 255, 255)','rgb(255, 255, 255)','terang'],
+        ['minimalis','rgb(9, 9, 11)','rgb(20, 20, 22)','gelap'],
+        ['modern','rgb(243, 246, 251)','rgb(16, 34, 61)','terang'],
+        ['modern','rgb(10, 17, 32)','rgb(13, 24, 43)','gelap']
+      ]
+      for(const [theme,canvas,topbar,mode] of cases){
+        await click('#spatial-settings-trigger')
+        await click('[data-theme-option="'+theme+'"]')
+        await clickText('[aria-label="Mode tampilan"] button',mode==='gelap'?'Gelap':'Terang')
+        await wait(()=>call(function(theme,mode){return document.documentElement.dataset.theme===theme&&document.documentElement.dataset.mode===mode&&localStorage.getItem('aureka-theme')===theme},theme,mode))
+        await clickText('.spatialSettingsFooter button','Selesai')
+        const actual=await evaluate("({canvas:getComputedStyle(document.querySelector('.workspaceRoot')).backgroundColor,topbar:getComputedStyle(document.querySelector('.workspaceHeaderBar')).backgroundColor})")
+        assert.deepEqual(actual,{canvas,topbar})
+        await screenshot('theme-'+theme+'-'+mode)
+      }
+      await send('Page.reload')
+      await wait("document.querySelector('.workspaceHeaderBar') && document.documentElement.dataset.theme==='modern' && document.documentElement.dataset.mode==='gelap'")
+      assert.equal(await evaluate("localStorage.getItem('aureka-theme')"),'modern')
+      assert.equal(await evaluate("localStorage.getItem('aureka-mode-preference')"),'gelap')
+      await click('#spatial-settings-trigger')
+      await click('[data-theme-option="alkadrie"]')
+      await clickText('[aria-label="Mode tampilan"] button','Terang')
+      await clickText('.spatialSettingsFooter button','Selesai')
+    })
     await check('narrow phone header and short visible dialog remain usable in both themes', async () => {
       const originalMode=await evaluate('document.documentElement.dataset.mode')
-      const chooseTheme=async mode=>{await click('#spatial-settings-trigger');await clickText('.arcticThemeModes button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai');await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)}
+      const chooseTheme=async mode=>{await click('#spatial-settings-trigger');await clickText('[aria-label="Mode tampilan"] button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai');await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)}
       for(const mode of ['terang','gelap']){
         if(await evaluate('document.documentElement.dataset.mode')!==mode)await chooseTheme(mode)
         await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)
@@ -751,15 +831,15 @@ try {
           await viewport(width,844)
           await wait(()=>call(function(width){return innerWidth===width},width),'Narrow viewport '+width)
           await layout('Responsive header '+mode+' '+width)
-          // HP: header satu baris (≤57px); kolom cari dibuka lewat ikon cari lalu harus cukup lebar.
-          const oneRow=await evaluate(`(()=>{const h=document.querySelector('.workspaceHeaderBar').getBoundingClientRect(),b=document.querySelector('.phoneSearchButton').getBoundingClientRect();return h.height<=64&&b.width>=40&&b.height>=44&&b.right<=innerWidth})()`)
-          assert.ok(oneRow,'Phone header must stay one row with a 44px search button')
-          await click('.phoneSearchButton')
-          await wait("document.querySelector('[data-phone-search=open] .workspaceHeaderBar .workspaceGlobalSearch input')?.getBoundingClientRect().width>=70",'Phone search row '+width)
-          const geometry=await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),brand=header.querySelector('.spatialBrandGroup'),home=brand.querySelector('.arcticHome'),search=header.querySelector('.workspaceGlobalSearch input'),shortcut=header.querySelector('.spatialModuleShortcut'),b=brand.getBoundingClientRect(),h=home.getBoundingClientRect(),s=search.getBoundingClientRect(),m=shortcut.getBoundingClientRect();return {brandFits:h.left>=b.left-1&&h.right<=b.right+1&&h.width>0, searchWidth:s.width,shortcutHeight:m.height}})()`)
-          assert.ok(geometry.brandFits && geometry.searchWidth>=70 && geometry.shortcutHeight>=43,JSON.stringify(geometry))
-          await click('.phoneSearchButton')
-          await wait("!document.querySelector('[data-phone-search=open]')",'Phone search closes '+width)
+          const oneRow=await evaluate(`(()=>{const h=document.querySelector('.workspaceHeaderBar').getBoundingClientRect(),b=document.querySelector('.arcticQuickTrigger').getBoundingClientRect();return h.height<=64&&b.width>=40&&b.height>=44&&b.right<=innerWidth})()`)
+          assert.ok(oneRow,'Phone header must remain one row with a single 44px palette trigger')
+          await click('.arcticQuickTrigger')
+          await clickText('.commandScope button','Data halaman')
+          await wait("document.querySelector('#workspaceGlobalSearchInput')?.getBoundingClientRect().width>=70")
+          assert.equal(await evaluate("document.querySelectorAll('.akModal input[type=search]').length"),1)
+          await key('Escape')
+          await wait("!document.querySelector('.akModalRoot')")
+
         }
         await viewport(360,844)
         await click('.arcticQuickTrigger')
@@ -808,6 +888,7 @@ try {
       assert.equal(await evaluate("Boolean(document.querySelector('[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adMode input'))"),false)
       assert.ok(await evaluate("document.querySelector('.adOverview').textContent.includes('Data tercatat')"))
       assert.equal(await evaluate("Array.from(document.querySelectorAll('.adList button')).some(b=>b.textContent.includes('Logbook menunggu validasi')||b.textContent.includes('Logbook layak validasi massal'))"),false)
+      assert.ok(await evaluate(`(()=>{const group=document.querySelector('.adActionFilters'),buttons=[...group.querySelectorAll('button')];return getComputedStyle(group).flexWrap==='nowrap'&&buttons.every(b=>getComputedStyle(b).whiteSpace==='nowrap'&&Math.abs(b.offsetTop-buttons[0].offsetTop)<=1)})()`),'Queue filters must be one non-wrapping row')
       for(const [label,status] of [['Perlu tindakan','attention'],['Belum tersedia','unknown'],['Nihil','clear']]){
         await clickText('.adActionFilters button',label)
         await wait(()=>call(function(label){return Array.from(document.querySelectorAll('.adActionFilters button')).some(b=>b.textContent.includes(label)&&b.getAttribute('aria-pressed')==='true')},label),'Action filter '+label)
@@ -1654,8 +1735,9 @@ try {
     await clickText('.prFoot button','Berikutnya')
     await wait("document.querySelector('.piTable tbody').textContent.includes('UI-RM-051')")
     assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"),1)
-    await evaluate("document.querySelector('#workspaceGlobalSearchInput').focus()")
-    await wait("!document.querySelector('#workspaceGlobalSearchInput').readOnly")
+    await click('.arcticQuickTrigger')
+    await clickText('.commandScope button','Data halaman')
+    await wait("document.querySelector('#workspaceGlobalSearchInput')")
     await fill('#workspaceGlobalSearchInput','UI-RM-010')
     await wait("document.querySelector('.piTable tbody').textContent.includes('UI-RM-010')")
     assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"),1)
@@ -1666,6 +1748,8 @@ try {
       assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"),0)
       await wait("document.querySelector('.piTable tbody').textContent.includes('belum dapat dipastikan')")
     }finally{failPatientReads=false}
+    await clickText('.commandApplyFilter','Terapkan filter')
+    await wait("!document.querySelector('.akModalRoot')")
     await clickText('.piWrap [role=alert] button','Muat ulang')
     await wait("document.querySelector('.piTable tbody').textContent.includes('UI-RM-011')")
     failInvalidRm=true
@@ -1775,24 +1859,33 @@ try {
     assert.ok(await evaluate(`Boolean(document.querySelector('.aqHideStatus').compareDocumentPosition(document.querySelector('.aqRegisterSummary')) & Node.DOCUMENT_POSITION_FOLLOWING)`))
   })
   await check('workspace search and period filters affect rendered rows', async () => {
-    await evaluate("document.querySelector('#workspaceGlobalSearchInput').focus()")
-    await wait("!document.querySelector('#workspaceGlobalSearchInput').readOnly")
+    await click('.arcticQuickTrigger')
+    await clickText('.commandScope button','Data halaman')
+    await wait("document.querySelector('#workspaceGlobalSearchInput')")
     await fill('#workspaceGlobalSearchInput', 'Catatan Uji 01')
     await wait("document.querySelectorAll('.aqHideStatus tbody tr').length===1")
     await fill('#workspaceGlobalSearchInput', '')
+    await clickText('.commandApplyFilter','Terapkan filter')
+    await wait("!document.querySelector('.akModalRoot')")
     await fill('select[aria-label="Bulan pengamatan"]', '9', 'HTMLSelectElement')
     await wait("document.querySelector('.aqHideStatus .aqEmpty')?.textContent.includes('Belum ada catatan')")
     await fill('select[aria-label="Bulan pengamatan"]', '0', 'HTMLSelectElement')
     await wait("document.querySelectorAll('.aqHideStatus tbody tr').length===14")
   })
-  await check('header search exposes results and supports keyboard navigation', async () => {
+  await check('palette exposes record results and supports keyboard navigation', async () => {
+    await click('.arcticQuickTrigger')
+    await clickText('.commandScope button','Data halaman')
     await fill('#workspaceGlobalSearchInput', 'Catatan Uji 02')
     await wait("document.querySelector('#workspace-search-results [role=\"option\"]')")
     await evaluate("document.querySelector('#workspaceGlobalSearchInput').focus()")
     await key('ArrowDown')
     assert.equal(await evaluate("document.activeElement.getAttribute('role')"), 'option')
     await key('Escape')
-    await wait("!document.querySelector('#workspace-search-results')")
+    await wait("!document.querySelector('.akModalRoot')")
+    await click('.arcticQuickTrigger')
+    await fill('#workspaceGlobalSearchInput','')
+    await clickText('.commandApplyFilter','Terapkan filter')
+    await wait("!document.querySelector('.akModalRoot')")
     await wait("document.querySelectorAll('.aqHideStatus tbody tr').length===14")
   })
   await check('logbook modal protects edits and traps keyboard focus', async () => {

@@ -33,7 +33,8 @@ test('Logbook editor remains an accessible centered modal with responsive intern
 test('Results tab retains the validated room-aware indicator engine and balanced presentation', () => {
   const source = read('components/QualityResultsWorkspace.tsx')
   const engine = read('lib/aureka/quality-results-engine.ts')
-  assert.match(source, /calculateIndicatorResultsForProfiles\(/)
+  assert.match(source, /computeQualityInWorker\(/)
+  assert.match(read('lib/aureka/quality-computation.ts'), /calculateIndicatorResultsForProfiles\(/)
   assert.match(engine, /export function calculateIndicatorResult\(/)
   assert.match(source, /aggregateClinicalPathwayRows\(/)
   assert.match(source, /aggregateClinicalDeathAudits\(/)
@@ -99,7 +100,7 @@ test('Operational pharmacy and outpatient calculations live in Hasil Capaian, no
   assert.match(results, /Rekap capaian indikator Farmasi/)
   assert.match(results, /Rekap waktu tunggu Rawat Jalan per klinik/)
   const dataset = read('lib/aureka/quality-result-dataset.ts')
-  assert.match(results, /readIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
+  assert.match(results, /readCachedIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
   assert.match(results, /setIndicatorData\(indicatorDataset\)/)
   assert.match(dataset, /form_fields:core_data->form_fields/)
   assert.match(dataset, /readableDate\(row\.record_date\)/)

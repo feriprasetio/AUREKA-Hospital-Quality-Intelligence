@@ -1,3 +1,4 @@
+import { loadEdgeSpmRollup } from '../_shared/quality-wasm.ts'
 import { readBoundedJsonObject } from './bounded-json.ts'
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0'
 import {buildSpmVisitSource,hydrateSpmSource} from './spm-shared-source.ts'
@@ -40,7 +41,8 @@ Deno.serve(async(req:Request)=>{
  }
  const after=await manifest()
  if(before.fingerprint!==after.fingerprint||rows.length!==before.records)return reply(409,{error:'Data sumber berubah, muat ulang.'})
- const visite=buildSpmVisitSource(before.profiles,hydrateSpmSource(before.profiles,rows,reviews),year)
+ const rollup=Deno.env.get('AUREKA_EDGE_QUALITY_WASM')==='1'?await loadEdgeSpmRollup():undefined
+ const visite=buildSpmVisitSource(before.profiles,hydrateSpmSource(before.profiles,rows,reviews),year,rollup)
  // Response contains only authorized monthly hospital aggregates; never profiles, row IDs or review payload.
  return reply(200,{year,basis:'shared_quality_results_v1',source_statuses:['ready','validated'],record_count:rows.length,profile_count:11,visite,falls:after.falls})
  }catch(_e){return reply(422,{error:'Sumber SPM belum dapat dihitung secara konsisten.'})}

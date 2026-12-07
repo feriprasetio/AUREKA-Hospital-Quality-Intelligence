@@ -1,17 +1,17 @@
 'use client'
-import {AUREKA_WASM_MIN_ROWS,loadAurekaEngine} from '@/lib/aureka/aureka-engine'
-import {readWithDeadline} from '@/lib/ui/read-deadline'
+import CorakInsang from '@/components/ui/CorakInsang'
+import {ReadDeadlineError,readWithDeadline} from '@/lib/ui/read-deadline'
 import {useEffect,useMemo,useState,type ReactNode} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {localDay,parsePicMonth,parseSafetySnapshot,picProgress,summarizePic,summarizeTargets,type DashboardTarget,type PicMonth,type SafetySnapshot} from '@/lib/aureka/actionable-dashboard'
-import {readIndicatorResultDataset} from '@/lib/aureka/quality-result-dataset'
-import {enteredQualityRows} from '@/lib/aureka/entered-quality-data'
-import {calculateIndicatorResultsForProfiles,type IndicatorResult} from '@/lib/aureka/quality-results-engine'
+import {readCachedIndicatorResultDataset,invalidateIndicatorResultDatasetCache} from '@/lib/aureka/browser-indicator-result-cache'
+import {computeQualityInWorker} from '@/lib/aureka/browser-quality-computation'
+import type {IndicatorResult} from '@/lib/aureka/quality-results-engine'
 import {compareToTarget,usesContinuousAttainmentTarget} from '@/lib/aureka/indicator-engine'
 import {missingPicAction,picReportingActive,dashboardActionView,dashboardActionStatus,type DashboardActionFilter} from '@/lib/aureka/actionable-dashboard'
 import {parseOperationalSignals,type OperationalSignals} from '@/lib/aureka/operational-signals'
 type Props={client:SupabaseClient;userId:string;roomId:number|null;roomName:string;canOpen:(t:DashboardTarget)=>boolean;onOpen:(t:DashboardTarget)=>void;onAskNara?:()=>void;ready:boolean}
-type Source<T>={state:'loading'|'ready'|'error'|'hidden';data?:T}
+type Source<T>={state:'loading'|'ready'|'error'|'hidden';data?:T;errorMessage?:string}
 const pending=<T,>(enabled:boolean):Source<T>=>({state:enabled?'loading':'hidden'})
 const format=(v:number)=>v.toLocaleString('id-ID',{maximumFractionDigits:1})
 const monthNames=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']
@@ -21,12 +21,21 @@ const options=[['trend','Tren standar mutu'],['progress','Progres pelaporan PIC'
 type Panel=typeof options[number][0]
 const defaultPanels=options.map(x=>x[0])
 const actionFilters=[['all','Semua'],['attention','Perlu tindakan'],['unknown','Belum tersedia'],['clear','Nihil']] as const
-function useSource<T>(enabled:boolean,key:string,load:(signal:AbortSignal)=>Promise<T>):Source<T>{
+class DashboardQualityComputationError extends Error {}
+function sourceFailure(error:unknown) {
+ if(error instanceof DashboardQualityComputationError)return 'Catatan terbaca, tetapi capaian belum berhasil dihitung.'
+ if(error instanceof ReadDeadlineError)return 'Pembacaan data melebihi batas waktu.'
+ const code=(error as {code?:string}|null)?.code
+ if(code==='57014')return 'Database belum menyelesaikan pembacaan. Coba lagi atau pilih satu unit.'
+ if(code==='42501'||code==='PGRST301'||code==='PGRST303')return 'Sesi atau izin baca perlu diperiksa.'
+ return 'Sumber belum dapat dibaca.'
+}
+function useSource<T>(enabled:boolean,key:string,load:(signal:AbortSignal)=>Promise<T>,deadline?:number):Source<T>{
  const [result,setResult]=useState<{key:string;source:Source<T>}|null>(null)
- useEffect(()=>{if(!enabled)return;const controller=new AbortController();void readWithDeadline(load,controller.signal).then(data=>{if(!controller.signal.aborted)setResult({key,source:{state:'ready',data}})}).catch(()=>{if(!controller.signal.aborted)setResult({key,source:{state:'error'}})});return()=>controller.abort()
+ useEffect(()=>{if(!enabled)return;const controller=new AbortController();void readWithDeadline(load,controller.signal,deadline).then(data=>{if(!controller.signal.aborted)setResult({key,source:{state:'ready',data}})}).catch(error=>{if(!controller.signal.aborted)setResult({key,source:{state:'error',errorMessage:sourceFailure(error)}})});return()=>controller.abort()
  // load closes over scope encoded by key.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[enabled,key])
+ },[enabled,key,deadline])
  return enabled&&result?.key===key?result.source:pending<T>(enabled)
 }
 function monthlyStatus(r:IndicatorResult,m:number){
@@ -57,13 +66,14 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  const key=JSON.stringify([userId,roomId,year,month,revision])
  const pic=useSource<PicMonth>(picAllowed,key,async signal=>{const r=await client.rpc('aureka_actionable_pic_month',{p_month:month,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parsePicMonth(r.data,month,roomId)})
  const quality=useSource<IndicatorResult[]>(qualityAllowed,key,async signal=>{
-  const dataset = await readIndicatorResultDataset(client,year,roomId,signal)
-  const rows = enteredQualityRows(dataset.rows)
-  const engine = rows.length >= AUREKA_WASM_MIN_ROWS
-    ? await loadAurekaEngine(new URL(`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/realcost-worker/`, window.location.origin))
-    : undefined
-  return calculateIndicatorResultsForProfiles(dataset.profiles,rows,year,true,engine?.summarize_indicator)
- })
+  const d=await readCachedIndicatorResultDataset(client,year,roomId,signal)
+  try {
+   return (await computeQualityInWorker({profiles:d.profiles,rows:d.rows,year,formal:false},signal)).operational
+  } catch(error) {
+   signal.throwIfAborted()
+   throw new DashboardQualityComputationError('Perhitungan capaian gagal.',{cause:error})
+  }
+ },90_000)
  const safety=useSource<SafetySnapshot>(safetyAllowed,key+':'+fmeaAllowed,async signal=>{const r=await client.rpc('aureka_actionable_safety',{p_year:year,p_room:roomId,p_include_fmea:fmeaAllowed}).abortSignal(signal);if(r.error)throw r.error;return parseSafetySnapshot(r.data,year)})
  const signals=useSource<OperationalSignals>(ready&&panels.includes('actions'),key,async signal=>{const r=await client.rpc('aureka_operational_signals',{p_year:year,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parseOperationalSignals(r.data,year,roomId)})
  const people=useMemo(()=>pic.data?summarizePic(pic.data.rows):null,[pic.data])
@@ -85,14 +95,14 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  const actions=actionItems.filter(a=>allowed(a.target.module,a.target.section)&&(a.target.section!=='pic-performance'||picActive))
  const actionView=dashboardActionView(actions,actionFilter)
  const activity=people?.people.filter(x=>x.last).sort((a,b)=>Date.parse(b.last!)-Date.parse(a.last!)).slice(0,5)||[]
- const card=(label:string,value:ReactNode,note:ReactNode,target:DashboardTarget,link:string,extra?:ReactNode)=><article className="adCard"><button className="adCardAction" type="button" onClick={()=>onOpen(target)}><span className="adLabel">{label}</span><strong className="adValue">{value}</strong><span className="adNote">{note}</span>{extra}<span className="adLink">{link}<span aria-hidden="true">→</span></span></button></article>
+ const card=(label:string,value:ReactNode,note:ReactNode,target:DashboardTarget,link:string,extra?:ReactNode)=><article className="adCard"><CorakInsang className="corakInsangKpi"/><button className="adCardAction" type="button" onClick={()=>onOpen(target)}><span className="adLabel">{label}</span><strong className="adValue">{value}</strong><span className="adNote">{note}</span>{extra}<span className="adLink">{link}<span aria-hidden="true">→</span></span></button></article>
  const rate=people&&people.total&&pic.data?.scope_complete?100*people.reported/people.total:null
  const namedSources=[{label:'Pelaporan PIC',source:pic},{label:'Capaian indikator',source:quality},{label:'Keselamatan pasien',source:safety},{label:'Antrean operasional',source:signals}].filter(x=>x.source.state!=='hidden')
  const sourceStates=namedSources.map(x=>x.source),complete=sourceStates.filter(s=>s.state==='ready').length
  const loadingCount=sourceStates.filter(s=>s.state==='loading').length,errorCount=sourceStates.filter(s=>s.state==='error').length
 
  return <section className="adDashboard" data-actionable-dashboard>
- <header className="adHead"><div className="adHeadline"><h1>Dashboard mutu &amp; keselamatan pasien</h1><p className="adScopeLine"><span>{roomName}</span><span>{monthLabel}</span><span>Tahun profil {year}</span></p></div><div className="adControls">{allowed('insights','')&&<button type="button" onClick={()=>onOpen({module:'insights',section:''})}>Analitik lengkap</button>}{onAskNara&&<button type="button" onClick={onAskNara}>NARA</button>}<button type="button" onClick={()=>setSetting(v=>!v)} aria-expanded={setting}>Atur dashboard</button><button type="button" className="adPrimaryAction" onClick={()=>setRevision(v=>v+1)}>Segarkan data</button></div></header>
+ <header className="adHead"><div className="adHeadline"><h1>Dashboard mutu &amp; keselamatan pasien</h1><p className="adScopeLine"><span>{roomName}</span><span>{monthLabel}</span><span>Tahun profil {year}</span></p></div><div className="adControls">{allowed('insights','')&&<button type="button" onClick={()=>onOpen({module:'insights',section:''})}>Analitik lengkap</button>}{onAskNara&&<button type="button" className="adNaraAction" onClick={onAskNara}>NARA</button>}<button type="button" onClick={()=>setSetting(v=>!v)} aria-expanded={setting}>Atur dashboard</button><button type="button" className="adPrimaryAction" onClick={()=>{invalidateIndicatorResultDatasetCache();setRevision(v=>v+1)}}>Segarkan data</button></div></header>
  {setting&&<section className="adPanel adSettings"><h2>Panel tambahan</h2><div>{options.map(([id,label])=><label key={id}><input type="checkbox" checked={panels.includes(id)} onChange={e=>savePanels(e.target.checked?[...panels,id]:panels.filter(x=>x!==id))}/>{label}</label>)}</div><button type="button" onClick={()=>savePanels(defaultPanels)}>Pulihkan default</button></section>}
  <section className="adOverview" style={!(picAllowed||qualityAllowed||safetyAllowed||fmeaAllowed)?{display:"none"}:undefined} hidden={!(picAllowed||qualityAllowed||safetyAllowed||fmeaAllowed)} aria-labelledby="ad-overview-heading"><div className="adSectionHeading"><h2 id="ad-overview-heading">Ringkasan kinerja</h2><span>{year}{qualityAllowed?' · Data tercatat':''}</span></div>
  <div className="adKpis">
@@ -104,13 +114,13 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  {qualityAllowed&&<small>Capaian internal dihitung otomatis dari semua catatan aktif dengan nilai yang dapat dihitung; bukan pengesahan formal.</small>}
  </section>
  <div className="adDeck">
- {panels.includes('actions')&&<section className="adPanel adActionPanel"><div className="adPanelHead"><div><h2>Perhatian manajemen</h2><p>Tindak lanjut · {year} · {roomName}</p></div></div>{actions.length>0&&<><div className="adActionFilters" role="group" aria-label="Filter antrean pekerjaan">{actionFilters.map(([id,label])=><button key={id} type="button" aria-pressed={actionFilter===id} onClick={()=>setActionFilter(id)}>{label} <b>{actionView.counts[id]}</b></button>)}</div><small>Jumlah pada filter adalah kategori pekerjaan, bukan jumlah kasus gabungan.</small></>}<div className="adList">{actionView.items.length?actionView.items.map(a=><button key={a.label} type="button" data-action-status={dashboardActionStatus(a.count)} onClick={()=>onOpen(a.target)}><span><strong>{a.label}</strong>{a.note&&<small>{a.note}</small>}</span><span className="adActionResult"><b className={a.count&&a.count>0?'adAttention':''} aria-label={a.count==null?'Belum dapat ditentukan':format(a.count)}>{a.count==null?'—':format(a.count)}</b><small>{a.count==null?'Belum tersedia':a.count>0?'Perlu tindakan':'Nihil'}</small></span><span aria-hidden="true">›</span></button>):<p className="adEmpty">{actions.length?'Tidak ada kategori pada filter ini.':'Tidak ada tujuan yang tersedia untuk akses ini.'}</p>}</div></section>}
+ {panels.includes('actions')&&<section className="adPanel adActionPanel"><div className="adPanelHead"><div><h2>Perhatian manajemen</h2><p>Tindak lanjut · {year} · {roomName}</p></div></div>{actions.length>0&&<><div className="adActionFilterScroll"><div className="adActionFilters" role="group" aria-label="Filter antrean pekerjaan">{actionFilters.map(([id,label])=><button key={id} type="button" aria-pressed={actionFilter===id} onClick={()=>setActionFilter(id)}>{label} <b>{actionView.counts[id]}</b></button>)}</div></div><small>Jumlah pada filter adalah kategori pekerjaan, bukan jumlah kasus gabungan.</small></>}<div className="adList">{actionView.items.length?actionView.items.map(a=><button key={a.label} type="button" data-action-status={dashboardActionStatus(a.count)} onClick={()=>onOpen(a.target)}><span><strong>{a.label}</strong>{a.note&&<small>{a.note}</small>}</span><span className="adActionResult"><b className={a.count&&a.count>0?'adAttention':''} aria-label={a.count==null?'Belum dapat ditentukan':format(a.count)}>{a.count==null?'—':format(a.count)}</b><small>{a.count==null?'Belum tersedia':a.count>0?'Perlu tindakan':'Nihil'}</small></span><span aria-hidden="true">›</span></button>):<p className="adEmpty">{actions.length?'Tidak ada kategori pada filter ini.':'Tidak ada tujuan yang tersedia untuk akses ini.'}</p>}</div></section>}
  {qualityAllowed&&panels.includes('trend')&&<section className="adPanel adTrendPanel"><div className="adPanelHead"><div><h2>Tren pemenuhan standar mutu</h2><p>Persentase dari seluruh profil indikator aktif · {year}</p></div><button type="button" onClick={()=>onOpen(qualityTarget())}>Hasil capaian →</button></div>{quality.state==='ready'&&monthly.some(x=>x.value!==null)?<Graph series={monthly} max={100} suffix="%" onPoint={i=>onOpen(qualityTarget('all',i+1))}/>:<div className="adEmpty">{quality.state==='ready'?'Belum ada hasil yang dapat dinilai untuk grafik ini.':statusText(quality)}</div>}<small>Bulan tanpa nilai ditampilkan sebagai celah; setiap indikator memakai targetnya sendiri.</small></section>}
  {picAllowed&&panels.includes('progress')&&<section className="adPanel"><div className="adPanelHead"><div><h2>Progres pelaporan PIC</h2><p>{monthLabel} · PIC unik</p></div><button type="button" onClick={()=>onOpen({module:'quality',section:'pic-performance'})}>Monitoring →</button></div>{people&&people.total&&pic.data?.scope_complete?<Graph series={progress} max={people.total}/>:<div className="adEmpty">{pic.state==='ready'?'Belum ada basis penugasan lengkap untuk grafik.':statusText(pic)}</div>}<small>Kurva berdasarkan tanggal input pertama logbook periode ini yang saat ini siap/tervalidasi; bukan waktu perubahan status.</small></section>}
 
  {picAllowed&&panels.includes('activity')&&<section className="adPanel"><div className="adPanelHead"><div><h2>Pelaporan PIC terbaru</h2><p>Logbook periode berjalan yang siap/tervalidasi</p></div><button type="button" onClick={()=>onOpen({module:'quality',section:'pic-performance',picFilter:'reported'})}>Lihat semua →</button></div><div className="adList">{activity.length?activity.map(a=><button type="button" key={a.id} onClick={()=>onOpen({module:'quality',section:'pic-performance',picFilter:'reported'})}><span><strong>{a.name}</strong><small>{a.rooms} · {format(a.records)} logbook</small></span><small>{time(a.last)}</small><span aria-hidden="true">›</span></button>):<div className="adEmpty">{pic.state==='ready'?'Belum ada aktivitas pelaporan yang memenuhi definisi.':statusText(pic)}</div>}</div></section>}
  </div>
- {errorCount>0&&<section className="adSourceStatus" aria-label="Ketersediaan data dashboard"><div className="adSourceSummary"><div><strong>Status sumber data</strong><p role="status">{complete} dari {sourceStates.length} sumber tersedia{loadingCount?' · '+loadingCount+' memuat':''}{errorCount?' · '+errorCount+' gagal dibaca':''}</p></div>{errorCount>0&&<button type="button" onClick={()=>setRevision(v=>v+1)}>Coba lagi</button>}</div><details><summary>Rincian sumber data</summary><ul>{namedSources.map(({label,source})=><li key={label}><span>{label}</span><strong data-state={source.state}>{source.state==='ready'?'Tersedia':source.state==='loading'?'Memuat…':'Gagal dibaca'}</strong></li>)}</ul></details></section>}
+ {errorCount>0&&<section className="adSourceStatus" aria-label="Ketersediaan data dashboard"><div className="adSourceSummary"><div><strong>Status sumber data</strong><p role="status">{complete} dari {sourceStates.length} sumber tersedia{loadingCount?' · '+loadingCount+' memuat':''}{errorCount?' · '+errorCount+' gagal dibaca':''}</p></div>{errorCount>0&&<button type="button" onClick={()=>{invalidateIndicatorResultDatasetCache();setRevision(v=>v+1)}}>Coba lagi</button>}</div><details><summary>Rincian sumber data</summary><ul>{namedSources.map(({label,source})=><li key={label}><span>{label}{source.errorMessage?<small> · {source.errorMessage}</small>:null}</span><strong data-state={source.state}>{source.state==='ready'?'Tersedia':source.state==='loading'?'Memuat…':'Gagal dibaca'}</strong></li>)}</ul></details></section>}
  <footer className="adFooter"><span role="status">{complete}/{sourceStates.length} sumber berhasil dibaca{sourceStates.some(x=>x.state==='error')?' · Sebagian sumber belum tersedia':''} · Data sesuai kewenangan</span><span>— = belum tersedia, bukan nol</span></footer>
  </section>
 }

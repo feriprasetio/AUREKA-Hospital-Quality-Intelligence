@@ -5,8 +5,10 @@ import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 
 import { useEffect, useMemo, useState } from 'react'
 import { readPagesWithLimit } from '@/lib/aureka/pagination'
-import { readIndicatorResultDataset } from '@/lib/aureka/quality-result-dataset'
+import { readCachedIndicatorResultDataset, invalidateIndicatorResultDatasetCache } from '@/lib/aureka/browser-indicator-result-cache'
 import { enteredQualityRows } from '@/lib/aureka/entered-quality-data'
+import { computeQualityInWorker } from '@/lib/aureka/browser-quality-computation'
+import type { QualityComputed } from '@/lib/aureka/quality-computation'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import AurekaModal from '@/components/ui/AurekaModal'
 import SpcChart from '@/components/quality/SpcChart'
@@ -28,7 +30,6 @@ import {
   aggregateClinicalPathwayRows,
   aggregatePathwayByMonth,
   calculateIndicatorResult,
-  calculateIndicatorResultsForProfiles,
   diagnoseIndicator,
   isResultStatusIncluded,
   indicatorProfileIssue,
@@ -242,6 +243,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   const [targetMonth,setTargetMonth]=useState(initialDashboardFocus?.month??0)
   const [clinicalTab, setClinicalTab] = useState<ClinicalTab>('clinical')
   const [indicatorData, setIndicatorData] = useState<IndicatorDataset>({ profiles: [], rows: [] })
+  const [computed,setComputed]=useState<QualityComputed>({operational:[],formal:[]})
   // Internal acceptance is independent of historic manual sign-off.
   const operationalRows=useMemo(()=>enteredQualityRows(indicatorData.rows),[indicatorData.rows])
   const rawValidatedCount=useMemo(()=>indicatorData.rows.filter(row=>String(row.status??'').toLowerCase()==='validated').length,[indicatorData.rows])
@@ -264,6 +266,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     setLoading(true)
     setError('')
     setIndicatorData({ profiles: [], rows: [] })
+    setComputed({operational:[],formal:[]})
     setIndicatorLoadedAt(null)
     setPathwayData([])
     setClinicalData([])
@@ -285,10 +288,12 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
         // Tanggal pelayanan bisa tersimpan di record_date, core_data.record_date, admission_at, atau
         // kolom tanggal di formulir. Semua sumber itu harus ikut terbaca untuk setiap unit; bila tidak,
         // catatan yang record_date-nya kosong gugur diam-diam saat satu unit dipilih.
-        const indicatorDataset = await readIndicatorResultDataset(sb,year,selectedRoom,controller.signal)
-        if (cancelled) return
+        const indicatorDataset = await readCachedIndicatorResultDataset(sb,year,selectedRoom,controller.signal)
+        const results=await computeQualityInWorker({profiles:indicatorDataset.profiles,rows:indicatorDataset.rows,year,formal:true},controller.signal)
+        if (cancelled || controller.signal.aborted) return
+        setComputed(results)
         setIndicatorData(indicatorDataset)
-        setIndicatorLoadedAt(new Date().toISOString())
+        setIndicatorLoadedAt(indicatorDataset.loadedAt)
       } else if (mode === 'pathway') {
         const start = String(year) + '-01-01'
         const end = String(year + 1) + '-01-01'
@@ -336,12 +341,8 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     return () => { cancelled = true; window.clearTimeout(timer); controller.abort() }
   }, [mode, roomId, year, canViewAllRooms, scope])
 
-  const officialIndicatorResults = useMemo(() => calculateIndicatorResultsForProfiles(
-    indicatorData.profiles, indicatorData.rows, year,
-  ), [indicatorData, year])
-  const indicatorResults = useMemo(() => calculateIndicatorResultsForProfiles(
-    indicatorData.profiles, operationalRows, year, true,
-  ), [operationalRows, indicatorData.profiles, year])
+  const officialIndicatorResults = computed.formal
+  const indicatorResults = computed.operational
   const assessedIndicators = indicatorResults.filter((result) => result.observations > 0 && result.targetMet != null)
   const roomNameOf = (id: number) => rooms.find((room) => Number(room.id) === id)?.name ?? 'Unit ' + id
   const compareGroups = useMemo(() => roomId == null ? groupComparable(indicatorResults, roomNameOf, includeReady) : [], [indicatorResults, roomId, rooms, includeReady]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -663,7 +664,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
         <label className="qraField"><span>Tahun</span><select value={year} onChange={(event) => setYear(Number(event.target.value))}>
           {YEARS.map((value) => <option key={value} value={value}>{value}</option>)}
         </select></label>
-        <button type="button" className="qraBtn" disabled={loading} onClick={() => setReload((value) => value + 1)}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>
+        <button type="button" className="qraBtn" disabled={loading} onClick={() => { invalidateIndicatorResultDatasetCache(); setReload((value) => value + 1) }}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>
         {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !internalInmHasData} onClick={exportInternalInm}>Ekspor INM internal (CSV)</button>}
         {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !inmHasData} onClick={exportInm} title={inmHasData ? 'Unduh capaian bulanan Indikator Nasional Mutu untuk dilaporkan ke Kemenkes' : 'Belum ada data INM tervalidasi tahun ' + year}>Ekspor INM formal (CSV)</button>}
       </div>}
