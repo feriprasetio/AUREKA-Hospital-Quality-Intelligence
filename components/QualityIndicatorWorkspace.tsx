@@ -1524,7 +1524,7 @@ const isStaffNameField=(field:string)=>/(dpjp|dokter|perawat|bidan|petugas|penan
          return <td key={field}>{showIdentity?raw:maskIdentity(field,raw)}</td>
         })}
         <td><span className="aqFilled">{count}/{isOutpatient?1:rowProfiles.length}</span></td>
-        <td><span className={`aqStatus ${String(p.status).toLowerCase().replaceAll(' ','-')}`}>{statusLabel(p.status)}</span></td>
+        <td><span className={`aqStatus ${String(p.status).toLowerCase().replaceAll(' ','-')}`}>{p.source==='database'&&p.recordId?'Data tercatat':statusLabel(p.status)}</span></td>
         <td><div className="aqRowActions">
          <button type="button" className="aqBtn" disabled={busy} onClick={event=>{event.stopPropagation();void openPatient(p)}}>Detail</button>
          {canArchive&&<button type="button" className="aqBtn aqDeleteBtn" disabled={busy} onClick={event=>{event.stopPropagation();setPendingArchive(p)}}>Arsipkan</button>}
