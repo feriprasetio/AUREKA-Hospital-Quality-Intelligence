@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next'
-import { Plus_Jakarta_Sans } from 'next/font/google'
+import { Plus_Jakarta_Sans, IBM_Plex_Mono } from 'next/font/google'
 import './aureka-global.css'
 /* Dashboard mutu & keselamatan pasien — sheet konsolidasi; sengaja diimpor terakhir agar menang kaskade atas aturan ad* legacy. */
 import './aureka-dashboard.css'
 import UpdateNotifier from '@/components/layout/UpdateNotifier'
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], display: 'swap', variable: '--font-aureka' })
+
+const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap', variable: '--font-aureka-mono' })
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || ''
 // Penanda versi build (ditulis ke <meta name="aureka-build">) untuk pemberitahuan versi baru.
@@ -42,7 +44,7 @@ const APPEARANCE_BOOTSTRAP = `(function(){try{
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" data-skin="arktik" data-mode="terang" data-aureka-material="acrylic" className={jakarta.variable} suppressHydrationWarning>
+    <html lang="id" data-skin="arktik" data-mode="terang" data-aureka-material="acrylic" className={jakarta.variable+' '+mono.variable} suppressHydrationWarning>
       <head>
         {/* Setelah deploy, halaman lama di cache bisa merujuk CSS/JS yang sudah dihapus → muat ulang sekali dengan versi terbaru. */}
         <script dangerouslySetInnerHTML={{ __html: '(function(){var K=\'aureka-stale-reload\';function fresh(){try{if(sessionStorage.getItem(K))return;sessionStorage.setItem(K,\'1\')}catch(e){}var u=new URL(location.href);u.searchParams.set(\'v\',Date.now().toString(36));location.replace(u.toString())}window.addEventListener(\'error\',function(e){var t=e.target;if(t&&(t.tagName===\'LINK\'||t.tagName===\'SCRIPT\')&&/\\/_next\\//.test(t.href||t.src||\'\'))fresh()},true);window.addEventListener(\'unhandledrejection\',function(e){var r=e.reason;if(r&&(/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Loading CSS chunk/i.test(String(r&&r.name)+\' \'+String(r&&r.message))))fresh()});window.addEventListener(\'load\',function(){var bad=[].some.call(document.querySelectorAll(\'link[rel=stylesheet][href*="/_next/"]\'),function(l){return !l.sheet});if(bad){fresh();return}try{sessionStorage.removeItem(K)}catch(e){}var u=new URL(location.href);if(u.searchParams.has(\'v\')){u.searchParams.delete(\'v\');history.replaceState(history.state,\'\',u.toString())}})})();' }} />
