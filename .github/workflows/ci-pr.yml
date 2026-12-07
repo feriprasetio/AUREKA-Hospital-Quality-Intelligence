@@ -40,7 +40,7 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           cargo test --locked --offline --manifest-path crates/aureka-engine/Cargo.toml --target-dir target
-          AUREKA_REQUIRE_WASM=1 node scripts/build-quality-worker.mjs
+          AUREKA_REQUIRE_WASM=1 npm run build:quality-worker
           node scripts/verify-aureka-wasm.mjs
 
       - name: Validate production Supabase build configuration
