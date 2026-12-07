@@ -827,7 +827,7 @@ try {
       await wait("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('Draf · belum dilaporkan')")
       assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adCard:last-child .adValue')?.textContent"),'0')
       const before=requests.filter(r=>r.resource==='aureka_actionable_pic_month').length
-      await evaluate("location.hash='#indikator-mutu/kinerja-pic'")
+      await evaluate("location.hash='#indikator-mutu/monitoring/kinerja-pic'")
       await wait("document.querySelector('[data-pic-transition]')")
       assert.equal(requests.filter(r=>r.resource==='aureka_actionable_pic_month').length,before)
       await evaluate("location.hash='#beranda'")
