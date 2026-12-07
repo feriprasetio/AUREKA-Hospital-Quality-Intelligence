@@ -1,13 +1,16 @@
 'use client'
 import AurekaModal from '@/components/ui/AurekaModal'
-import {useEffect,useState} from 'react'
-import {useAurekaMode,setAurekaMode} from '@/lib/ui/aureka-mode'
-import {APPEARANCE_EVENT,APPEARANCE_KEY,APPEARANCE_OPTIONS,DEFAULT_APPEARANCE,readAppearancePreferences,applyAppearancePreferences,parseAppearancePreferences,saveAppearancePreferences,type AppearancePreferences} from '@/lib/ui/appearance-preferences'
+import {useAurekaTheme,setAurekaTheme} from '@/lib/ui/aureka-mode'
+import {AUREKA_THEMES,type AurekaTheme} from '@/lib/ui/aureka-theme'
 import { DEFAULT_SPATIAL, SPATIAL_POSITIONS, SPATIAL_MODES, type SpatialMode, type SpatialPreferences, type SpatialPosition } from '@/lib/ui/spatial-navigation'
 
 const POSITIONS:Record<SpatialPosition,string>={left:'Kiri',top:'Atas',bottom:'Bawah',right:'Kanan'}
 const MODES:Record<SpatialMode,{label:string;hint:string}>={expanded:{label:'Lengkap',hint:'Ikon dan nama modul'},compact:{label:'Ringkas',hint:'Ikon saja, ruang kerja lebih luas'},hidden:{label:'Tersembunyi',hint:'Sembunyikan navigasi utama'}}
-const MATERIALS:Record<AppearancePreferences['material'],{label:string;hint:string}>={solid:{label:'Solid',hint:'Fokus data · paling ringan'},acrylic:{label:'Arctic Acrylic',hint:'Gradasi es dan akrilik seimbang'},aurora:{label:'Arctic Aurora',hint:'Gradasi lebih ekspresif'}}
+const MATERIALS:Record<AurekaTheme,{label:string;hint:string}>={porcelain:{label:'Porcelain',hint:'Terang netral'},'warm-silk':{label:'Warm Silk',hint:'Terang hangat'},'velvet-onyx':{label:'Velvet Onyx',hint:'Gelap'}}
+export function ThemeMaterialChoices(){
+ const theme=useAurekaTheme()
+ return <fieldset><legend>Tema material</legend><div className="aurekaThemeChoices" role="group" aria-label="Tema material">{AUREKA_THEMES.map(value=><button key={value} type="button" aria-pressed={theme===value} data-theme-option={value} onClick={()=>setAurekaTheme(value)}><span className="aurekaThemeSwatches" data-theme={value} aria-hidden="true"><i/><i/><i/><i/></span><strong>{MATERIALS[value].label}</strong><small>{MATERIALS[value].hint}</small></button>)}</div></fieldset>
+}
 function Preview({position,mode}:{position:SpatialPosition;mode:SpatialMode}){
  const side=position==='left'||position==='right',width=mode==='compact'?13:32
  const x=position==='right'?112-width:0,y=position==='bottom'?64-12:12
@@ -22,19 +25,8 @@ export type SpatialAppearanceControlsProps={spatial:SpatialPreferences;effective
 
 /** Shared controls: header and full settings use the same live shell state. */
 export function SpatialAppearanceControls({spatial,effectiveMode,onChange,previewEnabled,onTogglePreview}:SpatialAppearanceControlsProps){
- const uiMode=useAurekaMode()
- const [appearance,setAppearance]=useState<AppearancePreferences>(DEFAULT_APPEARANCE)
- useEffect(()=>{
-  const sync=()=>setAppearance(applyAppearancePreferences(readAppearancePreferences()))
-  const onStorage=(event:StorageEvent)=>{if(event.key===APPEARANCE_KEY||event.key===null)sync()}
-  const onAppearance=(event:Event)=>setAppearance(parseAppearancePreferences((event as CustomEvent).detail))
-  sync();window.addEventListener("storage",onStorage);window.addEventListener(APPEARANCE_EVENT,onAppearance)
-  return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener(APPEARANCE_EVENT,onAppearance)}
- },[])
- const chooseMaterial=(material:AppearancePreferences["material"])=>setAppearance(saveAppearancePreferences({...appearance,material}))
  return <div className="spatialSettingsPanel">
-   <fieldset><legend>Mode warna</legend><div className="arcticThemeModes" role="group" aria-label="Mode warna"><button type="button" aria-pressed={uiMode==="terang"} onClick={()=>setAurekaMode("terang")}>Terang</button><button type="button" aria-pressed={uiMode==="gelap"} onClick={()=>setAurekaMode("gelap")}>Gelap</button></div></fieldset>
-   <fieldset><legend>Material visual Arktik</legend><div className="spatialModeChoices arcticMaterialChoices">{APPEARANCE_OPTIONS.material.map(material=><button type="button" key={material} aria-pressed={appearance.material===material} onClick={()=>chooseMaterial(material)}><span className="arcticMaterialSample" data-material-option={material} aria-hidden="true"><i/><span><b/><b/><b/></span></span><strong>{MATERIALS[material].label}</strong><small>{MATERIALS[material].hint}</small></button>)}</div><small>Pilihan berlaku untuk kedua mode warna. Kontras tinggi mengutamakan keterbacaan; tabel dan formulir tetap terlindungi.</small></fieldset>
+   <ThemeMaterialChoices/>
    <fieldset><legend>Posisi navigasi</legend><div className="spatialPositionChoices">{SPATIAL_POSITIONS.map(position=><button type="button" key={position} aria-pressed={spatial.position===position} onClick={()=>onChange({...spatial,position})}><Preview position={position} mode="expanded"/><strong>{POSITIONS[position]}</strong></button>)}</div></fieldset>
    <fieldset><legend>Mode navigasi</legend><div className="spatialModeChoices">{SPATIAL_MODES.map(mode=><button type="button" key={mode} aria-pressed={spatial.mode===mode} onClick={()=>onChange({...spatial,mode})}><Preview position={spatial.position} mode={mode}/><strong>{MODES[mode].label}</strong><small>{MODES[mode].hint}</small></button>)}</div></fieldset>
    {spatial.mode!==effectiveMode&&<p role="status">Pada layar kecil, sidebar otomatis diringkas. Pilihan Lengkap tetap tersimpan.</p>}

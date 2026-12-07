@@ -35,4 +35,9 @@ const js = jsFiles.map(path => readFileSync(path, 'utf8')).join('\n')
 assert.ok(js.includes('aqImportChoicePrimary'), 'Import choice control not found in shipped JavaScript')
 assert.ok(js.includes('Workbook baku unit'), 'Workbook unit choice not found in shipped JavaScript')
 
+for (const theme of ['porcelain','warm-silk','velvet-onyx']) {
+  assert.ok(css.includes(theme), 'Missing exported theme palette: '+theme)
+  assert.ok(js.includes(theme), 'Missing shipped theme control: '+theme)
+}
+assert.ok(css.includes('tabular-nums'), 'Missing numeric alignment')
 console.log('Contrast export verified:', cssFiles.length, 'CSS assets and', jsFiles.length, 'JS assets')

@@ -144,3 +144,96 @@
   --aureka-color-information: #9accf2;
   --aureka-color-information-soft: #1e344c;
 }
+
+/* Approved material palettes; explicit root specificity protects canonical tokens. */
+:root, [data-theme="porcelain"],
+:root[data-skin="arktik"][data-theme="porcelain"][data-mode] {
+  --canvas-bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-subtle: #f1f4f8;
+  --border: #e2e8f0;
+  --text-primary: #0f1419;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --accent: #133c33;
+  --accent-soft: #e8f1ee;
+  --accent-contrast: #ffffff;
+  --brass: #b08d57;
+  --topbar-bg: #0f1917;
+  --topbar-surface: #172421;
+  --topbar-border: #243531;
+  --topbar-text: #f8fafc;
+  --topbar-muted: #a3b3af;
+  --status-ok: #0f766e;
+  --status-warn: #b91c1c;
+  --theme-accent-rgb: 19,60,51;
+  color-scheme: light;
+}
+
+[data-theme="warm-silk"],
+:root[data-skin="arktik"][data-theme="warm-silk"][data-mode] {
+  --canvas-bg: #faf9f6;
+  --surface: #ffffff;
+  --surface-subtle: #f4f2ed;
+  --border: #e6e2d8;
+  --text-primary: #1c1b18;
+  --text-secondary: #444038;
+  --text-muted: #57534a;
+  --accent: #23423a;
+  --accent-soft: #ebf0ee;
+  --accent-contrast: #ffffff;
+  --brass: #a68652;
+  --topbar-bg: #191816;
+  --topbar-surface: #24221f;
+  --topbar-border: #33302c;
+  --topbar-text: #faf9f6;
+  --topbar-muted: #a8a296;
+  --status-ok: #115e59;
+  --status-warn: #991b1b;
+  --theme-accent-rgb: 35,66,58;
+  color-scheme: light;
+}
+
+[data-theme="velvet-onyx"],
+:root[data-skin="arktik"][data-theme="velvet-onyx"][data-mode] {
+  --canvas-bg: #0b0c0e;
+  --surface: #131518;
+  --surface-subtle: #191c20;
+  --border: #22252b;
+  --text-primary: #f4f4f6;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent: #34d399;
+  --accent-soft: #152924;
+  --accent-contrast: #081210;
+  --brass: #c8a96e;
+  --topbar-bg: #08090b;
+  --topbar-surface: #111317;
+  --topbar-border: #1f2229;
+  --topbar-text: #f4f4f6;
+  --topbar-muted: #9ca3af;
+  --status-ok: #2dd4bf;
+  --status-warn: #fca5a5;
+  --theme-accent-rgb: 52,211,153;
+  color-scheme: dark;
+}
+:root[data-skin="arktik"][data-theme][data-mode] {
+  --theme-canvas-bg: var(--canvas-bg);
+  --theme-surface: var(--surface);
+  --theme-surface-subtle: var(--surface-subtle);
+  --theme-border: var(--border);
+  --theme-text-primary: var(--text-primary);
+  --theme-text-secondary: var(--text-secondary);
+  --theme-text-muted: var(--text-muted);
+  --theme-accent: var(--accent);
+  --theme-accent-soft: var(--accent-soft);
+  --theme-accent-contrast: var(--accent-contrast);
+  --theme-brass: var(--brass);
+  --theme-topbar-bg: var(--topbar-bg);
+  --theme-topbar-surface: var(--topbar-surface);
+  --theme-topbar-border: var(--topbar-border);
+  --theme-topbar-text: var(--topbar-text);
+  --theme-topbar-muted: var(--topbar-muted);
+  --theme-status-ok: var(--status-ok);
+  --theme-status-warn: var(--status-warn);
+}

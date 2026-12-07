@@ -312,10 +312,9 @@
 
 /* Public portal only: solid macOS/Health-inspired surfaces; internal Arktik is unchanged. */
 .aurekaPublic{
- --ap-bg:#F5F5F7;--ap-surface:#FFFFFF;--ap-line:#E5E5EA;--ap-soft:#F5F5F7;--ap-ink:#1D1D1F;--ap-muted:#6E6E73;--ap-accent:#0E5A4F;--ap-good:#0E5A4F;
+ --ap-bg:var(--theme-canvas-bg,#F5F5F7);--ap-surface:var(--theme-surface,#FFFFFF);--ap-line:var(--theme-border,#E5E5EA);--ap-soft:var(--theme-surface-subtle,#F5F5F7);--ap-ink:var(--theme-text-primary,#1D1D1F);--ap-muted:var(--theme-text-muted,#6E6E73);--ap-accent:var(--theme-accent,#0E5A4F);--ap-good:var(--theme-status-ok,#0E5A4F);
  min-height:100dvh;color:var(--ap-ink);background:var(--ap-bg);font-family:var(--font-aureka),system-ui,sans-serif;font-size:14px;line-height:1.55;overflow-x:clip
 }
-:root[data-mode="gelap"] .aurekaPublic{--ap-bg:#1C1C1E;--ap-surface:#2C2C2E;--ap-line:#48484A;--ap-soft:#38383A;--ap-ink:#F5F5F7;--ap-muted:#AEAEB2;--ap-accent:#8DD8C8;--ap-good:#8DD8C8}
 .aurekaPublic,.aurekaPublic *,.aurekaPublic *::before,.aurekaPublic *::after{box-sizing:border-box}
 .aurekaPublic a{color:inherit;text-decoration:none}
 .aurekaPublic button,.aurekaPublic input{font:inherit}
@@ -336,8 +335,8 @@
 .aurekaPublicNav a:hover{background:var(--ap-soft);color:var(--ap-ink)}
 .aurekaPublicHeaderActions{display:flex;align-items:center;gap:8px;flex:none}
 .aurekaPublicPrimary,.aurekaPublicSecondary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:11px 17px;border-radius:11px;font-size:13px;font-weight:750;text-align:center}
-.aurekaPublicPrimary{color:#fff!important;background:#0E5A4F;border:1px solid #0E5A4F}
-.aurekaPublicPrimary:hover{background:#0A473E}
+.aurekaPublicPrimary{color:var(--theme-accent-contrast,#fff)!important;background:var(--ap-accent);border:1px solid var(--ap-accent)}
+.aurekaPublicPrimary:hover{background:var(--ap-accent);filter:brightness(.94)}
 .aurekaPublicSecondary,.aurekaPublicTheme{background:var(--ap-surface);color:var(--ap-ink)!important;border:1px solid var(--ap-line)}
 .aurekaPublicSecondary:hover,.aurekaPublicTheme:hover{background:var(--ap-soft)}
 .aurekaPublicTheme{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:11px}
@@ -396,7 +395,7 @@
 .aurekaPublicBars{display:grid;gap:16px}
 .aurekaPublicBarRow>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:13px}
 .aurekaPublicBarTrack{height:8px;border-radius:8px;background:var(--ap-soft);margin-top:8px;overflow:hidden}
-.aurekaPublicBarTrack span{height:100%;display:block;background:#0E5A4F;border-radius:8px}
+.aurekaPublicBarTrack span{height:100%;display:block;background:var(--ap-accent);border-radius:8px}
 .aurekaPublicMuted,.aurekaPublicVerifyDisclaimer{color:var(--ap-muted);font-size:12px}
 .aurekaPublicVerifyForm{display:grid;gap:10px}
 .aurekaPublicVerifyForm input{width:100%;min-width:0;height:52px;border:1px solid var(--ap-muted);border-radius:10px;padding:12px 14px;background:var(--ap-bg);color:var(--ap-ink);font-size:16px}
