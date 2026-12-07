@@ -1,24 +1,24 @@
 /* Tanya AUREKA — panel asisten AI (kaca Arktik), dipasang di <body> lewat portal */
 .tanyaPanel {
-  --tn-ink: #0b2440; --tn-muted: #4a6580; --tn-glass: var(--bg-surface); --tn-edge: rgba(255, 255, 255, .9);
+  --tn-ink: #0b2440; --tn-muted: #4a6580; --tn-glass: rgba(255, 255, 255, .82); --tn-edge: rgba(255, 255, 255, .9);
   --tn-line: rgba(11, 70, 122, .12); --tn-navy: #0b467a; --tn-user: #0b467a; --tn-user-ink: #fff; --tn-bot: rgba(255, 255, 255, .9); --tn-chip: rgba(11, 70, 122, .07);
   position: fixed; z-index: 1200; right: 24px; bottom: 96px; width: min(400px, calc(100vw - 32px)); height: min(600px, calc(100vh - 128px)); transform-origin: bottom right;
   display: flex; flex-direction: column; border-radius: 26px; overflow: hidden;
-  background: var(--tn-glass);
-  border: 1px solid var(--tn-edge); box-shadow: none;
+  background: var(--tn-glass); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--tn-edge); box-shadow: 0 24px 60px rgba(11, 36, 64, .22);
   color: var(--tn-ink); font-size: 14px; animation: tanyaIn .18s ease-out;
 }
 html[data-mode="gelap"] .tanyaPanel {
-  --tn-ink: #e6eef8; --tn-muted: #9fb3c8; --tn-glass: var(--bg-surface); --tn-edge: rgba(255, 255, 255, .12);
+  --tn-ink: #e6eef8; --tn-muted: #9fb3c8; --tn-glass: rgba(14, 22, 38, .88); --tn-edge: rgba(255, 255, 255, .12);
   --tn-line: rgba(255, 255, 255, .1); --tn-navy: #7cb8f0; --tn-user: #2f6fae; --tn-user-ink: #fff; --tn-bot: rgba(255, 255, 255, .07); --tn-chip: rgba(255, 255, 255, .07);
-  box-shadow: none;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
 }
 @keyframes tanyaIn { from { opacity: 0; transform: translateY(12px) scale(.94); } to { opacity: 1; transform: none; } }
 .tanyaHead { display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px; border-bottom: 1px solid var(--tn-line); }
 .tanyaHead > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .tanyaHead strong { font-size: 15.5px; }
 .tanyaHead span:not(.tanyaMark) { font-size: 12px; color: var(--tn-muted); }
-.tanyaMark { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border-radius: 12px; color: #fff; font-size: 17px; background: #0b467a; }
+.tanyaMark { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border-radius: 12px; color: #fff; font-size: 17px; background: linear-gradient(135deg, #0b467a, #3b8fd6); }
 .tanyaGhost, .tanyaClose { border: 0; background: var(--tn-chip); color: var(--tn-ink); border-radius: 999px; cursor: pointer; font: inherit; }
 .tanyaGhost { padding: 6px 12px; font-size: 12.5px; font-weight: 600; }
 .tanyaClose { width: 44px; height: 44px; font-size: 20px; line-height: 1; }
@@ -52,14 +52,14 @@ html[data-mode="gelap"] .tanyaMsg.error { color: #ff9b9b; }
   position: fixed; z-index: 1201; right: 24px; bottom: 24px; height: 56px; min-width: 56px; padding: 0 20px 0 16px;
   display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 999px; cursor: pointer;
   color: #fff; font: inherit; font-size: 14px; font-weight: 700; letter-spacing: .01em;
-  background: #0b467a; box-shadow: none;
+  background: linear-gradient(135deg, #0b467a, #2f84cc); box-shadow: 0 12px 30px rgba(11, 70, 122, .38), inset 0 1px 0 rgba(255, 255, 255, .25);
   transition: transform .15s ease, box-shadow .15s ease;
 }
-.tanyaFab:hover { transform: translateY(-2px); box-shadow: none; }
+.tanyaFab:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(11, 70, 122, .45), inset 0 1px 0 rgba(255, 255, 255, .25); }
 .tanyaFab:focus-visible { outline: 3px solid rgba(47, 132, 204, .45); outline-offset: 3px; }
 .tanyaFab.on { padding: 0; width: 56px; }
 .tanyaFab svg { width: 22px; height: 22px; flex: 0 0 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-html[data-mode="gelap"] .tanyaFab { box-shadow: none; }
+html[data-mode="gelap"] .tanyaFab { box-shadow: 0 12px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .2); }
 @media (max-width: 640px) {
   .tanyaFab { right: 16px; bottom: 16px; width: 54px; height: 54px; min-width: 0; padding: 0; }
   .tanyaFabLabel { display: none; }
@@ -84,7 +84,7 @@ body:has(:is([aria-modal="true"], .akModalRoot, .rmModalBackdrop, .psModalBackdr
 body:has(.tanyaFab) .aurToast { bottom: 92px; }
 
 /* Embedded AI chat inside the unified communication hub */
-.tanyaPanelEmbedded{position:relative!important;z-index:auto!important;inset:auto!important;right:auto!important;bottom:auto!important;left:auto!important;top:auto!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;transform:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;animation:none!important}
+.tanyaPanelEmbedded{position:relative!important;z-index:auto!important;inset:auto!important;right:auto!important;bottom:auto!important;left:auto!important;top:auto!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;transform:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
 /* Gelembung pertanyaan selalu putih di atas biru, juga saat panel ditanam di dalam workspace (aturan teks modul menimpanya) */
 html body .tanyaPanel .tanyaMsg.user, html body .tanyaPanel .tanyaMsg.user :is(p, span, b, li) { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
 html body .tanyaPanel .tanyaMsg.model:not(.error) :is(p, li, h5, b, span) { color: var(--tn-ink) !important; -webkit-text-fill-color: var(--tn-ink) !important; }
@@ -120,7 +120,7 @@ html body .tanyaPanel .tanyaMsg.model .tanyaReminder :is(b, label, small) { -web
 
 
 /* NARA AI identity and assistant message avatar */
-.naraAvatar{display:inline-grid;place-items:center;flex:0 0 auto;overflow:hidden;border-radius:14px;box-shadow:none}
+.naraAvatar{display:inline-grid;place-items:center;flex:0 0 auto;overflow:hidden;border-radius:14px;box-shadow:0 4px 12px rgba(20,76,112,.16)}
 .naraAvatar svg{display:block;width:100%;height:100%}
 .tanyaPanelEmbedded .tanyaHead .naraAvatar{width:40px;height:40px;border-radius:13px}
 .tanyaPanelEmbedded .tanyaMsg.naraModelMsg{display:flex;align-items:flex-start;gap:9px}

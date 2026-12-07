@@ -236,7 +236,7 @@ html[data-theme] .workspaceRoot.workspaceDesk .qualityWorkspaceTabs > button {
   border-radius: 4px !important; font-size: 12px !important; background: transparent !important; color: #728574 !important;
 }
 html[data-theme] .workspaceRoot.workspaceDesk .qualityWorkspaceTabs > button.active {
-  background: #fff !important; color: #1b6047 !important; border-color: #dbe5db !important; box-shadow: none !important;
+  background: #fff !important; color: #1b6047 !important; border-color: #dbe5db !important; box-shadow: 0 1px 2px #25432c08 !important;
 }
 html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter {
   display: block !important; padding: 0 24px 28px !important; margin: 0 !important;
@@ -430,12 +430,12 @@ html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .workspaceTableViewpo
   html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpChoiceToggle input[type="checkbox"] { width: 16px !important; min-width: 16px !important; height: 16px !important; min-height: 16px !important; margin: 0 !important; padding: 0 !important; flex: 0 0 16px !important; }
   html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpChoiceDisabled { opacity: 1 !important; }
   html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpChoiceHint { margin: 4px 0 0 24px !important; font-size: 12px !important; }
-  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpCell.required { background: color-mix(in srgb, rgb(145 203 81) 25%, var(--bg-surface)) !important; }
-  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpCell.conditional { background: color-mix(in srgb, rgb(255 225 53) 28%, var(--bg-surface)) !important; }
-  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpCell.not_scheduled { background: var(--bg-surface) !important; }
-  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpBuilderScheduleCell.required { background: color-mix(in srgb, rgb(145 203 81) 30%, var(--bg-surface)) !important; }
-  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpBuilderScheduleCell.conditional { background: color-mix(in srgb, rgb(255 225 53) 34%, var(--bg-surface)) !important; }
-  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpBuilderScheduleCell.not_scheduled { background: var(--bg-surface) !important; }
+  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpCell.required { background: rgba(145, 203, 81, .25) !important; }
+  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpCell.conditional { background: rgba(255, 225, 53, .28) !important; }
+  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpCell.not_scheduled { background: rgba(255, 255, 255, .24) !important; }
+  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpBuilderScheduleCell.required { background: rgba(145, 203, 81, .3) !important; }
+  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpBuilderScheduleCell.conditional { background: rgba(255, 225, 53, .34) !important; }
+  html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpBuilderScheduleCell.not_scheduled { background: rgba(255, 255, 255, .26) !important; }
   html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpScoreGrid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; overflow: visible !important; }
   html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpScoreGrid .cpScore { display: grid !important; align-items: start !important; min-width: 0 !important; min-height: 0 !important; gap: 5px !important; padding: 12px !important; border: 1px solid var(--desk-line) !important; border-radius: 7px !important; background: #fff !important; }
   html[data-theme] .workspaceRoot.workspaceDesk .moduleEnter .cpScoreGrid .cpScore span { font-size: 12px !important; line-height: 1.5 !important; white-space: normal !important; }
@@ -523,10 +523,10 @@ body:has(.workspaceDesk) :is(.aqPortal,.psModalSheet,.rmModalSheet,.oppeModal,.s
 }
 body:has(.workspaceDesk) :is(.aqEditorDialog,.psModalSheet,.rmModalSheet,.oppeModal,.sdEditDialog,.acdDrawer) {
   border: 1px solid #dbe5d7 !important; border-radius: 12px !important; background: #fff !important;
-  box-shadow: none !important;
+  box-shadow: 0 24px 85px #19382330 !important;
 }
 body:has(.workspaceDesk) :is(.aqEditorBack,.psModalBackdrop,.rmModalBackdrop,.oppeModalBackdrop,.sdEditBackdrop) {
-  background: #17362866 !important;
+  background: #17362866 !important; backdrop-filter: blur(3px) !important;
 }
 body:has(.workspaceDesk) .aqPortal .aqEditorDialog { width: min(1080px, calc(100vw - 40px)) !important; }
 body:has(.workspaceDesk) .aqPortal .aqDHead { padding: 15px 20px !important; border-bottom: 1px solid #e3eadc !important; background: #f9fbf5 !important; }
@@ -542,13 +542,13 @@ body:has(.workspaceDesk) .aqPortal .aqIHead { background: #f4f8ee !important; }
 body:has(.workspaceDesk) .aqPortal :is(button,input,select,textarea):focus-visible { outline: 2px solid #7da773 !important; outline-offset: 2px !important; }
 html[data-theme] .workspaceRoot.workspaceDesk .aqBack:has(> .aqDrawer[class*="Import"]) {
   align-items: center !important; justify-content: center !important; padding: 24px !important;
-  background: #17362866 !important;
+  background: #17362866 !important; backdrop-filter: blur(3px) !important;
 }
 html[data-theme] .workspaceRoot.workspaceDesk .aqDrawer[class*="Import"] {
   display: flex !important; flex-direction: column !important; width: min(1120px, calc(100vw - 48px)) !important;
   min-height: 0 !important; max-height: calc(100dvh - 48px) !important; overflow: hidden !important;
   border: 1px solid #dbe5d7 !important; border-radius: 12px !important; background: #fff !important;
-  box-shadow: none !important;
+  box-shadow: 0 24px 85px #19382330 !important;
 }
 html[data-theme] .workspaceRoot.workspaceDesk .aqDrawer[class*="Import"] .aqDHead { flex: 0 0 auto; padding: 15px 19px !important; border-bottom: 1px solid #e1e8da; background: #f8faf4; }
 html[data-theme] .workspaceRoot.workspaceDesk .aqDrawer[class*="Import"] .aqDHead h4 { font-size: 18px !important; font-weight: 650 !important; }
@@ -585,7 +585,7 @@ html[data-theme] .workspaceRoot.workspaceDesk .aqDrawer[class*="Import"] .aqFoot
     position: fixed !important; inset: 0 auto 0 0 !important; z-index: 80 !important;
     width: min(284px, calc(100vw - 48px)) !important; min-width: 0 !important; max-width: calc(100vw - 48px) !important;
     padding: env(safe-area-inset-top) 12px calc(12px + env(safe-area-inset-bottom)) !important;
-    box-shadow: none !important;
+    box-shadow: 12px 0 50px #12301c24 !important;
   }
   html[data-theme] .workspaceRoot.workspaceDesk .sidebar.mobileOpen { transform: translateX(0) !important; visibility: visible !important; pointer-events: auto !important; }
   html[data-theme] .workspaceRoot.workspaceDesk .sidebar:not(.mobileOpen) { transform: translateX(-103%) !important; visibility: hidden !important; pointer-events: none !important; }

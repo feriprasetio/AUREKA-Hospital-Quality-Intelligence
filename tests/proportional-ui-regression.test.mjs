@@ -83,7 +83,8 @@ test('Super Admin quality results can aggregate every room without mixing reused
 
   assert.match(results, /if \(selectedRoom != null\) request = request\.eq\('room_id', selectedRoom\)/)
   assert.match(results, /selectedRoom == null && !canViewAllRooms/)
-  assert.match(results, /calculateIndicatorResultsForProfiles/)
+  assert.match(results, /computeQualityInWorker\(/)
+  assert.match(readFileSync(new URL('../lib/aureka/quality-computation.ts', import.meta.url), 'utf8'), /calculateIndicatorResultsForProfiles\(/)
   assert.match(results, /roomId == null && <th>Unit kerja<\/th>/)
   assert.match(engine, /byRoom\.get\(Number\(profile\.room_id\)\)/)
 })

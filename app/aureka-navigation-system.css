@@ -519,7 +519,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
     border-top: 1px solid var(--aureka-color-border-strong);
     border-radius: 18px 18px 0 0;
     background: var(--aureka-color-surface-raised);
-    box-shadow: none;
+    box-shadow: 0 -8px 30px rgba(8,20,36,.1);
     box-sizing: border-box;
   }
   html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] > .workspaceContent {

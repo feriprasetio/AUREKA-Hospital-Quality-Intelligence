@@ -1,5 +1,5 @@
 /* Shared workbook import preview controls and clinical source workspaces. */
-.qwpToolbar{position:sticky;top:0;left:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;box-sizing:border-box;width:100%;min-width:min(100%,510px);margin:0 0 8px;padding:9px 11px;border:1px solid var(--line,#e0e8e3);border-radius:10px;background:var(--surface,#fff);box-shadow:none;color:var(--ink,#263b30)}
+.qwpToolbar{position:sticky;top:0;left:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;box-sizing:border-box;width:100%;min-width:min(100%,510px);margin:0 0 8px;padding:9px 11px;border:1px solid var(--line,#e0e8e3);border-radius:10px;background:var(--surface,#fff);box-shadow:0 2px 9px rgba(20,40,30,.05);color:var(--ink,#263b30)}
 .qwpToolbarTitle{display:grid;gap:4px;min-width:0}.qwpToolbarTitle strong{font-size:13px;font-weight:800}.qwpToolbarTitle span{font-size:11px;color:var(--muted,#718079)}
 .qwpToolbarFilters{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap}
 .qwpToolbarFilters label{display:grid;gap:3px;color:var(--muted,#718079);font-size:11px}
@@ -35,7 +35,7 @@
 .qwiPreviewScroll table{width:100%;min-width:680px;border-collapse:separate;border-spacing:0;font-size:12px}
 .qwiPreviewScroll :is(th,td){padding:9px 10px;border-bottom:1px solid var(--line,#e2e8e3);text-align:left}
 .qwiPreviewScroll th{position:sticky;top:0;background:var(--surface-raised,#f6faf8);z-index:2;color:var(--muted,#677b70);font-size:11px}
-.qwiPreviewScroll td{color:var(--ink,#2b4438);font-family:var(--aureka-font-mono) !important;font-variant-numeric:tabular-nums}
+.qwiPreviewScroll td{color:var(--ink,#2b4438);font-variant-numeric:tabular-nums}
 
 
 /* Keep import instructions discoverable without competing with preview tables. */
@@ -135,7 +135,7 @@
   line-height:1.4;
   color:var(--muted,#67796e);
 }
-.aqIgdImport .ciIgdAuditStats strong {color:var(--ink,#293f34);font-size:18px;font-family:var(--aureka-font-mono) !important;font-variant-numeric:tabular-nums}
+.aqIgdImport .ciIgdAuditStats strong {color:var(--ink,#293f34);font-size:18px;font-variant-numeric:tabular-nums}
 .aqIgdImport .ciIgdAuditFilter {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;font-weight:750;color:var(--muted,#687a6e)}
 .aqIgdImport .ciIgdAuditFilter select,
 .aqIgdImport .ciIgdAuditTable select {min-width:0;max-width:100%;width:100%;min-height:36px;padding:7px 10px;border:1px solid var(--line,#dbe6df);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#293f34);font-size:12px}

@@ -172,10 +172,10 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
       .naraGroup{display:grid;gap:2px;min-width:0}.naraGroup>*{min-width:0}
       .naraGroup h3{margin:0 8px 4px!important;font-size:12px!important;line-height:1.3!important;font-weight:700!important;color:#6b7684}
       .naraItem{display:flex;align-items:center;min-width:0;max-width:100%;overflow:hidden;border-radius:11px;transition:background-color .15s ease}
-      .naraItem:hover{background:var(--bg-surface)}
-      .naraItem.on{background:#fff;box-shadow:none}
+      .naraItem:hover{background:rgba(255,255,255,.7)}
+      .naraItem.on{background:#fff;box-shadow:0 4px 12px rgba(15,35,60,.06)}
       .naraItemOpen{display:block;flex:1 1 0;width:0;min-width:0;min-height:44px;padding:0 6px 0 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;text-align:left;font:inherit;font-size:13px;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-      .naraItem.on .naraItemOpen{color:var(--text-primary);font-weight:700}
+      .naraItem.on .naraItemOpen{color:#1f2430;font-weight:700}
       .naraItemDel{width:44px;height:44px;min-width:44px;flex:0 0 44px;margin-right:4px;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:#94a3b8;font-size:16px;cursor:pointer;opacity:.85;transition:opacity .15s ease,background-color .15s ease,color .15s ease}
       .naraItem:hover .naraItemDel,.naraItem.on .naraItemDel,.naraItemDel:focus-visible{opacity:1}
       .naraItemDel:hover{background:#fdecea!important;color:#b42318}
@@ -189,13 +189,13 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
       .naraStageWrap :global(.tanyaPanelEmbedded .tanyaList){flex:1;min-height:0;max-height:none!important;overflow:auto}
       .naraStageWrap :global(.tanyaStaged){justify-content:center;align-items:center;gap:18px;padding:48px 24px 28px}
       .naraStageWrap :global(.tanyaStage){display:grid;justify-items:center;gap:10px;text-align:center}
-      .naraStageWrap :global(.tanyaStage h2){margin:6px 0 0!important;font-size:clamp(24px,2.6vw,34px)!important;line-height:1.15!important;font-weight:800!important;letter-spacing:-.03em;color:var(--text-primary);text-wrap:balance}
-      .naraStageWrap :global(.tanyaStage p){margin:0;max-width:56ch;font-size:15px;color:var(--text-secondary)}
-      .naraStageWrap :global(.tanyaStaged .tanyaComposer){width:min(740px,100%);padding:8px 10px;border-radius:13px;background:var(--aureka-header-control);border:1px solid var(--aureka-control-edge);box-shadow:none}
+      .naraStageWrap :global(.tanyaStage h2){margin:6px 0 0!important;font-size:clamp(24px,2.6vw,34px)!important;line-height:1.15!important;font-weight:800!important;letter-spacing:-.03em;color:#1f2430;text-wrap:balance}
+      .naraStageWrap :global(.tanyaStage p){margin:0;max-width:56ch;font-size:15px;color:#4b5565}
+      .naraStageWrap :global(.tanyaStaged .tanyaComposer){width:min(740px,100%);padding:8px 10px;border-radius:13px;background:var(--aureka-header-control);border:1px solid var(--aureka-control-edge);box-shadow:0 12px 32px rgba(15,35,60,.09)}
       .naraStageWrap :global(.tanyaStaged .tanyaComposer textarea){font-size:15px;border:0!important;background:transparent!important;padding:10px 4px!important;box-shadow:none!important}
       .naraStageWrap :global(.tanyaStaged .tanyaComposer){border-top:1px solid var(--aureka-control-edge)}
       .naraStageWrap :global(.tanyaStageChips){display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:780px}
-      .naraStageWrap :global(.tanyaStageChips button){display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #dfe7f0;background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--text-primary);cursor:pointer;transition:border-color .15s ease,transform .15s ease}
+      .naraStageWrap :global(.tanyaStageChips button){display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #dfe7f0;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#1f2430;cursor:pointer;transition:border-color .15s ease,transform .15s ease}
       .naraStageWrap :global(.tanyaStageChips button:hover){border-color:rgba(14,116,144,.45);transform:translateY(-1px)}
       .naraStageWrap :global(.naraStarterIco){width:16px;height:16px;fill:none;stroke:#0e7490;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
       .naraStageWrap :global(.tanyaStaged .tanyaNote){margin-top:4px;text-align:center}
@@ -209,17 +209,17 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
         .naraMobileBar{display:flex;justify-content:space-between;gap:8px;padding:10px 12px 0}
         .naraReviewWrap{padding:10px;border-radius:18px}
         .naraReviewWrap .naraMobileBar{display:flex}
-        .naraMobileBar button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #dfe7f0;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--text-primary)}
+        .naraMobileBar button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #dfe7f0;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#1f2430}
         .naraStageWrap :global(.tanyaStaged){padding:28px 16px 20px}
       }
       @media(prefers-reduced-motion:reduce){.naraNew,.naraItem,.naraItemDel{transition:none}}
       :global(html[data-mode="gelap"]) .naraWorkspace{color:#eef2f7}
       :global(html[data-mode="gelap"]) .naraHistory,:global(html[data-mode="gelap"]) .naraStageWrap{background:transparent;border-color:var(--aureka-canvas-divider);box-shadow:none}
       :global(html[data-mode="gelap"]) .naraNew{background:#eef2f7;color:#0f1218}
-      :global(html[data-mode="gelap"]) .naraReviewNav{background:var(--bg-surface);border-color:rgba(255,255,255,.12);color:#b9e5f4}
-      :global(html[data-mode="gelap"]) .naraReviewWrap{background:var(--bg-surface);border-color:rgba(255,255,255,.1);box-shadow:none}
-      :global(html[data-mode="gelap"]) .naraItem:hover{background:var(--bg-surface)}
-      :global(html[data-mode="gelap"]) .naraItem.on{background:var(--bg-surface);box-shadow:none}
+      :global(html[data-mode="gelap"]) .naraReviewNav{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#b9e5f4}
+      :global(html[data-mode="gelap"]) .naraReviewWrap{background:rgba(20,27,38,.72);border-color:rgba(255,255,255,.1);box-shadow:none}
+      :global(html[data-mode="gelap"]) .naraItem:hover{background:rgba(255,255,255,.05)}
+      :global(html[data-mode="gelap"]) .naraItem.on{background:rgba(255,255,255,.08);box-shadow:none}
       :global(html[data-mode="gelap"]) .naraItemOpen{color:#c3ccd8}:global(html[data-mode="gelap"]) .naraItem.on .naraItemOpen{color:#eef2f7}
       :global(html[data-mode="gelap"]) .naraStageWrap :global(.tanyaStage h2){color:#eef2f7}
       :global(html[data-mode="gelap"]) .naraStageWrap :global(.tanyaStage p){color:#aab6c6}

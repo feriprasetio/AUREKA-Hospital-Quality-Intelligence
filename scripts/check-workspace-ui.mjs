@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { callBrowserFunction } from './cdp-browser-call.mjs'
+import { wasCancelledInterception } from './cdp-interception-cancellation.mjs'
 
 const appUrl = process.env.AUREKA_UI_URL || 'http://localhost:3000/'
 const cdpUrl = process.env.AUREKA_CDP_URL || 'http://localhost:9222'
@@ -218,6 +219,9 @@ const handlePausedRequest = async ({ request, requestId }) => {
       }
       return await fulfill(requestId, (grants[body.p_permission] || []).includes(testRole))
     }
+    if (resource === 'aureka_indicator_result_read_page') {
+      return await fulfill(requestId, { code: 'PGRST202', message: 'RPC belum tersedia pada fixture' }, 404)
+    }
     if (resource === 'aureka_actionable_pic_month') {
       if (failDashboardPic) return await fulfill(requestId, { message: 'Synthetic PIC read failure' }, 503)
       const first = body.p_month + 'T08:00:00+07:00'
@@ -368,11 +372,15 @@ socket.addEventListener('message', event => {
   if (message.method !== 'Fetch.requestPaused' || stopping) return
   const { networkId, request } = message.params
   const operation = handlePausedRequest(message.params)
-    .catch(error => {
+    .catch(async error => {
       if (isCancelledInterception(error)) return
-      if (/Invalid InterceptionId/i.test(error.message) &&
-          (!isBackendRequest(new URL(request.url)) || cancelledNetworkRequests.has(networkId))) return
-      exceptions.push('Request interception: ' + error.message)
+      if (/Invalid InterceptionId/i.test(error.message)) {
+        if (!isBackendRequest(new URL(request.url))) return
+        // Chromium can reject fulfillment before emitting Network.loadingFailed.
+        // Suppress only an invalid interception with matching cancellation evidence.
+        if (await wasCancelledInterception(error, networkId, cancelledNetworkRequests)) return
+      }
+      exceptions.push('Request interception: ' + request.method + ' ' + new URL(request.url).pathname + ': ' + error.message)
     })
     .finally(() => interceptions.delete(operation))
   interceptions.add(operation)
@@ -476,7 +484,7 @@ const login = async (role, legacy = true) => {
   destination.searchParams.delete('nav')
   await send('Page.navigate', { url: destination.href })
   await wait("document.querySelector('button.aurekaPublicPrimary')")
-  await wait("document.documentElement.dataset.theme==='solid'", 'React hydration before clicking the login action')
+  await wait("document.documentElement.dataset.aurekaHydrated==='true'", 'React hydration before clicking the login action')
   await click('button.aurekaPublicPrimary')
   await wait("document.querySelector('#password')")
   await fill('#email', user.email)
@@ -552,24 +560,36 @@ try {
   await viewport(1366)
   await check('public feed shows recovery and only reports empty on success', async () => {
     await send('Page.navigate', { url: appUrl })
-    await wait("document.querySelector('.aurekaPublicPreview [role=alert]')")
-    assert.equal(await evaluate("document.body.textContent.includes('Belum ada dataset yang disetujui')"), false)
+    await wait("document.querySelector('.aurekaPublicPreview[role=alert]')")
+    assert.equal(await evaluate("document.body.textContent.includes('Belum ada data terpublikasi')"), false)
     await clickText('.aurekaPublicPreview button', 'Coba lagi')
-    await wait("document.body.textContent.includes('Belum ada dataset yang disetujui')")
+    await wait("document.body.textContent.includes('Belum ada data terpublikasi')")
   })
   await check('public INM catalog provides searchable and expandable accessible rows', async () => {
-    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===13")
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
+    await clickText('.aurekaPublicClusterFilters button','Pencegahan Infeksi')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===2")
     await fill('#public-inm-search','Kebersihan Tangan')
-    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===1")
-    assert.match(await evaluate("document.querySelector('.aurekaPublicCatalog tbody th').textContent"),/Kebersihan Tangan/i)
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===1")
+    await fill('#public-inm-search','')
+    await clickText('.aurekaPublicClusterFilters button','Semua')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
+    await fill('#public-inm-search','Kebersihan Tangan')
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===1")
+    assert.match(await evaluate("document.querySelector('.aurekaPublicCatalog li').textContent"),/Kebersihan Tangan/i)
     await click('.aurekaPublicDetailButton')
     await wait("document.querySelector('.aurekaPublicCatalogDetail')")
     assert.equal(await evaluate("document.querySelector('.aurekaPublicDetailButton').getAttribute('aria-expanded')"),'true')
     await fill('#public-inm-search','zzzz-no-indicator')
-    await wait("document.querySelector('.aurekaPublicCatalog tbody').textContent.includes('Tidak ada indikator sesuai pencarian')")
+    await wait("document.querySelector('.aurekaPublicCatalog').textContent.includes('Tidak ada indikator sesuai pencarian')")
     await fill('#public-inm-search','')
-    await wait("document.querySelectorAll('.aurekaPublicCatalog tbody th[scope=row]').length===13")
+    await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
     await viewport(390)
+    await wait("!document.querySelector('.aurekaPublicCatalogDetail')")
+    await click('.aurekaPublicDetailButton')
+    await wait("document.querySelector('dialog.aurekaPublicSheet[open]')")
+    await click('dialog.aurekaPublicSheet button')
+    await wait("!document.querySelector('dialog.aurekaPublicSheet')")
     assert.ok(await evaluate("document.querySelector('.aurekaPublicCatalog').getBoundingClientRect().right<=innerWidth+1"))
     await screenshot('arctic-public-inm-390')
     await viewport(1366)
@@ -578,9 +598,17 @@ try {
     await evaluate("localStorage.setItem('aureka-latihan', '1'); window.legacyTrainingReload = true")
     const before = publicReadAttempts
     await send('Page.reload')
-    await wait("!window.legacyTrainingReload && document.body?.textContent.includes('Belum ada dataset yang disetujui')")
+    await wait("!window.legacyTrainingReload && document.body?.textContent.includes('Belum ada data terpublikasi')")
     assert.ok(publicReadAttempts > before, 'Reload did not reach the backend mock')
     assert.equal(await evaluate("Boolean(document.querySelector('[role=alertdialog]'))"), false)
+  })
+  await check('certificate query deep link prefills the existing input and scrolls to verification', async () => {
+    const url=new URL(appUrl)
+    url.searchParams.set('kode','cert-synthetic-123')
+    await send('Page.navigate',{url:url.href})
+    await wait("document.querySelector('#public-cert-code')?.value==='CERT-SYNTHETIC-123'")
+    await wait("document.getElementById('trust')?.getBoundingClientRect().top < innerHeight")
+    assert.equal(await evaluate("Boolean(document.querySelector('.aurekaPublicVerifyForm'))"),true)
   })
   await check('public document verification can retry a temporary failure', async () => {
     await evaluate("location.hash = '#v/fixture'")
@@ -632,7 +660,7 @@ try {
   })
   await check('auth screens preserve navigation and clear password when switching flow',async()=>{
     await send('Page.navigate',{url:appUrl})
-    await wait("document.querySelector('button.aurekaPublicPrimary') && document.documentElement.dataset.theme==='solid'")
+    await wait("document.querySelector('button.aurekaPublicPrimary') && document.documentElement.dataset.aurekaHydrated==='true'")
     await click('button.aurekaPublicPrimary')
     await wait("document.querySelector('#password')")
     await viewport(320)
@@ -640,18 +668,41 @@ try {
     await wait("document.querySelector('.authArcticAlert[role=alert]')?.textContent.includes('Lengkapi username/email')")
     await fill('#email',user.email)
     await fill('#password','isolated-ui-test-only')
-    await clickText('.authArcticForgot','Lupa password?')
+    await clickText('.authArcticForgot','Lupa kata sandi?')
     await wait("document.querySelector('#forgotEmail')")
     await clickText('.authArcticBack','Kembali ke login')
     await wait("document.querySelector('#password')")
     assert.equal(await evaluate("document.querySelector('#password').value"),'')
     assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    assert.ok(await evaluate("Boolean(document.querySelector('.authArcticEntry .authArcticShellSingle')) && !document.querySelector('.authArcticArt')"),'Login must have the compact shell without decorative artwork')
+    assert.ok(await evaluate("document.querySelector('.authArcticEntryHome').getBoundingClientRect().top >= document.querySelector('.authArcticShellSingle').getBoundingClientRect().bottom"),'Home action must follow the form')
+    await click('.authArcticEntry .pwToggle')
+    assert.equal(await evaluate("document.querySelector('#password').type"),'text')
+    await click('.authArcticEntry .pwToggle')
+    assert.equal(await evaluate("document.querySelector('#password').type"),'password')
     await screenshot('auth-login-320')
+    await viewport(1366)
+    assert.ok(await evaluate("document.querySelector('.authArcticShellSingle').getBoundingClientRect().width <= 421"),'Desktop login must stay compact')
+    await screenshot('auth-login-1366')
+    const entryStyle = "(()=>{const q=s=>document.querySelector(s),cs=s=>getComputedStyle(q(s));return {width:q('.authArcticShellSingle').getBoundingClientRect().width,brand:q('.authArcticTopbar .brand').textContent,cardPadding:cs('.authArcticCard').padding,fieldRadius:cs('#password').borderRadius,buttonBackground:cs('.authArcticWide').backgroundColor,togglePosition:cs('.pwToggle').position}})()"
+    const loginStyle = await evaluate(entryStyle)
+    await viewport(320)
     await clickText('.authArcticSwitch button','Daftar akun unit')
     await wait("document.querySelector('#signupRoom')?.options.length>1")
     assert.ok(await evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    assert.ok(await evaluate("Boolean(document.querySelector('.authArcticEntry[data-auth-view=signup] .authArcticShellSingle')) && !document.querySelector('.authArcticArt')"),'Registration must use the same compact shell')
+    assert.ok(await evaluate("document.querySelector('.authArcticEntryHome').getBoundingClientRect().top >= document.querySelector('.authArcticShellSingle').getBoundingClientRect().bottom"),'Registration home action must follow the form')
+    await click('.authArcticEntry .pwToggle')
+    assert.equal(await evaluate("document.querySelector('#password').type"),'text')
+    await click('.authArcticEntry .pwToggle')
+    assert.equal(await evaluate("document.querySelector('#password').type"),'password')
     await screenshot('auth-signup-320')
     await viewport(1366)
+    assert.deepEqual(await evaluate(entryStyle),loginStyle,'Desktop login and registration must use the same visual styles')
+    await screenshot('auth-signup-1366')
+    await clickText('.authArcticSwitch button','Masuk di sini')
+    await wait("document.querySelector('.authArcticEntry[data-auth-view=login]')")
+    assert.equal(await evaluate("document.querySelector('#password').value"),'')
   })
   await login('ADMIN', false)
   await wait("document.querySelector('[data-actionable-dashboard]')")
@@ -741,9 +792,37 @@ try {
     await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
   })
   if (currentSmoke) {
+    await check('three adaptive themes in both appearances change canvas and header and survive reload',async()=>{
+      const cases=[
+        ['alkadrie','rgb(247, 250, 248)','rgb(255, 255, 255)','terang'],
+        ['alkadrie','rgb(11, 20, 16)','rgb(20, 32, 26)','gelap'],
+        ['minimalis','rgb(255, 255, 255)','rgb(255, 255, 255)','terang'],
+        ['minimalis','rgb(9, 9, 11)','rgb(20, 20, 22)','gelap'],
+        ['modern','rgb(243, 246, 251)','rgb(16, 34, 61)','terang'],
+        ['modern','rgb(10, 17, 32)','rgb(13, 24, 43)','gelap']
+      ]
+      for(const [theme,canvas,topbar,mode] of cases){
+        await click('#spatial-settings-trigger')
+        await click('[data-theme-option="'+theme+'"]')
+        await clickText('[aria-label="Mode tampilan"] button',mode==='gelap'?'Gelap':'Terang')
+        await wait(()=>call(function(theme,mode){return document.documentElement.dataset.theme===theme&&document.documentElement.dataset.mode===mode&&localStorage.getItem('aureka-theme')===theme},theme,mode))
+        await clickText('.spatialSettingsFooter button','Selesai')
+        const actual=await evaluate("({canvas:getComputedStyle(document.querySelector('.workspaceRoot')).backgroundColor,topbar:getComputedStyle(document.querySelector('.workspaceHeaderBar')).backgroundColor})")
+        assert.deepEqual(actual,{canvas,topbar})
+        await screenshot('theme-'+theme+'-'+mode)
+      }
+      await send('Page.reload')
+      await wait("document.querySelector('.workspaceHeaderBar') && document.documentElement.dataset.theme==='modern' && document.documentElement.dataset.mode==='gelap'")
+      assert.equal(await evaluate("localStorage.getItem('aureka-theme')"),'modern')
+      assert.equal(await evaluate("localStorage.getItem('aureka-mode-preference')"),'gelap')
+      await click('#spatial-settings-trigger')
+      await click('[data-theme-option="alkadrie"]')
+      await clickText('[aria-label="Mode tampilan"] button','Terang')
+      await clickText('.spatialSettingsFooter button','Selesai')
+    })
     await check('narrow phone header and short visible dialog remain usable in both themes', async () => {
       const originalMode=await evaluate('document.documentElement.dataset.mode')
-      const chooseTheme=async mode=>{await click('#spatial-settings-trigger');await clickText('.arcticThemeModes button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai');await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)}
+      const chooseTheme=async mode=>{await click('#spatial-settings-trigger');await clickText('[aria-label="Mode tampilan"] button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai');await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)}
       for(const mode of ['terang','gelap']){
         if(await evaluate('document.documentElement.dataset.mode')!==mode)await chooseTheme(mode)
         await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},mode),'Theme '+mode)

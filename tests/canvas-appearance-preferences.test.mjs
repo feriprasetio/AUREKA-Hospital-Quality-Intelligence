@@ -76,7 +76,7 @@ test('header has no density portal and workspace follows global density state', 
   assert.match(settings,/APPEARANCE_FIELDS/)
   assert.match(settings,/resetAppearancePreferences\(\)/)
   assert.match(settings,/saveAppearancePreferences/)
-  for(const key of ['textSize','surface','material','density','contrast','dividers','tableDensity','header','readingWidth','motion']) {
+  for(const key of ['textSize','surface','density','contrast','dividers','tableDensity','header','readingWidth','motion']) {
     assert.match(settings,new RegExp("key: '"+key+"'"))
   }
 })
@@ -124,15 +124,15 @@ test('Arctic materials migrate old preferences and reject arbitrary CSS',()=>{
  const layout=read('app/layout.tsx'),menu=read('components/navigation/SpatialNavigationSettings.tsx')
  assert.match(layout,/material:\['solid','acrylic','aurora'\]/)
  assert.match(layout,/material:'acrylic'/)
- assert.match(menu,/APPEARANCE_OPTIONS.material.map/)
- assert.match(menu,/saveAppearancePreferences/)
- assert.match(menu,/useAurekaMode/)
+ assert.match(menu,/AUREKA_THEMES.map/)
+ assert.match(menu,/setAurekaTheme/)
+ assert.match(menu,/useAurekaTheme/)
 })
 test('single static canvas exposes both palettes without changing geometry or clinical cells',()=>{
  const css=read('app/aureka-global.css'),tokens=read('app/aureka-canvas-preferences.css')
- assert.match(tokens,/--arctic-canvas-acrylic:var\(--arctic-material-base\)/)
- assert.match(tokens,/--arctic-canvas-aurora:var\(--arctic-material-base\)/)
- assert.match(tokens,/\[data-mode="gelap"\][\s\S]*--arctic-material-base: var\(--bg-canvas\)/)
+ assert.match(tokens,/--arctic-canvas-acrylic:radial-gradient/)
+ assert.match(tokens,/--arctic-canvas-aurora:radial-gradient/)
+ assert.match(tokens,/\[data-mode="gelap"\][\s\S]*--arctic-ice-rgb:43,90,143/)
  assert.match(tokens,/\[data-aureka-material="solid"\],[\s\S]*\[data-aureka-contrast="high"\]/)
  assert.match(css,/background:var\(--arctic-canvas-paint,var\(--spatial-canvas\)\)/)
  assert.match(css,/overflow:visible!important;background:transparent!important/)
@@ -140,5 +140,5 @@ test('single static canvas exposes both palettes without changing geometry or cl
  assert.match(css,/background:var\(--arctic-nav-paint,var\(--executive-nav\)\)/)
  assert.match(css,/table:not\(\[data-arctic-risk-table\]\):not\(\.arcticReportMetrics\)/)
  assert.match(css,/prefers-reduced-transparency:reduce/)
- assert.doesNotMatch(css,/backdrop-filter\s*:/)
+ assert.match(css,/\.arcticCategoryNav \{\s*-webkit-backdrop-filter:none!important;backdrop-filter:none!important/)
 })

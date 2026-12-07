@@ -229,13 +229,13 @@ export default function HomeClient(){
  const changeArcticDataPreview=(enabled:boolean)=>{const url=new URL(window.location.href);try{localStorage.setItem('aureka-data-first',enabled?'1':'0')}catch{}url.searchParams.delete('arctic');if(!enabled)clearContinuumSession();window.history.replaceState(window.history.state,'',url);setArcticPreview(enabled)}
  useEffect(()=>{
   if(typeof document==='undefined')return
-  document.documentElement.dataset.theme='solid'
+  document.documentElement.dataset.aurekaHydrated='true'
  },[])
  const uiMode=useAurekaMode()
  // Tinggi bar atas dipublikasikan sebagai --aur-header-h agar kepala tabel dapat menempel tepat di bawahnya (satu scroll halaman).
  useEffect(()=>{const root=document.documentElement;let raf=0;const check=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const main=document.querySelector('.workspaceMain') as HTMLElement|null;const y=Math.max(window.scrollY,document.scrollingElement?.scrollTop||0,main&&main.scrollHeight>main.clientHeight+4?main.scrollTop:0);if(y>4)root.setAttribute('data-ak-scrolled','');else root.removeAttribute('data-ak-scrolled')})};window.addEventListener('scroll',check,{capture:true,passive:true});check();return()=>{window.removeEventListener('scroll',check,{capture:true} as any);cancelAnimationFrame(raf);root.removeAttribute('data-ak-scrolled')}},[])
  useEffect(()=>{if(typeof ResizeObserver==='undefined')return;let ro:ResizeObserver|null=null;const attach=()=>{const el=document.querySelector('.workspaceHeaderBar');if(!el)return false;const set=()=>document.documentElement.style.setProperty('--aur-header-h',Math.round(el.getBoundingClientRect().height)+'px');set();ro=new ResizeObserver(set);ro.observe(el);return true};if(!attach()){const t=window.setInterval(()=>{if(attach())window.clearInterval(t)},800);return()=>{window.clearInterval(t);ro?.disconnect()}}return()=>ro?.disconnect()},[view])
- useEffect(()=>{if(typeof document==='undefined')return;document.documentElement.setAttribute('data-skin','arktik');document.documentElement.removeAttribute('data-dark');try{localStorage.removeItem('aureka-theme');localStorage.removeItem('aureka-dark')}catch{}},[])
+ useEffect(()=>{if(typeof document==='undefined')return;document.documentElement.setAttribute('data-skin','arktik');document.documentElement.removeAttribute('data-dark');try{localStorage.removeItem('aureka-dark')}catch{}},[])
  const [settingsTab,setSettingsTab]=useState<'security'|null>(null)
  const [patientsRegistryTab,setPatientsRegistryTab]=useState<'overview'|'directory'|'patterns'|'analysis'>('overview')
  const [patientPatternTab,setPatientPatternTab]=useState<'icd'|'los'|'readmisi'|'visite'|'pemulangan'|'case-mix'>('icd')
@@ -1078,23 +1078,14 @@ export default function HomeClient(){
  if(view==='login'||view==='signup'){
   const l=view==='login'
   const submit=(e:any)=>{e.preventDefault();l?login():signup()}
-  return <main className="authArctic">
+  return <main className="authArctic authArcticEntry" data-auth-view={view}>
    <header className="authArcticTopbar">
     <div className="brand">
      {logo()}
-     <div><b>AUREKA</b><small>Hospital Quality Intelligence</small></div>
-    </div>
-    <div className="authArcticTopbarActions">
-     <button type="button" className="authArcticBack" disabled={busy} onClick={()=>{setMessage('');setSignupDone(false);setView('public')}}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Kembali ke beranda
-     </button>
+     <div><b>AUREKA</b><small>RSUD Sultan Syarif Mohamad Alkadrie</small></div>
     </div>
    </header>
-   <div className="authArcticShell">
-    <figure className="authArcticArt">
-     <img src={`${BASE_PATH}/images/architecture-joel-filipe.jpg`} alt="" />
-     <figcaption>RSUD Sultan Syarif Mohamad Alkadrie</figcaption>
-    </figure>
+   <div className="authArcticShell authArcticShellSingle">
     <section className="authArcticCard">
      {!l&&signupDone?<div className="authArcticSuccess">
       <h1>Akun berhasil dibuat</h1>
@@ -1108,7 +1099,7 @@ export default function HomeClient(){
      </div>:<form className="authArcticForm" aria-busy={busy} onSubmit={submit} noValidate>
       <div className="authArcticFormIntro">
        <h1>{l?'Masuk ke AUREKA':'Daftar akun unit'}</h1>
-       {!l&&<p>Akun dapat digunakan setelah verifikasi email dan aktivasi oleh Komite PMKP.</p>}
+       <p>{l?'Gunakan username atau email terdaftar.':'Akun dapat digunakan setelah verifikasi email dan aktivasi oleh Komite PMKP.'}</p>
       </div>
       
       {!l&&<>
@@ -1137,20 +1128,20 @@ export default function HomeClient(){
       </div>
       <div className="field authArcticPasswordField">
        <div className="authArcticFieldLabelRow">
-        <label htmlFor="password">Password</label>
-        {l&&<button type="button" className="authArcticForgot" disabled={busy} onClick={()=>{setMessage('');setAuthInfo('');setPassword('');setShowPw(false);setResetSent(false);setAuthMode('forgot')}}>Lupa password?</button>}
+        <label htmlFor="password">Kata sandi</label>
+        {l&&<button type="button" className="authArcticForgot" disabled={busy} onClick={()=>{setMessage('');setAuthInfo('');setPassword('');setShowPw(false);setResetSent(false);setAuthMode('forgot')}}>Lupa kata sandi?</button>}
        </div>
        <div className="pwWrap">
-        <input disabled={busy} id="password" type={showPw?'text':'password'} autoComplete={l?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={l?'Masukkan password':'Minimal 12 karakter'}/>
-        <button type="button" className="pwToggle" disabled={busy} aria-pressed={showPw} onClick={()=>setShowPw(v=>!v)} aria-label={showPw?'Sembunyikan password':'Tampilkan password'}>{showPw?'Sembunyikan':'Tampilkan'}</button>
+        <input disabled={busy} id="password" type={showPw?'text':'password'} autoComplete={l?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={l?'Masukkan kata sandi':'Minimal 12 karakter'}/>
+        <button type="button" className="pwToggle" disabled={busy} aria-pressed={showPw} onClick={()=>setShowPw(v=>!v)} aria-label={showPw?'Sembunyikan kata sandi':'Tampilkan kata sandi'}>{showPw?'Sembunyikan':'Lihat'}</button>
        </div>
       </div>
-      {!l&&<small className="fieldHint">Gunakan 12–128 karakter. Jangan gunakan password akun lain.</small>}
+      {!l&&<small className="fieldHint">Gunakan 12–128 karakter. Jangan gunakan kata sandi akun lain.</small>}
       {authInfo&&<div className="authArcticAlert ok" role="status">{authInfo}</div>}
       {message&&<div className={/tersimpan|dikirim ulang/.test(message)?'authArcticAlert ok':'authArcticAlert'} role="alert">{message}</div>}
       {l&&needVerify&&<button type="button" className="authArcticResend" disabled={busy} onClick={resendVerify}>Kirim ulang email verifikasi</button>}
       <button type="submit" className="authArcticWide" disabled={busy}>
-       {busy&&<span className="authSpin" aria-hidden="true"/>}{busy?(l?'Memeriksa akun…':'Mengirim pendaftaran…'):l?'Masuk ke Workspace':'Kirim Pendaftaran'}
+       {busy&&<span className="authSpin" aria-hidden="true"/>}{busy?(l?'Memeriksa akun…':'Mengirim pendaftaran…'):l?'Masuk':'Daftar akun unit'}
       
       </button>
       <div className="authArcticSwitch">
@@ -1160,6 +1151,9 @@ export default function HomeClient(){
      </form>}
     </section>
    </div>
+   <button type="button" className="authArcticBack authArcticEntryHome" disabled={busy} onClick={()=>{setMessage('');setAuthInfo('');setNeedVerify('');setPassword('');setShowPw(false);setSignupDone(false);setView('public')}}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Kembali ke halaman utama
+   </button>
   </main>
  }
  const workspaceScopeControl=<div className="workspaceContext" title={(admin?(allRoomsScope?'Seluruh rumah sakit':activeWorkspaceRoom?.name||'Unit belum dipetakan'):manager?'Seluruh rumah sakit':room?.name||'Unit belum dipetakan')+' · '+currentContainer}>

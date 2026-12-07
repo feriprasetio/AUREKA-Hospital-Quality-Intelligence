@@ -400,6 +400,10 @@ function emptyMonthly(month: number): MonthlyIndicatorResult {
   return { month, numerator: 0, denominator: 0, rate: null, mean: null, targetAttainment: null, observations: 0, readyRecords: 0, validatedRecords: 0 }
 }
 
+/** Numeric backend may be supplied by a verified browser worker; server default stays JS. */
+export type ObservationSum = (values: readonly number[]) => number
+const sumObservations: ObservationSum = values => values.reduce((sum,value)=>sum+value,0)
+
 /** Calculate each unit's indicator profile only from records belonging to that unit.
  *  Required for hospital-wide dashboards: indicator codes are commonly reused across units.
  */
@@ -408,7 +412,15 @@ export function calculateIndicatorResultsForProfiles(
   rows: ResultRecord[],
   year: number,
   includeReady = false,
+  sum: ObservationSum = sumObservations,
 ): IndicatorResult[] {
+  // A row's service date is independent of its indicator profile. Keep the
+  // memo local to this synchronous calculation; no reuse across data revisions.
+  const dates = new WeakMap<ResultRecord, string | null>()
+  const dateFor = (row: ResultRecord): string | null => {
+    if (!dates.has(row)) dates.set(row, recordDate(row))
+    return dates.get(row) ?? null
+  }
   const byRoom = new Map<number, ResultRecord[]>()
   for (const row of rows) {
     if (row.room_id == null) continue
@@ -418,7 +430,7 @@ export function calculateIndicatorResultsForProfiles(
     else byRoom.set(roomId, [row])
   }
   return profiles.map(profile => calculateIndicatorResult(
-    profile, profile.room_id == null ? rows : byRoom.get(Number(profile.room_id)) ?? [], year, includeReady,
+    profile, profile.room_id == null ? rows : byRoom.get(Number(profile.room_id)) ?? [], year, includeReady, sum, dateFor,
   ))
 }
 
@@ -432,6 +444,8 @@ export function calculateIndicatorResult(
   rows: ResultRecord[],
   year: number,
   includeReady = false,
+  sum: ObservationSum = sumObservations,
+  dateFor: (row: ResultRecord) => string | null = recordDate,
 ): IndicatorResult {
   const kind = isOutpatientWaitingIndicator(profile.room_id, profile.code) ? 'ratio' : resolveMeasurementKind(profile)
   const continuous = !usesCategoricalResponseCapture(profile) && (kind === 'door' || kind === 'minutes' || kind === 'numeric')
@@ -454,7 +468,7 @@ export function calculateIndicatorResult(
   for (const row of profileIssue ? [] : rows) {
     const status = String(row.status ?? '').toLowerCase()
     if (status !== 'ready' && status !== 'validated') continue
-    const date = recordDate(row)
+    const date = dateFor(row)
     if (!date || Number(date.slice(0, 4)) !== year) continue
     const observation = extractObservation(profile, row, Number(date.slice(5, 7)))
     if (!observation) continue
@@ -481,7 +495,7 @@ export function calculateIndicatorResult(
   }
 
   const monthly = accumulators.map((bucket) => {
-    const mean = bucket.values.length ? bucket.values.reduce((sum, value) => sum + value, 0) / bucket.values.length : null
+    const mean = bucket.values.length ? sum(bucket.values) / bucket.values.length : null
     const targetAttainment = bucket.targetDenominator ? (bucket.targetMet / bucket.targetDenominator) * 100 : null
     const rate = continuous
       ? targetAttainment
@@ -505,7 +519,7 @@ export function calculateIndicatorResult(
   const targetCount = accumulators.reduce((sum, bucket) => sum + bucket.targetMet, 0)
   const targetDenominator = accumulators.reduce((sum, bucket) => sum + bucket.targetDenominator, 0)
   const annualMean = allObservations.length
-    ? allObservations.reduce((sum, value) => sum + value, 0) / allObservations.length
+    ? sum(allObservations) / allObservations.length
     : null
   const annualRate = continuous
     ? (targetDenominator ? (targetCount / targetDenominator) * 100 : null)

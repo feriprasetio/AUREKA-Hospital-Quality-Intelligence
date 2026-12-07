@@ -287,8 +287,8 @@ export default function AnnualProgramWorkspace({rooms,role,currentRoomId,screen,
       .annualTimelineRowMeta strong{display:block;font-size:12px}.annualTimelineRowMeta small{display:block;margin-top:3px;color:var(--muted,#718078);font-size:11px;line-height:1.45}
       .annualTimelineRowActions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
       .annualTimelineTrack{position:relative;min-width:610px;min-height:24px;align-items:stretch}
-      .annualTimelineMonthCell{grid-row:1;height:24px;border-left:1px solid var(--line,rgba(20,34,27,.09));background:color-mix(in srgb, rgb(80 110 90) 3%, var(--bg-surface))}
-      .annualTimelineBar{grid-row:1;z-index:1;align-self:center;height:13px;border-radius:20px;overflow:hidden;background:color-mix(in srgb, rgb(80 110 90) 18%, var(--bg-surface));position:relative;margin:0 2px}
+      .annualTimelineMonthCell{grid-row:1;height:24px;border-left:1px solid var(--line,rgba(20,34,27,.09));background:rgba(80,110,90,.025)}
+      .annualTimelineBar{grid-row:1;z-index:1;align-self:center;height:13px;border-radius:20px;overflow:hidden;background:rgba(80,110,90,.18);position:relative;margin:0 2px}
       .annualTimelineBar>span{display:block;height:100%;border-radius:20px;background:var(--accent,#26866a)}
       .annualTimelineBar.completed>span{background:#26866a}.annualTimelineBar.on_hold>span{background:#bb8a32}.annualTimelineBar.cancelled>span{background:#a94c45}
       .annualTimelineOutput{font-size:12px;color:var(--aureka-color-foreground-secondary);margin:5px 0 0}

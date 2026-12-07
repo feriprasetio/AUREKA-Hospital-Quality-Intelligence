@@ -10,27 +10,39 @@
  * button {color:...} rules, which break secondary and danger actions.
  */
 html[data-skin="arktik"] {
-  --aureka-action-bg: var(--brand-primary);
-  --aureka-action-hover: var(--brand-hover);
+  --aureka-action-bg: #0b467a;
+  --aureka-action-hover: #093d6b;
   --aureka-action-fg: #ffffff;
   --aureka-action-disabled-bg: #53677c;
   --aureka-action-disabled-fg: #ffffff;
-  --aureka-neutral-action-bg: var(--bg-surface);
-  --aureka-neutral-action-fg: var(--text-primary);
-  --aureka-neutral-action-edge: var(--border-strong);
-  --aureka-focus-contrast: var(--brand-primary);
+  --aureka-neutral-action-bg: #ffffff;
+  --aureka-neutral-action-fg: #0b2f52;
+  --aureka-neutral-action-edge: #bdcfe2;
+  --aureka-focus-contrast: #0b467a;
 }
 
 html[data-skin="arktik"][data-mode="gelap"] {
-  --aureka-action-bg: #92CFBF;
-  --aureka-action-hover: #B6E3D8;
-  --aureka-action-fg: #111918;
+  --aureka-action-bg: #4993d4;
+  --aureka-action-hover: #65a5de;
+  --aureka-action-fg: #0b1f33;
   --aureka-action-disabled-bg: #a2b8cc;
-  --aureka-action-disabled-fg: #111918;
-  --aureka-neutral-action-bg: var(--bg-surface);
-  --aureka-neutral-action-fg: var(--text-primary);
-  --aureka-neutral-action-edge: var(--border-strong);
+  --aureka-action-disabled-fg: #0b1f33;
+  --aureka-neutral-action-bg: #1b2a3c;
+  --aureka-neutral-action-fg: #edf4fd;
+  --aureka-neutral-action-edge: #627992;
   --aureka-focus-contrast: #fbbf46;
+}
+
+html[data-skin="arktik"][data-theme][data-mode] {
+  --aureka-action-bg:var(--theme-accent);
+  --aureka-action-hover:var(--theme-accent);
+  --aureka-action-fg:var(--theme-accent-contrast);
+  --aureka-action-disabled-bg:var(--theme-surface-subtle);
+  --aureka-action-disabled-fg:var(--theme-text-muted);
+  --aureka-neutral-action-bg:var(--theme-surface);
+  --aureka-neutral-action-fg:var(--theme-text-primary);
+  --aureka-neutral-action-edge:var(--theme-border);
+  --aureka-focus-contrast:var(--theme-accent);
 }
 
 /*
@@ -182,7 +194,7 @@ html[data-skin="arktik"]:not([data-mode="gelap"])
 :is(.akModalRoot, .aqPortal)
 :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) {
   background-color: #ffffff;
-  color: var(--text-primary);
+  color: #0b1f33;
   -webkit-text-fill-color: #0b1f33;
 }
 html[data-skin="arktik"][data-mode="gelap"]

@@ -20,8 +20,8 @@
 /* ===== 0. Token terbatas pada dashboard (tidak bocor ke modul lain) ===== */
 .adDashboard,
 .adPicMonitor {
-  --dash-blue: var(--aureka-color-primary, var(--brand-primary));
-  --dash-ink: var(--aureka-color-foreground, var(--text-primary));
+  --dash-blue: var(--aureka-color-primary, #16507a);
+  --dash-ink: var(--aureka-color-foreground, #0b1f33);
   --dash-muted: var(--aureka-canvas-muted, #496178);
   --dash-edge: var(--aureka-canvas-divider, rgba(38, 75, 106, .23));
   --dash-surface: var(--aureka-color-surface, #fff);
@@ -116,7 +116,7 @@ html[data-mode="gelap"] .adPicMonitor {
   font-weight: 700;
 }
 @media(hover:hover) and (pointer:fine) {
-  .adControls > button:hover { background: var(--aureka-header-hover, var(--brand-tint)); }
+  .adControls > button:hover { background: var(--aureka-header-hover, #e3eff8); }
   .adControls .adPrimaryAction:hover { background: var(--aureka-color-primary-hover, #0f2a44); }
 }
 
@@ -154,7 +154,7 @@ html[data-mode="gelap"] .adPicMonitor {
   border: 1px solid var(--dash-edge);
   border-radius: var(--dash-radius);
   background: var(--dash-surface);
-  box-shadow: none;
+  box-shadow: var(--dash-shadow);
   overflow: hidden;
 }
 .adCard:first-child { border-top: 3px solid var(--dash-blue); }
@@ -180,7 +180,6 @@ html[data-mode="gelap"] .adPicMonitor {
   font-weight: 800;
   letter-spacing: -.02em;
   line-height: 1.1;
-  font-family: var(--aureka-font-mono) !important;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -284,7 +283,7 @@ html[data-mode="gelap"] .adPicMonitor {
   border: 1px solid var(--dash-edge);
   border-radius: var(--dash-radius);
   background: var(--dash-surface);
-  box-shadow: none;
+  box-shadow: var(--dash-shadow);
 }
 .adPanel h2 {
   margin: 0;
@@ -316,7 +315,7 @@ html[data-mode="gelap"] .adPicMonitor {
   white-space: nowrap;
   cursor: pointer;
 }
-@media(hover:hover) and (pointer:fine) { .adPanelHead button:hover { background: var(--aureka-header-hover, var(--brand-tint)); } }
+@media(hover:hover) and (pointer:fine) { .adPanelHead button:hover { background: var(--aureka-header-hover, #e3eff8); } }
 .adPanel > small { margin-top: auto; padding-top: 2px; font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px); line-height: 1.5; color: var(--dash-muted); }
 
 /* ===== 7. Filter pil: jumlah menjadi lencana mandiri ===== */
@@ -341,17 +340,16 @@ html[data-mode="gelap"] .adPicMonitor {
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--dash-chip);
-  font-family: var(--aureka-font-mono) !important;
   font-variant-numeric: tabular-nums;
   font-weight: 750;
 }
 .adActionFilters button[aria-pressed="true"] {
   border-color: var(--dash-blue);
-  background: var(--aureka-color-primary-soft, var(--brand-tint));
+  background: var(--aureka-color-primary-soft, #e3eff8);
   color: var(--dash-blue);
 }
-.adActionFilters button[aria-pressed="true"] b { background: var(--bg-surface); }
-html[data-mode="gelap"] .adActionFilters button[aria-pressed="true"] b { background: var(--bg-surface); }
+.adActionFilters button[aria-pressed="true"] b { background: rgba(255, 255, 255, .55); }
+html[data-mode="gelap"] .adActionFilters button[aria-pressed="true"] b { background: rgba(255, 255, 255, .14); }
 
 /* ===== 8. Daftar baris: klaster kanan rapi dan tidak menempel tepi ===== */
 .adList { display: grid; min-width: 0; }
@@ -387,13 +385,13 @@ html[data-mode="gelap"] .adActionFilters button[aria-pressed="true"] b { backgro
   padding-inline-end: 6px;
   text-align: end;
 }
-.adActionResult b { font-size: calc(var(--aureka-canvas-body-size, 14px) + 2px); font-weight: 800; font-family: var(--aureka-font-mono) !important; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.adActionResult b { font-size: calc(var(--aureka-canvas-body-size, 14px) + 2px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .adActionResult small { font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px); color: var(--dash-muted); white-space: nowrap; }
 .adList > button > span:last-child { color: var(--dash-muted); font-size: 15px; line-height: 1; }
 .adActionPanel .adList > button[data-action-status="attention"] { border-inline-start-color: var(--aureka-color-danger, #dc2626); }
 .adActionPanel .adList > button[data-action-status="unknown"] { border-inline-start-color: var(--dash-edge); }
 .adAttention { color: var(--aureka-color-danger, #dc2626); }
-@media(hover:hover) and (pointer:fine) { .adList > button:hover { background: var(--aureka-header-hover, var(--brand-tint)); } }
+@media(hover:hover) and (pointer:fine) { .adList > button:hover { background: var(--aureka-header-hover, #e3eff8); } }
 
 /* ===== 9. Grafik dan keadaan kosong ===== */
 .adGraph { display: block; width: 100%; height: auto; max-height: 210px; min-width: 0; color: var(--dash-muted); }
@@ -435,7 +433,7 @@ html[data-mode="gelap"] .adActionFilters button[aria-pressed="true"] b { backgro
   font-size: var(--aureka-canvas-small-size, 12px);
 }
 .adGraphDetails dt, .adSourceStatus li > span { min-width: 0; overflow-wrap: anywhere; }
-.adGraphDetails dd, .adSourceStatus li > strong { margin: 0; text-align: end; min-width: 0; overflow-wrap: anywhere; font-family: var(--aureka-font-mono) !important; font-variant-numeric: tabular-nums; }
+.adGraphDetails dd, .adSourceStatus li > strong { margin: 0; text-align: end; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .adSourceStatus li > strong[data-state="error"] { color: var(--aureka-color-danger, #dc2626); }
 .adEmpty {
   display: grid;
@@ -566,7 +564,7 @@ html body .adTaskHome { display: none; }
     border: 1px solid var(--dash-edge);
     border-radius: 14px;
     background: var(--dash-surface);
-    box-shadow: none;
+    box-shadow: var(--dash-shadow);
     color: inherit;
     text-align: left;
     font: inherit;
@@ -615,7 +613,7 @@ html body .adTaskHome { display: none; }
   .adTaskGrid > button[data-task="risk"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l8%203v6c0%205-3.5%208-8%209-4.5-1-8-4-8-9V6z%27/%3E%3C/svg%3E"); background: #efe8f8; color: #6b4fa8; }
   .adTaskGrid > button[data-task="validate"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%2012l2%202%204-4M12%2021a9%209%200%201%200%200-18%209%209%200%200%200%200%2018z%27/%3E%3C/svg%3E"); background: #e1f2ea; color: #2b7a5f; }
   .adTaskGrid > button[data-task="plan"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%206h11M9%2012h11M9%2018h11M4%206h.01M4%2012h.01M4%2018h.01%27/%3E%3C/svg%3E"); background: #fdf1d9; color: #9a6510; }
-  html[data-mode="gelap"] .adTaskGrid > button .adTaskIcon { background: var(--bg-surface); filter: brightness(1.7) saturate(1.1); }
+  html[data-mode="gelap"] .adTaskGrid > button .adTaskIcon { background: rgba(255, 255, 255, .09); filter: brightness(1.7) saturate(1.1); }
 
   /* Kepala: kolom; basis flex judul di-nol-kan agar tidak menciptakan ruang kosong. */
   .adHead { flex-direction: column; align-items: stretch; gap: 12px; padding: 6px 0 14px; }
@@ -721,14 +719,14 @@ html body .adTaskHome { display: none; }
     background: var(--dash-surface) !important;
     border: 1px solid var(--dash-edge) !important;
     border-radius: var(--dash-radius) !important;
-    box-shadow: none !important;
+    box-shadow: var(--dash-shadow) !important;
     min-width: 0;
   }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel {
     padding: 14px 16px !important;
     background: var(--dash-surface) !important;
     border: 1px solid var(--dash-edge) !important;
-    box-shadow: none !important;
+    box-shadow: var(--dash-shadow) !important;
     border-radius: var(--dash-radius) !important;
   }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel > .adPanelHead {
@@ -739,7 +737,7 @@ html body .adTaskHome { display: none; }
     background: var(--dash-surface) !important;
     border: 1px solid var(--dash-edge) !important;
     border-top: 0 solid transparent !important;
-    box-shadow: none !important;
+    box-shadow: var(--dash-shadow) !important;
     border-radius: var(--dash-radius) !important;
     padding: 0 !important;
     overflow: hidden !important;
@@ -839,7 +837,7 @@ html body .adTaskHome { display: none; }
     background: var(--dash-surface) !important;
     border: 1px solid var(--dash-edge) !important;
     border-radius: var(--dash-radius) !important;
-    box-shadow: none !important;
+    box-shadow: var(--dash-shadow) !important;
     margin: 0 !important;
   }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adSourceStatus { padding: 12px 16px !important; }
@@ -907,7 +905,7 @@ html body .adTaskHome { display: none; }
     border: 1px solid var(--dash-edge) !important;
     border-radius: 14px !important;
     background: var(--dash-surface) !important;
-    box-shadow: none !important;
+    box-shadow: var(--dash-shadow) !important;
     gap: 2px !important;
   }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adTaskList { border: 1px solid var(--dash-edge) !important; border-radius: 14px !important; background: var(--dash-surface) !important; }

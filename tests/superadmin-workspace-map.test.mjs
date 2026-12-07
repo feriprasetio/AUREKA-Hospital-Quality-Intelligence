@@ -101,7 +101,7 @@ test('Superadmin logbook opens a privacy-safe index of every active room', () =>
 
 test('quality results always read every service-date source so single-unit views do not drop records', () => {
   const dataset = read('lib/aureka/quality-result-dataset.ts')
-  assert.match(results, /readIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
+  assert.match(results, /readCachedIndicatorResultDataset\(sb,year,selectedRoom,controller\.signal\)/)
   assert.match(results, /setIndicatorData\(indicatorDataset\)/)
   assert.match(dataset, /const indicatorRecordSelect = '[^']*core_record_date:core_data->>record_date,admission_at:core_data->>admission_at/)
   // Isi formulir dibaca terpisah hanya untuk catatan tanpa tanggal layanan atau indikator berbasis form.
@@ -118,7 +118,8 @@ test('quality results always read every service-date source so single-unit views
   assert.match(dataset, /if \(inmOnly\) request = request\.eq\('status','validated'\)\.in\('room_id', roomIds \?\? \[\]\)/)
   assert.ok(!results.includes('selectedRoom === 5 || selectedRoom === 11'))
   assert.ok(!read('lib/aureka/quality-result-dataset.ts').includes('selectedRoom === 5 || selectedRoom === 11'))
-  assert.ok(results.includes('calculateIndicatorResultsForProfiles'))
+  assert.ok(results.includes('computeQualityInWorker'))
+  assert.ok(read('lib/aureka/quality-computation.ts').includes('calculateIndicatorResultsForProfiles'))
 })
 
 test('patient records remain read-only and do not duplicate the indicator logbook input', () => {

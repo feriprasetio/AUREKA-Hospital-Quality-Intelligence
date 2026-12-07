@@ -13,10 +13,13 @@ test('patient care operational preview includes ready records by default, with e
 test('quality results always use entered rows, without a preview switch, and retain formal exports',()=>{
  const s=read('components/QualityResultsWorkspace.tsx')
  assert.match(s,/enteredQualityRows\(indicatorData\.rows\)/)
- assert.match(s,/indicatorData\.profiles, operationalRows, year, true/)
+ assert.match(s,/computeQualityInWorker\(\{profiles:indicatorDataset\.profiles,rows:indicatorDataset\.rows,year,formal:true\}/)
+ const compute=read('lib/aureka/quality-computation.ts')
+ assert.match(compute,/calculateIndicatorResultsForProfiles\(profiles,enteredQualityRows\(rows\),year,true,sum\)/)
  assert.doesNotMatch(s,/includeReadyPreference|setIncludeReady|Hitung juga laporan yang belum divalidasi/)
  assert.match(s,/buildInmRows\(officialIndicatorResults/)
- assert.match(s,/const officialIndicatorResults = useMemo\(\(\) => calculateIndicatorResultsForProfiles\(\s*indicatorData\.profiles, indicatorData\.rows, year,\s*\)/)
+ assert.match(compute,/calculateIndicatorResultsForProfiles\(profiles,rows,year,false,sum\)/)
+ assert.match(s,/const officialIndicatorResults = computed\.formal/)
 })
 
 test('record eligibility is independently available when the expensive exact preview fails',()=>{

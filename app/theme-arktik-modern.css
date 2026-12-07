@@ -65,7 +65,7 @@ html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter text
 html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter :is(input, select, textarea):focus {
   outline: none !important;
   border-color: #1d5f99 !important;
-  box-shadow: 0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary)) !important;
+  box-shadow: 0 0 0 4px var(--ak-focus) !important;
 }
 html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter :is(input, textarea)::placeholder { color: var(--ak-muted) !important; opacity: .7 !important; }
 html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter :is(input, select, textarea):disabled,
@@ -91,11 +91,11 @@ html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter butt
   background: var(--arktik-glass-strong) !important;
   background-image: none !important;
   border: 1px solid var(--arktik-edge) !important;
-  box-shadow: none !important;
+  box-shadow: 0 2px 8px rgba(20, 60, 110, 0.06) !important;
   transition: transform .1s ease, box-shadow .15s ease, background-color .15s ease;
 }
 html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter button:is([class*="Btn"], [class*="Button"], [class*="btn"]):not([class*="Icon"]):not([class*="Tab"]):hover:not(:disabled) {
-  box-shadow: none !important;
+  box-shadow: 0 6px 16px rgba(20, 60, 110, 0.12) !important;
 }
 html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter button:is([class*="Btn"], [class*="Button"], [class*="btn"]):not([class*="Icon"]):not([class*="Tab"]):active:not(:disabled) { transform: scale(.98); }
 html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter button:is([class*="Btn"], [class*="Button"], [class*="btn"]):is(.primary, [class*="Primary"], [class*="primary"]):not([class*="Icon"]) {
@@ -113,7 +113,7 @@ html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter butt
 }
 html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter button:focus-visible {
   outline: none !important;
-  box-shadow: 0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary)) !important;
+  box-shadow: 0 0 0 4px var(--ak-focus) !important;
 }
 
 /* ---------- Sub-tab di dalam modul: kapsul tersegmentasi ---------- */
@@ -214,7 +214,7 @@ html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter :is(
   color: inherit !important;
 }
 html[data-skin="arktik"]:root .workspaceRoot .workspaceContent .moduleEnter :is([class$="Tabs"], [class*="Tabs "], [class$="tabs"], [role="tablist"]) > button :is(.workspaceViewTabCount, [class*="Count"]) {
-  background: color-mix(in srgb, rgb(127 150 175) 18%, var(--bg-surface)) !important;
+  background: rgba(127, 150, 175, 0.18) !important;
   border-radius: 999px !important;
   padding: 1px 7px !important;
   font-size: 12.5px !important;

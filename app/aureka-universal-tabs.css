@@ -139,7 +139,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   border: 1px solid #d5e0e9 !important;
   border-radius: 10px !important;
   background: #ffffff !important;
-  box-shadow: none !important;
+  box-shadow: 0 12px 30px rgba(23,42,64,.16) !important;
 }
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRail .workspaceNavigationOverflowItem {
   display: block !important;
@@ -197,7 +197,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   border: 1px solid #b8d0e5 !important;
   border-radius: 9px !important;
   background: #dcebf8 !important;
-  box-shadow: none !important;
+  box-shadow: 0 2px 6px rgba(22,75,122,.08) !important;
   opacity: 0 !important;
   pointer-events: none !important;
   transition: left 180ms cubic-bezier(.2,.75,.25,1), width 180ms cubic-bezier(.2,.75,.25,1), height 180ms cubic-bezier(.2,.75,.25,1), opacity 120ms ease !important;
@@ -235,7 +235,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
 html[data-skin="arktik"][data-mode="gelap"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRail .workspaceNavigationRailItems.hasPill::before {
   border-color: #eef2f7 !important;
   background: #eef2f7 !important;
-  box-shadow: none !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.3) !important;
 }
 html[data-skin="arktik"][data-mode="gelap"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRail .workspaceNavigationRailItems.hasPill .workspaceNavigationRailItem.active {
   color: #0f1218 !important;
@@ -243,7 +243,7 @@ html[data-skin="arktik"][data-mode="gelap"] body .workspaceRoot.workspaceDesk[da
 html[data-skin="arktik"][data-mode="gelap"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRail .workspaceNavigationSubItems.hasPill::before {
   border-color: #4d7292 !important;
   background: #315573 !important;
-  box-shadow: none !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.2) !important;
 }
 html[data-skin="arktik"][data-mode="gelap"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRail .workspaceNavigationSubItems.hasPill .workspaceNavigationSubItem.active {
   color: #ffffff !important;

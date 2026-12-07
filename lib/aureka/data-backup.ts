@@ -1,6 +1,5 @@
 // Cadangan data AUREKA dalam satu workbook Excel untuk arsip/akreditasi.
 // Sengaja TANPA identitas pasien: isian formulir IKP (nama, No. RM, usia, kronologi) dan isi logbook per pasien tidak ikut.
-import ExcelJS from 'exceljs-hardened'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 
 type Row = Record<string, unknown>
@@ -62,6 +61,7 @@ export async function collectBackup(year: number, rooms: Array<{ id: number | st
 }
 
 export async function buildBackupXlsx(year: number, sheets: BackupSheet[], problems: string[], preparedBy: string): Promise<Uint8Array> {
+  const { default: ExcelJS } = await import('exceljs-hardened')
   const wb = new ExcelJS.Workbook()
   wb.creator = 'AUREKA Hospital Quality Intelligence'
   wb.created = new Date()

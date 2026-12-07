@@ -10,8 +10,8 @@ import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { readAllPages } from '@/lib/aureka/pagination'
 import { LiquidGlass, LiquidGlassButton } from '@/components/LiquidGlass'
-import {SpatialAppearanceControls,type SpatialAppearanceControlsProps} from '@/components/navigation/SpatialNavigationSettings'
-import { setAurekaMode, useAurekaMode } from '@/lib/ui/aureka-mode'
+import {SpatialAppearanceControls,ThemeMaterialChoices,type SpatialAppearanceControlsProps} from '@/components/navigation/SpatialNavigationSettings'
+import { setAurekaTheme, setAurekaAppearance } from '@/lib/ui/aureka-mode'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import AurekaModal from '@/components/ui/AurekaModal'
@@ -1043,20 +1043,11 @@ export default function GeneralSettings({
 
 
 function AppearancePanel({spatialAppearance}:{spatialAppearance?:SpatialAppearanceControlsProps}) {
-  const mode = useAurekaMode()
   return (
     <LiquidGlass className="stPanel">
       <h4>Preferensi Tampilan</h4>
-      {spatialAppearance?<section className="stSharedAppearance" aria-label="Tema dan navigasi"><div className="stAppearanceIntro"><div><h5>Tema dan navigasi</h5><p>Pengaturan yang sama dengan menu Tampilan di header. Perubahan langsung berlaku pada workspace.</p></div></div><SpatialAppearanceControls {...spatialAppearance}/></section>:<div className="stModeGrid" role="radiogroup" aria-label="Mode tampilan">
-        {([['terang', 'Terang'], ['gelap', 'Gelap']] as const).map(([value, label]) => (
-          <label key={value} className={'stMode ' + value + (mode === value ? ' on' : '')}>
-            <input type="radio" name="aureka-display-mode" value={value} checked={mode === value} onChange={() => setAurekaMode(value)} />
-            <span className="stModePreview" aria-hidden="true"><i /><i /><i /></span>
-            <b>{label}</b>
-          </label>
-        ))}
-      </div>}
-      <PreferenceExtras sharedMaterial={Boolean(spatialAppearance)} />
+      {spatialAppearance?<section className="stSharedAppearance" aria-label="Tema dan navigasi"><div className="stAppearanceIntro"><div><h5>Tema dan navigasi</h5><p>Pengaturan yang sama dengan menu Tampilan di header. Perubahan langsung berlaku pada workspace.</p></div></div><SpatialAppearanceControls {...spatialAppearance}/></section>:<ThemeMaterialChoices/>}
+      <PreferenceExtras />
       <div className="akHelpRow">
         <InstallAppButton />
       </div>
@@ -1074,10 +1065,6 @@ const APPEARANCE_FIELDS: {
   {
     key: 'textSize', title: 'Ukuran teks', detail: 'Skala tipografi konsisten pada form, tabel, navigasi, dan laporan.',
     options: [{value:'xs',label:'XS'},{value:'s',label:'S'},{value:'m',label:'M'},{value:'l',label:'L'}],
-  },
-  {
-    key: 'material', title: 'Material Arktik', detail: 'Acrylic adalah standar. Solid untuk fokus data; Aurora untuk gradasi yang lebih nyata. Tabel dan status klinis tetap terbaca.',
-    options: [{value:'solid',label:'Solid'},{value:'acrylic',label:'Arctic Acrylic'},{value:'aurora',label:'Arctic Aurora'}],
   },
   {
     key: 'surface', title: 'Permukaan konten', detail: 'Canvas langsung di atas latar AUREKA adalah standar baru. Samar menambah warna tipis tanpa kartu solid.',
@@ -1113,7 +1100,7 @@ const APPEARANCE_FIELDS: {
   },
 ]
 
-function PreferenceExtras({sharedMaterial=false}:{sharedMaterial?:boolean}={}) {
+function PreferenceExtras() {
   const [preferences, setPreferences] = useState<AppearancePreferences>({ ...DEFAULT_APPEARANCE })
   useEffect(() => {
     const sync = () => setPreferences(applyAppearancePreferences(readAppearancePreferences()))
@@ -1136,10 +1123,10 @@ function PreferenceExtras({sharedMaterial=false}:{sharedMaterial?:boolean}={}) {
     <section className="stPrefExtras" aria-label="Preferensi tampilan lanjutan">
       <div className="stAppearanceIntro">
         <div><h5>Kenyamanan membaca dan tampilan data</h5><p>Semua perubahan langsung berlaku pada halaman AUREKA di perangkat ini. File, data klinis, dan hak akses tidak berubah.</p></div>
-        <button type="button" className="stAppearanceReset" onClick={() => setPreferences(resetAppearancePreferences())}>Reset preferensi visual</button>
+        <button type="button" className="stAppearanceReset" onClick={() => {setPreferences(resetAppearancePreferences());setAurekaTheme('alkadrie');setAurekaAppearance('system')}}>Reset preferensi visual</button>
       </div>
       <div className="stAppearanceSettings">
-        {APPEARANCE_FIELDS.filter(field=>!sharedMaterial||field.key!=='material').map(field => (
+        {APPEARANCE_FIELDS.map(field => (
           <div className="stPrefRow" key={field.key} data-aureka-setting={field.key}>
             <div className="stAppearanceLabel"><b>{field.title}</b><small>{field.detail}</small></div>
             <div className="stAppearanceOptions" role="group" aria-label={field.title}>

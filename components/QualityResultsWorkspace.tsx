@@ -5,8 +5,10 @@ import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 
 import { useEffect, useMemo, useState } from 'react'
 import { readPagesWithLimit } from '@/lib/aureka/pagination'
-import { readIndicatorResultDataset } from '@/lib/aureka/quality-result-dataset'
+import { readCachedIndicatorResultDataset, invalidateIndicatorResultDatasetCache } from '@/lib/aureka/browser-indicator-result-cache'
 import { enteredQualityRows } from '@/lib/aureka/entered-quality-data'
+import { computeQualityInWorker } from '@/lib/aureka/browser-quality-computation'
+import type { QualityComputed } from '@/lib/aureka/quality-computation'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import AurekaModal from '@/components/ui/AurekaModal'
 import SpcChart from '@/components/quality/SpcChart'
@@ -28,7 +30,6 @@ import {
   aggregateClinicalPathwayRows,
   aggregatePathwayByMonth,
   calculateIndicatorResult,
-  calculateIndicatorResultsForProfiles,
   diagnoseIndicator,
   isResultStatusIncluded,
   indicatorProfileIssue,
@@ -242,6 +243,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   const [targetMonth,setTargetMonth]=useState(initialDashboardFocus?.month??0)
   const [clinicalTab, setClinicalTab] = useState<ClinicalTab>('clinical')
   const [indicatorData, setIndicatorData] = useState<IndicatorDataset>({ profiles: [], rows: [] })
+  const [computed,setComputed]=useState<QualityComputed>({operational:[],formal:[]})
   // Internal acceptance is independent of historic manual sign-off.
   const operationalRows=useMemo(()=>enteredQualityRows(indicatorData.rows),[indicatorData.rows])
   const rawValidatedCount=useMemo(()=>indicatorData.rows.filter(row=>String(row.status??'').toLowerCase()==='validated').length,[indicatorData.rows])
@@ -264,6 +266,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     setLoading(true)
     setError('')
     setIndicatorData({ profiles: [], rows: [] })
+    setComputed({operational:[],formal:[]})
     setIndicatorLoadedAt(null)
     setPathwayData([])
     setClinicalData([])
@@ -285,10 +288,12 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
         // Tanggal pelayanan bisa tersimpan di record_date, core_data.record_date, admission_at, atau
         // kolom tanggal di formulir. Semua sumber itu harus ikut terbaca untuk setiap unit; bila tidak,
         // catatan yang record_date-nya kosong gugur diam-diam saat satu unit dipilih.
-        const indicatorDataset = await readIndicatorResultDataset(sb,year,selectedRoom,controller.signal)
-        if (cancelled) return
+        const indicatorDataset = await readCachedIndicatorResultDataset(sb,year,selectedRoom,controller.signal)
+        const results=await computeQualityInWorker({profiles:indicatorDataset.profiles,rows:indicatorDataset.rows,year,formal:true},controller.signal)
+        if (cancelled || controller.signal.aborted) return
+        setComputed(results)
         setIndicatorData(indicatorDataset)
-        setIndicatorLoadedAt(new Date().toISOString())
+        setIndicatorLoadedAt(indicatorDataset.loadedAt)
       } else if (mode === 'pathway') {
         const start = String(year) + '-01-01'
         const end = String(year + 1) + '-01-01'
@@ -336,12 +341,8 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     return () => { cancelled = true; window.clearTimeout(timer); controller.abort() }
   }, [mode, roomId, year, canViewAllRooms, scope])
 
-  const officialIndicatorResults = useMemo(() => calculateIndicatorResultsForProfiles(
-    indicatorData.profiles, indicatorData.rows, year,
-  ), [indicatorData, year])
-  const indicatorResults = useMemo(() => calculateIndicatorResultsForProfiles(
-    indicatorData.profiles, operationalRows, year, true,
-  ), [operationalRows, indicatorData.profiles, year])
+  const officialIndicatorResults = computed.formal
+  const indicatorResults = computed.operational
   const assessedIndicators = indicatorResults.filter((result) => result.observations > 0 && result.targetMet != null)
   const roomNameOf = (id: number) => rooms.find((room) => Number(room.id) === id)?.name ?? 'Unit ' + id
   const compareGroups = useMemo(() => roomId == null ? groupComparable(indicatorResults, roomNameOf, includeReady) : [], [indicatorResults, roomId, rooms, includeReady]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -542,7 +543,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
 
   const pageCss = `
     .qra{display:grid;gap:14px;color:var(--ink)}
-    .qraHero,.qraPanel{background:var(--surface,#fff);border:1px solid var(--line);border-radius:18px;box-shadow:none}
+    .qraHero,.qraPanel{background:var(--surface,#fff);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 3px rgba(18,47,34,.045)}
     .qraHero{padding:18px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
     .qraEyebrow{font-size:12px;font-weight:900;letter-spacing:.1em;color:var(--accent2)}
     .qraHero h2{font-size:24px;letter-spacing:-.045em;margin:5px 0}
@@ -580,7 +581,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     .qraEmptyIcon{font-size:24px;color:#9aa9a0}.qraDim{opacity:.48}.qraEmpty strong{font-size:12px;color:var(--ink);margin-top:8px}.qraEmpty p{max-width:520px;margin:5px 0 0;font-size:12px;line-height:1.55}
     .qraBars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;padding:15px}
     .qraBarsItem{display:grid;gap:5px;text-align:center;min-width:0}.qraBarsTrack{height:112px;border-radius:8px;background:#eef2ef;display:flex;align-items:flex-end;overflow:hidden}
-    .qraBarsTrack span{display:block;width:100%;border-radius:7px 7px 0 0;background:#54a783;min-height:0}
+    .qraBarsTrack span{display:block;width:100%;border-radius:7px 7px 0 0;background:linear-gradient(180deg,#54a783,#197653);min-height:0}
     .qraBarsItem b{font-size:12px}.qraBarsItem small{font-size:12px;color:var(--muted)}
     .qraLegend{display:flex;gap:12px;flex-wrap:wrap;padding:0 15px 12px;color:var(--muted);font-size:12px}
     .qraLegend span{display:inline-flex;align-items:center;gap:5px}.qraDot{width:9px;height:9px;border-radius:3px;background:#197653}
@@ -590,7 +591,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     .qraContent{padding:14px}
     .qraBarRow{display:grid;gap:4px;padding:9px 0;border-bottom:1px solid var(--line)}.qraBarRow:last-child{border-bottom:0}
     .qraBarLabel{display:flex;justify-content:space-between;gap:8px;font-size:12px}.qraBarLabel strong{font-size:12px}
-    .qraBarTrack{height:8px;background:#eef2ef;border-radius:99px;overflow:hidden}.qraBarTrack span{display:block;height:100%;background:#76b995;border-radius:99px}
+    .qraBarTrack{height:8px;background:#eef2ef;border-radius:99px;overflow:hidden}.qraBarTrack span{display:block;height:100%;background:linear-gradient(90deg,#76b995,#176b4d);border-radius:99px}
     .qraDistribution{display:grid;gap:7px;padding:12px 14px}
     .qraDistributionItem{display:grid;grid-template-columns:18px minmax(0,1fr) 28px;gap:7px;align-items:center;font-size:12px}
     .qraDistributionItem>div{height:9px;background:#eff2f0;border-radius:99px;overflow:hidden}.qraDistributionItem i{display:block;height:100%;background:#4c9a76;border-radius:99px}
@@ -612,7 +613,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
 
     /* Compact, balanced presentation shared with the Audit Logbook workspace */
     .qra{gap:10px}
-    .qraHero{padding:14px 16px;border-radius:13px;box-shadow:none}
+    .qraHero{padding:14px 16px;border-radius:13px;box-shadow:0 1px 2px rgba(18,47,34,.035)}
     .qraHero h2{font-size:21px;margin:4px 0}
     .qraHero p{font-size:12px;line-height:1.5}
     .qraActions{gap:7px}
@@ -622,7 +623,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
     .qraKpi{padding:11px 12px;border-radius:12px}
     .qraKpi strong{font-size:20px;margin:4px 0 2px}
     .qraKpi small{font-size:12px;line-height:1.4}
-    .qraPanel{border-radius:13px;box-shadow:none}
+    .qraPanel{border-radius:13px;box-shadow:0 1px 2px rgba(18,47,34,.035)}
     .qraPanelHead{padding:11px 13px}
     .qraPanelHead h3{font-size:13px}
     .qraTableWrap{max-width:100%;overflow:auto}
@@ -663,7 +664,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
         <label className="qraField"><span>Tahun</span><select value={year} onChange={(event) => setYear(Number(event.target.value))}>
           {YEARS.map((value) => <option key={value} value={value}>{value}</option>)}
         </select></label>
-        <button type="button" className="qraBtn" disabled={loading} onClick={() => setReload((value) => value + 1)}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>
+        <button type="button" className="qraBtn" disabled={loading} onClick={() => { invalidateIndicatorResultDatasetCache(); setReload((value) => value + 1) }}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>
         {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !internalInmHasData} onClick={exportInternalInm}>Ekspor INM internal (CSV)</button>}
         {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !inmHasData} onClick={exportInm} title={inmHasData ? 'Unduh capaian bulanan Indikator Nasional Mutu untuk dilaporkan ke Kemenkes' : 'Belum ada data INM tervalidasi tahun ' + year}>Ekspor INM formal (CSV)</button>}
       </div>}

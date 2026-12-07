@@ -12,7 +12,7 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: var(--ak-gutter-top) max(12px, env(safe-area-inset-right)) var(--ak-gutter-bottom) max(12px, env(safe-area-inset-left));
-  background: rgba(17,25,24,.52);
+  background: rgba(8, 20, 36, .52);
 }
 .akModal {
   --ak-inset: clamp(14px, 3vw, 24px);
@@ -25,8 +25,8 @@
   background: var(--aureka-dialog-surface);
   color: var(--aureka-color-foreground);
   border: 1px solid var(--aureka-dialog-edge);
-  border-radius: 10px;
-  box-shadow: none;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(8, 20, 36, .24);
   overflow: hidden;
   outline: none;
   font-family: var(--aureka-font-sans);
@@ -111,7 +111,7 @@ html[data-mode="gelap"] .akModal { color-scheme: dark; }
 
 @media (max-width: 640px) {
   .akModalRoot { --ak-gutter-bottom: 0px; place-items: end stretch; }
-  .akModal, .akModal-md, .akModal-xl { width: 100%; border-radius: 10px 10px 0 0; }
+  .akModal, .akModal-md, .akModal-xl { width: 100%; border-radius: 14px 14px 0 0; }
   .akModalHead { padding-block: 12px; }
   .akModalBody:last-child, .akModalFoot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .akModalFoot > .akBtn { flex: 1 1 120px; }

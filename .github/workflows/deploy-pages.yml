@@ -104,12 +104,29 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.AUREKA_PRODUCTION_SUPABASE_PUBLISHABLE_KEY || secrets.AUREKA_PRODUCTION_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_6NWrr2xGApSApIjQ0irtvA_U05ZQlFX' }}
         run: node scripts/check-username-gateway.mjs
 
+      - name: Prepare optional Rust Wasm target
+        run: |
+          if command -v cargo >/dev/null && command -v rustup >/dev/null; then
+            rustup target add wasm32-unknown-unknown || echo "::warning::Rust Wasm target unavailable; build will use deterministic JS if the target is absent."
+          else
+            echo "Rust toolchain unavailable; deterministic JS remains supported."
+          fi
+
       - name: Build AUREKA directly for the public project root
         env:
           AUREKA_BASE_PATH: /AUREKA-Hospital-Quality-Intelligence
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.AUREKA_PRODUCTION_SUPABASE_URL || secrets.AUREKA_PRODUCTION_SUPABASE_URL || 'https://ktukmjscopggkzrkgnzp.supabase.co' }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.AUREKA_PRODUCTION_SUPABASE_PUBLISHABLE_KEY || secrets.AUREKA_PRODUCTION_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_6NWrr2xGApSApIjQ0irtvA_U05ZQlFX' }}
         run: npm run build
+
+      - name: Verify deployed numeric kernel when present
+        run: |
+          if [ -f out/quality-worker/aureka_engine.wasm ]; then
+            node scripts/verify-aureka-wasm.mjs
+            cmp public/quality-worker/aureka_engine.wasm out/quality-worker/aureka_engine.wasm
+          else
+            echo "Production artifact uses deterministic JavaScript worker."
+          fi
 
       - name: Verify removed system-explanatory copy stays out of the public UI
         run: |

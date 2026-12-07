@@ -237,9 +237,9 @@ export default function NaraIcd10ReviewWorkspace({ sb, onBack }: { sb: SupabaseC
       @media(max-width:760px){.naraIcdHeader{display:grid}.naraIcdActions{justify-content:flex-start}.naraIcdFields{grid-template-columns:1fr}.naraIcdStats strong{font-size:19px}.naraIcdStats span{font-size:10px}.naraIcdTerm{align-items:flex-start;flex-direction:column}}
       :global(html[data-mode="gelap"]) .naraIcdReview{color:#eef2f7}
       :global(html[data-mode="gelap"]) .naraIcdIntro,:global(html[data-mode="gelap"]) .naraIcdStats span,:global(html[data-mode="gelap"]) .naraIcdTerm span{color:#9aa9ba}
-      :global(html[data-mode="gelap"]) .naraIcdStats>div,:global(html[data-mode="gelap"]) .naraIcdCard{background:var(--bg-surface);border-color:rgba(255,255,255,.12)}
-      :global(html[data-mode="gelap"]) .naraIcdFields input,:global(html[data-mode="gelap"]) .naraIcdSecondary{background:var(--bg-surface);border-color:rgba(255,255,255,.14);color:#eef2f7}
-      :global(html[data-mode="gelap"]) .naraIcdSafety{background:color-mix(in srgb, rgb(14 116 144) 12%, var(--bg-surface));border-color:rgba(14,116,144,.3);color:#b6dce7}
+      :global(html[data-mode="gelap"]) .naraIcdStats>div,:global(html[data-mode="gelap"]) .naraIcdCard{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
+      :global(html[data-mode="gelap"]) .naraIcdFields input,:global(html[data-mode="gelap"]) .naraIcdSecondary{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:#eef2f7}
+      :global(html[data-mode="gelap"]) .naraIcdSafety{background:rgba(14,116,144,.12);border-color:rgba(14,116,144,.3);color:#b6dce7}
       :global(html[data-mode="gelap"]) .naraIcdEmpty{border-color:rgba(255,255,255,.18);color:#9aa9ba}
     `}</style>
   </div>

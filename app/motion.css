@@ -41,10 +41,10 @@
   }
   html[data-skin="arktik"] .workspaceRoot .workspaceContent :is(.rmKpi, .psKpi, .qraKpi, .sdKpi, .stKpi, .cpKpi, .acdKpi, .prKpi, .hlPendingRow, .ovBentoTodo button, .rmPlanCard, .cpTile):hover {
     translate: 0 -3px;
-    box-shadow: none !important;
+    box-shadow: 0 14px 32px rgba(11, 36, 64, .12) !important;
   }
   html[data-skin="arktik"][data-mode="gelap"] .workspaceRoot .workspaceContent :is(.rmKpi, .psKpi, .qraKpi, .sdKpi, .stKpi, .cpKpi, .acdKpi, .prKpi, .hlPendingRow, .ovBentoTodo button, .rmPlanCard, .cpTile):hover {
-    box-shadow: none !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .45) !important;
   }
 
   /* 4. Tombol: transisi warna & efek tekan */
@@ -85,11 +85,11 @@
   html[data-skin="arktik"] .workspaceRoot .rmMatrixRow:nth-child(4) :is(.rmMatrixCell, .ovCell) { animation-delay: .12s; }
   html[data-skin="arktik"] .workspaceRoot .rmMatrixRow:nth-child(n+5) :is(.rmMatrixCell, .ovCell) { animation-delay: .16s; }
   html[data-skin="arktik"] .workspaceRoot :is(.rmMatrixCell, .ovCell) { transition: scale .18s ease, box-shadow .18s ease; }
-  html[data-skin="arktik"] .workspaceRoot :is(.rmMatrixCell, .ovCell):hover { scale: 1.06; z-index: 1; box-shadow: none; }
+  html[data-skin="arktik"] .workspaceRoot :is(.rmMatrixCell, .ovCell):hover { scale: 1.06; z-index: 1; box-shadow: 0 8px 18px rgba(11, 36, 64, .18); }
 
   /* 9. Status "Memuat…" berkilau, bukan teks diam */
   html[data-skin="arktik"] .workspaceRoot :is(.prEmpty, .hlEmpty) {
-    background: color-mix(in srgb, rgb(59 143 214) 8%, var(--bg-surface));
+    background: linear-gradient(90deg, transparent 0%, rgba(59, 143, 214, .08) 50%, transparent 100%);
     background-size: 200% 100%;
     animation: akShimmer 1.6s linear infinite;
     border-radius: 12px;
@@ -147,7 +147,7 @@
   html[data-skin="arktik"] .workspaceRoot .hlWelcomeCard { position: relative; overflow: hidden; }
   html[data-skin="arktik"] .workspaceRoot .hlWelcomeCard::after {
     content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; pointer-events: none;
-    background: var(--bg-surface);
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .18), transparent);
     animation: akSheen 1.6s cubic-bezier(.22, 1, .36, 1) .35s 1 both;
   }
 

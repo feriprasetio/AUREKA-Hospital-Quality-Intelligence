@@ -38,10 +38,16 @@ test('tidak ada komponen atau modul lib yang mati (tidak diimpor dari aplikasi)'
   const builder = readFileSync(join(root, 'scripts/build-realcost-worker.mjs'), 'utf8')
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   assert.match(realcostUi, /new Worker\([^\n]*\/realcost-worker\/boot\.js/)
-  assert.equal(pkg.scripts.prebuild, 'node scripts/build-realcost-worker.mjs')
+  assert.equal(pkg.scripts.prebuild, 'node scripts/build-realcost-worker.mjs && node scripts/build-quality-worker.mjs')
   assert.match(builder, /lib\/aureka\/realcost-import\.worker\.ts/)
   assert.match(builder, /public\/realcost-worker/)
   used.add('lib/aureka/realcost-import.worker.ts')
+  const qualityUi = readFileSync(join(root, 'lib/aureka/browser-quality-computation.ts'), 'utf8')
+  const qualityBuilder = readFileSync(join(root, 'scripts/build-quality-worker.mjs'), 'utf8')
+  assert.match(qualityUi, /new Worker\([^\n]*\/quality-worker\/boot\.js/)
+  assert.match(qualityBuilder, /lib\/aureka\/quality-results\.worker\.ts/)
+  assert.match(qualityBuilder, /public\/quality-worker/)
+  used.add('lib/aureka/quality-results.worker.ts')
   const queue = [...used]
   const re = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g
   while (queue.length) {
