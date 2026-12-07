@@ -231,7 +231,7 @@ html[data-theme] .workspaceRoot[data-aureka-theme] button:disabled, .authPage.au
   .a2-transparency-head { flex-direction: column; align-items: flex-start; }
   .a2-domain-grid { gap: 18px; }
   .a2-domain-card + .a2-domain-card { padding-left: 18px; }
-  .authPage.authProfessional .authShell { grid-template-columns: 1fr !important; }
+  
   .authPage.authProfessional .authAside { display: none !important; }
   .authPage.authProfessional .authShell { width: min(500px, 100%) !important; }
 }

@@ -739,7 +739,7 @@ html[data-mode="gelap"] body:not(#_) .idleWarn p b { color: #fcd34d; }
 /* Ponsel: menu modul jadi satu baris pil yang bisa digeser (bukan kotak 2 kolom yang menyisakan satu tombol sendirian). */
 @media (max-width: 720px) {
   html[data-skin="arktik"] body:not(#_) .workspaceRoot .workspaceNavigationRailItems { display: flex !important; grid-template-columns: none !important; flex-wrap: nowrap !important; overflow-x: auto !important; overscroll-behavior-x: contain; scrollbar-width: none; width: 100% !important; gap: 4px !important; padding: 5px !important; border-radius: 16px !important; background: rgba(255, 255, 255, 0.55) !important; border: 1px solid rgba(255, 255, 255, 0.9) !important; box-shadow: 0 4px 14px rgba(31, 36, 48, 0.05) !important; }
-  html[data-skin="arktik"] body:not(#_) .workspaceRoot .workspaceNavigationRailItems::-webkit-scrollbar { display: none; }
+  
   html[data-skin="arktik"] body:not(#_) .workspaceRoot .workspaceNavigationRailItem { flex: 1 0 auto !important; width: auto !important; min-height: 40px !important; padding: 0 16px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; font-size: 13px !important; white-space: nowrap !important; }
   html[data-skin="arktik"] body:not(#_) .workspaceRoot .workspaceNavigationRailItem:is(.active, [aria-current="page"]) { background: var(--aurora-ink, #1f2430) !important; color: #fff !important; outline: none !important; }
   html[data-skin="arktik"][data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceNavigationRailItems { background: rgba(255, 255, 255, 0.05) !important; border-color: rgba(255, 255, 255, 0.12) !important; box-shadow: none !important; }

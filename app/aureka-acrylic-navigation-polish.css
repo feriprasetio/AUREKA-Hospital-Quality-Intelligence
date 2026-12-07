@@ -608,13 +608,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   min-width: 0 !important;
   max-width: 205px !important;
 }
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceUnitSelect,
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceUnitSelect select {
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
+
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceGlobalSearch {
   flex: 1 1 150px !important;
   min-width: 110px !important;
@@ -671,14 +665,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   font-size: 11px !important;
   color: #667b8e !important;
 }
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderIcon:not(.workspaceSearchToggle) {
-  flex: 0 0 32px !important;
-  width: 32px !important;
-  min-width: 32px !important;
-  height: 32px !important;
-  min-height: 32px !important;
-  box-sizing: border-box !important;
-}
+
 
 /* The rail is allowed to use only its own column; labels never shrink into
    neighbouring tabs. The measured overflow menu remains the primary fallback. */

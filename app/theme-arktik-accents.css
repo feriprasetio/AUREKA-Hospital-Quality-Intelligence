@@ -183,7 +183,7 @@ html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] .
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarToggle:hover,
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .mobileSidebarClose:hover { border-color: #d6dce1 !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .navLabel::before { background: #d5dbe1 !important; }
-:where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarTreeChildren { border-left: 1px solid #e5e9ec !important; }
+
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarChild:hover { color: #25333f !important; background: #f5f7f8 !important; border-color: #edf0f2 !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarChild.active { background: #eef2f6 !important; border-color: #e0e8ef !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarFooter > .liquidButton button { color: #5b666f !important; }
@@ -208,23 +208,23 @@ html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] .
 @media (max-width: 720px) {
   :where(html[data-skin="arktik"]) .workspaceRoot .sidebar { box-shadow: 18px 0 48px rgba(19, 32, 43, .16) !important; }
 }
-:where(html[data-skin="arktik"]) .workspaceRoot { background: #f5f6f7 !important; }
+
 :where(html[data-skin="arktik"]) .workspaceRoot .workspaceContent { background: #f5f6f7 !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .qualityWorkspaceTabs { border: 1px solid #e3e7ea; }
 :where(html[data-skin="arktik"]) .workspaceRoot .qualityWorkspaceTabs button:hover { color: #083760; background: #f3f6f8; }
 :where(html[data-skin="arktik"]) .workspaceRoot .qualityWorkspaceTabs button.active { color: #083760; background: #eaf0f5; border-color: #dbe5ed; box-shadow: inset 0 0 0 1px rgba(11, 70, 122,.04); }
-:where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarTreeChildren { border-left: 1px solid #e5e9ec !important; }
+
 :where(html[data-skin="arktik"]) .workspaceRoot .workspaceSidebarMenuButton { color: #515d67 !important; border: 1px solid #e5e8eb !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .workspaceSidebarMenuButton:hover { color: #073d6c !important; background: #f3f6f8 !important; border-color: #dbe3ea !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .workspaceHeaderBar > .commandPaletteTrigger { border: 1px solid #e5e8eb !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot:not(.sidebarIsCollapsed) .sidebar { border-right: 1px solid #e6e9ec !important; }
-:where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sideHeader { border-bottom: 1px solid #edeff1 !important; }
+
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sideBrand b { color: #1c2935 !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sideProfile { color: #3f4b55 !important; background: #f7f8f9 !important; border: 1px solid #edeff1 !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .navLabel::before { background: #c7d1da !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarTreeChildren { border-left: 1px solid #e5e9ec !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarChild.active { color: #093e6c !important; background: #f0f4f7 !important; border-color: #e6ebf0 !important; }
-:where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sidebarFooter { border-top: 1px solid #edeff1 !important; }
+
 :where(html[data-skin="arktik"]) .workspaceRoot { background: #f5f6f7 !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar { border-right: 1px solid #e7eaec !important; box-shadow: 3px 0 18px rgba(25, 41, 55,.025) !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .sidebar .sideHeader { border-bottom: 1px solid #edeff1 !important; }
