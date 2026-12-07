@@ -673,6 +673,7 @@ try {
     personalValidationCalls.length=0
     await login('ADMIN',false)
     await wait("document.querySelector('[data-pmkp-validate-all]')")
+    await click('[data-pmkp-formal-disclosure] summary')
     await viewport(320)
     await layout('PMKP personal validation 320px')
     assert.ok(await evaluate(`(()=>{const p=document.querySelector('.adValidationControls'),i=p.querySelector('input').getBoundingClientRect(),b=p.querySelector('button').getBoundingClientRect();return i.bottom<=b.top+1&&i.height>=44&&b.height>=44})()`),'Validation year and primary action must stack at narrow widths')
