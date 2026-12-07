@@ -1,3 +1,4 @@
+import { loadEdgeObservationSum } from '../_shared/quality-wasm.ts'
 import { readBoundedJsonObject } from './bounded-json.ts'
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0'
 import {readIndicatorResultDataset} from './quality-result-dataset.ts'
@@ -28,7 +29,8 @@ Deno.serve(async(req:Request)=>{
   const before=await scope()
   const dataset=await readIndicatorResultDataset(userClient,year,null,req.signal,true)
   if(dataset.profiles.length!==before.profiles||dataset.rows.length!==before.records)return reply(409,{error:'Cakupan data sumber tidak lengkap. Hubungi pengelola mutu.'})
-  const payload=buildPublicInm(calculateIndicatorResultsForProfiles(dataset.profiles,dataset.rows,year,false),year,month)
+  const sum=Deno.env.get('AUREKA_EDGE_QUALITY_WASM')==='1'?await loadEdgeObservationSum():undefined
+  const payload=buildPublicInm(calculateIndicatorResultsForProfiles(dataset.profiles,dataset.rows,year,false,sum),year,month)
   const after=await scope()
   if(before.fingerprint!==after.fingerprint)return reply(409,{error:'Data sumber berubah. Muat ulang pratinjau.'})
   const service=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}})
