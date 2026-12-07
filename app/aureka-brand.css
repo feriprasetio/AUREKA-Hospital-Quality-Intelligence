@@ -52,29 +52,3 @@
   background: transparent !important;
 }
 
-.a2-brand-mark {
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  overflow: visible !important;
-}
-.a2-brand-mark img,
-.a2-footer-brand img {
-  display: block !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  padding: 0 !important;
-  object-fit: contain !important;
-  object-position: center !important;
-  background: transparent !important;
-  image-rendering: auto;
-  filter: none !important;
-}
-@media (max-width: 600px) {
-  .brandLogoImage,
-  .a2-brand-mark img,
-  .a2-footer-brand img {
-    object-fit: contain !important;
-  }
-}

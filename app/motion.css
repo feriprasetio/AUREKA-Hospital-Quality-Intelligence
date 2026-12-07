@@ -103,7 +103,6 @@
   .tanyaChips button:hover { translate: 3px 0; }
 
   /* 11. Halaman login & landing: kartu masuk */
-  html[data-skin="arktik"] .authPage .authCard { animation: akScaleIn .45s cubic-bezier(.22, 1, .36, 1) both; }
 }
 
 /* ===== Tambahan animasi (tetap ringan: hanya opacity/translate/scale, dijalankan GPU) ===== */

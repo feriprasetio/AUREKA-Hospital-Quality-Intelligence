@@ -220,9 +220,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
 }
 
 /* Collapsed desktop sidebar: a deliberate, centered 84px icon rail. */
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme].sidebarIsCollapsed {
-  grid-template-columns: 84px minmax(0, 1fr) !important;
-}
+
 
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme].sidebarIsCollapsed > aside.sidebar {
   width: 84px !important;
@@ -231,15 +229,9 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme].si
   padding-inline: 8px !important;
 }
 
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme].sidebarIsCollapsed > aside.sidebar .sideHeader {
-  justify-content: center !important;
-  padding-inline: 0 !important;
-}
 
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme].sidebarIsCollapsed > aside.sidebar .sideBrand {
-  justify-content: center !important;
-  width: 100% !important;
-}
+
+
 
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme].sidebarIsCollapsed > aside.sidebar .workspaceLogo {
   width: 46px !important;
@@ -387,12 +379,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   backdrop-filter: none !important;
 }
 
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRailItems::-webkit-scrollbar,
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationSubItems::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
+
 
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRailItem,
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationSubItem,
@@ -587,12 +574,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .m
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] *,
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] *::before,
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
+  
 }
 
 
@@ -692,11 +674,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   max-width: 100% !important;
   box-sizing: border-box !important;
 }
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspacePageHint > span {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  overflow-wrap: anywhere !important;
-}
+
 
 @media (min-width: 1181px) and (max-width: 1440px) {
   html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar {
@@ -818,13 +796,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   min-width: 135px !important;
   max-width: 220px !important;
 }
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceUnitSelect,
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceUnitSelect select {
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
+
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceGlobalSearch {
   flex: 1 1 180px !important;
   min-width: 120px !important;
@@ -1043,13 +1015,11 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .s
     min-height: 40px !important;
     margin: 0 !important;
   }
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNaraButton { grid-area: nara !important; }
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceInboxButton { grid-area: inbox !important; }
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceThemeButton { grid-area: theme !important; }
+  
+  
+  
   html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceFullscreenButton { display: none !important; }
-  html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar > [data-workspace-popover-trigger="notifications"] {
-    grid-area: bell !important;
-  }
+  
   html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar > .workspaceHeaderProfile {
     grid-area: profile !important;
     display: inline-flex !important;

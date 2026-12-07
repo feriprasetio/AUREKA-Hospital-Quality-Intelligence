@@ -486,12 +486,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
   scrollbar-width: none !important;
 }
 
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRailItems::-webkit-scrollbar,
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationSubItems::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
+
 
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationRailItem,
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceNavigationSubItem,
@@ -974,11 +969,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .w
 
 /* Keep overflow entries out of the page flow until their own menu is opened.
    This high-specificity guard wins over legacy !important menu declarations. */
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] details.workspaceNavigationOverflow:not([open]) > .workspaceNavigationOverflowMenu {
-  display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
+
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] details.workspaceNavigationOverflow[open] > .workspaceNavigationOverflowMenu {
   display: grid !important;
   visibility: visible !important;

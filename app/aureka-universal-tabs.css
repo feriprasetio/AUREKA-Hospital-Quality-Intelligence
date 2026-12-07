@@ -281,9 +281,7 @@ html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .m
   scrollbar-width: none !important;
   white-space: nowrap !important;
 }
-html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter :is(
-  .workspaceViewTabList, .prTabs, .psTabs, .rmTabs, .aqTabs, .qraTabs, .mswTabs, .mswDirectoryTabs, .hlTabs, [role="tablist"]
-)::-webkit-scrollbar { display: none !important; }
+
 
 html[data-skin="arktik"] body .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter :is(
   .workspaceViewTabList,
