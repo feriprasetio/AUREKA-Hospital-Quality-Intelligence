@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const home = read('components/HomeLandingWorkspace.tsx')
+const home = read('components/workspace/WorkspaceReminders.tsx')
 const client = read('components/HomeClient.tsx')
 const migration = read('supabase/migrations/20261112074628_support_reminder_read_history.sql')
 
-test('Beranda offers an explicit mark-as-read action and removes the reminder after persistence', () => {
+test('Notification centre offers an explicit mark-as-read action and removes the reminder after persistence', () => {
   assert.ok(home.includes('Tandai sudah dibaca'))
   assert.ok(home.includes("from('support_reminder_reads')"))
   assert.ok(home.includes("insert({conversation_id:reminderId,user_id:userId})"))

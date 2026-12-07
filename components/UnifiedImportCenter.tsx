@@ -2,6 +2,8 @@
 import {useEffect,useState} from 'react'
 import AurekaModal from '@/components/ui/AurekaModal'
 import {aurekaSupabase} from '@/lib/aureka/supabase'
+import dynamic from 'next/dynamic'
+const OperationsCenter=dynamic(()=>import('@/components/workspace/OperationsCenter'),{ssr:false})
 type Destination={module:string;section:string;title:string;description:string;icon:string}
 const destinations:Destination[]=[
  {module:'quality',section:'audit-indicators',title:'Indikator Mutu / Logbook',description:'Data pengukuran dan logbook unit',icon:'activity'},
@@ -33,10 +35,11 @@ const glyphs:Record<string,string>={
  info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 8v5m0-8v.1',
 }
 function ImportIcon({name}:{name:string}){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={glyphs[name]??glyphs.upload}/></svg>}
-export default function UnifiedImportCenter({role,canOpen,onOpen,rooms}:{role:string|null;canOpen:(target:Destination)=>boolean;onOpen:(target:Destination)=>void;rooms:{id:number;name:string}[]}){
+export default function UnifiedImportCenter({role,canOpen,onOpen,rooms,roomId=null,canOpenRealcost=false}:{role:string|null;canOpen:(target:Destination)=>boolean;onOpen:(target:Destination)=>void;rooms:{id:number;name:string}[];roomId?:number|null;canOpenRealcost?:boolean}){
  const [open,setOpen]=useState(false),[revision,setRevision]=useState(0)
- const [tab,setTab]=useState<'modules'|'history'>('modules')
+ const [tab,setTab]=useState<'modules'|'history'|'operations'>('modules')
  const [state,setState]=useState<{rows:History[];error:string}|null>(null)
+ const operationsAllowed=Boolean(role&&(['ADMIN','PMKP','PIC'].includes(role)||canOpenRealcost))
  const allowed=['ADMIN','PMKP','PIC','MANAGEMENT','KABID','DIREKTUR'].includes(role??'')
  useEffect(()=>{
   if(!open||!allowed||tab!=='history')return
@@ -62,8 +65,9 @@ export default function UnifiedImportCenter({role,canOpen,onOpen,rooms}:{role:st
     <nav className="aicTabs" aria-label="Navigasi pusat impor">
      <button type="button" aria-pressed={tab==='modules'} onClick={()=>setTab('modules')}><ImportIcon name="upload"/>Impor data</button>
      <button type="button" aria-pressed={tab==='history'} onClick={()=>setTab('history')}><ImportIcon name="history"/>Riwayat impor</button>
+     {operationsAllowed&&<button type="button" aria-pressed={tab==='operations'} onClick={()=>setTab('operations')}><ImportIcon name="history"/>Operasi impor</button>}
     </nav>
-    {tab==='modules'?<section className="aicSection" aria-label="Pilih modul impor">
+    {tab==='operations'&&open&&operationsAllowed&&role?<OperationsCenter key={JSON.stringify([role,roomId])} sb={aurekaSupabase} role={role} roomId={roomId} rooms={rooms} canOpenRealcost={canOpenRealcost}/>:tab==='modules'?<section className="aicSection" aria-label="Pilih modul impor">
      <div className="aicHeading"><div><h4>Pilih modul tujuan</h4><p>Pilih modul, lalu gunakan tombol impor pada halaman tersebut.</p></div></div>
      {available.length?<div className="aicGrid">{available.map(t=><button key={t.module+':'+t.section} type="button" className="aicDestination" onClick={()=>{setOpen(false);onOpen(t)}}><span className="aicIcon"><ImportIcon name={t.icon}/></span><span className="aicDestinationText"><strong>{t.title}</strong><small>{t.description}</small></span><ImportIcon name="arrow"/></button>)}</div>:<div className="aicEmpty">Tidak ada modul impor yang tersedia untuk akun ini.</div>}
      <div className="aicNote"><ImportIcon name="info"/><p>Tombol impor tetap tersedia pada setiap modul. Akses mengikuti kewenangan akun dan unit kerja.</p></div>
