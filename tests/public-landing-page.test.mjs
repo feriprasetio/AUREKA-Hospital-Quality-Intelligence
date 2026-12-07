@@ -93,7 +93,7 @@ test('public surface removes overview and promotional copy, retains verification
 
 
 test('editorial catalog clusters preserve every national indicator once and retain master detail and search',()=>{
- const clusters=catalog.slice(catalog.indexOf('export const NATIONAL_INDICATOR_CLUSTERS'))
+ const clusters=read('lib/aureka/public-indicator-clusters.ts')
  const codes=[...clusters.matchAll(/codes: \[([^\]]+)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1]))
  const canonical=[...catalog.matchAll(/^  \['([^']+)',/gm)].map(m=>m[1])
  assert.equal(new Set(codes).size,13)
