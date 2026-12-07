@@ -13,8 +13,9 @@ test('header contains direct record input, module shortcut and dedicated appeara
   assert.match(header, /<ArcticQuickNavigation groups=\{visibleSidebarDomains\}/)
   assert.match(header, /className="workspaceGlobalSearch"/)
   assert.doesNotMatch(header, /workspaceScopeControl|<CommandPalette/)
+  assert.match(header, /className="materialMobileUnit"/)
   assert.match(home, /const workspaceScopeControl=<div className="workspaceContext"/)
-  assert.match(home, /<div className="spatialWorkspaceContext">[\s\S]*?\{workspaceScopeControl\}/)
+  assert.match(home, /<div className="spatialWorkspaceContext">[\s\S]*?\{!spatialPhone&&workspaceScopeControl\}/)
 })
 
 test('header layout prevents overlap on desktop and narrow screens', () => {

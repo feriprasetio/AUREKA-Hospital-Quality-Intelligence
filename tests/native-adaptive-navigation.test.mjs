@@ -63,6 +63,7 @@ test('Arktik remains the only preferred skin and existing CSS cascade stays in c
   const design = read('DESIGN.md')
   assert.match(global, /@import '\.\/aureka-navigation-system\.css';/)
   assert.match(design, /tablet.*sidebar/)
-  assert.match(design, /smartphone.*dock/)
+  assert.match(design, /viewport ≤768px.*dock/)
+  assert.match(design, /tablet >768px.*sidebar/)
   assert.doesNotMatch(global, /@import '\.\/native-overrides\.css'/)
 })

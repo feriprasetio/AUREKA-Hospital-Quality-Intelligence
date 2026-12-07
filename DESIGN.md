@@ -28,7 +28,7 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 2
 - **Panah (→ ↗):** hanya kalau menunjukkan arah yang nyata (Berikutnya, Lanjut, alur A → B). Tidak dipakai sebagai hiasan tombol.
 - **Emoji:** tidak dipakai di UI. Pakai ikon yang relevan atau tidak sama sekali.
 - **Em dash (—):** tidak dipakai di teks UI. Sel kosong diisi `-`.
-- **Target sentuh di HP/tablet:** minimal 44 × 44px dengan jarak antar tombol. Dock smartphone harus menghormati safe-area, keyboard virtual, gesture OS, dan `prefers-reduced-motion`; sidebar tablet tetap terlihat.
+- **Target sentuh di HP/tablet:** minimal 48 × 48px pada viewport ≤768px dan 44 × 44px pada tablet yang lebih lebar, dengan jarak antar tombol. Dock smartphone harus menghormati safe-area, keyboard virtual, gesture OS, dan `prefers-reduced-motion`; sidebar tablet tetap terlihat.
 - **Animasi:** halus (0,15 sampai 0,3 detik) untuk masuk halaman, hover, dan popup. Tidak ada animasi hiasan yang berulang terus. Semua berhenti saat `prefers-reduced-motion`.
 - **Formulir:** di popup. Enter pindah kolom, Ctrl+S simpan, ada "Simpan & isi berikutnya" untuk input berulang.
 - **Keadaan kosong / memuat / gagal:** selalu ada. Keadaan kosong menyebut penyebab dan satu langkah lanjut.

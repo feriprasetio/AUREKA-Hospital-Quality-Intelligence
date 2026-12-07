@@ -12,7 +12,8 @@ test('single spatial header separates scope from search and always exposes appea
   assert.match(home, /id="spatial-navigation-toggle"/)
   assert.match(home, /id="spatial-settings-trigger"/)
   assert.match(workspace, /className="workspaceGlobalSearch"/)
-  assert.match(workspace, /className="spatialWorkspaceContext">[\s\S]*?\{workspaceScopeControl\}/)
+  assert.match(workspace, /className="spatialWorkspaceContext">[\s\S]*?\{!spatialPhone&&workspaceScopeControl\}/)
+  assert.match(workspace, /className="materialMobileUnit"/)
   assert.doesNotMatch(workspace, /className="sidebarToggle"|className="mobileSidebarClose"|<CommandPalette/)
 })
 
