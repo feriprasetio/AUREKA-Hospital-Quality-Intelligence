@@ -697,6 +697,74 @@ html[data-mode="gelap"] .authArctic {
 .authArctic .authArcticSuccess { overflow-wrap: anywhere; }
 .authArctic .authArcticLogoutInline { justify-self: start; margin-top: 8px; }
 
+/* Compact sign-in only. Registration and recovery retain their existing layout. */
+.authArctic.authArcticLogin {
+  align-content: start;
+  align-content: safe center;
+  gap: 16px;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.authArctic.authArcticLogin .authArcticTopbar,
+.authArctic.authArcticLogin .authArcticShellSingle {
+  width: min(100%, 420px);
+}
+.authArctic.authArcticLogin .authArcticTopbar {
+  min-height: 48px;
+  padding: 0 0 4px;
+  border-bottom: 0;
+}
+.authArctic.authArcticLogin .brand small {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.authArctic.authArcticLogin .authArcticShellSingle {
+  border-radius: 18px;
+}
+.authArctic.authArcticLogin .authArcticShellSingle .authArcticCard {
+  padding: clamp(20px, 5vw, 28px);
+}
+.authArctic.authArcticLogin .authArcticFormIntro {
+  gap: 6px;
+  margin-bottom: 2px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.authArctic.authArcticLogin .authArcticCard h1 {
+  font-size: 1.5rem;
+  letter-spacing: -.025em;
+  text-wrap: initial;
+}
+.authArctic.authArcticLogin .pwWrap {
+  position: relative;
+  display: block;
+}
+.authArctic.authArcticLogin .authArcticCard .pwWrap input {
+  padding-inline-end: 108px;
+}
+.authArctic.authArcticLogin .pwWrap .pwToggle {
+  position: absolute;
+  inset: 2px 4px 2px auto;
+  min-width: 44px;
+  max-width: 104px;
+  min-height: 44px;
+  padding: 0 8px;
+  overflow-wrap: anywhere;
+}
+.authArctic.authArcticLogin .authArcticWide {
+  color: #fff;
+}
+html[data-mode="gelap"] .authArctic.authArcticLogin .authArcticWide {
+  color: #0b1f33;
+}
+.authArctic.authArcticLogin .authArcticSwitch {
+  text-align: center;
+}
+.authArctic.authArcticLogin .authArcticLoginHome {
+  justify-content: center;
+  color: var(--auth-muted);
+}
+
+
 @media (max-width: 780px) {
   .authArctic .authArcticShell { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
   .authArctic .authArcticArt { display: none; }
