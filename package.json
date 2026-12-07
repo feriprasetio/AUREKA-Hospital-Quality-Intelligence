@@ -2,6 +2,7 @@
   "name": "aureka-hospital-quality-intelligence",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "predev": "node scripts/build-realcost-worker.mjs",
     "dev": "next dev",
