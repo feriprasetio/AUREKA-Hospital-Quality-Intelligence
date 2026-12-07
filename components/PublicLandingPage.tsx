@@ -255,7 +255,7 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
             })}</ul>
             {!visibleIndicators.length&&<p className="aurekaPublicEmpty" role="status">Tidak ada indikator sesuai pencarian.</p>}
           </div>
-          {selected&&<IndicatorInspector key={selected[0]} code={selected[0]} title={selected[1]} item={findIndicator(...selected)} period={findIndicator(...selected)?.period||feed?.inm?.period} mobile={mobile} onClose={()=>setExpandedIndicator(null)}/>}
+          {selected&&<IndicatorInspector key={selected[0]} code={selected[0]} title={selected[1]} item={findIndicator(selected[0],selected[1])} period={findIndicator(selected[0],selected[1])?.period||feed?.inm?.period} mobile={mobile} onClose={()=>setExpandedIndicator(null)}/>}
         </div>
       </section>
 

@@ -592,6 +592,14 @@ try {
     assert.ok(publicReadAttempts > before, 'Reload did not reach the backend mock')
     assert.equal(await evaluate("Boolean(document.querySelector('[role=alertdialog]'))"), false)
   })
+  await check('certificate query deep link prefills the existing input and scrolls to verification', async () => {
+    const url=new URL(appUrl)
+    url.searchParams.set('kode','cert-synthetic-123')
+    await send('Page.navigate',{url:url.href})
+    await wait("document.querySelector('#public-cert-code')?.value==='CERT-SYNTHETIC-123'")
+    await wait("document.getElementById('trust')?.getBoundingClientRect().top < innerHeight")
+    assert.equal(await evaluate("Boolean(document.querySelector('.aurekaPublicVerifyForm'))"),true)
+  })
   await check('public document verification can retry a temporary failure', async () => {
     await evaluate("location.hash = '#v/fixture'")
     await wait("document.querySelector('.legalVerifyCard h1')?.textContent === 'Verifikasi gagal'")
