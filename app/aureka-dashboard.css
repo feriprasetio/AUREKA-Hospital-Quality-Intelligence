@@ -1,0 +1,885 @@
+/*
+ * AUREKA — Consolidated dashboard design system (single source of truth).
+ *
+ * Riwayat: gaya dashboard dulunya tersebar di tiga berkas (aureka-global.css,
+ * aurora.css, aureka-canvas-preferences.css) dengan puluhan override
+ * `!important` yang saling bertabrakan — sumber tata letak tumpang tindih.
+ * Berkas ini menggantikan semuanya: satu bahasa desain, dua mode (terang/gelap),
+ * tiga rentang lebar layar (desktop, tablet, ponsel), tanpa perang kekhususan.
+ *
+ * Prinsip:
+ *  1. Satu sumber kebenaran untuk semua kelas .ad* — tidak ada lagi tambalan
+ *     di berkas lain; kekhususan cukup rata dan !important dipakai seminimal mungkin.
+ *  2. Ritme spasi seragam (8/12/16/20) dan kisi seimbang — elemen tidak
+ *     pernah bertabrakan pada lebar mana pun; kontrol membungkus dengan rapi.
+ *  3. Semua warna memakai token desain (design-tokens.css / canvas preferences)
+ *     sehingga mode terang, gelap, kontras tinggi, dan preferensi ukuran teks
+ *     dihormati tanpa aturan duplikat.
+ */
+
+/* ===== 0. Token terbatas pada dashboard (tidak bocor ke modul lain) ===== */
+.adDashboard,
+.adPicMonitor {
+  --dash-blue: var(--aureka-color-primary, #16507a);
+  --dash-ink: var(--aureka-color-foreground, #0b1f33);
+  --dash-muted: var(--aureka-canvas-muted, #496178);
+  --dash-edge: var(--aureka-canvas-divider, rgba(38, 75, 106, .23));
+  --dash-surface: var(--aureka-color-surface, #fff);
+  --dash-inset: rgba(11, 31, 51, .035);
+  --dash-chip: rgba(11, 31, 51, .05);
+  --dash-track: rgba(11, 31, 51, .09);
+  --dash-shadow: var(--aureka-shadow-xs, 0 1px 2px rgba(15, 23, 42, .04));
+  --dash-radius: 14px;
+  color: var(--dash-ink);
+  min-width: 0;
+}
+html[data-mode="gelap"] .adDashboard,
+html[data-mode="gelap"] .adPicMonitor {
+  --dash-inset: rgba(175, 207, 230, .06);
+  --dash-chip: rgba(175, 207, 230, .10);
+  --dash-track: rgba(175, 207, 230, .14);
+  --dash-shadow: none;
+}
+
+/* ===== 1. Ritme halaman ===== */
+.adDashboard {
+  display: grid;
+  gap: clamp(16px, 2vw, 22px);
+  padding: 2px 0 6px;
+}
+
+/* ===== 2. Kepala halaman: judul + kontrol tidak pernah bertabrakan ===== */
+.adHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-block: 4px 16px;
+  border-bottom: 1px solid var(--dash-edge);
+}
+.adHeadline { flex: 1 1 360px; min-width: 0; }
+.adHead .adKicker {
+  margin: 0 0 4px;
+  font-size: calc(var(--aureka-canvas-small-size, 12px) * .92);
+  font-weight: 700;
+  letter-spacing: .09em;
+  color: var(--dash-blue);
+}
+.adHead h1 {
+  margin: 0 0 8px;
+  font-size: calc(clamp(24px, 2.2vw, 30px) * var(--aureka-canvas-heading-scale, 1));
+  font-weight: 800;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.adScopeLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 0;
+  font-size: var(--aureka-canvas-small-size, 12px);
+  color: var(--dash-muted);
+}
+.adScopeLine > span { min-width: 0; overflow-wrap: anywhere; white-space: nowrap; }
+.adScopeLine > span + span::before { content: "·"; margin: 0 8px; color: var(--dash-edge); }
+
+/* Baris kontrol: tombol seragam, membungkus dengan aman di sisi kanan. */
+.adControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+.adControls > button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 10px;
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font-size: calc(var(--aureka-canvas-small-size, 12px) + .5px);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.adControls .adPrimaryAction {
+  background: var(--dash-blue);
+  border-color: var(--dash-blue);
+  color: var(--aureka-color-on-primary, #fff);
+  font-weight: 700;
+}
+@media(hover:hover) and (pointer:fine) {
+  .adControls > button:hover { background: var(--aureka-header-hover, #e3eff8); }
+  .adControls .adPrimaryAction:hover { background: var(--aureka-color-primary-hover, #0f2a44); }
+}
+
+/* ===== 3. Judul seksi ===== */
+.adOverview, .adAdministration { display: grid; gap: 12px; min-width: 0; }
+.adSectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 0 10px;
+  border-bottom: 1px solid var(--dash-edge);
+}
+.adSectionHeading h2 {
+  margin: 0;
+  font-size: calc(16px * var(--aureka-canvas-heading-scale, 1));
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+.adSectionHeading > span { font-size: var(--aureka-canvas-small-size, 12px); color: var(--dash-muted); }
+
+/* ===== 4. Kartu KPI ===== */
+.adKpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(232px, 100%), 1fr));
+  gap: 12px;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+}
+.adKpis:empty { display: none; }
+.adCard {
+  min-width: 0;
+  border: 1px solid var(--dash-edge);
+  border-radius: var(--dash-radius);
+  background: var(--dash-surface);
+  box-shadow: var(--dash-shadow);
+  overflow: hidden;
+}
+.adCard:first-child { border-top: 3px solid var(--dash-blue); }
+.adCardAction {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 14px 16px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adLabel { font-size: var(--aureka-canvas-small-size, 12px); font-weight: 600; color: var(--dash-muted); }
+.adValue {
+  font-size: calc(clamp(26px, 2.4vw, 34px) * var(--aureka-canvas-heading-scale, 1));
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.adNote {
+  font-size: calc(var(--aureka-canvas-small-size, 12px) + .5px);
+  line-height: 1.5;
+  color: var(--dash-muted);
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adKpiBreakdown { display: flex; flex-wrap: wrap; gap: 5px 6px; margin-top: 2px; }
+.adKpiBreakdown > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--dash-chip);
+  font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px);
+  line-height: 1.45;
+  color: var(--dash-muted);
+}
+.adKpiBreakdown > span::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--aureka-color-foreground-secondary, #2e4a66);
+}
+.adKpiBreakdown > span[data-status="met"]::before { background: var(--aureka-color-success, #15803d); }
+.adKpiBreakdown > span[data-status="miss"]::before { background: var(--aureka-color-danger, #dc2626); }
+.adProgress {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--dash-track);
+  flex: none;
+}
+.adProgress i { background: var(--aureka-color-success, #15803d); }
+.adProgress.segmented i:nth-child(2) { background: var(--aureka-color-danger, #dc2626); }
+.adProgress.segmented i:nth-child(3) { background: var(--aureka-color-foreground-secondary, #2e4a66); }
+.adLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 11px;
+  border-top: 1px solid var(--dash-edge);
+  color: var(--dash-blue);
+  font-size: calc(var(--aureka-canvas-small-size, 12px) + .5px);
+  font-weight: 700;
+}
+.adLink[aria-hidden] > span::after { content: none; }
+.adLink span:last-child { flex: none; }
+
+/* ===== 5. Baris mode (checkbox + catatan) ===== */
+.adMode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 12px;
+  background: var(--dash-inset);
+}
+.adMode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-size: calc(var(--aureka-canvas-small-size, 12px) + 1px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.adMode label input { accent-color: var(--dash-blue); margin: 0; }
+.adMode > span { margin-inline-start: auto; font-size: var(--aureka-canvas-small-size, 12px); color: var(--dash-muted); }
+
+/* ===== 6. Dek panel: dua kolom seimbang; tiap panel berukuran natural ===== */
+.adDeck {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.adDeck > section:only-child { grid-column: 1 / -1; }
+.adPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--dash-edge);
+  border-radius: var(--dash-radius);
+  background: var(--dash-surface);
+  box-shadow: var(--dash-shadow);
+}
+.adPanel h2 {
+  margin: 0;
+  font-size: calc(15.5px * var(--aureka-canvas-heading-scale, 1));
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+}
+.adPanelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.adPanelHead > div { min-width: 0; flex: 1 1 200px; }
+.adPanelHead p { margin: 3px 0 0; font-size: var(--aureka-canvas-small-size, 12px); color: var(--dash-muted); line-height: 1.45; }
+.adPanelHead button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dash-blue);
+  font-size: var(--aureka-canvas-small-size, 12px);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media(hover:hover) and (pointer:fine) { .adPanelHead button:hover { background: var(--aureka-header-hover, #e3eff8); } }
+.adPanel > small { margin-top: auto; padding-top: 2px; font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px); line-height: 1.5; color: var(--dash-muted); }
+
+/* ===== 7. Filter pil: jumlah menjadi lencana mandiri ===== */
+.adActionFilters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.adActionFilters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(var(--aureka-canvas-small-size, 12px) + .5px);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.adActionFilters b {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--dash-chip);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+.adActionFilters button[aria-pressed="true"] {
+  border-color: var(--dash-blue);
+  background: var(--aureka-color-primary-soft, #e3eff8);
+  color: var(--dash-blue);
+}
+.adActionFilters button[aria-pressed="true"] b { background: rgba(255, 255, 255, .55); }
+html[data-mode="gelap"] .adActionFilters button[aria-pressed="true"] b { background: rgba(255, 255, 255, .14); }
+
+/* ===== 8. Daftar baris: klaster kanan rapi dan tidak menempel tepi ===== */
+.adList { display: grid; min-width: 0; }
+.adList > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 11px 6px 11px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--dash-edge);
+  border-inline-start: 3px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--aureka-canvas-body-size, 14px);
+  text-align: left;
+  cursor: pointer;
+}
+.adList > button > span:first-child { min-width: 0; }
+.adList > button strong { display: block; font-size: var(--aureka-canvas-body-size, 14px); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.adList > button small { display: block; margin-top: 2px; font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px); line-height: 1.4; color: var(--dash-muted); }
+.adActionResult {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex: none;
+  justify-self: end;
+  min-width: 100px;
+  padding-inline-end: 6px;
+  text-align: end;
+}
+.adActionResult b { font-size: calc(var(--aureka-canvas-body-size, 14px) + 2px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.adActionResult small { font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px); color: var(--dash-muted); white-space: nowrap; }
+.adList > button > span:last-child { color: var(--dash-muted); font-size: 15px; line-height: 1; }
+.adActionPanel .adList > button[data-action-status="attention"] { border-inline-start-color: var(--aureka-color-danger, #dc2626); }
+.adActionPanel .adList > button[data-action-status="unknown"] { border-inline-start-color: var(--dash-edge); }
+.adAttention { color: var(--aureka-color-danger, #dc2626); }
+@media(hover:hover) and (pointer:fine) { .adList > button:hover { background: var(--aureka-header-hover, #e3eff8); } }
+
+/* ===== 9. Grafik dan keadaan kosong ===== */
+.adGraph { display: block; width: 100%; height: auto; max-height: 210px; min-width: 0; color: var(--dash-muted); }
+.adGraphLinks { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 2px; }
+.adGraphLinks :is(button, span) {
+  padding: 4px 8px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 7px;
+  background: none;
+  font: inherit;
+  font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px);
+  color: inherit;
+}
+.adGraphLinks button:enabled { cursor: pointer; }
+.adGraphLinks button:disabled { opacity: .55; }
+.adGraphDetails { min-width: 0; }
+.adGraphDetails dl { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); column-gap: 12px; }
+.adGraphDetails summary, .adSourceStatus summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding-block: 4px;
+  font-size: var(--aureka-canvas-small-size, 12px);
+  font-weight: 650;
+  color: var(--dash-muted);
+  cursor: pointer;
+}
+.adGraphDetails summary::before, .adSourceStatus summary::before { content: "›"; font-size: 1.15em; line-height: 1; }
+.adGraphDetails[open] summary::before, .adSourceStatus details[open] summary::before { transform: rotate(90deg); }
+.adGraphDetails dl, .adSourceStatus ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.adGraphDetails dl > div, .adSourceStatus li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--dash-edge);
+  font-size: var(--aureka-canvas-small-size, 12px);
+}
+.adGraphDetails dt, .adSourceStatus li > span { min-width: 0; overflow-wrap: anywhere; }
+.adGraphDetails dd, .adSourceStatus li > strong { margin: 0; text-align: end; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.adSourceStatus li > strong[data-state="error"] { color: var(--aureka-color-danger, #dc2626); }
+.adEmpty {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 170px;
+  padding: 24px;
+  border: 1px dashed var(--dash-edge);
+  border-radius: 12px;
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: calc(var(--aureka-canvas-small-size, 12px) + 1px);
+  color: var(--dash-muted);
+  line-height: 1.55;
+}
+.adTrendPanel > :is(.adGraph, .adEmpty) { flex: 0 0 auto; }
+
+/* ===== 10. Status sumber data + footer ===== */
+.adSourceStatus { display: grid; gap: 0; padding: 12px 16px; border: 1px solid var(--dash-edge); border-radius: 12px; background: var(--dash-inset); }
+.adSourceStatus details { min-width: 0; }
+.adSourceSummary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.adSourceSummary > div { flex: 1 1 200px; min-width: 0; }
+.adSourceSummary strong { font-size: calc(var(--aureka-canvas-small-size, 12px) + 1px); font-weight: 750; }
+.adSourceSummary p { margin: 3px 0 0; font-size: var(--aureka-canvas-small-size, 12px); line-height: 1.5; color: var(--dash-muted); }
+.adSourceSummary button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dash-blue);
+  font-size: var(--aureka-canvas-small-size, 12px);
+  font-weight: 650;
+  cursor: pointer;
+}
+.adFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 2px 4px;
+  font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px);
+  color: var(--dash-muted);
+  line-height: 1.5;
+}
+
+/* ===== 11. Pengaturan panel + alat ===== */
+.adSettings { display: grid; gap: 12px; }
+.adSettings > div { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: var(--aureka-canvas-small-size, 12px); }
+.adSettings label { display: inline-flex; align-items: center; gap: 7px; min-height: 24px; cursor: pointer; }
+.adSettings label input { accent-color: var(--dash-blue); margin: 0; }
+.adSettings > button {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dash-blue);
+  font-size: var(--aureka-canvas-small-size, 12px);
+  font-weight: 650;
+  cursor: pointer;
+}
+.adTools { min-width: 0; }
+.adTools > summary {
+  padding: 12px 16px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 12px;
+  background: var(--dash-inset);
+  font-size: var(--aureka-canvas-small-size, 12px);
+  font-weight: 650;
+  color: var(--dash-muted);
+  cursor: pointer;
+  list-style-position: inside;
+}
+.adTools[open] > summary { border-bottom: 0; border-radius: 12px 12px 0 0; }
+.adTools > *:not(summary) { padding: 14px 16px; border: 1px solid var(--dash-edge); border-top: 0; border-radius: 0 0 12px 12px; background: var(--dash-surface); }
+
+/* Tabel monitor PIC ikut kartu dashboard. */
+.adTableWrap { overflow: auto; max-width: 100%; }
+.adTableWrap table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: var(--aureka-canvas-small-size, 12px); }
+.adTableWrap :is(th, td) { padding: 10px 8px; border-bottom: 1px solid var(--dash-edge); text-align: left; }
+.adControls :is(select, input):not([type="checkbox"]):not([type="radio"]) {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--dash-edge);
+  border-radius: 10px;
+  background: var(--dash-surface);
+  color: inherit;
+  font: inherit;
+  font-size: calc(var(--aureka-canvas-small-size, 12px) + 1px);
+}
+
+/* ===== 12. Kontrol validasi (tahun + aksi tak dapat dibalik tidak berbagi toolbar sempit) ===== */
+.adValidationControls { justify-content: flex-start; align-items: flex-end; }
+.adValidationControls label { display: grid; gap: 6px; min-width: 0; font-size: var(--aureka-canvas-small-size, 12px); font-weight: 650; }
+.adValidationControls input { width: 9rem; max-width: 100%; }
+.adValidationControls button { white-space: normal; overflow-wrap: anywhere; }
+@media(max-width:720px) {
+  .adValidationControls { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; gap: 8px; }
+  .adValidationControls :is(button, input) { width: 100%; }
+}
+
+/* ===== 13. Fokus keyboard ===== */
+.adDashboard :is(button, input, select, summary):focus-visible,
+.adPicMonitor :is(button, input, select):focus-visible {
+  outline: 2px solid var(--dash-blue);
+  outline-offset: 2px;
+}
+
+/* ===== 13. Ponsel (≤720px): beranda berbasis tugas + satu kolom ===== */
+html body .adTaskHome { display: none; }
+@media(max-width:720px) {
+  .adDashboard { display: flex; flex-direction: column; gap: 13px; }
+  html body .adTaskHome { display: flex; flex-direction: column; gap: 11px; margin: 0; }
+  .adTaskGreeting { display: flex; flex-direction: column; padding: 2px 2px 0; }
+  .adTaskGreeting span { font-size: 13px; color: var(--dash-muted); }
+  .adTaskGreeting strong { font-size: 21px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; }
+  .adTaskTitle { margin: 4px 2px 0; font-size: 14px; font-weight: 700; }
+  .adTaskGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .adTaskGrid > button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-height: 102px;
+    padding: 13px 14px;
+    border: 1px solid var(--dash-edge);
+    border-radius: 14px;
+    background: var(--dash-surface);
+    box-shadow: var(--dash-shadow);
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .15s ease;
+  }
+  .adTaskGrid > button:active { transform: scale(.98); }
+  .adTaskGrid > button strong { margin-top: 7px; font-size: 14px; font-weight: 700; }
+  .adTaskGrid > button small { font-size: 11.5px; color: var(--dash-muted); }
+  .adTaskIcon { position: relative; display: block; width: 36px; height: 36px; border-radius: 10px; }
+  .adTaskIcon::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    background: currentColor;
+    -webkit-mask: var(--task-icon) center / contain no-repeat;
+    mask: var(--task-icon) center / contain no-repeat;
+  }
+  .adTaskList { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--dash-edge); border-radius: 14px; background: var(--dash-surface); }
+  .adTaskList > button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 6px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--dash-edge);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .adTaskList > button:last-child { border-bottom: 0; }
+  .adTaskList > button > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+  .adTaskList > button > span:last-child { color: var(--dash-muted); font-size: 18px; }
+  .adTaskDot { flex: 0 0 9px; width: 9px; height: 9px; border-radius: 999px; background: #d9a21b; }
+  .adTaskList > button[data-tone="alert"] .adTaskDot { background: #c2412d; }
+  .adTaskList > p { margin: 0; padding: 14px; font-size: 13px; color: var(--dash-muted); }
+  /* Ikon aksi tugas (SVG data-URI dipertahankan dari desain lama). */
+  .adTaskGrid > button[data-task="incident"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%209v4M12%2017h.01M10.3%203.9%201.8%2018a2%202%200%200%200%201.7%203h17a2%202%200%200%200%201.7-3L13.7%203.9a2%202%200%200%200-3.4%200z%27/%3E%3C/svg%3E"); background: #fbe9e2; color: #b4532a; }
+  .adTaskGrid > button[data-task="logbook"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%205H7a2%202%200%200%200-2%202v12a2%202%200%200%200%202%202h10a2%202%200%200%200%202-2V7a2%202%200%200%200-2-2h-2M9%205a2%202%200%200%201%202-2h2a2%202%200%200%201%202%202v0a2%202%200%200%201-2%202h-2a2%202%200%200%201-2-2zM9%2014l2%202%204-4%27/%3E%3C/svg%3E"); background: #e1f2ea; color: #2b7a5f; }
+  .adTaskGrid > button[data-task="result"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2020V10M10%2020V4M16%2020v-8M22%2020H2%27/%3E%3C/svg%3E"); background: #e1ecf7; color: #2f6fa8; }
+  .adTaskGrid > button[data-task="risk"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203l8%203v6c0%205-3.5%208-8%209-4.5-1-8-4-8-9V6z%27/%3E%3C/svg%3E"); background: #efe8f8; color: #6b4fa8; }
+  .adTaskGrid > button[data-task="validate"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%2012l2%202%204-4M12%2021a9%209%200%201%200%200-18%209%209%200%200%200%200%2018z%27/%3E%3C/svg%3E"); background: #e1f2ea; color: #2b7a5f; }
+  .adTaskGrid > button[data-task="plan"] .adTaskIcon { --task-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%206h11M9%2012h11M9%2018h11M4%206h.01M4%2012h.01M4%2018h.01%27/%3E%3C/svg%3E"); background: #fdf1d9; color: #9a6510; }
+  html[data-mode="gelap"] .adTaskGrid > button .adTaskIcon { background: rgba(255, 255, 255, .09); filter: brightness(1.7) saturate(1.1); }
+
+  /* Kepala: kolom; basis flex judul di-nol-kan agar tidak menciptakan ruang kosong. */
+  .adHead { flex-direction: column; align-items: stretch; gap: 12px; padding: 6px 0 14px; }
+  .adHeadline { flex: 0 0 auto; }
+  /* Meta cakupan di HP: daftar bertumpuk tanpa pemisah titik agar tidak ada baris yatim. */
+  .adScopeLine { display: grid; gap: 2px; }
+  .adScopeLine > span + span::before { content: none; }
+  .adHead > .adControls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin-inline-start: 0;
+    gap: 8px;
+  }
+  .adHead > .adControls > button {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .adKpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .adCardAction { padding: 13px 15px 11px; gap: 8px; }
+  .adDeck { display: flex; flex-direction: column; gap: 12px; }
+  .adMode { flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 15px; }
+  .adMode > span { margin-inline-start: 0; }
+  .adPanel { padding: 13px 15px; }
+  .adPanelHead { gap: 8px 12px; }
+  .adPanelHead button { min-height: 34px; }
+  /* Ringkas: catatan kaki teknis disembunyikan di ponsel (tetap ada di desktop). */
+  .adFooter, .adPanel > small, .adList > button > span:first-child > small { display: none; }
+  .adList > button { min-height: 52px; padding-block: 9px; }
+  .adEmpty { min-height: 130px; padding: 18px; }
+  .adControls :is(select, input):not([type="checkbox"]):not([type="radio"]) { font-size: 16px; }
+}
+@media(max-width:720px) and (prefers-reduced-motion:reduce) { .adTaskGrid > button { transition: none; } }
+
+@media(max-width:340px) {
+  .adTaskGrid { grid-template-columns: minmax(0, 1fr); }
+  .adHead > .adControls { grid-template-columns: minmax(0, 1fr); }
+  .adActionResult { min-width: 88px; }
+  .adGraphLinks { gap: 4px; }
+}
+
+/* ===== 14. Tablet dan lebar menengah ===== */
+@media(max-width:1050px) and (min-width:721px) {
+  .adKpis { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
+}
+@media(max-width:900px) and (min-width:721px) {
+  .adDeck { grid-template-columns: minmax(0, 1fr); }
+  .adHead { align-items: flex-start; }
+  .adHeadline { flex-basis: 100%; }
+}
+
+/* ===== 15. Gerakan & kontras tinggi ===== */
+@media(prefers-reduced-motion:reduce) {
+  .adDashboard *, .adDashboard *::before, .adDashboard *::after { transition: none !important; animation: none !important; }
+}
+@media(forced-colors:active) {
+  .adCard, .adPanel, .adMode, .adSourceStatus { border: 1px solid CanvasText; }
+}
+
+/* ===== 16. Lapisan kompatibilitas legacy (sisa aturan ad* di berkas lama) =====
+   Gaya dashboard sebelumnya tersebar di aureka-global.css, aurora.css, dan
+   aureka-canvas-preferences.css dengan `!important` dan kekhususan tinggi.
+   Pemeliharaan bersih = menghapus blok-blok itu dari berkas legacy; sampai itu
+   terjadi, lapisan ini menambat desain konsolidasi di atasnya. Prefix
+   [data-workspace-container] menambah kekhususan sehingga aturan di bawah ini
+   mengalahkan semua aturan legacy untuk kelas ad* pada semua lebar layar. ===== */
+
+/* (a) Kanvas "cardless" dan daftar penghapus kartu di aureka-canvas-preferences.css,
+       serta catuan akrilik di aureka-global.css: kartu dashboard memakai token desain. */
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard :is(.adCard,.adPanel,.adTools) {
+  background: var(--dash-surface) !important;
+  border: 1px solid var(--dash-edge) !important;
+  border-radius: var(--dash-radius) !important;
+  box-shadow: var(--dash-shadow) !important;
+  min-width: 0;
+}
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel {
+  padding: 14px 16px !important;
+  background: var(--dash-surface) !important;
+  border: 1px solid var(--dash-edge) !important;
+  box-shadow: var(--dash-shadow) !important;
+  border-radius: var(--dash-radius) !important;
+}
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel > .adPanelHead {
+  border-top: 0 !important;
+  padding-top: 0 !important;
+}
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis > .adCard {
+  background: var(--dash-surface) !important;
+  border: 1px solid var(--dash-edge) !important;
+  border-top: 0 solid transparent !important;
+  box-shadow: var(--dash-shadow) !important;
+  border-radius: var(--dash-radius) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis > .adCard:first-child {
+  border-top: 3px solid var(--dash-blue) !important;
+}
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis .adCardAction {
+  border-inline-start: 0 !important;
+  padding: 14px 16px 12px !important;
+}
+
+/* (b) Pemisah meta ganda dari blok dasar lama (garis + titik sekaligus). */
+.adDashboard .adScopeLine > span + span { border-inline-start: 0; padding-inline-start: 0; }
+.adDashboard .adNote { min-height: 0; }
+
+/* (c) Tumpang tindih meta di ponsel dari aurora.css: meta bertumpuk tanpa elipsis. */
+@media(max-width:720px) {
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead .adScopeLine {
+    display: grid !important;
+    gap: 2px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: initial !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead .adScopeLine > span {
+    display: block !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: initial !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead .adScopeLine > span + span::before { content: none !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead .adScopeLine > span:nth-child(3) { display: block !important; }
+}
+
+/* (d) Desain "ph" ponsel di aurora.css: nilai konsolidasi menang (spasi, radius, kartu). */
+@media(max-width:720px) {
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 13px !important;
+    padding: 2px 0 6px !important;
+    background: transparent !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 6px 0 14px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border-bottom: 1px solid var(--dash-edge) !important;
+    box-shadow: none !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead h1 {
+    font-size: calc(24px * var(--aureka-canvas-heading-scale, 1)) !important;
+    line-height: 1.2 !important;
+    letter-spacing: -.02em !important;
+    font-weight: 800 !important;
+    margin: 0 !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead p {
+    font-size: var(--aureka-canvas-small-size, 12px) !important;
+    color: var(--dash-muted) !important;
+    margin: 4px 0 0 !important;
+    line-height: 1.4 !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead > .adControls {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    margin-inline-start: 0 !important;
+    overflow: visible !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard > .adHead > .adControls > button {
+    min-width: 0 !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 8px 6px !important;
+    font-size: calc(var(--aureka-canvas-small-size, 12px) + .5px) !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    text-align: center !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--dash-edge) !important;
+    background: var(--dash-surface) !important;
+    box-shadow: none !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard :is(.adSourceStatus,.adPanel,.adCard,.adMode) {
+    background: var(--dash-surface) !important;
+    border: 1px solid var(--dash-edge) !important;
+    border-radius: var(--dash-radius) !important;
+    box-shadow: var(--dash-shadow) !important;
+    margin: 0 !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adSourceStatus { padding: 12px 16px !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adSourceStatus strong { font-size: calc(var(--aureka-canvas-small-size, 12px) + 1px) !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adSourceStatus :is(p,summary) { font-size: var(--aureka-canvas-small-size, 12px) !important; margin: 2px 0 0 !important; color: var(--dash-muted) !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard { padding: 0 !important; overflow: hidden !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard > .adCardAction {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding: 13px 15px 11px !important;
+    background: transparent !important;
+    border: 0 !important;
+    width: 100% !important;
+    text-align: left !important;
+    min-height: 0 !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard .adLabel { font-size: var(--aureka-canvas-small-size, 12px) !important; font-weight: 600 !important; color: var(--dash-muted) !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard .adValue { font-size: calc(26px * var(--aureka-canvas-heading-scale, 1)) !important; line-height: 1.1 !important; font-weight: 800 !important; margin: 0 !important; overflow-wrap: anywhere !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard :is(small,.adNote,p) { font-size: calc(var(--aureka-canvas-small-size, 12px) + .5px) !important; line-height: 1.45 !important; color: var(--dash-muted) !important; min-height: 0 !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adCard .adLink {
+    display: flex !important;
+    width: 100% !important;
+    justify-content: space-between !important;
+    padding-top: 11px !important;
+    margin-top: auto !important;
+    border-top: 1px solid var(--dash-edge) !important;
+    font-size: calc(var(--aureka-canvas-small-size, 12px) + .5px) !important;
+    font-weight: 700 !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adMode {
+    padding: 12px 15px !important;
+    font-size: var(--aureka-canvas-small-size, 12px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adMode label { min-height: 24px !important; display: flex !important; align-items: center !important; gap: 8px !important; font-size: calc(var(--aureka-canvas-small-size, 12px) + 1px) !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adMode span { color: var(--dash-muted) !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adDeck {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adPanel { padding: 13px 15px !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adPanel h2 { font-size: calc(15.5px * var(--aureka-canvas-heading-scale, 1)) !important; font-weight: 800 !important; margin: 0 !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adPanel :is(.adPanelHead p,small) { font-size: var(--aureka-canvas-small-size, 12px) !important; color: var(--dash-muted) !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adList > button { padding-top: 9px !important; padding-bottom: 9px !important; }
+  /* Beranda tugas: nilai konsolidasi (radius/kartu token desain), ikon data-URL tetap dari aurora.css. */
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adTaskGrid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adTaskGrid > button {
+    min-height: 102px !important;
+    padding: 13px 14px !important;
+    border: 1px solid var(--dash-edge) !important;
+    border-radius: 14px !important;
+    background: var(--dash-surface) !important;
+    box-shadow: var(--dash-shadow) !important;
+    gap: 2px !important;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adTaskList { border: 1px solid var(--dash-edge) !important; border-radius: 14px !important; background: var(--dash-surface) !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adTaskList > button { border-bottom: 1px solid var(--dash-edge) !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adTaskList > p { color: var(--dash-muted) !important; }
+}
