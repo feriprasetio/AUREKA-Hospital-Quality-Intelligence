@@ -10,7 +10,7 @@ test('worker results keep original profile identity; navigation terminates pendi
    constructor(url){this.url=url;this.terminations=0;worker=this}
    postMessage(value){
      if(mode==='pending')return
-     queueMicrotask(()=>this.onmessage({data:mode==='unavailable'?{kind:'unavailable'}:{kind:'result',data:structuredClone(computeQualityResults(value))}}))
+     queueMicrotask(()=>this.onmessage({data:mode==='unavailable'?{kind:'unavailable'}:mode==='failed'?{kind:'error'}:{kind:'result',data:structuredClone(computeQualityResults(value))}}))
    }
    terminate(){this.terminations++}
  }
@@ -26,8 +26,10 @@ test('worker results keep original profile identity; navigation terminates pendi
    controller.abort()
    await assert.rejects(pending,/dibatalkan/)
    assert.equal(worker.terminations,1)
-   mode='unavailable'
-   assert.deepEqual(await computeQualityInWorker(request,new AbortController().signal),computeQualityResults(request))
-   assert.equal(worker.terminations,1)
+   for (const fallbackMode of ['unavailable','failed']) {
+     mode=fallbackMode
+     assert.deepEqual(await computeQualityInWorker(request,new AbortController().signal),computeQualityResults(request))
+     assert.equal(worker.terminations,1)
+   }
  }finally{if(saved===undefined)delete globalThis.Worker;else globalThis.Worker=saved}
 })
