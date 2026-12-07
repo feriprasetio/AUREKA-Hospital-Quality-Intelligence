@@ -42,6 +42,9 @@ jobs:
           cargo test --locked --offline --manifest-path crates/aureka-engine/Cargo.toml --target-dir target
           AUREKA_REQUIRE_WASM=1 npm run build:quality-worker
           node scripts/verify-aureka-wasm.mjs
+          cargo test --locked --offline --features browser-kernels --manifest-path crates/aureka-engine/Cargo.toml --target-dir target
+          AUREKA_REQUIRE_WASM=1 npm run build:realcost-worker
+          AUREKA_REQUIRE_WASM=1 node --experimental-strip-types --test tests/realcost-wasm.test.mjs tests/logbook-evidence-wasm.test.mjs
           node --experimental-strip-types scripts/benchmark-aureka-computation.mjs
 
       - name: Validate production Supabase build configuration

@@ -6,6 +6,7 @@ import {readWithDeadline} from '@/lib/ui/read-deadline'
 import { createExpiringRequestCache } from '@/lib/aureka/expiring-request-cache'
 import { setAurekaMode, useAurekaMode } from '@/lib/ui/aureka-mode'
 import { NATIONAL_INDICATORS } from '@/lib/aureka/national-indicators'
+import { NATIONAL_INDICATOR_CLUSTERS } from '@/lib/aureka/public-indicator-clusters'
 
 type Indicator = {
   code?: string; title?: string; actual?: number | null; target?: number | null
@@ -110,7 +111,7 @@ function AggregatePanel({title,rows,privacy=false}:{title:string;rows?:Aggregate
         {records.map((row,index)=>{
           const value=Math.max(0,number(row.count)??number(row.total)??0)
           return <div className="aurekaPublicBarRow" key={(row.label||row.period||row.category||'row')+index}>
-            <div><span>{row.label||row.period||row.category||'Kategori'}</span><strong>{display(value)}</strong></div>
+            <div><span className={!row.label&&row.period?'aurekaPublicNumeric':undefined}>{row.label||row.period||row.category||'Kategori'}</span><strong>{display(value)}</strong></div>
             <div className="aurekaPublicBarTrack"><span style={{width:(100*value/max)+'%'}}/></div>
           </div>
         })}
@@ -159,7 +160,7 @@ function CertificateVerification({code,logoSrc}:{code:string;logoSrc:string}){
               <div><dt>Penerima</dt><dd>{result.recipient_name||'-'}</dd></div>
               <div><dt>Kegiatan</dt><dd>{result.event_title||'-'}</dd></div>
               <div><dt>Jenis kegiatan</dt><dd>{result.event_type==='student_orientation'?'Orientasi Mahasiswa':'In House Training'}</dd></div>
-              <div><dt>Tanggal terbit</dt><dd>{dateText(result.issue_date)}</dd></div>
+              <div><dt>Tanggal terbit</dt><dd className="aurekaPublicNumeric">{dateText(result.issue_date)}</dd></div>
               <div><dt>Penerbit</dt><dd>{result.issuer||'-'}</dd></div>
               <div><dt>Integritas manifest</dt><dd className="aurekaPublicHash">{result.manifest_sha256||'-'}</dd></div>
             </dl>
@@ -178,6 +179,7 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
   const [feedAttempt,setFeedAttempt]=useState(0)
   const [certificateInput,setCertificateInput]=useState('')
   const [indicatorQuery,setIndicatorQuery]=useState('')
+  const [indicatorCluster,setIndicatorCluster]=useState<string|null>(null)
   const [expandedIndicator,setExpandedIndicator]=useState<string|null>(null)
   const [mobile,setMobile]=useState(false)
   useEffect(()=>{const mq=window.matchMedia('(max-width: 767px)');const sync=()=>{setMobile(mq.matches);setExpandedIndicator(null)};sync();mq.addEventListener('change',sync);return()=>mq.removeEventListener('change',sync)},[])
@@ -206,7 +208,8 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
   const feedUnavailable=loading?'Memuat data publik…':loadError?'Data publik belum dapat diperiksa.':'Belum ada periode terpublikasi'
   const indicators=useMemo(()=>publishedItems(feed),[feed])
   const indicatorTerms=indicatorQuery.trim().toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean)
-  const visibleIndicators=NATIONAL_INDICATORS.filter(([code,title])=>indicatorTerms.every(term=>(code+' '+title).toLocaleLowerCase('id-ID').includes(term)))
+  const clusterCodes: readonly string[] | undefined = NATIONAL_INDICATOR_CLUSTERS.find(cluster=>cluster.label===indicatorCluster)?.codes
+  const visibleIndicators=NATIONAL_INDICATORS.filter(([code,title])=>(!clusterCodes||clusterCodes.includes(code))&&indicatorTerms.every(term=>(code+' '+title).toLocaleLowerCase('id-ID').includes(term)))
   const selected=visibleIndicators.find(([code])=>code===expandedIndicator)??(!mobile?visibleIndicators[0]:undefined)
   const findIndicator=(code:string,title:string)=>indicators.find(i=>normalize(i.title||'')===normalize(title)||normalize(i.code||'')===normalize(code))
   if(verificationCode)return <CertificateVerification key={verificationCode} code={verificationCode} logoSrc={logoSrc}/>
@@ -241,6 +244,11 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
           <label htmlFor="public-inm-search">Cari indikator</label>
           <input id="public-inm-search" type="search" value={indicatorQuery} onChange={event=>{setIndicatorQuery(event.target.value);setExpandedIndicator(null)}} placeholder="Nama atau kode indikator" autoComplete="off"/>
         </div>
+        <div className="aurekaPublicClusterFilters" role="group" aria-label="Kelompok indikator mutu">
+          <button type="button" aria-pressed={indicatorCluster===null} onClick={()=>{setIndicatorCluster(null);setExpandedIndicator(null)}}>Semua</button>
+          {NATIONAL_INDICATOR_CLUSTERS.map(cluster=><button key={cluster.label} type="button" aria-pressed={indicatorCluster===cluster.label} onClick={()=>{setIndicatorCluster(cluster.label);setExpandedIndicator(null)}}>{cluster.label}</button>)}
+        </div>
+        <p className="aurekaPublicCatalogCount" role="status">{visibleIndicators.length} dari {NATIONAL_INDICATORS.length} indikator</p>
         <div className="aurekaPublicMasterDetail">
           <div className="aurekaPublicCatalog" role="region" aria-label="Katalog Indikator Nasional Mutu">
             <ul>{visibleIndicators.map(([code,title])=>{
