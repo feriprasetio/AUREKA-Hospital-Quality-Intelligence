@@ -29,7 +29,7 @@ const cargo=spawnSync('cargo',['--version'],{encoding:'utf8'})
 const rustc=spawnSync('rustc',['--print','target-libdir','--target','wasm32-unknown-unknown'],{encoding:'utf8'})
 if(!cargo.error&&cargo.status===0&&!rustc.error&&rustc.status===0&&existsSync(rustc.stdout.trim())){
   const target=join(root,'target')
-  const build=spawnSync('cargo',['build','--locked','--offline','--release','--features','realcost','--target','wasm32-unknown-unknown','--manifest-path','crates/aureka-engine/Cargo.toml','--target-dir',target],{cwd:root,stdio:'inherit'})
+  const build=spawnSync('cargo',['build','--locked','--offline','--release','--features','browser-kernels','--target','wasm32-unknown-unknown','--manifest-path','crates/aureka-engine/Cargo.toml','--target-dir',target],{cwd:root,stdio:'inherit'})
   if(build.error||build.status!==0)throw build.error??Error('Installed Realcost Wasm toolchain failed to build')
   copyFileSync(join(target,'wasm32-unknown-unknown/release/aureka_engine.wasm'),join(out,'aureka_engine.wasm'))
   wasm=true
