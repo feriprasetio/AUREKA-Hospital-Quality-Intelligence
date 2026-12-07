@@ -118,7 +118,8 @@ test('quality results always read every service-date source so single-unit views
   assert.match(dataset, /if \(inmOnly\) request = request\.eq\('status','validated'\)\.in\('room_id', roomIds \?\? \[\]\)/)
   assert.ok(!results.includes('selectedRoom === 5 || selectedRoom === 11'))
   assert.ok(!read('lib/aureka/quality-result-dataset.ts').includes('selectedRoom === 5 || selectedRoom === 11'))
-  assert.ok(results.includes('calculateIndicatorResultsForProfiles'))
+  assert.ok(results.includes('computeQualityInWorker'))
+  assert.ok(read('lib/aureka/quality-computation.ts').includes('calculateIndicatorResultsForProfiles'))
 })
 
 test('patient records remain read-only and do not duplicate the indicator logbook input', () => {
