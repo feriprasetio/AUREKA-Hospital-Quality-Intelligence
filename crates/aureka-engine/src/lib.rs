@@ -1,5 +1,7 @@
-#[cfg(feature = "realcost")]
+#[cfg(feature = "browser-kernels")]
 mod realcost;
+#[cfg(feature = "browser-kernels")]
+mod logbook;
 
 const MAX_LEN: usize = 1_000_000;
 
