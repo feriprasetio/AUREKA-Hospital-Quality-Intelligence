@@ -39,6 +39,10 @@
 .aurekaPublicPreview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:14px;background:var(--ap-surface);border:1px solid var(--ap-line);border-radius:16px}
 .aurekaPublicPreview p{margin:0}
 .aurekaPublicCatalogToolbar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.aurekaPublicClusterFilters{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin-bottom:8px}
+.aurekaPublicClusterFilters button{min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--ap-line);border-radius:10px;background:var(--ap-surface);color:var(--ap-ink);font:inherit;font-weight:650;overflow-wrap:anywhere;text-align:center}
+.aurekaPublicClusterFilters button[aria-pressed="true"]{background:var(--ap-accent);border-color:var(--ap-accent);color:var(--theme-accent-contrast,#fff)}
+.aurekaPublicCatalogCount{font-size:12px;color:var(--ap-muted);margin:0 0 12px}
 .aurekaPublicCatalogToolbar label,.aurekaPublicVerifyForm label{font-size:13px;font-weight:700}
 .aurekaPublicCatalogToolbar input{min-height:44px;min-width:0;width:min(320px,100%);background:var(--ap-surface);border:1px solid var(--ap-line);border-radius:10px;padding:10px 12px;color:var(--ap-ink);font-size:16px}
 .aurekaPublicMasterDetail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
