@@ -6,6 +6,7 @@
   "scripts": {
     "predev": "node scripts/build-realcost-worker.mjs && node scripts/build-quality-worker.mjs",
     "dev": "next dev",
+    "build:realcost-worker": "node scripts/build-realcost-worker.mjs",
     "build:quality-worker": "node scripts/build-quality-worker.mjs",
     "prebuild": "node scripts/build-realcost-worker.mjs && node scripts/build-quality-worker.mjs",
     "build": "next build && node scripts/verify-import-contrast-export.mjs",

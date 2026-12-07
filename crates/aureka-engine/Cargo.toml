@@ -7,6 +7,9 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+browser-kernels = []
+
 [profile.release]
 opt-level = 3
 lto = true

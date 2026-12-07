@@ -22,9 +22,26 @@ const excelRoot = dirname(require.resolve('exceljs-hardened/package.json'))
 const browserBundle = ['dist/exceljs.min.js', 'dist/exceljs.js'].map(name => join(excelRoot,name)).find(existsSync)
 if (!browserBundle) throw new Error('Locked ExcelJS browser distribution not found')
 copyFileSync(browserBundle, join(out,'exceljs.js'))
+// Keep the default Edge/INM kernel unchanged; only this build enables Realcost.
+let wasm=false
+const required=process.env.AUREKA_REQUIRE_WASM==='1'
+const cargo=spawnSync('cargo',['--version'],{encoding:'utf8'})
+const rustc=spawnSync('rustc',['--print','target-libdir','--target','wasm32-unknown-unknown'],{encoding:'utf8'})
+if(!cargo.error&&cargo.status===0&&!rustc.error&&rustc.status===0&&existsSync(rustc.stdout.trim())){
+  const target=join(root,'target')
+  const build=spawnSync('cargo',['build','--locked','--offline','--release','--features','browser-kernels','--target','wasm32-unknown-unknown','--manifest-path','crates/aureka-engine/Cargo.toml','--target-dir',target],{cwd:root,stdio:'inherit'})
+  if(build.error||build.status!==0)throw build.error??Error('Installed Realcost Wasm toolchain failed to build')
+  copyFileSync(join(target,'wasm32-unknown-unknown/release/aureka_engine.wasm'),join(out,'aureka_engine.wasm'))
+  wasm=true
+}else if(required)throw Error('Required Realcost Wasm toolchain unavailable')
+else console.log('Realcost uses deterministic JavaScript (Rust Wasm toolchain unavailable).')
+// The existing optimized JS path benchmarked faster in the earlier proposal.
+// Build and verify the optional kernel; enable only for controlled measurements.
+const enabled=wasm&&process.env.AUREKA_ENABLE_REALCOST_WASM==='1'
 // A classic worker can use the UMD browser distribution (no Node APIs).
 // Queue the first message while native module imports resolve.
 writeFileSync(join(out,'boot.js'), [
+  "self.aurekaRealcostWasmAvailable="+JSON.stringify(enabled)+";",
   "const queued = [];",
   "self.onmessage = event => queued.push(event);",
   "try {",

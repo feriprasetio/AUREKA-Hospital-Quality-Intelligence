@@ -1,14 +1,29 @@
+import { REALCOST_WASM_MIN_ROWS, type RealcostReconciler } from './realcost-engine.ts'
+import { createWasmRealcostReconciler } from './wasm-realcost.ts'
 import { hashRealcostWorkbook, prepareRealcostImport, type RealcostPreparedImport } from './realcost-xlsx-import.ts'
 import { realcostWorksheetGrid, type RealcostWorksheet } from './realcost-worksheet-grid.ts'
 import { checkRealcostZipBudget } from './realcost-zip-budget.ts'
 import type { RealcostReadRequest, RealcostReadReply } from './realcost-worker-protocol.ts'
 
 const scope = globalThis as unknown as {
+  aurekaRealcostWasmAvailable?: boolean
   onmessage: ((event: MessageEvent<RealcostReadRequest>) => void) | null
   postMessage: (message: RealcostReadReply) => void
 }
 let prepared: RealcostPreparedImport | null = null
 let reading = false
+let wasm: Promise<RealcostReconciler | undefined> | undefined
+function backend(): Promise<RealcostReconciler | undefined>{
+  if(!scope.aurekaRealcostWasmAvailable||typeof WebAssembly==='undefined')return Promise.resolve(undefined)
+  return wasm??=(async()=>{
+    try{
+      const response=await fetch(new URL('./aureka_engine.wasm',globalThis.location.href))
+      if(!response.ok)return undefined
+      const {instance}=await WebAssembly.instantiate(await response.arrayBuffer())
+      return createWasmRealcostReconciler(instance.exports)
+    }catch{return undefined}
+  })()
+}
 const send = (message: RealcostReadReply) => scope.postMessage(message)
 const progress = (label: string) => send({ kind: 'progress', label })
 
@@ -38,9 +53,10 @@ async function read(buffer: ArrayBuffer) {
       try {
         const grid = realcostWorksheetGrid(sheet)
         if (!grid) continue
+        const accelerate=grid.length>=REALCOST_WASM_MIN_ROWS?await backend():undefined
         prepared = await prepareRealcostImport(grid, sheet.name, (processed, total) => {
           progress('Memvalidasi baris ' + processed + ' dari ' + total)
-        })
+        }, accelerate)
         break
       } catch (error) {
         // Parser errors describe row numbers and field names, never raw cell contents.

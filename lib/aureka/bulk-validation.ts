@@ -64,3 +64,89 @@ export async function finalizeEligibleRecords(
  }
  return {...progress}
 }
+
+/** Facts projected from previously scoped logbook data, without patient identifiers. */
+export type LogbookEvidenceBatch = {
+  year: number
+  room_id: number | null
+  records: {
+    status: string
+    archived: boolean
+    review_required: boolean | null
+    has_record_date: boolean
+    active_room: boolean
+    response_pending: boolean
+    profile_mismatch: boolean
+    source_warning: boolean
+    has_response_evidence: boolean
+    verified_provider_day: boolean
+  }[]
+}
+
+function classifyLogbookEvidence(row: LogbookEvidenceBatch['records'][number]) {
+  if (row.archived || row.status === 'archived') return null
+  if (row.status === 'validated') return 'validated'
+  if (row.status !== 'ready') return 'not_ready'
+  if (row.review_required !== false) return 'record_review_required'
+  if (!row.has_record_date) return 'missing_record_date'
+  if (!row.active_room) return 'inactive_room'
+  if (row.response_pending) return 'response_pending'
+  if (row.profile_mismatch) return 'profile_mismatch'
+  if (row.source_warning) return 'source_warning'
+  if (!row.has_response_evidence && !row.verified_provider_day) return 'missing_response_evidence'
+  return 'eligible'
+}
+
+/** Local technical preview. The server applies the actual authorization and validation. */
+export function previewLogbookEvidence(
+  input: LogbookEvidenceBatch,
+  accelerate?: (input: LogbookEvidenceBatch) => BulkValidationPreview,
+): BulkValidationPreview {
+  if (accelerate) {
+    try { return parseBulkValidationPreview(accelerate(input), input.year, input.room_id) }
+    catch { /* Recover with the same local classification rules. */ }
+  }
+  const counts = new Map<string, number>()
+  let total = 0
+  for (const row of input.records) {
+    const state = classifyLogbookEvidence(row)
+    if (state == null) continue
+    counts.set(state, (counts.get(state) ?? 0) + 1)
+    total++
+  }
+  return {
+    year: input.year,
+    room_id: input.room_id,
+    total,
+    eligible: counts.get('eligible') ?? 0,
+    validated: counts.get('validated') ?? 0,
+    states: [...counts.keys()].sort().map(state => ({ state, count: counts.get(state) ?? 0 })),
+  }
+}
+
+type LogbookWasmExports={memory:WebAssembly.Memory;alloc_f64:(len:number)=>number;free_f64:(ptr:number,len:number)=>void;preview_logbook:(ptr:number,len:number)=>number}
+export function createWasmLogbookPreview(exports:WebAssembly.Exports):(input:LogbookEvidenceBatch)=>BulkValidationPreview{
+  const e=exports as unknown as LogbookWasmExports
+  if(!(e.memory instanceof WebAssembly.Memory)||typeof e.alloc_f64!=='function'||typeof e.free_f64!=='function'||typeof e.preview_logbook!=='function')throw Error('Invalid logbook Wasm ABI')
+  return input=>{
+    if(!input.records.length)return {year:input.year,room_id:input.room_id,total:0,eligible:0,validated:0,states:[]}
+    const len=input.records.length*10
+    if(len>1_000_000)throw Error('Logbook preview exceeds bounded allocation')
+    const ptr=e.alloc_f64(len)
+    if(!ptr)throw Error('Logbook preview allocation unavailable')
+    try{
+      const data=new Float64Array(e.memory.buffer,ptr,len)
+      let offset=0
+      for(const r of input.records){
+        data.set([r.status==='archived'?0:r.status==='validated'?1:r.status==='ready'?2:3,Number(r.archived),Number(r.review_required!==false),Number(r.has_record_date),Number(r.active_room),Number(r.response_pending),Number(r.profile_mismatch),Number(r.source_warning),Number(r.has_response_evidence),Number(r.verified_provider_day)],offset)
+        offset+=10
+      }
+      if(e.preview_logbook(ptr,len)!==1)throw Error('Logbook kernel failed')
+      const counts=new Float64Array(e.memory.buffer,ptr,10)
+      const total=Array.from(counts).reduce((sum,count)=>sum+count,0)
+      if(total>input.records.length)throw Error('Invalid preview counts')
+      const result={year:input.year,room_id:input.room_id,total,eligible:counts[9],validated:counts[0],states:states.map((state,i)=>({state,count:counts[i]})).filter(r=>r.count!==0).sort((a,b)=>a.state<b.state?-1:a.state>b.state?1:0)}
+      return parseBulkValidationPreview(result,input.year,input.room_id)
+    }finally{e.free_f64(ptr,len)}
+  }
+}
