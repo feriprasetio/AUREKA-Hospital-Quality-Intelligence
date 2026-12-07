@@ -318,38 +318,19 @@ html[data-mode="gelap"] .adPicMonitor {
 @media(hover:hover) and (pointer:fine) { .adPanelHead button:hover { background: var(--aureka-header-hover, #e3eff8); } }
 .adPanel > small { margin-top: auto; padding-top: 2px; font-size: calc(var(--aureka-canvas-small-size, 12px) - .5px); line-height: 1.5; color: var(--dash-muted); }
 
-/* ===== 7. Filter pil: jumlah menjadi lencana mandiri ===== */
-.adActionFilters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.adActionFilters button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--dash-edge);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: calc(var(--aureka-canvas-small-size, 12px) + .5px);
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-}
-.adActionFilters b {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--dash-chip);
-  font-variant-numeric: tabular-nums;
-  font-weight: 750;
-}
-.adActionFilters button[aria-pressed="true"] {
-  border-color: var(--dash-blue);
-  background: var(--aureka-color-primary-soft, #e3eff8);
-  color: var(--dash-blue);
-}
-.adActionFilters button[aria-pressed="true"] b { background: rgba(255, 255, 255, .55); }
-html[data-mode="gelap"] .adActionFilters button[aria-pressed="true"] b { background: rgba(255, 255, 255, .14); }
+/* ===== 7. Segmented queue filters: one row, scroll within the panel ===== */
+.adActionFilterScroll{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;padding:3px;scrollbar-width:thin}
+.adActionFilters{display:inline-flex;flex-wrap:nowrap;align-items:stretch;width:max-content;min-width:0;white-space:nowrap;gap:0;border:1px solid var(--dash-edge);border-radius:10px;background:var(--theme-surface-subtle);padding:2px}
+.adActionFilters button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--dash-ink);font:inherit;font-size:calc(var(--aureka-canvas-small-size,12px) + .5px);font-weight:600;line-height:1.2;cursor:pointer;white-space:nowrap;overflow-wrap:normal}
+.adActionFilters b{padding:1px 4px;font-variant-numeric:tabular-nums;font-weight:750;white-space:nowrap}
+.adActionFilters button[aria-pressed="true"]{background:var(--theme-accent);color:var(--theme-accent-contrast)}
+.adActionFilters button:focus-visible{outline:2px solid var(--theme-accent);outline-offset:2px}
+.adKpis>.adCard{position:relative}
+.adKpis>.adCard .corakInsangKpi{display:none}
+.adKpis>.adCard:first-child .corakInsangKpi{display:block;position:absolute;top:0;right:0;width:112px;height:64px;color:var(--theme-brass);opacity:0.04;pointer-events:none}
+.adHead .adNaraAction{border-color:var(--theme-brass);color:var(--theme-accent)}
+.adHeadline::before,.adHeadline::after{content:none}
+@media(forced-colors:active){.adActionFilters button[aria-pressed="true"]{background:Highlight;color:HighlightText}.corakInsangKpi{display:none!important}}
 
 /* ===== 8. Daftar baris: klaster kanan rapi dan tidak menempel tepi ===== */
 .adList { display: grid; min-width: 0; }
