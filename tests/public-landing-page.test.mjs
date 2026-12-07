@@ -19,7 +19,6 @@ test('public portal provides a single intentional sign-in entry while registrati
 })
 
 test('public portal identifies the hospital and never displays fabricated patient-safety or INM figures', () => {
-  assert.match(landing, /Hospital Quality Intelligence/)
   assert.match(landing, /RSUD Sultan Syarif Mohamad Alkadrie/)
   assert.match(landing, /NATIONAL_INDICATORS\.filter/)
   assert.match(catalog, /Kepatuhan Kebersihan Tangan/)
@@ -65,9 +64,12 @@ test('public INM catalog is data-first and uses explicit accessible expansion', 
   assert.match(landing, /id="public-inm-search"/)
   assert.match(landing, /visibleIndicators\.map/)
   assert.match(landing, /aria-expanded=\{expanded\}/)
-  assert.match(landing, /<th scope="row">\{title\}<\/th>/)
+  assert.match(landing, /<IndicatorInspector/)
+  assert.match(landing, /<dialog ref=\{dialog\}/)
+  assert.match(landing, /data-inm-target=/)
   assert.match(landing, /Tidak ada indikator sesuai pencarian/)
-  assert.match(css, /\.aurekaPublicCatalog table/)
+  assert.match(css, /\.aurekaPublicMasterDetail/)
+  assert.match(css, /@media\(max-width:767px\)/)
 })
 
 
@@ -75,4 +77,16 @@ test('public feed and certificate verification have bounded read-only recovery',
  assert.match(landing,/readWithDeadline\(signal=>aurekaSupabase.rpc\('aureka_public_intelligence'\).abortSignal\(signal\),undefined,30_000\)/)
  assert.match(landing,/readWithDeadline\(signal=>aurekaSupabase.rpc\('aureka_verify_education_certificate'/)
  assert.match(landing,/onClick=\{\(\)=>setAttempt\(v=>v\+1\)\}>Coba lagi/)
+})
+
+test('public surface removes overview and promotional copy, retains verification and search IDs',()=>{
+ assert.doesNotMatch(landing,/Portal informasi publik|Indikator dengan capaian|Domain terpublikasi|Periode publikasi|aurekaPublicQuickGrid|aurekaPublicEyebrow/)
+ assert.match(landing,/Mutu dan keselamatan pasien di RSUD Kota Pontianak/)
+ assert.match(landing,/id="public-cert-code"/)
+ assert.match(landing,/search\)\.get\('kode'\)/)
+ assert.match(landing,/strokeDasharray="5 4"/)
+ const publicCss=css.slice(css.indexOf('/* Public portal only:'),css.indexOf('/* Publication workflow:'))
+ assert.doesNotMatch(publicCss,/backdrop-filter|gradient\(/)
+ assert.match(publicCss,/#F5F5F7/)
+ assert.match(publicCss,/height:52px/)
 })
