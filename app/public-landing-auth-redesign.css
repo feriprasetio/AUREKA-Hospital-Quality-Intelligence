@@ -697,51 +697,51 @@ html[data-mode="gelap"] .authArctic {
 .authArctic .authArcticSuccess { overflow-wrap: anywhere; }
 .authArctic .authArcticLogoutInline { justify-self: start; margin-top: 8px; }
 
-/* Compact sign-in only. Registration and recovery retain their existing layout. */
-.authArctic.authArcticLogin {
+/* Shared compact entry shell for sign-in and registration. Recovery retains its existing layout. */
+.authArctic.authArcticEntry {
   align-content: start;
   align-content: safe center;
   gap: 16px;
   padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
-.authArctic.authArcticLogin .authArcticTopbar,
-.authArctic.authArcticLogin .authArcticShellSingle {
+.authArctic.authArcticEntry .authArcticTopbar,
+.authArctic.authArcticEntry .authArcticShellSingle {
   width: min(100%, 420px);
 }
-.authArctic.authArcticLogin .authArcticTopbar {
+.authArctic.authArcticEntry .authArcticTopbar {
   min-height: 48px;
   padding: 0 0 4px;
   border-bottom: 0;
 }
-.authArctic.authArcticLogin .brand small {
+.authArctic.authArcticEntry .brand small {
   overflow-wrap: anywhere;
   line-height: 1.45;
 }
-.authArctic.authArcticLogin .authArcticShellSingle {
+.authArctic.authArcticEntry .authArcticShellSingle {
   border-radius: 18px;
 }
-.authArctic.authArcticLogin .authArcticShellSingle .authArcticCard {
+.authArctic.authArcticEntry .authArcticShellSingle .authArcticCard {
   padding: clamp(20px, 5vw, 28px);
 }
-.authArctic.authArcticLogin .authArcticFormIntro {
+.authArctic.authArcticEntry .authArcticFormIntro {
   gap: 6px;
   margin-bottom: 2px;
   padding-bottom: 0;
   border-bottom: 0;
 }
-.authArctic.authArcticLogin .authArcticCard h1 {
+.authArctic.authArcticEntry .authArcticCard h1 {
   font-size: 1.5rem;
   letter-spacing: -.025em;
   text-wrap: initial;
 }
-.authArctic.authArcticLogin .pwWrap {
+.authArctic.authArcticEntry .pwWrap {
   position: relative;
   display: block;
 }
-.authArctic.authArcticLogin .authArcticCard .pwWrap input {
+.authArctic.authArcticEntry .authArcticCard .pwWrap input {
   padding-inline-end: 108px;
 }
-.authArctic.authArcticLogin .pwWrap .pwToggle {
+.authArctic.authArcticEntry .pwWrap .pwToggle {
   position: absolute;
   inset: 2px 4px 2px auto;
   min-width: 44px;
@@ -750,16 +750,16 @@ html[data-mode="gelap"] .authArctic {
   padding: 0 8px;
   overflow-wrap: anywhere;
 }
-.authArctic.authArcticLogin .authArcticWide {
+.authArctic.authArcticEntry .authArcticWide {
   color: #fff;
 }
-html[data-mode="gelap"] .authArctic.authArcticLogin .authArcticWide {
+html[data-mode="gelap"] .authArctic.authArcticEntry .authArcticWide {
   color: #0b1f33;
 }
-.authArctic.authArcticLogin .authArcticSwitch {
+.authArctic.authArcticEntry .authArcticSwitch {
   text-align: center;
 }
-.authArctic.authArcticLogin .authArcticLoginHome {
+.authArctic.authArcticEntry .authArcticEntryHome {
   justify-content: center;
   color: var(--auth-muted);
 }
