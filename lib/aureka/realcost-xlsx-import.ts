@@ -2,6 +2,7 @@ import {
   REALCOST_COST_COMPONENTS,
   reconcileRealcostEpisodes,
   type RealcostEpisode,
+  type RealcostReconciler,
   type RealcostCostMap,
 } from './realcost-engine.ts'
 
@@ -195,7 +196,7 @@ export function headerPosition(grid: unknown[][]): { rowIndex: number; headers: 
   return null
 }
 
-export async function prepareRealcostImport(grid: unknown[][], sheetName: string, onProgress?: (processed: number, total: number) => void): Promise<RealcostPreparedImport> {
+export async function prepareRealcostImport(grid: unknown[][], sheetName: string, onProgress?: (processed: number, total: number) => void, accelerate?: RealcostReconciler): Promise<RealcostPreparedImport> {
   if (!Array.isArray(grid) || grid.length < 2) throw new Error('Worksheet tidak memiliki baris header dan data.')
   const header = headerPosition(grid)
   if (!header) {
@@ -318,7 +319,7 @@ export async function prepareRealcostImport(grid: unknown[][], sheetName: string
   }
 
   if (!episodes.length) throw new Error('Tidak ada episode yang lolos validasi. ' + (errors[0] ?? 'Periksa kembali isi worksheet.'))
-  const reconciliation = reconcileRealcostEpisodes(episodes)
+  const reconciliation = reconcileRealcostEpisodes(episodes, accelerate)
   if (reconciliation.component_total_mismatch_count > 0 && warnings.length < 25) {
     warnings.push(reconciliation.component_total_mismatch_count + ' episode memiliki jumlah 18 komponen yang berbeda dari TARIF_RS.')
   }
