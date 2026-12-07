@@ -11,7 +11,7 @@ import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { readAllPages } from '@/lib/aureka/pagination'
 import { LiquidGlass, LiquidGlassButton } from '@/components/LiquidGlass'
 import {SpatialAppearanceControls,ThemeMaterialChoices,type SpatialAppearanceControlsProps} from '@/components/navigation/SpatialNavigationSettings'
-import { setAurekaTheme } from '@/lib/ui/aureka-mode'
+import { setAurekaTheme, setAurekaAppearance } from '@/lib/ui/aureka-mode'
 import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
 import AurekaModal from '@/components/ui/AurekaModal'
@@ -1123,7 +1123,7 @@ function PreferenceExtras() {
     <section className="stPrefExtras" aria-label="Preferensi tampilan lanjutan">
       <div className="stAppearanceIntro">
         <div><h5>Kenyamanan membaca dan tampilan data</h5><p>Semua perubahan langsung berlaku pada halaman AUREKA di perangkat ini. File, data klinis, dan hak akses tidak berubah.</p></div>
-        <button type="button" className="stAppearanceReset" onClick={() => {setPreferences(resetAppearancePreferences());setAurekaTheme('porcelain')}}>Reset preferensi visual</button>
+        <button type="button" className="stAppearanceReset" onClick={() => {setPreferences(resetAppearancePreferences());setAurekaTheme('alkadrie');setAurekaAppearance('system')}}>Reset preferensi visual</button>
       </div>
       <div className="stAppearanceSettings">
         {APPEARANCE_FIELDS.map(field => (

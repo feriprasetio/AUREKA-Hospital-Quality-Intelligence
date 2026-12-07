@@ -10,11 +10,11 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 2
 - **Pengguna:** staf unit, PIC mutu, Komite PMKP, dan manajemen. Banyak yang bukan orang IT dan sering memakai HP.
 - **Sifat:** tenang, jelas, dan bisa dipercaya. Data didahulukan, hiasan belakangan. Isian harus cepat ("sat-set").
 
-## Tema: Porcelain, Warm Silk, Velvet Onyx
+## Tema: Alkadrie, Minimalis, Modern
 
-- Default Porcelain (netral terang), Warm Silk (hangat terang), Velvet Onyx (gelap).
-- Satu pilihan material di Tampilan dan Preferensi Tampilan. `localStorage['aureka-theme']` merupakan sumber pilihan; `data-mode` hanya alias kompatibilitas.
-- Token kanonik di `app/design-tokens.css`, bridge alias di `app/aureka-canvas-preferences.css`. Header gelap pada ketiga tema; status klinis dan risk matrix dipertahankan.
+- Default Alkadrie: hijau institusi dengan aksen kuning logo, Minimalis: putih solid dan monokrom, Modern: navy dengan biru kontemporer. Masing-masing mendukung Terang, Gelap dan Sistem.
+- Keluarga tema dan preferensi mode independen: `localStorage['aureka-theme']` dan `localStorage['aureka-mode-preference']`; `data-mode` adalah mode efektif kompatibilitas. Migrasi tema lama mempertahankan mode visual lama.
+- Token kanonik di `app/design-tokens.css`, bridge alias di `app/aureka-canvas-preferences.css`. Header Modern navy; Alkadrie dan Minimalis mengikuti permukaan. Status klinis dan risk matrix dipertahankan.
 - Permukaan solid; layout informasi tetap cardless. Form, dialog dan tabel tetap memiliki batas. Plus Jakarta Sans dan angka tabular pada KPI/tabel.
 
 ## Aturan pakai
