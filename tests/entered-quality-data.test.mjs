@@ -20,3 +20,12 @@ test('acceptance never fabricates observation values or formal validation',()=>{
  assert.equal(result.observations,0)
  assert.equal(result.annualRate,null)
 })
+
+import {buildInmRows} from '../lib/aureka/unit-compare.ts'
+test('internal export includes entered-only observation months without relabeling formal certification',()=>{
+ const result={profile:{room_id:1,code:'1.1',indicator_type:'INM'},continuous:false,monthly:[{month:1,observations:2,validatedRecords:0,numerator:1,denominator:2,rate:50}]}
+ assert.equal(buildInmRows([result],2026,()=> 'Unit').length,0)
+ const rows=buildInmRows([result],2026,()=> 'Unit','internal')
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].Capaian,50)
+})

@@ -8,7 +8,7 @@ test('personal validation shortcut is server authorized and limited to all-unit 
  const home=read('components/HomeClient.tsx')
  const dash=read('components/workspace/ActionableDashboard.tsx')
  assert.match(home,/showPersonalValidation=\{admin\}/)
- assert.match(dash,/showPersonalValidation&&ready&&userId&&<PmkpPersonalValidation/)
+ assert.match(dash,/showPersonalValidation&&ready&&userId&&<details>.*<PmkpPersonalValidation/)
  assert.match(ui,/p_operation:'access'/)
  assert.match(ui,/data===true/)
  assert.match(ui,/if\(!allowed\)return null/)

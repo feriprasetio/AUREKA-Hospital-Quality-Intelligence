@@ -348,6 +348,12 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
   const [compareOpen, setCompareOpen] = useState(false)
   const hasInm = indicatorResults.some(isInm)
   const inmHasData = useMemo(() => buildInmRows(officialIndicatorResults, year, () => '').length > 0, [officialIndicatorResults, year])
+  const internalInmHasData = useMemo(() => buildInmRows(indicatorResults, year, () => '', 'internal').length > 0, [indicatorResults, year])
+  const exportInternalInm=()=>{
+    if(loading||error)return
+    const rows=buildInmRows(indicatorResults,year,roomNameOf,'internal').map(row=>({...row,Dasar:'Capaian internal — data tercatat'}))
+    if(rows.length)downloadCsv('aureka-inm-internal-'+year+(roomId==null?'-semua-unit':'-unit-'+roomId)+'.csv',buildCsv(rows,[...INM_COLUMNS,'Dasar']))
+  }
   const exportInm = () => {
     if (loading || error) return
     const rows = buildInmRows(officialIndicatorResults, year, roomNameOf)
@@ -658,7 +664,8 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
           {YEARS.map((value) => <option key={value} value={value}>{value}</option>)}
         </select></label>
         <button type="button" className="qraBtn" disabled={loading} onClick={() => setReload((value) => value + 1)}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>
-        {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !inmHasData} onClick={exportInm} title={inmHasData ? 'Unduh capaian bulanan Indikator Nasional Mutu untuk dilaporkan ke Kemenkes' : 'Belum ada data INM tervalidasi tahun ' + year}>Ekspor INM (CSV)</button>}
+        {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !internalInmHasData} onClick={exportInternalInm}>Ekspor INM internal (CSV)</button>}
+        {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !inmHasData} onClick={exportInm} title={inmHasData ? 'Unduh capaian bulanan Indikator Nasional Mutu untuk dilaporkan ke Kemenkes' : 'Belum ada data INM tervalidasi tahun ' + year}>Ekspor INM formal (CSV)</button>}
       </div>}
     />
 
