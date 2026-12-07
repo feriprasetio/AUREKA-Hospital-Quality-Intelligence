@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import { paginateGrid } from '@/lib/aureka/grid-pagination'
+import { readAllCreatedPages, createdCursorFilter } from '@/lib/aureka/pagination'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 
 type Room = { id: number; name: string }
@@ -285,24 +286,14 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
     try {
     // Remove the legacy shared-browser PHI cache; never read or restore its contents.
     if (typeof window !== 'undefined') { try { window.localStorage.removeItem('aureka-quality-episode-cache-v3') } catch {} }
-    const readEpisodes = async () => {
-      const rows: any[] = []
-      let from = 0
-      while (true) {
-        if (controller.signal.aborted) throw new Error('Request timed out')
-        const { data, error } = await q().from('quality_records')
-          .select('id,room_id,profile_year,measurement_grain,record_date,subject_key,subject_json,core_data,status,created_at,updated_at')
-          .eq('measurement_grain', 'patient_episode')
-          .neq('status', 'archived')
-          .order('created_at', { ascending: false }).order('id', { ascending: false })
-          .range(from, from + 499).abortSignal(controller.signal)
-        if (error) return { data: null, error }
-        rows.push(...(data ?? []))
-        if ((data ?? []).length < 500) break
-        from += 500
-      }
-      return { data: rows, error: null }
-    }
+    const readEpisodes = () => readAllCreatedPages<any>((cursor,size)=>{
+      let query=q().from('quality_records')
+        .select('id,room_id,record_date,subject_json,core_data,created_at,updated_at')
+        .eq('measurement_grain', 'patient_episode')
+        .neq('status', 'archived')
+      if(cursor)query=query.lte('created_at',cursor.created_at).or(createdCursorFilter(cursor,false))
+      return query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(size).abortSignal(controller.signal)
+    },500,controller.signal)
     const readAudits = async () => {
       const rows: any[] = []
       let from = 0
@@ -322,8 +313,8 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
     const [episodeResult, auditResult] = await Promise.all([readEpisodes(), readAudits()])
     if (!isCurrent()) return
     if (controller.signal.aborted) throw new Error('Request timed out')
-    if (episodeResult.error || auditResult.error) throw episodeResult.error || auditResult.error
-    const databaseEpisodes = (episodeResult.data ?? []).map((row: any) => buildEpisode(row, roomMap))
+    if (auditResult.error) throw auditResult.error
+    const databaseEpisodes = episodeResult.map((row: any) => buildEpisode(row, roomMap))
     const nextAudits = (auditResult.data ?? []) as AuditRow[]
     const nextLinks: Record<string, string> = {}
     const auditIds = nextAudits.map((row) => String(row.id)).filter(Boolean)
@@ -350,6 +341,7 @@ export default function ClinicalDeathAuditWorkspace({ initialRoomId, rooms, isAd
       }
     } finally {
       window.clearTimeout(timer)
+      controller.abort()
       if (isCurrent()) setLoading(false)
     }
   }, [roomMap])

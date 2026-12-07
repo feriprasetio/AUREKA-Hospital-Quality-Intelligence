@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readAllPages, readPagesWithLimit } from '../lib/aureka/pagination.ts'
+import { readAllPages, readPagesWithLimit, readAllCreatedPages, createdCursorFilter } from '../lib/aureka/pagination.ts'
 
 test('reads every page beyond the former 20,000-row cap', async () => {
   const total = 20321
@@ -60,4 +60,30 @@ test('bounded reads identify exact fits and block results truncated beyond the l
     assert.deepEqual(result.rows, rows.slice(0, 5))
     assert.equal(result.capped, length > 5)
   }
+})
+
+test('seek pagination retains exact timestamp precision and handles ties without offsets',async()=>{
+  const source=Array.from({length:1001},(_,i)=>({id:'00000000-0000-0000-0000-'+String(i+1).padStart(12,'0'),created_at:'2026-12-01T09:00:00.123456+00:00'}))
+  const calls=[]
+  const rows=await readAllCreatedPages(async(cursor,size)=>{
+    calls.push(cursor)
+    const offset=cursor?source.findIndex(r=>r.id===cursor.id)+1:0
+    return {data:source.slice(offset,offset+size),error:null}
+  },500)
+  assert.deepEqual(rows,source)
+  assert.equal(calls.length,3)
+  assert.equal(calls[1].created_at,source[499].created_at)
+  assert.match(createdCursorFilter(calls[1]),/id\.gt\./)
+  assert.match(createdCursorFilter(calls[1],false),/id\.lt\./)
+  assert.throws(()=>createdCursorFilter({created_at:'invalid',id:source[0].id}),TypeError)
+})
+test('seek rejects duplicate pages, malformed responses and cancelled reads',async()=>{
+  const row={id:'00000000-0000-0000-0000-000000000001',created_at:'2026-12-01T09:00:00Z'}
+  await assert.rejects(readAllCreatedPages(async()=>({data:[row],error:null}),1),/berulang/)
+  await assert.rejects(readAllCreatedPages(async()=>({data:null,error:null})),TypeError)
+  const controller=new AbortController()
+  controller.abort()
+  let called=false
+  await assert.rejects(readAllCreatedPages(async()=>{called=true;return {data:[],error:null}},500,controller.signal))
+  assert.equal(called,false)
 })
