@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import AurekaModal from '@/components/ui/AurekaModal'
 import { hasActiveDialog } from '@/components/layout/useAccessibleDialog'
 import { searchVisibleDestinations } from '@/lib/aureka/navigation-search'

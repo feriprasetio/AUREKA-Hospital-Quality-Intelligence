@@ -455,6 +455,7 @@ const goModule = async (id,label) => {
   await evaluate('window.scrollTo(0,0)')
   const ids={home:'dashboard',quality:'quality_indicators',safety:'patient_safety',risk:'risk_management',staff:'human_resources',analytics:'recommendations',settings:'account_preferences'}
   await click('.arcticQuickTrigger')
+  await clickText('.commandScope button','Modul')
   await wait("document.querySelector('#arctic-module-query')")
   await click('[data-arctic-quick='+ids[id]+']')
   if(id==='quality')await evaluate("location.hash='#indikator-mutu/form-logbook'")
