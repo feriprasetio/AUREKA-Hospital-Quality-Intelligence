@@ -36,7 +36,7 @@ test('dashboard and analytics cancel requests on scope cleanup and preserve unit
   assert.match(home,/controller\.abort\(\)/)
   assert.match(home,/JSON\.stringify\(\[userId,roomId,year,month,revision\]\)/)
   assert.match(home,/p_room:roomId/)
-  assert.match(home,/readIndicatorResultDataset\(client,year,roomId,signal/)
+  assert.match(home,/readCachedIndicatorResultDataset\(client,year,roomId,signal/)
   assert.doesNotMatch(home,/readAurekaOverdueIncidents/)
   assert.match(dashboard,/controller\.abort\(\)/)
 })

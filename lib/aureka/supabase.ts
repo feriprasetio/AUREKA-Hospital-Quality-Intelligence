@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { invalidateIndicatorResultDatasetCache } from './browser-indicator-result-cache'
 
 // Satu instance Supabase untuk seluruh aplikasi. Beberapa instance dengan
 // storage sesi yang sama dapat saling berebut refresh token
@@ -23,7 +24,15 @@ const fetchWithSessionRetry: typeof fetch = async (input, init) => {
   // Fetch consumes Request bodies; clone before the first attempt so a 401 can
   // be replayed safely, including POST/PATCH requests with JSON payloads.
   const retryInput = input instanceof Request ? input.clone() : input
-  const response = await fetch(input, init)
+  const method = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase()
+  const profile = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined)).get('Content-Profile')
+  const qualityWrite = !['GET','HEAD','OPTIONS'].includes(method) && /\/rest\/v1\//.test(url) &&
+    (profile === 'aureka_quality' || /\/rpc\/(?:aureka_superadmin_(?![^/?]*preview)|aureka_pmkp_mass_validation|save_quality_|archive_quality_|unified_spm_import|quality_reconciliation_(?!list|preview))/i.test(url))
+  const track = (response:Response) => {
+    if(response.ok && qualityWrite) invalidateIndicatorResultDatasetCache()
+    return response
+  }
+  const response = track(await fetch(input, init))
   if (response.status !== 401 || /\/auth\/v1\//.test(url)) return response
   const body = await response.clone().text().catch(() => '')
   if (!/jwt expired|PGRST301|PGRST303|invalid jwt|token is expired/i.test(body)) return response
@@ -33,10 +42,20 @@ const fetchWithSessionRetry: typeof fetch = async (input, init) => {
   if (!token) return response
   const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined))
   headers.set('Authorization', 'Bearer ' + token)
-  return fetch(retryInput, { ...init, headers })
+  return track(await fetch(retryInput, { ...init, headers }))
 }
 
 export const aurekaSupabase: SupabaseClient = createClient(AUREKA_SUPABASE_URL, AUREKA_SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   global: { fetch: fetchWithSessionRetry },
 })
+
+// Never retain datasets through a sign-out or a changed access token.
+if(typeof window!=='undefined') {
+  let lastToken:string|null=null
+  aurekaSupabase.auth.onAuthStateChange((_event,session)=>{
+    const token=session?.access_token??null
+    if(token!==lastToken) invalidateIndicatorResultDatasetCache()
+    lastToken=token
+  })
+}

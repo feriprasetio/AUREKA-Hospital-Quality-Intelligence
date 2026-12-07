@@ -58,7 +58,7 @@ test('shared metric contracts preserve unavailable states and reuse secured sour
   assert.match(metrics, /aureka_gov_infographics_summary_secure/)
   assert.match(metrics, /aureka_quality_room_reporting_status/)
   assert.match(kpis, /state:'loading'\|'ready'\|'error'\|'hidden'/)
-  assert.match(kpis, /readIndicatorResultDataset/)
+  assert.match(kpis, /readCachedIndicatorResultDataset/)
   assert.match(kpis, /Belum tersedia/)
   assert.match(kpis, /canOpen\(\{module,section\}\)/)
   assert.match(dashboard, /readAurekaPortfolioSummary/)

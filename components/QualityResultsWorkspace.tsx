@@ -5,7 +5,7 @@ import WorkspaceModuleHeader from '@/components/workspace/WorkspaceModuleHeader'
 
 import { useEffect, useMemo, useState } from 'react'
 import { readPagesWithLimit } from '@/lib/aureka/pagination'
-import { readIndicatorResultDataset } from '@/lib/aureka/quality-result-dataset'
+import { readCachedIndicatorResultDataset, invalidateIndicatorResultDatasetCache } from '@/lib/aureka/browser-indicator-result-cache'
 import { enteredQualityRows } from '@/lib/aureka/entered-quality-data'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import AurekaModal from '@/components/ui/AurekaModal'
@@ -285,10 +285,10 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
         // Tanggal pelayanan bisa tersimpan di record_date, core_data.record_date, admission_at, atau
         // kolom tanggal di formulir. Semua sumber itu harus ikut terbaca untuk setiap unit; bila tidak,
         // catatan yang record_date-nya kosong gugur diam-diam saat satu unit dipilih.
-        const indicatorDataset = await readIndicatorResultDataset(sb,year,selectedRoom,controller.signal)
+        const indicatorDataset = await readCachedIndicatorResultDataset(sb,year,selectedRoom,controller.signal)
         if (cancelled) return
         setIndicatorData(indicatorDataset)
-        setIndicatorLoadedAt(new Date().toISOString())
+        setIndicatorLoadedAt(indicatorDataset.loadedAt)
       } else if (mode === 'pathway') {
         const start = String(year) + '-01-01'
         const end = String(year + 1) + '-01-01'
@@ -663,7 +663,7 @@ export default function QualityResultsWorkspace({ mode, initialRoomId, rooms, ca
         <label className="qraField"><span>Tahun</span><select value={year} onChange={(event) => setYear(Number(event.target.value))}>
           {YEARS.map((value) => <option key={value} value={value}>{value}</option>)}
         </select></label>
-        <button type="button" className="qraBtn" disabled={loading} onClick={() => setReload((value) => value + 1)}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>
+        <button type="button" className="qraBtn" disabled={loading} onClick={() => { invalidateIndicatorResultDatasetCache(); setReload((value) => value + 1) }}>{loading ? 'Memuat…' : '↻ Muat ulang'}</button>
         {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !internalInmHasData} onClick={exportInternalInm}>Ekspor INM internal (CSV)</button>}
         {mode === 'indicators' && hasInm && <button type="button" className="qraBtn" disabled={loading || !!error || !inmHasData} onClick={exportInm} title={inmHasData ? 'Unduh capaian bulanan Indikator Nasional Mutu untuk dilaporkan ke Kemenkes' : 'Belum ada data INM tervalidasi tahun ' + year}>Ekspor INM formal (CSV)</button>}
       </div>}
