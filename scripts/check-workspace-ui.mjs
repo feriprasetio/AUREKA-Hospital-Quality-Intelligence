@@ -219,6 +219,9 @@ const handlePausedRequest = async ({ request, requestId }) => {
       }
       return await fulfill(requestId, (grants[body.p_permission] || []).includes(testRole))
     }
+    if (resource === 'aureka_indicator_result_read_page') {
+      return await fulfill(requestId, { code: 'PGRST202', message: 'RPC belum tersedia pada fixture' }, 404)
+    }
     if (resource === 'aureka_actionable_pic_month') {
       if (failDashboardPic) return await fulfill(requestId, { message: 'Synthetic PIC read failure' }, 503)
       const first = body.p_month + 'T08:00:00+07:00'
