@@ -129,7 +129,34 @@ function reconcileEpisode(row: RealcostEpisode, result: RealcostReconciliation, 
   if (Math.abs(finite(row.total_tarif) - (tarifInacbg + finite(row.tarif_poli_eks))) > 1) result.total_tarif_vs_package_mismatch_count++
 }
 
-export function reconcileRealcostEpisodes(rows: readonly RealcostEpisode[]): RealcostReconciliation {
+export type RealcostReconciler = (values: Float64Array) => RealcostReconciliation
+export const REALCOST_WASM_MIN_ROWS = 1000
+export function reconcileRealcostEpisodes(rows: readonly RealcostEpisode[], accelerate?: RealcostReconciler): RealcostReconciliation {
+  const width=6+2*REALCOST_COST_COMPONENTS.length
+  // Bound allocation and preserve ordered summation: oversized workbooks use the proven JS path.
+  if(accelerate&&rows.length>=REALCOST_WASM_MIN_ROWS&&rows.length*width<=1_000_000){
+    try{
+      const packed=new Float64Array(rows.length*width)
+      let offset=0
+      for(const row of rows){
+        packed[offset]=finite(row.tarif_rs)
+        packed[offset+1]=finite(row.tariff_inacbg)
+        packed[offset+2]=finite(row.total_tarif)
+        packed[offset+3]=finite(row.tarif_poli_eks)
+        packed[offset+4]=row.billing_group_total_tarif_rs==null?NaN:finite(row.billing_group_total_tarif_rs)
+        packed[offset+5]=Number(Object.keys(row.billing_group??{}).length>0)
+        for(let i=0;i<REALCOST_COST_COMPONENTS.length;i++){
+          const item=REALCOST_COST_COMPONENTS[i]
+          const billing=row.billing_group[item.billingKey]
+          packed[offset+6+i]=finite(row.cost_components[item.key])
+          packed[offset+6+REALCOST_COST_COMPONENTS.length+i]=billing==null?NaN:finite(billing)
+        }
+        offset+=width
+      }
+      const r=accelerate(packed)
+      if(Number.isFinite(r.component_total_mismatch_amount)&&[r.component_total_mismatch_count,r.c2_billing_group_mismatch_count,r.c2_total_tarif_mismatch_count,r.total_tarif_vs_package_mismatch_count].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=rows.length))return r
+    }catch{/* The original ordered JavaScript computation remains authoritative on failure. */}
+  }
   const result = emptyReconciliation()
   for (const row of rows) reconcileEpisode(row, result)
   return result
