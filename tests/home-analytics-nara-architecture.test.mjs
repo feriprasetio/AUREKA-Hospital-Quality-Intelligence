@@ -48,7 +48,7 @@ test('Annual Program appears under Sekretariat and workforce remains independent
 
 test('shared metric contracts preserve unavailable states and reuse secured sources', () => {
   const metrics = read('lib/aureka/metric-contracts.ts')
-  const kpis = read('components/HomeKpis.tsx')
+  const kpis = read('components/workspace/ActionableDashboard.tsx')
   const dashboard = read('components/governance/InfographicsDashboard.tsx')
   for (const fn of ['readAurekaPortfolioSummary','readAurekaQualityRoomReportingStatus','readAurekaOverdueIncidents','readAurekaProgramList']) {
     assert.ok(metrics.includes(fn), 'Missing shared contract ' + fn)
@@ -57,9 +57,10 @@ test('shared metric contracts preserve unavailable states and reuse secured sour
   assert.match(metrics, /data: null/)
   assert.match(metrics, /aureka_gov_infographics_summary_secure/)
   assert.match(metrics, /aureka_quality_room_reporting_status/)
-  assert.match(kpis, /dataStatus/)
-  assert.match(kpis, /done\?'-'/)
-  assert.match(kpis, /<time dateTime=\{t.retrievedAt\}/)
+  assert.match(kpis, /state:'loading'\|'ready'\|'error'\|'hidden'/)
+  assert.match(kpis, /readIndicatorResultDataset/)
+  assert.match(kpis, /Belum tersedia/)
+  assert.match(kpis, /canOpen\(\{module,section\}\)/)
   assert.match(dashboard, /readAurekaPortfolioSummary/)
   assert.match(dashboard, /Analisis dengan NARA/)
 })

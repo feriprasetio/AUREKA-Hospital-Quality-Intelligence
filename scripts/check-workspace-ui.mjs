@@ -1022,16 +1022,11 @@ try {
   })
   if (currentSmoke) {
     await check('dashboard honors the configured PIC permission across eight roles', async () => {
-      const grants = new Set(['ADMIN','PMKP','MANAGEMENT','KABID','PIC'])
       for (const role of ['ADMIN','PMKP','MANAGEMENT','KABID','DIREKTUR','DEWAN_PENGAWAS','PIC','VALIDATOR']) {
         const requestStart = requests.length
         await login(role, false)
         await wait("document.querySelector('[data-actionable-dashboard] .adFooter [role=status]')?.textContent.includes('Data sesuai kewenangan')")
-        if (grants.has(role)) {
-          await wait("document.querySelector('[data-actionable-dashboard]')")
-        } else {
-          assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-transition]'))"),false,role)
-        }
+        assert.equal(await evaluate("Boolean(document.querySelector('[data-pmkp-transition]'))"),false,role)
         assert.equal(await evaluate("document.querySelector('[data-actionable-dashboard] .adKpis')?.textContent.includes('PIC sudah melapor')"),false,role)
         assert.equal(requests.slice(requestStart).some(request=>request.resource==='aureka_actionable_pic_month'),false,role)
         await layout('Dashboard ' + role)

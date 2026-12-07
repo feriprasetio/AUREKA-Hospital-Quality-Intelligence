@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const home = readFileSync(new URL('../components/HomeLandingWorkspace.tsx', import.meta.url), 'utf8')
+const home = readFileSync(new URL('../components/workspace/ActionableDashboard.tsx', import.meta.url), 'utf8')
 const homeClient = readFileSync(new URL('../components/HomeClient.tsx', import.meta.url), 'utf8')
 const layout = readFileSync(new URL('../app/aureka-global.css', import.meta.url), 'utf8')
 const polish = readFileSync(new URL('../app/proportional-ui.css', import.meta.url), 'utf8')
@@ -44,7 +44,6 @@ test('Super Admin uses a compact contextual rail and shows eight registry-driven
   const repairCss = readFileSync(new URL('../app/aureka-navigation-repair.css', import.meta.url), 'utf8')
   const acrylicCss = readFileSync(new URL('../app/aureka-acrylic-navigation-polish.css', import.meta.url), 'utf8')
   const infographics = readFileSync(new URL('../components/governance/InfographicsDashboard.tsx', import.meta.url), 'utf8')
-  const homeLanding = readFileSync(new URL('../components/HomeLandingWorkspace.tsx', import.meta.url), 'utf8')
 
   assert.ok(homeClient.includes("[allRoomsScope,setAllRoomsScope]=useState(true)"))
   assert.ok(homeClient.includes("Semua ruangan · lintas unit"))
