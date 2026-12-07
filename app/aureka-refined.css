@@ -19,7 +19,7 @@
   font-family: "Segoe UI", Arial, sans-serif;
 }
 .a2-container { width: min(1200px, calc(100% - 80px)); }
-.a2-header { background: #fafbf8; box-shadow: none; backdrop-filter: none; }
+.a2-header { background: #fafbf8; box-shadow: none; }
 .a2-header-inner { min-height: 88px; }
 .a2-brand-mark { width: 44px; height: 44px; flex-basis: 44px; background: #fff; border-radius: 12px; }
 .a2-brand-copy strong { font-size: 19px; letter-spacing: .09em; font-weight: 800; }
@@ -112,7 +112,7 @@
 .authPage.authRedesigned { background: #f6f8f3 !important; font-family: "Segoe UI", Arial, sans-serif !important; padding-bottom: 50px !important; }
 .authPage.authRedesigned .authTopbar { background: transparent !important; border: 0 !important; min-height: 90px !important; }
 .authPage.authRedesigned .authBack { font-size: 12px !important; margin-top: 8px !important; }
-.authPage.authRedesigned .authShell { border-radius: 16px !important; border: 1px solid #dce5db !important; box-shadow: 0 18px 60px #273f3210 !important; }
+.authPage.authRedesigned .authShell { border-radius: 16px !important; border: 1px solid #dce5db !important; box-shadow: none !important; }
 .authPage.authProfessional .authShell { grid-template-columns: 1fr 1fr !important; margin-top: 22px !important; }
 .authPage.authProfessional .authAside { position: relative; overflow: hidden; padding: 42px !important; background: #174f40 !important; display: flex !important; flex-direction: column !important; }
 .authPage.authProfessional .authAsideEyebrow { font-size: 12px !important; letter-spacing: .15em !important; line-height: 1.8 !important; color: #c0d8c6 !important; }
@@ -124,7 +124,7 @@
 .authPage.authProfessional .authAsideBottom { margin-top: 0 !important; padding-top: 14px !important; }
 .authArchitecture { margin: 24px -42px -42px; min-height: 155px; position: relative; flex: 1; overflow: hidden; }
 .authArchitecture img { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: cover; object-position: 50% 50%; opacity: .55; }
-.authArchitecture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #174f4010, #174f40c9); }
+.authArchitecture::after { content: ""; position: absolute; inset: 0; background: #174f4010; }
 .authArchitecture figcaption { position: relative; z-index: 1; padding: 92px 30px 22px; font-family: Georgia, serif; color: #fff; font-size: 17px; }
 .authArchitecture figcaption small { display: block; font-family: "Segoe UI", sans-serif; margin-top: 8px; font-size: 12px; opacity: .8; }
 .authPage.authRedesigned .authCard { border-radius: 0 !important; padding: 42px !important; }
@@ -157,7 +157,7 @@ html[data-theme] .workspaceRoot[data-aureka-theme] {
   --aureka-line: var(--ref-line); --aureka-line-strong: #cfdad2;
   --aureka-ui-canvas: var(--ref-canvas); --aureka-canvas: var(--ref-canvas);
   --aureka-radius-card: 10px; --aureka-radius-control: 6px;
-  --aureka-shadow-card: 0 2px 5px #23463503;
+  --aureka-shadow-card: none;
   --accent: var(--ref-brand); --accent2: var(--ref-brand-dark); --accent-rgb: 17,106,84;
   font-family: "Segoe UI", Arial, sans-serif !important;
   background: var(--ref-canvas) !important;
@@ -182,7 +182,7 @@ html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter { padding-top: 0
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovHero,.rmHero,.psHead,.qraHero,.acdHero,.sdHead,.stHead,.oppeHeader) { background: #edf3e9 !important; border-color: #dce7d7 !important; border-radius: 10px !important; padding: 22px !important; box-shadow: none !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovHero h3,.rmHero h3,.psHead h3,.qraHero h2,.acdHero h2,.sdHead h2,.stHead h2) { font-size: 24px !important; font-weight: 650 !important; line-height: 1.3 !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovHero p,.rmHero p,.psHead p) { font-size: 12px !important; line-height: 1.8 !important; color: var(--ref-muted) !important; }
-html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovPanel,.psPanel,.rmPanel,.cpPanel,.oppePanel,.sdPanel,.stPanel,.mswPanel,.qraPanel,.fppePanel,.acdPanel) { padding: 21px !important; border-radius: 10px !important; border-color: var(--ref-line) !important; box-shadow: 0 2px 5px #23463503 !important; }
+html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovPanel,.psPanel,.rmPanel,.cpPanel,.oppePanel,.sdPanel,.stPanel,.mswPanel,.qraPanel,.fppePanel,.acdPanel) { padding: 21px !important; border-radius: 10px !important; border-color: var(--ref-line) !important; box-shadow: none !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovKpi,.aqKpi,.psKpi,.rmKpi,.qraKpi,.acdKpi,.stSummary) { padding: 19px !important; background: #fff !important; border-color: var(--ref-line) !important; border-radius: 10px !important; box-shadow: none !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter .ovKpiLabel { font-size: 12px !important; font-weight: 500 !important; color: #5b7266 !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter .ovKpi b { font-size: 33px !important; font-weight: 650 !important; letter-spacing: -.05em !important; }
@@ -190,7 +190,7 @@ html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovPanelHead
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovEyebrow,.rmEyebrow,.psEyebrow,.eyebrow) { font-size: 12px !important; font-weight: 600 !important; color: #64816e !important; letter-spacing: .11em !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] :is(.qualityWorkspaceTabs,.aqTabs,.psTabs,.rmTabs,.cwTabs,.oppeTabs,.qraTabs,.settingsTabs,.mswTabs) { padding: 5px !important; gap: 4px !important; border: 1px solid var(--ref-line) !important; background: #f0f4ed !important; border-radius: 8px !important; box-shadow: none !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] :is(.qualityWorkspaceTabs,.aqTabs,.psTabs,.rmTabs,.cwTabs,.oppeTabs,.qraTabs,.settingsTabs,.mswTabs) > button { min-height: 37px !important; font-size: 12px !important; font-weight: 550 !important; border-radius: 5px !important; box-shadow: none !important; }
-html[data-theme] .workspaceRoot[data-aureka-theme] :is(.qualityWorkspaceTabs,.aqTabs,.psTabs,.rmTabs,.cwTabs,.oppeTabs,.qraTabs,.settingsTabs,.mswTabs) > button.active { color: var(--ref-brand-dark) !important; border-color: #dce5d8 !important; background: #fff !important; box-shadow: 0 1px 3px #243d3110 !important; }
+html[data-theme] .workspaceRoot[data-aureka-theme] :is(.qualityWorkspaceTabs,.aqTabs,.psTabs,.rmTabs,.cwTabs,.oppeTabs,.qraTabs,.settingsTabs,.mswTabs) > button.active { color: var(--ref-brand-dark) !important; border-color: #dce5d8 !important; background: #fff !important; box-shadow: none !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.aqBtn,.psBtn,.rmButton,.cpBtn,.oppeBtn,.sdBtn,.stBtn,.qraBtn,.acdBtn,.uBtn) { min-height: 37px !important; font-size: 12px !important; font-weight: 600 !important; border-radius: 6px !important; box-shadow: none !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.aqBtn,.psBtn,.rmButton,.cpBtn,.oppeBtn,.sdBtn,.stBtn,.qraBtn,.acdBtn,.uBtn).primary { background: var(--ref-brand) !important; border-color: var(--ref-brand) !important; color: #fff !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { font-size: 12px !important; background: #fff !important; border-color: #d4dfd5 !important; border-radius: 6px !important; min-height: 39px !important; }
@@ -202,8 +202,8 @@ html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter th { padding: 13
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter td { padding: 13px 14px !important; border-bottom: 1px solid #edf1e9 !important; font-size: 12px !important; color: #40574a !important; line-height: 1.65 !important; vertical-align: middle !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter tr:hover td { background: #fafcf7 !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .moduleEnter :is(.ovEmpty,.psEmpty,.rmEmpty,.aqEmpty) { padding: 30px 20px !important; font-size: 12px !important; line-height: 1.8 !important; background: #fafcf8 !important; border-radius: 8px !important; }
-html[data-theme] .workspaceRoot[data-aureka-theme] :is(.psModalSheet,.rmModalSheet,.aqEditorDialog,.sdEditDialog,.oppeModal) { border: 1px solid #dce5d8 !important; border-radius: 13px !important; background: #fff !important; box-shadow: 0 24px 80px #163e3329 !important; }
-html[data-theme] .workspaceRoot[data-aureka-theme] :is(.psModalBackdrop,.rmModalBackdrop,.oppeModalBackdrop) { background: #16352b66 !important; backdrop-filter: blur(3px) !important; }
+html[data-theme] .workspaceRoot[data-aureka-theme] :is(.psModalSheet,.rmModalSheet,.aqEditorDialog,.sdEditDialog,.oppeModal) { border: 1px solid #dce5d8 !important; border-radius: 13px !important; background: #fff !important; box-shadow: none !important; }
+html[data-theme] .workspaceRoot[data-aureka-theme] :is(.psModalBackdrop,.rmModalBackdrop,.oppeModalBackdrop) { background: #16352b66 !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] :is(button,a,input,select,textarea):focus-visible,
 .authPage.authRedesigned :is(button,a,input,select,textarea):focus-visible { outline: 3px solid #85b29a !important; outline-offset: 3px !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] button:disabled, .authPage.authRedesigned button:disabled { opacity: .55 !important; cursor: not-allowed !important; }
@@ -298,11 +298,11 @@ html[data-theme] .workspaceRoot[data-aureka-theme] button:disabled, .authPage.au
 .a2-landing .a2-hero-description { font-size: 14px; max-width: 440px; }
 .a2-landing .a2-product-showcase { min-height: 0; padding: 22px 0 28px 0; background: transparent; border: 0; border-radius: 0; width: 100%; }
 .a2-landing .a2-product-showcase::before { inset: 0 -18px 0 32px; border: 1px solid #e3e8d9; border-radius: 24px; background: #edf1e6; transform: rotate(-3deg); }
-.a2-product-note { display: flex; align-items: center; gap: 10px; position: relative; width: fit-content; margin: -10px 18px 0 auto; padding: 13px 18px; background: #fff; border: 1px solid #dfe8db; border-radius: 10px; box-shadow: 0 6px 20px #19392b0a; }
+.a2-product-note { display: flex; align-items: center; gap: 10px; position: relative; width: fit-content; margin: -10px 18px 0 auto; padding: 13px 18px; background: #fff; border: 1px solid #dfe8db; border-radius: 10px; box-shadow: none; }
 .a2-product-note > span { display: grid; place-items: center; background: #ebf3e5; color: #246447; width: 34px; height: 34px; border-radius: 9px; }
 .a2-product-note strong { display: block; color: #264c3e; font-size: 12px; font-weight: 650; }
 .a2-product-note small { display: block; margin-top: 4px; font-size: 12px; color: #6d7d71; }
-.ap-preview { position: relative; z-index: 1; overflow: hidden; width: 100%; border: 1px solid #d7e1d4; border-radius: 13px; background: #fff; box-shadow: 0 18px 48px #1b3d2912; font-family: "Segoe UI", Arial, sans-serif; }
+.ap-preview { position: relative; z-index: 1; overflow: hidden; width: 100%; border: 1px solid #d7e1d4; border-radius: 13px; background: #fff; box-shadow: none; font-family: "Segoe UI", Arial, sans-serif; }
 .ap-window-head { display: flex; align-items: center; gap: 13px; padding: 14px 17px; background: #fcfdfb; border-bottom: 1px solid #e6ece2; color: #89968b; font-size: 12px; letter-spacing: .025em; }
 .ap-window-dots { display: flex; gap: 4px; }
 .ap-window-dots i { width: 6px; height: 6px; border-radius: 50%; background: #c8d5c3; }
@@ -322,7 +322,7 @@ html[data-theme] .workspaceRoot[data-aureka-theme] button:disabled, .authPage.au
 .ap-tabs { display: flex; gap: 4px; padding: 4px; background: #f1f5ed; border: 1px solid #e5ebdf; border-radius: 7px; }
 .ap-panel[hidden] { display: none !important; }
 .a2-landing .ap-tabs button { flex: 1; min-height: 32px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #71846c; font-size: 12px; font-weight: 600; white-space: nowrap; padding: 5px 7px; }
-.a2-landing .ap-tabs button[aria-selected="true"] { color: #fff; border-color: #1f6049; background: #1f6049; box-shadow: 0 2px 4px #1b452319; }
+.a2-landing .ap-tabs button[aria-selected="true"] { color: #fff; border-color: #1f6049; background: #1f6049; box-shadow: none; }
 .a2-landing .ap-tabs button:hover:not([aria-selected="true"]) { background: #e5eddf; color: #31583e; }
 .ap-heading { padding-block: 23px 18px; }
 .ap-heading > span { font-size: 12px; letter-spacing: .11em; color: #8b9a85; font-weight: 600; }
@@ -330,7 +330,7 @@ html[data-theme] .workspaceRoot[data-aureka-theme] button:disabled, .authPage.au
 .ap-heading p { color: #83907c; font-size: 12px; line-height: 1.7; margin: 0; }
 .ap-process { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
 .ap-process > div { position: relative; display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 12px 8px; border: 1px solid #dfe8d7; border-radius: 7px; background: #f6f9f2; }
-.ap-process > div > span { color: #94a38a; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ap-process > div > span { color: #94a38a; font-size: 12px; font-family: var(--aureka-font-mono) !important; font-variant-numeric: tabular-nums; }
 .ap-process b { color: #4a6744; font-size: 12px; font-weight: 600; line-height: 1.5; }
 .ap-process i { position: absolute; z-index: 1; font-style: normal; display: grid; place-items: center; background: #fff; right: -13px; top: calc(50% - 9px); width: 15px; height: 18px; color: #7c9b70; font-size: 12px; }
 .ap-records { border: 1px solid #e2e9dc; border-radius: 7px; overflow: hidden; }
@@ -360,7 +360,7 @@ html[data-theme] .workspaceRoot[data-aureka-theme] .sidebarSearch { display: fle
 html[data-theme] .workspaceRoot[data-aureka-theme] .sidebarSearch > svg { width: 15px; height: 15px; flex: 0 0 15px; stroke: #84977b; fill: none; stroke-width: 1.6; stroke-linecap: round; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .sidebarSearch input { height: 36px; min-height: 36px; width: 100%; min-width: 0; border: 0 !important; border-radius: 0; outline: none; background: transparent !important; font-size: 12px; color: #4f6946; padding: 0 17px 0 0; box-shadow: none !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .sidebarSearch input::-webkit-search-cancel-button { -webkit-appearance: none; }
-html[data-theme] .workspaceRoot[data-aureka-theme] .sidebarSearch:focus-within { border-color: #80a878; box-shadow: 0 0 0 3px #dcebd4; }
+html[data-theme] .workspaceRoot[data-aureka-theme] .sidebarSearch:focus-within { border-color: #80a878; box-shadow: 0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary)); }
 html[data-theme] .workspaceRoot[data-aureka-theme] .sidebarNav[hidden] { display: none !important; }
 html[data-theme] .workspaceRoot[data-aureka-theme] .workspacePageIntro { flex: 1; min-width: 0; }
 /* Real density changes, applied uniformly to every module's data and surfaces. */

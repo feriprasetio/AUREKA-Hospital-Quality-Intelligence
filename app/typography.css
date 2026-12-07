@@ -7,9 +7,10 @@ html body:not(#_) { font-family: var(--font-aureka), "Plus Jakarta Sans", system
 html body:not(#_) :is(.workspaceRoot, .akModalRoot, .authPage, .a2-landing, .tanyaPanel) :where(*):not(code, pre, kbd, samp, svg, svg *) {
   font-family: var(--font-aureka), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif !important;
 }
-/* Judul besar di beranda publik tetap memakai huruf serif sebagai ciri desain */
-html body:not(#_) .a2-landing :is(.a2-hero h1, .a2-hero h1 *, .a2-section-heading h2, .a2-capa-copy h2) {
-  font-family: Georgia, "Times New Roman", serif !important;
+h1, h2, h1 em, h2 em { font-style: normal !important; }
+html body:not(#_) :is(time, output, input[type="number"], input[type="date"], input[type="month"], input[type="time"]) {
+  font-family: var(--aureka-font-mono) !important;
+  font-variant-numeric: tabular-nums;
 }
 html body:not(#_) .workspaceRoot { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 /* Jarak huruf normal: judul lama terlalu rapat sehingga terlihat "padat" */
@@ -22,7 +23,7 @@ html body:not(#_) .workspaceRoot .workspaceContent table thead th {
 }
 html body:not(#_) .workspaceRoot .workspaceContent table tbody td { font-size: 13.5px; }
 html body:not(#_) .workspaceRoot .workspaceContent table tbody tr { transition: background-color .15s ease; }
-html body:not(#_) .workspaceRoot .workspaceContent table tbody tr:hover { background-color: rgba(43, 122, 196, .045) !important; }
+html body:not(#_) .workspaceRoot .workspaceContent table tbody tr:hover { background-color: color-mix(in srgb, rgb(43 122 196) 5%, var(--bg-surface)) !important; }
 html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceContent table thead th { color: #9fb0c6; }
 
 /* Sortir kolom (TableSortEnhancer) */
@@ -85,17 +86,17 @@ html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitLabel { font-
 html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitSelect select {
   -webkit-appearance: none; appearance: none; min-height: 38px !important; padding: 0 40px 0 12px !important;
   border: 1.5px solid rgba(43, 122, 196, .45) !important; border-radius: 12px !important;
-  background: #fff !important; box-shadow: 0 1px 2px rgba(11, 47, 82, .06) !important;
+  background: #fff !important; box-shadow: none !important;
   font-size: 14px !important; font-weight: 700 !important; cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease;
 }
-html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitSelect select:hover { border-color: #2b7ac4 !important; box-shadow: 0 0 0 4px rgba(43, 122, 196, .12) !important; }
+html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitSelect select:hover { border-color: #2b7ac4 !important; box-shadow: none !important; }
 html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitChevron {
   position: absolute; right: 8px; bottom: 7px; width: 24px; height: 24px; display: grid; place-items: center;
-  border-radius: 8px; background: rgba(43, 122, 196, .12); color: #1d5f9e; pointer-events: none;
+  border-radius: 8px; background: color-mix(in srgb, rgb(43 122 196) 12%, var(--bg-surface)); color: #1d5f9e; pointer-events: none;
 }
 html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitChevron svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitSelect select { background: rgba(255, 255, 255, .06) !important; border-color: rgba(140, 195, 255, .45) !important; color: #e6eef8 !important; }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitChevron { background: rgba(140, 195, 255, .16); color: #b9dbff; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitSelect select { background: var(--bg-surface) !important; border-color: rgba(140, 195, 255, .45) !important; color: #e6eef8 !important; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitChevron { background: color-mix(in srgb, rgb(140 195 255) 16%, var(--bg-surface)); color: #b9dbff; }
 @media (max-width: 720px) { html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitLabel { display: none; } html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitChevron { bottom: 7px; } }
 
 /* ===== Pengaturan: satu navigasi saja (submenu di sidebar), tata letak form rapi ===== */
@@ -128,7 +129,7 @@ html body:not(#_) .workspaceRoot .settingsWorkspace .roomGrid {
 html body:not(#_) .workspaceRoot .settingsWorkspace .roomCard {
   display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important;
   padding: 10px 12px !important; min-height: 0 !important; border-radius: 12px !important;
-  border: 1px solid rgba(11, 70, 122, .1) !important; background: rgba(255, 255, 255, .75) !important; box-shadow: none !important;
+  border: 1px solid rgba(11, 70, 122, .1) !important; background: var(--bg-surface) !important; box-shadow: none !important;
 }
 html body:not(#_) .workspaceRoot .settingsWorkspace .roomCard.off { opacity: .6; }
 html body:not(#_) .workspaceRoot .settingsWorkspace .roomCardText { display: grid; gap: 2px; min-width: 0; }
@@ -149,34 +150,33 @@ html body:not(#_) .workspaceRoot .homeLanding { padding-top: 18px; }
 html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard {
   position: relative; overflow: hidden; display: grid !important; gap: 10px !important; padding: 26px 28px !important;
   border-radius: 22px !important; border: 0 !important; color: #fff !important;
-  background: radial-gradient(120% 140% at 100% 0%, rgba(120, 190, 255, .45), transparent 55%), linear-gradient(125deg, #0b2f52, #1d5f9e 60%, #3b8fd6) !important;
-  box-shadow: 0 18px 40px rgba(11, 47, 82, .22) !important;
+  background: #0b2f52 !important;
+  box-shadow: none !important;
 }
 html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard::before {
-  content: ""; position: absolute; right: -60px; bottom: -80px; width: 260px; height: 260px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, .16), transparent); pointer-events: none;
+  content: none; position: absolute; right: -60px; bottom: -80px; width: 260px; height: 260px; border-radius: 50%; pointer-events: none;
 }
 html body:not(#_) .workspaceRoot .homeLanding .hlHeroEyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
 html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlGreeting { color: #fff !important; font-size: clamp(26px, 2.6vw, 34px) !important; font-weight: 800 !important; letter-spacing: -.02em !important; line-height: 1.15; }
 html body:not(#_) .workspaceRoot .homeLanding .hlHeroMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-html body:not(#_) .workspaceRoot .homeLanding .hlHeroChip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); font-size: 13px; font-weight: 600; }
+html body:not(#_) .workspaceRoot .homeLanding .hlHeroChip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--bg-surface); border: 1px solid rgba(255, 255, 255, .22); font-size: 13px; font-weight: 600; }
 html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlUnitHint { color: rgba(255, 255, 255, .7) !important; font-size: 12px; }
-html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn { background: rgba(255, 255, 255, .14) !important; color: #fff !important; border-color: rgba(255, 255, 255, .3) !important; }
-html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn:hover { background: rgba(255, 255, 255, .24) !important; }
+html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn { background: var(--brand-primary) !important; color: #fff !important; border-color: rgba(255, 255, 255, .3) !important; }
+html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn:hover { background: var(--bg-surface) !important; }
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 16px 0; }
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcut {
   display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; cursor: pointer; color: inherit; font: inherit;
-  border-radius: 16px; border: 1px solid rgba(11, 70, 122, .1); background: rgba(255, 255, 255, .8);
+  border-radius: 16px; border: 1px solid rgba(11, 70, 122, .1); background: var(--bg-surface);
   transition: translate .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s ease, border-color .2s ease;
 }
-html body:not(#_) .workspaceRoot .homeLanding .hlShortcut:hover { translate: 0 -2px; border-color: rgba(59, 143, 214, .45); box-shadow: 0 12px 26px rgba(11, 47, 82, .1); }
+html body:not(#_) .workspaceRoot .homeLanding .hlShortcut:hover { translate: 0 -2px; border-color: rgba(59, 143, 214, .45); box-shadow: none; }
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcut > span:last-child { display: grid; gap: 2px; min-width: 0; }
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcut b { font-size: 14px; }
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcut small { font-size: 12px; opacity: .7; }
-html body:not(#_) .workspaceRoot .homeLanding .hlShortcutIcon { flex: 0 0 40px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: rgba(59, 143, 214, .12); color: #1d5f9e; }
+html body:not(#_) .workspaceRoot .homeLanding .hlShortcutIcon { flex: 0 0 40px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, rgb(59 143 214) 12%, var(--bg-surface)); color: #1d5f9e; }
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcutIcon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlShortcut { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlShortcutIcon { background: rgba(140, 195, 255, .14); color: #b9dbff; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlShortcut { background: var(--bg-surface); border-color: rgba(255, 255, 255, .1); }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlShortcutIcon { background: color-mix(in srgb, rgb(140 195 255) 14%, var(--bg-surface)); color: #b9dbff; }
 @media (max-width: 560px) {
   html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard { padding: 20px !important; }
   html body:not(#_) .workspaceRoot .homeLanding .hlShortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -188,7 +188,7 @@ html[data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlShortcutIcon
 html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard :is(.hlHeroChip, .hlHeroChip *, .hlHeroEyebrow, .hlUnitHint, p, small, span) { color: #fff !important; -webkit-text-fill-color: #fff !important; }
 html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlHeroEyebrow { opacity: .8 !important; }
 html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlUnitHint { opacity: .78 !important; }
-html body:not(#_) .workspaceRoot .homeLanding .hlHeroChip { background: rgba(255, 255, 255, .18) !important; border-color: rgba(255, 255, 255, .32) !important; opacity: 1 !important; }
+html body:not(#_) .workspaceRoot .homeLanding .hlHeroChip { background: var(--bg-surface) !important; border-color: rgba(255, 255, 255, .32) !important; opacity: 1 !important; }
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcuts { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
 @media (max-width: 1400px) { html body:not(#_) .workspaceRoot .homeLanding .hlShortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
 @media (max-width: 560px) { html body:not(#_) .workspaceRoot .homeLanding .hlShortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
@@ -199,7 +199,7 @@ html body:not(#_) .workspaceRoot .settingsWorkspace .roomCard { flex-direction: 
 html body:not(#_) .workspaceRoot .settingsWorkspace .roomCardText { flex: 1 1 auto; text-align: left !important; justify-items: start !important; }
 html body:not(#_) .workspaceRoot .settingsWorkspace .roomCardText b { max-width: 100%; }
 html body:not(#_) .workspaceRoot .settingsWorkspace .roomCardActions { margin: 0 !important; }
-html body:not(#_) .workspaceRoot .settingsWorkspace .roomCardActions .uBtn.outline { background: rgba(11, 70, 122, .06) !important; border: 1px solid rgba(11, 70, 122, .16) !important; color: #0b2f52 !important; }
+html body:not(#_) .workspaceRoot .settingsWorkspace .roomCardActions .uBtn.outline { background: color-mix(in srgb, rgb(11 70 122) 6%, var(--bg-surface)) !important; border: 1px solid rgba(11, 70, 122, .16) !important; color: #0b2f52 !important; }
 html body:not(#_) .workspaceRoot .settingsWorkspace .roomCard:hover { border-color: rgba(59, 143, 214, .4) !important; }
 
 /* ===== Hindari judul & navigasi ganda; kurangi teks; hilangkan garis biru penuh ===== */
@@ -213,8 +213,8 @@ html body:not(#_) .workspaceRoot .psStatsEmpty { margin: 0; padding: 28px 16px; 
 /* ===== Clinical Pathway: pustaka ringkas (tanpa scroll panjang) ===== */
 html body:not(#_) .cpLibBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 14px; border-radius: 16px; }
 html body:not(#_) .cpLibStats { display: flex; flex-wrap: wrap; gap: 6px; }
-html body:not(#_) .cpLibStats span { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; background: rgba(11, 31, 51, .05); font-size: 12.5px; color: var(--muted, #3d5670); }
-html body:not(#_) .cpLibStats b { font-size: 15px; color: var(--ink, #0b1f33); font-variant-numeric: tabular-nums; }
+html body:not(#_) .cpLibStats span { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; background: color-mix(in srgb, rgb(11 31 51) 5%, var(--bg-surface)); font-size: 12.5px; color: var(--muted, #3d5670); }
+html body:not(#_) .cpLibStats b { font-size: 15px; color: var(--ink, var(--text-primary)); font-family: var(--aureka-font-mono) !important; font-variant-numeric: tabular-nums; }
 html body:not(#_) .cpLibTools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html body:not(#_) .cpLibSel { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted, #3d5670); }
 html body:not(#_) .cpLibSel select { min-height: 36px; max-width: 230px; border-radius: 10px; font-size: 13px; }
@@ -261,8 +261,8 @@ html body:not(#_) .rmWorkspace .rmShowMore { justify-self: center; min-height: 3
 
 /* ===== SDM › Tim & Penugasan: satu panel ringkas ===== */
 html body:not(#_) .staffTeam .stStatBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-html body:not(#_) .staffTeam .stStat { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; background: rgba(11, 31, 51, .05); font-size: 12.5px; color: #3d5670; white-space: nowrap; }
-html body:not(#_) .staffTeam .stStat b { font-size: 15px; color: #0b1f33; font-variant-numeric: tabular-nums; }
+html body:not(#_) .staffTeam .stStat { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; background: color-mix(in srgb, rgb(11 31 51) 5%, var(--bg-surface)); font-size: 12.5px; color: #3d5670; white-space: nowrap; }
+html body:not(#_) .staffTeam .stStat b { font-size: 15px; color: var(--text-primary); font-family: var(--aureka-font-mono) !important; font-variant-numeric: tabular-nums; }
 html body:not(#_) .staffTeam .stStat.ok { background: #e6f4ec; color: #1f6a45; font-weight: 600; }
 html body:not(#_) .staffTeam .stIconBtn { width: 36px; min-height: 36px; padding: 0; font-size: 16px; }
 html body:not(#_) .staffTeam .stForm { grid-template-columns: minmax(0, 1fr) auto !important; margin-top: 10px; }
@@ -276,15 +276,13 @@ html body:not(#_) .staffTeam .stEmpty svg{ display: none; }
 html:not([data-mode="gelap"]) body:not(#_) :is(.rmEditor > .rmSectionHead:first-child, .oppeModalHeader, .psModalBar) {
   position: relative; overflow: hidden;
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(90, 169, 230, .22), transparent 55%),
-    radial-gradient(80% 120% at 0% 100%, rgba(122, 214, 196, .16), transparent 60%),
-    linear-gradient(135deg, #eef5fc 0%, #f8fbff 100%);
+    #eef5fc;
   border-bottom: 1px solid rgba(11, 70, 122, .10);
 }
 html body:not(#_) .rmEditor > .rmSectionHead:first-child { margin: -4px -4px 14px; padding: 16px 18px 14px 22px; border-radius: 16px; }
 html body:not(#_) :is(.rmEditor > .rmSectionHead:first-child, .oppeModalHeader)::before {
   content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0;
-  background: linear-gradient(180deg, #2c6aa0, #5aa9e6);
+  background: #2c6aa0;
 }
 html body:not(#_) .rmEditor > .rmSectionHead:first-child h4 { font-size: 19px; letter-spacing: -.01em; }
 html body:not(#_) .rmEditor > .rmSectionHead:first-child .rmEyebrow { color: #2c6aa0; letter-spacing: .12em; }
@@ -292,12 +290,12 @@ html body:not(#_) .rmEditor > .rmSectionHead:first-child .rmEyebrow { color: #2c
 /* Judul bagian di dalam form */
 html body:not(#_) [aria-modal="true"] :is(.rmSubhead, .psFormHeading) {
   position: relative; padding: 9px 12px 9px 16px; border-radius: 12px; margin-top: 6px;
-  background: linear-gradient(90deg, rgba(44, 106, 160, .08), rgba(44, 106, 160, 0));
+  background: color-mix(in srgb, rgb(44 106 160) 8%, var(--bg-surface));
 }
 html body:not(#_) [aria-modal="true"] .rmSubhead::before {
   content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: #2c6aa0;
 }
-html body:not(#_) [aria-modal="true"] .rmSubhead b { color: #0b1f33; font-size: 14px; }
+html body:not(#_) [aria-modal="true"] .rmSubhead b { color: var(--text-primary); font-size: 14px; }
 
 /* Kolom isian */
 html:not([data-mode="gelap"]) body:not(#_) [aria-modal="true"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) {
@@ -309,23 +307,23 @@ html:not([data-mode="gelap"]) body:not(#_) [aria-modal="true"] :is(input:not([ty
 html:not([data-mode="gelap"]) body:not(#_) [aria-modal="true"] :is(input, select, textarea):hover:not(:disabled):not(:focus) { border-color: #b7cbe0 !important; }
 html:not([data-mode="gelap"]) body:not(#_) [aria-modal="true"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
   background-color: #fff !important; border-color: #2c6aa0 !important; outline: none !important;
-  box-shadow: 0 0 0 4px rgba(44, 106, 160, .14) !important;
+  box-shadow: 0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary)) !important;
 }
 html:not([data-mode="gelap"]) body:not(#_) [aria-modal="true"] :is(input, select, textarea):disabled { background-color: #eef2f6 !important; opacity: .8; }
 html body:not(#_) [aria-modal="true"] :is(.rmFormGrid, .psFormGrid, .akModalBody) label { font-weight: 600; color: #1f3a55; }
 html[data-mode="gelap"] body:not(#_) [aria-modal="true"] :is(.rmFormGrid, .psFormGrid, .akModalBody) label { color: #cfdbea; }
 
-html body:not(#_) [aria-modal="true"] [class*="ScoreCard"]{ box-shadow: 0 8px 22px rgba(11, 70, 122, .08); }
+html body:not(#_) [aria-modal="true"] [class*="ScoreCard"]{ box-shadow: none; }
 html:not([data-mode="gelap"]) body:not(#_) [aria-modal="true"] :is(.rmButton.primary, .psBtn.primary, .stBtn.primary, .akBtn.primary, .oppeBtn.primary, .uBtn.primary):not(:disabled) {
-  background: linear-gradient(135deg, #0b1f33, #1e4f7c) !important; border-color: transparent !important; color: #fff !important;
-  box-shadow: 0 8px 18px rgba(11, 31, 51, .22);
+  background: #0b1f33 !important; border-color: transparent !important; color: #fff !important;
+  box-shadow: none;
 }
 html body:not(#_) [aria-modal="true"] :is(.rmButton.primary, .psBtn.primary, .stBtn.primary, .akBtn.primary, .oppeBtn.primary, .uBtn.primary):not(:disabled):hover { translate: 0 -1px; }
 
 /* ===== Direktori Tenaga Kerja: ringkas, pencarian di kanan, tabel muat layar ===== */
 html body:not(#_) .sdActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-html body:not(#_) .sdStat { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; border: 0; background: rgba(11, 31, 51, .05); font: inherit; font-size: 12.5px; color: #3d5670; white-space: nowrap; }
-html body:not(#_) .sdStat b { font-size: 15px; color: #0b1f33; font-variant-numeric: tabular-nums; }
+html body:not(#_) .sdStat { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; border: 0; background: color-mix(in srgb, rgb(11 31 51) 5%, var(--bg-surface)); font: inherit; font-size: 12.5px; color: #3d5670; white-space: nowrap; }
+html body:not(#_) .sdStat b { font-size: 15px; color: var(--text-primary); font-family: var(--aureka-font-mono) !important; font-variant-numeric: tabular-nums; }
 html body:not(#_) .sdStat.ok { background: #e6f4ec; }
 html body:not(#_) .sdStat.warn { background: #fff3dc; cursor: pointer; }
 html body:not(#_) button.sdStat { cursor: pointer; }
@@ -334,7 +332,7 @@ html body:not(#_) .sdFilters { display: flex !important; flex-wrap: wrap; align-
 html body:not(#_) .sdFilters > select { flex: 0 1 220px; width: auto; min-height: 38px; }
 html body:not(#_) .sdFilters .sdCount { font-size: 12.5px; color: #3d5670; white-space: nowrap; }
 html body:not(#_) .sdFilters .sdSearch { margin-left: auto; flex: 0 1 340px; display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 1.5px solid #d6e2ee; border-radius: 12px; background: #fff; }
-html body:not(#_) .sdFilters .sdSearch:focus-within { border-color: #2c6aa0; box-shadow: 0 0 0 4px rgba(44, 106, 160, .12); }
+html body:not(#_) .sdFilters .sdSearch:focus-within { border-color: #2c6aa0; box-shadow: 0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary)); }
 html body:not(#_) .sdFilters .sdSearch span { color: #5d7389; font-size: 16px; }
 html body:not(#_) .sdFilters .sdSearch input { flex: 1; min-width: 0; min-height: 34px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; font-size: 13.5px; outline: none; }
 html body:not(#_) .sdTableWrap { max-height: calc(100dvh - 300px) !important; margin-top: 10px; }
@@ -342,8 +340,8 @@ html body:not(#_) .sdActionsCell { display: flex; flex-wrap: nowrap; gap: 6px; a
 html body:not(#_) .sdActionsCell :is(.sdEditBtn, .sdMini) { min-height: 32px; padding: 0 10px; font-size: 12px; }
 html body:not(#_) .sdTable tbody td { padding-top: 7px; padding-bottom: 7px; }
 html body:not(#_) .sdMoreCell { text-align: center; padding: 12px !important; }
-html[data-mode="gelap"] body:not(#_) .sdFilters .sdSearch { background: rgba(255, 255, 255, .06); border-color: rgba(140, 195, 255, .3); }
-html[data-mode="gelap"] body:not(#_) .sdStat { background: rgba(255, 255, 255, .07); color: #b9c3d6; }
+html[data-mode="gelap"] body:not(#_) .sdFilters .sdSearch { background: var(--bg-surface); border-color: rgba(140, 195, 255, .3); }
+html[data-mode="gelap"] body:not(#_) .sdStat { background: var(--bg-surface); color: #b9c3d6; }
 html[data-mode="gelap"] body:not(#_) .sdStat b { color: #eef2fa; }
 @media (max-width: 720px) { html body:not(#_) .sdFilters .sdSearch { margin-left: 0; flex: 1 1 100%; } html body:not(#_) .sdTableWrap { max-height: none !important; } }
 
@@ -354,14 +352,14 @@ html body:not(#_) .fppeHeaderActions .fppeUnitChoice select { min-height: 38px; 
 html body:not(#_) .fppeHeaderActions > button { min-height: 38px; padding: 0 14px; border-radius: 10px; font-size: 13px; }
 
 /* Bar atas: batas bawah lembut agar isi yang lewat di bawahnya tidak tampak "terpotong" */
-html body:not(#_) .workspaceRoot .workspaceHeaderBar { box-shadow: 0 6px 18px -10px rgba(11, 31, 51, .25) !important; }
+html body:not(#_) .workspaceRoot .workspaceHeaderBar { box-shadow: none !important; }
 
 /* Mode gelap: hero Beranda memakai navy gelap yang menyatu dengan permukaan, bukan biru terang */
 html[data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard {
-  background: radial-gradient(110% 130% at 100% 0%, rgba(90, 169, 230, .16), transparent 55%), linear-gradient(125deg, #0d1b2e, #12294a 65%, #173459) !important;
-  box-shadow: 0 0 0 1px rgba(140, 195, 255, .10), 0 18px 40px rgba(0, 0, 0, .35) !important;
+  background: #0d1b2e !important;
+  box-shadow: none !important;
 }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard::before { background: radial-gradient(closest-side, rgba(140, 195, 255, .08), transparent); }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard::before { display: none !important; }
 
 /* Pemilih unit: satu garis tepi saja (tanpa cincin/garis ganda) */
 html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitSelect select,
@@ -373,12 +371,12 @@ html body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitSelect, html 
 
 /* Kartu Program: tombol aksi jelas terlihat */
 html body:not(#_) .mpCardActions > .textButton { min-height: 38px; border-radius: 10px !important; font-weight: 700 !important; font-size: 13.5px !important; transition: background .15s, border-color .15s, translate .15s; }
-html body:not(#_) .mpCardActions > .textButton:first-child { background: #0b1f33 !important; color: #fff !important; border: 1px solid #0b1f33 !important; box-shadow: 0 6px 14px rgba(11, 31, 51, .18); }
+html body:not(#_) .mpCardActions > .textButton:first-child { background: #0b1f33 !important; color: #fff !important; border: 1px solid #0b1f33 !important; box-shadow: none; }
 html body:not(#_) .mpCardActions > .textButton:first-child:hover { background: #1e4f7c !important; translate: 0 -1px; }
 html body:not(#_) .mpCardActions > .textButton:not(:first-child) { background: #eaf3fb !important; color: #0b467a !important; border: 1.5px solid #9cc3e6 !important; }
 html body:not(#_) .mpCardActions > .textButton:not(:first-child):hover { background: #dcebf8 !important; border-color: #2c6aa0 !important; }
 html[data-mode="gelap"] body:not(#_) .mpCardActions > .textButton:first-child { background: #5aa9e6 !important; color: #07101e !important; border-color: #5aa9e6 !important; }
-html[data-mode="gelap"] body:not(#_) .mpCardActions > .textButton:not(:first-child) { background: rgba(90, 169, 230, .12) !important; color: #b9dbff !important; border-color: rgba(140, 195, 255, .35) !important; }
+html[data-mode="gelap"] body:not(#_) .mpCardActions > .textButton:not(:first-child) { background: color-mix(in srgb, rgb(90 169 230) 12%, var(--bg-surface)) !important; color: #b9dbff !important; border-color: rgba(140, 195, 255, .35) !important; }
 
 /* ===== Logbook: pengisian sekali klik & tata letak dua kolom ===== */
 html body:not(#_) .aqChoiceChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -390,7 +388,7 @@ html body:not(#_) .aqChip.ok.on { background: #17734a; border-color: #17734a; }
 html body:not(#_) .aqChip.bad.on { background: #b3261e; border-color: #b3261e; }
 html body:not(#_) .aqChip.mid.on { background: #8a5a00; border-color: #8a5a00; }
 html body:not(#_) .aqChip:disabled { opacity: .6; cursor: default; }
-html[data-mode="gelap"] body:not(#_) .aqChip:not(.on) { background: rgba(255,255,255,.06); border-color: rgba(140,195,255,.3); color: #dbe6f3; }
+html[data-mode="gelap"] body:not(#_) .aqChip:not(.on) { background: var(--bg-surface); border-color: rgba(140,195,255,.3); color: #dbe6f3; }
 html body:not(#_) .aqAuditWorkspace .aqResultSummary { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-top: 8px !important; }
 html body:not(#_) .aqAuditWorkspace .aqResultSummary strong { font-size: 13px; }
 @media (min-width: 1200px) {
@@ -437,7 +435,7 @@ html body:not(#_) .govPermMobile { display: none; }
   html body:not(#_) .govPermMobile li label b { font-size: 14px; line-height: 1.35; }
   html body:not(#_) .govPermMobile li label small { font-size: 12px; opacity: .65; word-break: break-word; }
   html body:not(#_) .govPermMobile li input { width: 22px; height: 22px; flex: 0 0 auto; }
-  html[data-mode="gelap"] body:not(#_) .govPermMobile li label { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); }
+  html[data-mode="gelap"] body:not(#_) .govPermMobile li label { background: var(--bg-surface); border-color: rgba(255, 255, 255, .1); }
 }
 
 /* Pengingat PMKP: teks lebar penuh, tombol di bawah (HP) / di kanan (layar lebar) */
@@ -501,9 +499,9 @@ html body:not(#_) .tanyaHead > div:not([class]) { flex: 1 1 150px !important; mi
 /* Login: tombol kembali tegas (berbentuk tombol), ikon catatan rapi */
 html body:not(#_) .authBack {
   display: inline-flex !important; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px 0 10px !important;
-  border-radius: 999px !important; border: 1.5px solid rgba(11, 70, 122, .22) !important; background: rgba(255, 255, 255, .85) !important;
+  border-radius: 999px !important; border: 1.5px solid rgba(11, 70, 122, .22) !important; background: var(--bg-surface) !important;
   color: #0b2f52 !important; font-weight: 700 !important; font-size: 14px !important; text-decoration: none !important;
-  box-shadow: 0 4px 12px rgba(11, 47, 82, .08); cursor: pointer; transition: background .15s, border-color .15s, translate .15s;
+  box-shadow: none; cursor: pointer; transition: background .15s, border-color .15s, translate .15s;
 }
 html body:not(#_) .authBack:hover { background: #fff !important; border-color: #2c6aa0 !important; translate: -2px 0; }
 html body:not(#_) .authBack:focus-visible { outline: 3px solid rgba(44, 106, 160, .35); outline-offset: 2px; }
@@ -511,31 +509,30 @@ html body:not(#_) .authFormFootnote > span[aria-hidden] { display: inline-grid; 
 
 /* Login dipercantik: aksen gradasi, logo, isian & tombol lebih hidup */
 html body:not(#_) .authForm { position: relative; overflow: hidden; }
-html body:not(#_) .authForm::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #1d4f80, #3fa0e0 55%, #3fd2b0); }
-html body:not(#_) .authBrandMark { display: block; width: 52px; height: auto; margin-bottom: 14px; filter: drop-shadow(0 6px 12px rgba(11, 47, 82, .18)); }
-html body:not(#_) .authFormIntro h1 { background: linear-gradient(120deg, #0b1f33 30%, #1d5f9e); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+html body:not(#_) .authForm::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: #1d4f80; }
+html body:not(#_) .authBrandMark { display: block; width: 52px; height: auto; margin-bottom: 14px; }
+html body:not(#_) .authFormIntro h1 { color: var(--text-primary) !important; }
 html body:not(#_) .authForm :is(input[type="text"], input[type="email"], input[type="password"], input:not([type])) { background: #f7fafd !important; border: 1.5px solid #d6e2ee !important; border-radius: 14px !important; transition: border-color .15s, box-shadow .15s, background .15s; }
-html body:not(#_) .authForm :is(input[type="text"], input[type="email"], input[type="password"], input:not([type])):focus { background: #fff !important; border-color: #2c6aa0 !important; box-shadow: 0 0 0 4px rgba(44, 106, 160, .14) !important; outline: none !important; }
-html body:not(#_) .authForm button[type="submit"] { background: linear-gradient(135deg, #0b2f52, #1e5f99) !important; box-shadow: 0 12px 26px rgba(11, 47, 82, .28) !important; transition: translate .15s, box-shadow .15s !important; }
-html body:not(#_) .authForm button[type="submit"]:hover:not(:disabled) { translate: 0 -2px; box-shadow: 0 16px 32px rgba(11, 47, 82, .32) !important; }
+html body:not(#_) .authForm :is(input[type="text"], input[type="email"], input[type="password"], input:not([type])):focus { background: #fff !important; border-color: #2c6aa0 !important; box-shadow: 0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary)) !important; outline: none !important; }
+html body:not(#_) .authForm button[type="submit"] { background: #0b2f52 !important; box-shadow: none !important; transition: translate .15s, box-shadow .15s !important; }
+html body:not(#_) .authForm button[type="submit"]:hover:not(:disabled) { translate: 0 -2px; box-shadow: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   html body:not(#_) .authForm { animation: authRise .5s cubic-bezier(.2, .8, .2, 1) both; }
   html body:not(#_) .authBrandMark { animation: authRise .6s .08s cubic-bezier(.2, .8, .2, 1) both; }
 }
 @keyframes authRise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: none; } }
-html[data-mode="gelap"] body:not(#_) .authFormIntro h1 { background: linear-gradient(120deg, #eef4fb 30%, #8cc3ff); -webkit-background-clip: text; background-clip: text; }
-html[data-mode="gelap"] body:not(#_) .authForm :is(input[type="text"], input[type="email"], input[type="password"], input:not([type])) { background: rgba(255,255,255,.06) !important; border-color: rgba(140,195,255,.3) !important; }
-html[data-mode="gelap"] body:not(#_) .authBack { background: rgba(255,255,255,.08) !important; color: #dbe8f6 !important; border-color: rgba(140,195,255,.3) !important; }
+html[data-mode="gelap"] body:not(#_) .authForm :is(input[type="text"], input[type="email"], input[type="password"], input:not([type])) { background: var(--bg-surface) !important; border-color: rgba(140,195,255,.3) !important; }
+html[data-mode="gelap"] body:not(#_) .authBack { background: var(--bg-surface) !important; color: #dbe8f6 !important; border-color: rgba(140,195,255,.3) !important; }
 
 /* ===== Tombol sekunder tegas di seluruh modul (bukan sekadar teks) ===== */
 html:not([data-mode="gelap"]) body:not(#_) .workspaceRoot :is(.sdBtn, .sdEditBtn, .sdMini, .rmButton, .psBtn, .aqBtn, .uBtn, .stBtn, .cpBtn, .oppeBtn, .prButton, .textButton, .hlReminderBtn, .hlReminderReadBtn, .tanyaGhost):not(.primary):not(.danger):not(:disabled) {
   background: #fff !important; border: 1.5px solid #c6d6e8 !important; color: #0b2f52 !important; font-weight: 700 !important;
-  box-shadow: 0 2px 6px rgba(11, 47, 82, .07) !important;
+  box-shadow: none !important;
 }
 html:not([data-mode="gelap"]) body:not(#_) .workspaceRoot :is(.sdBtn, .sdEditBtn, .sdMini, .rmButton, .psBtn, .aqBtn, .uBtn, .stBtn, .cpBtn, .oppeBtn, .prButton, .textButton, .hlReminderBtn, .hlReminderReadBtn, .tanyaGhost):not(.primary):not(.danger):not(:disabled):hover { border-color: #2c6aa0 !important; background: #f3f8fd !important; }
 html:not([data-mode="gelap"]) body:not(#_) .workspaceRoot :is(.sdMini, .rmButton, .psBtn, .uBtn, .tanyaGhost).danger:not(:disabled) { background: #fff !important; border: 1.5px solid rgba(179, 38, 30, .35) !important; color: #b3261e !important; font-weight: 700 !important; }
 html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.sdBtn, .sdEditBtn, .sdMini, .rmButton, .psBtn, .aqBtn, .uBtn, .stBtn, .cpBtn, .oppeBtn, .prButton, .textButton, .hlReminderBtn, .hlReminderReadBtn, .tanyaGhost):not(.primary):not(.danger):not(:disabled) {
-  background: rgba(255, 255, 255, .06) !important; border: 1.5px solid rgba(140, 195, 255, .3) !important; color: #e3edf8 !important; font-weight: 700 !important;
+  background: var(--bg-surface) !important; border: 1.5px solid rgba(140, 195, 255, .3) !important; color: #e3edf8 !important; font-weight: 700 !important;
 }
 
 /* ===== HP: lebih lega, tidak dempet ===== */
@@ -548,10 +545,10 @@ html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.sdBtn, .sdEditBtn, .sdM
   html body:not(#_) .workspaceRoot .moduleEnter :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { min-height: 46px; font-size: 16px; }
   /* Direktori: tiap tenaga jadi kartu terpisah dengan ruang */
   html body:not(#_) .sdTable tbody { display: grid !important; gap: 10px; }
-  html body:not(#_) .sdTable tbody tr { padding: 14px 16px !important; gap: 6px 10px !important; border: 1px solid rgba(11, 31, 51, .08) !important; border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(11, 47, 82, .05); }
+  html body:not(#_) .sdTable tbody tr { padding: 14px 16px !important; gap: 6px 10px !important; border: 1px solid rgba(11, 31, 51, .08) !important; border-radius: 16px; background: #fff; box-shadow: none; }
   html body:not(#_) .sdTable tbody td:nth-child(6) { margin-top: 6px; }
   html body:not(#_) .sdActionsCell { flex-wrap: wrap !important; gap: 8px !important; }
-  html[data-mode="gelap"] body:not(#_) .sdTable tbody tr { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .08) !important; }
+  html[data-mode="gelap"] body:not(#_) .sdTable tbody tr { background: var(--bg-surface); border-color: rgba(255, 255, 255, .08) !important; }
   /* Risk Register: kartu terpisah */
   html body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) tbody tr[data-risk-id] { padding: 14px 16px !important; gap: 8px 10px !important; margin-bottom: 10px; border-radius: 16px; }
   html body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) tbody tr[data-risk-id] > td:last-child > * { gap: 8px; }
@@ -560,7 +557,7 @@ html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.sdBtn, .sdEditBtn, .sdM
 /* Mode gelap: panah pemilih unit tidak berulang (shorthand background mereset repeat) */
 html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceHeaderBar .workspaceUnitSelect select {
   background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px 16px !important;
-  background-color: rgba(255, 255, 255, .06) !important;
+  background-color: var(--bg-surface) !important;
 }
 @media (max-width: 720px) {
   html body:not(#_) .sdActions { flex-wrap: wrap !important; }
@@ -575,7 +572,7 @@ html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceHeaderBar .workspa
 html body:not(#_) .authBack { width: fit-content !important; align-self: flex-start; margin: 12px 0 0 !important; }
 html body:not(#_) .authForm { overflow: visible !important; }
 html body:not(#_) .authForm::before { content: none !important; }
-html body:not(#_) .authForm button[type="submit"] { box-shadow: 0 8px 18px rgba(11, 47, 82, .22) !important; }
+html body:not(#_) .authForm button[type="submit"] { box-shadow: none !important; }
 html body:not(#_) .authBrandMark { width: 48px; margin-bottom: 16px; }
 
 /* HP: judul + submenu + baris alat modul lebih rapi dan ringkas */
@@ -611,8 +608,8 @@ html body:not(#_) .rmFilterToggle { display: none !important; }
   html body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) tbody tr[data-risk-id] > td,
   html body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) tbody tr[data-risk-id] > td *:not(.rmBadge):not(.rmStatus):not(.rmScore):not(.rmButton):not(button) { background-color: transparent !important; }
   html body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) .rmRiskName small { font-weight: 500 !important; font-size: 12.5px !important; opacity: .75; }
-  html body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) tbody tr[data-risk-id] { background: #fff !important; border: 1px solid rgba(11, 31, 51, .08) !important; box-shadow: 0 2px 10px rgba(11, 47, 82, .05); }
-  html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) tbody tr[data-risk-id] { background: rgba(255,255,255,.04) !important; border-color: rgba(255,255,255,.08) !important; }
+  html body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) tbody tr[data-risk-id] { background: #fff !important; border: 1px solid rgba(11, 31, 51, .08) !important; box-shadow: none; }
+  html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceContent .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])) tbody tr[data-risk-id] { background: var(--bg-surface) !important; border-color: rgba(255,255,255,.08) !important; }
   html body:not(#_) .rmWorkspace :is(.rmTableWrap, .workspaceTableViewport) { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
   html body:not(#_) .rmWorkspace .rmTable:where(:not([data-arctic-risk-table])):has(tr[data-risk-id]) thead { display: none !important; }
   /* Login: kepala kartu di tengah */
@@ -641,17 +638,17 @@ html body:not(#_) :is([aria-modal="true"], [role="dialog"]), html body:not(#_) :
   font-family: var(--font-aureka), "Plus Jakarta Sans", system-ui, sans-serif !important;
 }
 html body:not(#_) .psModalBar { display: flex !important; align-items: center !important; gap: 10px !important; padding: 10px 12px !important; }
-html body:not(#_) .psModalBar .psBackBtn { min-height: 40px !important; padding: 0 14px !important; border-radius: 999px !important; background: #fff !important; border: 1.5px solid #c6d6e8 !important; color: #0b2f52 !important; font-weight: 700 !important; font-size: 14px !important; box-shadow: 0 2px 6px rgba(11, 47, 82, .07) !important; }
+html body:not(#_) .psModalBar .psBackBtn { min-height: 40px !important; padding: 0 14px !important; border-radius: 999px !important; background: #fff !important; border: 1.5px solid #c6d6e8 !important; color: #0b2f52 !important; font-weight: 700 !important; font-size: 14px !important; box-shadow: none !important; }
 html body:not(#_) .psModalBar .psModalTitle { flex: 1; min-width: 0; font-weight: 700; color: #0b2f52; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body:not(#_) .psModalBar .psCloseBtn { margin-left: auto; width: 40px; height: 40px; border-radius: 12px !important; display: grid; place-items: center; }
 html body:not(#_) .psSectionHead .psEyebrow { letter-spacing: .1em; color: #2c6aa0 !important; font-size: 12px !important; }
-html body:not(#_) .psSectionHead h4 { color: #0b1f33 !important; letter-spacing: -.01em; }
+html body:not(#_) .psSectionHead h4 { color: var(--text-primary) !important; letter-spacing: -.01em; }
 html body:not(#_) .psSectionHead p { font-size: 13px !important; line-height: 1.55 !important; }
 html body:not(#_) .psMetaGrid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; gap: 8px !important; }
 html body:not(#_) .psMeta { padding: 10px 12px !important; border-radius: 14px !important; }
 html body:not(#_) .psMeta span { font-size: 12px !important; letter-spacing: .04em; }
-html body:not(#_) .psMeta strong { font-size: 16px !important; color: #0b1f33 !important; }
-html body:not(#_) .psFormLetter { background: linear-gradient(135deg, #0b2f52, #2c6aa0) !important; }
+html body:not(#_) .psMeta strong { font-size: 16px !important; color: var(--text-primary) !important; }
+html body:not(#_) .psFormLetter { background: #0b2f52 !important; }
 html body:not(#_) .psFormGrid label > :first-child, html body:not(#_) .psFormGrid .psFieldLabel { letter-spacing: .02em !important; text-transform: none !important; font-size: 13px !important; color: #1f3a55 !important; }
 @media (max-width: 720px) {
   html body:not(#_) .psModalBar .psBackBtn { font-size: 13px !important; }
@@ -659,16 +656,16 @@ html body:not(#_) .psFormGrid label > :first-child, html body:not(#_) .psFormGri
   html body:not(#_) .psMetaGrid { grid-template-columns: 1fr 1fr !important; }
   html body:not(#_) .psSectionHead { flex-direction: column !important; }
 }
-html[data-mode="gelap"] body:not(#_) .psModalBar .psBackBtn { background: rgba(255,255,255,.06) !important; color: #e3edf8 !important; border-color: rgba(140,195,255,.3) !important; }
+html[data-mode="gelap"] body:not(#_) .psModalBar .psBackBtn { background: var(--bg-surface) !important; color: #e3edf8 !important; border-color: rgba(140,195,255,.3) !important; }
 html[data-mode="gelap"] body:not(#_) :is(.psMeta strong, .psSectionHead h4) { color: #eef4fb !important; }
 
 /* ===== Menu samping di HP: jelas bertingkat, solid, animasi ringan ===== */
 @media (max-width: 900px) {
   html body:not(#_) .workspaceRoot .sidebar.mobileOpen {
-    background: #f7fafd !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-    box-shadow: 12px 0 40px rgba(11, 31, 51, .22) !important;
+    background: #f7fafd !important;
+    box-shadow: none !important;
   }
-  html body:not(#_) .workspaceRoot .sidebar.mobileOpen *, html body:not(#_) .workspaceRoot .sidebar.mobileOpen *::before, html body:not(#_) .workspaceRoot .sidebar.mobileOpen *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none !important; }
+  html body:not(#_) .workspaceRoot .sidebar.mobileOpen *, html body:not(#_) .workspaceRoot .sidebar.mobileOpen *::before, html body:not(#_) .workspaceRoot .sidebar.mobileOpen *::after { filter: none !important; }
   html body:not(#_) .workspaceRoot .sidebar.mobileOpen .sidebarNavGroup { margin-bottom: 2px; }
   /* Induk: ikon + teks tebal; grup aktif berlatar biru muda */
   html body:not(#_) .workspaceRoot .sidebar.mobileOpen .sidebarNavGroup > button { min-height: 48px; border-radius: 14px !important; font-weight: 700 !important; color: #1f3a55 !important; }
@@ -677,7 +674,7 @@ html[data-mode="gelap"] body:not(#_) :is(.psMeta strong, .psSectionHead h4) { co
   html body:not(#_) .workspaceRoot .sidebar.mobileOpen .sidebarChild { min-height: 42px; border-radius: 12px !important; font-size: 14.5px !important; color: #33506e !important; background: transparent !important; box-shadow: none !important; }
   html body:not(#_) .workspaceRoot .sidebar.mobileOpen .sidebarChild.active:not(.sidebarTreeParent) { background: #0b1f33 !important; color: #fff !important; font-weight: 700 !important; }
   html[data-mode="gelap"] body:not(#_) .workspaceRoot .sidebar.mobileOpen { background: #0d1626 !important; }
-  html[data-mode="gelap"] body:not(#_) .workspaceRoot .sidebar.mobileOpen .sidebarNavGroup.isCurrent > button { background: rgba(90, 169, 230, .14) !important; color: #e6f0fb !important; }
+  html[data-mode="gelap"] body:not(#_) .workspaceRoot .sidebar.mobileOpen .sidebarNavGroup.isCurrent > button { background: color-mix(in srgb, rgb(90 169 230) 14%, var(--bg-surface)) !important; color: #e6f0fb !important; }
   html[data-mode="gelap"] body:not(#_) .workspaceRoot .sidebar.mobileOpen :is(.sidebarChild, .sidebarNavGroup > button) { color: #c9d6e6 !important; }
   html[data-mode="gelap"] body:not(#_) .workspaceRoot .sidebar.mobileOpen .sidebarChild.active:not(.sidebarTreeParent) { background: #5aa9e6 !important; color: #07101e !important; }
 }
@@ -702,10 +699,9 @@ html[data-mode="gelap"] body:not(#_) :is(.psMeta strong, .psSectionHead h4) { co
 /* Menu samping HP: efek kaca buram dikembalikan (hanya pada panel, isi tetap tajam & terbaca) */
 @media (max-width: 900px) {
   html body:not(#_) .workspaceRoot .sidebar.mobileOpen {
-    background: rgba(244, 248, 252, .78) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(1.4) !important; backdrop-filter: blur(22px) saturate(1.4) !important;
+    background: var(--bg-surface) !important;
   }
-  html[data-mode="gelap"] body:not(#_) .workspaceRoot .sidebar.mobileOpen { background: rgba(13, 22, 38, .8) !important; }
+  html[data-mode="gelap"] body:not(#_) .workspaceRoot .sidebar.mobileOpen { background: var(--bg-surface) !important; }
 }
 
 /* ===== Formulir IKP & sejenisnya: lebih lega & modern ===== */
@@ -732,19 +728,19 @@ html body:not(#_) .psFormGrid { gap: 16px !important; }
 }
 
 /* Sorotan singkat saat formulir baru dibuka (OPPE/FPPE) */
-@keyframes formFlash { 0% { box-shadow: 0 0 0 0 rgba(44, 106, 160, .45); } 100% { box-shadow: 0 0 0 14px rgba(44, 106, 160, 0); } }
+@keyframes formFlash { 0% { box-shadow: none; } 100% { box-shadow: none; } }
 html body:not(#_) :is(.oppeFlash, .fppeFlash) { animation: formFlash 1.2s ease-out 1; border-radius: 16px; }
 
 /* ── Clinical Pathway: editor format (CP baru / Edit) sebagai popup ── */
-html body:not(#_) .cpBuilderOverlay{position:fixed;inset:0;z-index:var(--aureka-z-dialog,2147483500);display:grid;place-items:center;padding:24px;background:rgba(15,23,42,.42);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:cpOvIn .18s ease-out}
-html body:not(#_) .cpBuilderModal{width:min(1180px,100%);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--aur-surface,#f6f9fc);box-shadow:0 30px 80px rgba(15,23,42,.28);border:1px solid rgba(148,163,184,.25);animation:cpMdIn .22s cubic-bezier(.2,.8,.2,1)}
-html body:not(#_) .cpBuilderModalHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:linear-gradient(135deg,#0f2a44,#16507a);color:#fff}
+html body:not(#_) .cpBuilderOverlay{position:fixed;inset:0;z-index:var(--aureka-z-dialog,2147483500);display:grid;place-items:center;padding:24px;background:color-mix(in srgb, rgb(15 23 42) 42%, var(--bg-surface));animation:cpOvIn .18s ease-out}
+html body:not(#_) .cpBuilderModal{width:min(1180px,100%);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--aur-surface,#f6f9fc);box-shadow:none;border:1px solid rgba(148,163,184,.25);animation:cpMdIn .22s cubic-bezier(.2,.8,.2,1)}
+html body:not(#_) .cpBuilderModalHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:#0f2a44;color:#fff}
 html body:not(#_) .cpBuilderModalHead h3{margin:2px 0 0;font-size:1.15rem;color:#fff;font-family:var(--font-aureka)}
 html body:not(#_) .cpBuilderModalHead .cpEyebrow{color:rgba(255,255,255,.75)}
-html body:not(#_) .cpBuilderClose{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-size:1rem;cursor:pointer;transition:background .15s}
-html body:not(#_) .cpBuilderClose:hover{background:rgba(255,255,255,.24)}
+html body:not(#_) .cpBuilderClose{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:var(--brand-primary);color:#fff;font-size:1rem;cursor:pointer;transition:background .15s}
+html body:not(#_) .cpBuilderClose:hover{background:var(--bg-surface)}
 html body:not(#_) .cpBuilderModalBody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 20px 0;display:flex;flex-direction:column;gap:14px}
-html body:not(#_) .cpBuilderModalBody>.cpFooter{position:sticky;bottom:0;z-index:2;margin:0 -20px;border-radius:0;box-shadow:0 -8px 24px rgba(15,23,42,.08)}
+html body:not(#_) .cpBuilderModalBody>.cpFooter{position:sticky;bottom:0;z-index:2;margin:0 -20px;border-radius:0;box-shadow:none}
 html[data-mode="gelap"] body:not(#_) .cpBuilderModal{background:#0f1a2a;border-color:rgba(148,163,184,.18)}
 html[data-mode="gelap"] body:not(#_) .cpBuilderModalBody>.cpFooter{background:#13213a}
 @keyframes cpOvIn{from{opacity:0}to{opacity:1}}
@@ -771,19 +767,19 @@ html body:not(#_) .roomGrid .roomCardActions .uBtn{flex:1 1 0;min-width:0}
 /* CP popup: judul putih terbaca, footer simpan solid */
 html body:not(#_) .cpRoot .cpBuilderModalHead h3,html body:not(#_) .cpRoot .cpBuilderModalHead .cpEyebrow{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}
 html body:not(#_) .cpRoot .cpBuilderModalHead .cpEyebrow{opacity:.75}
-html body:not(#_) .cpRoot .cpBuilderModalBody>.cpFooter{background:#fff!important;backdrop-filter:none!important;padding:12px 20px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex-wrap:wrap}
+html body:not(#_) .cpRoot .cpBuilderModalBody>.cpFooter{background:#fff!important;padding:12px 20px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex-wrap:wrap}
 html[data-mode="gelap"] body:not(#_) .cpRoot .cpBuilderModalBody>.cpFooter{background:#13213a!important}
 
 /* ═══ Audit antislop #001 (lihat DESIGN.md) ═══ */
 /* #6 Blur hanya di header & menu samping HP (dan latar popup); kartu/panel lain solid supaya hierarki jelas. */
-html body:not(#_) :is(.workspaceRoot, .authPage, .a2-landing) *:not(:is(.workspaceHeaderBar, .sidebar.mobileOpen, .a2-header, .akModalRoot, .aqEditorBack, .aqFoot, .cpBuilderOverlay, .overviewOverlay, .rmModalBackdrop, .stNav, .svLegend, .svNav, .svTop, .tanyaPanel, .workspaceScrim)) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /* #8 Label tidak lagi huruf kapital berjarak lebar. */
 html body:not(#_) :is(.workspaceRoot, .authPage, .a2-landing, [aria-modal="true"]) * { text-transform: none !important; }
 html body:not(#_) :is(.workspaceRoot, .authPage, .a2-landing, [aria-modal="true"]) :is([class*="Eyebrow"], [class*="eyebrow"], .navLabel, .workspaceUnitLabel, .sideProfileText, .themeModeLabel, .quickDockCaption, .workspaceSearchResultTag, th) { letter-spacing: normal !important; }
 /* #11 Bayangan hanya untuk elemen yang benar-benar melayang (popup, menu, toast); kartu di halaman rata. */
 html body:not(#_) .workspaceRoot .workspaceContent :is(section, article, [class*="Card"], [class*="card"], [class*="Panel"], [class*="panel"], [class*="Glass"], [class*="glass"], [class*="Kpi"], [class*="Tile"], [class*="Stat"]):not([aria-modal] *):not([role="dialog"] *) { box-shadow: none !important; }
 /* #4 Tidak ada animasi hiasan yang berulang tanpa henti (spinner/shimmer loading tetap). */
-html body:not(#_) :is(.a2-aurora i, .landingAura span, .landingPulse, .a2-chip-dot, .authSecureDot) { animation: none !important; }
+html body:not(#_) :is(.a2-aurora i, .landingAura span) { display: none !important; }
+html body:not(#_) :is(.landingPulse, .a2-chip-dot, .authSecureDot) { animation: none !important; }
 /* #1 Kontras judul kolom tabel (sebelumnya 4,2:1). */
 html body:not(#_) .workspaceRoot table thead th { color: #3f4c5e !important; }
 html[data-mode="gelap"] body:not(#_) .workspaceRoot table thead th { color: #c4d0de !important; }
@@ -803,11 +799,11 @@ html body:not(#_) .workspaceRoot .workspaceNavigationRail { border: 0 !important
 html body:not(#_) .workspaceRoot .workspaceNavigationRailTitle { font-size: 13px !important; font-weight: 700 !important; color: #2e4a66 !important; padding: 0 2px !important; min-height: 0 !important; max-width: none !important; }
 html body:not(#_) .workspaceRoot .workspaceNavigationRailDivider { display: none !important; }
 html body:not(#_) .workspaceRoot .workspaceNavigationRailItems { flex-wrap: wrap !important; overflow: visible !important; gap: 8px !important; }
-html body:not(#_) .workspaceRoot .workspaceNavigationRailItem { min-height: 36px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid rgba(15, 42, 68, .14) !important; background: rgba(255, 255, 255, .85) !important; color: #2e4a66 !important; font-size: 13.5px !important; font-weight: 600 !important; transition: background .15s, color .15s, border-color .15s !important; }
+html body:not(#_) .workspaceRoot .workspaceNavigationRailItem { min-height: 36px !important; padding: 0 16px !important; border-radius: 10px !important; border: 1px solid rgba(15, 42, 68, .14) !important; background: var(--bg-surface) !important; color: #2e4a66 !important; font-size: 13.5px !important; font-weight: 600 !important; transition: background .15s, color .15s, border-color .15s !important; }
 html body:not(#_) .workspaceRoot .workspaceNavigationRailItem:hover { border-color: rgba(22, 80, 122, .4) !important; color: #0f2a44 !important; }
 html body:not(#_) .workspaceRoot .workspaceNavigationRailItem:is(.active, [aria-current="page"], [aria-selected="true"]) { background: #0f2a44 !important; border-color: #0f2a44 !important; color: #fff !important; }
 html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceNavigationRailTitle { color: #b9c3d6 !important; }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceNavigationRailItem { background: rgba(30, 41, 59, .7) !important; border-color: rgba(148, 163, 184, .2) !important; color: #cbd5e1 !important; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceNavigationRailItem { background: var(--bg-surface) !important; border-color: rgba(148, 163, 184, .2) !important; color: #cbd5e1 !important; }
 html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceNavigationRailItem:is(.active, [aria-current="page"], [aria-selected="true"]) { background: #3b82c4 !important; border-color: #3b82c4 !important; color: #fff !important; }
 @media (max-width: 720px) {
   html body:not(#_) .workspaceRoot .workspaceNavigationRail { margin: 4px 16px 14px !important; width: auto !important; flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
@@ -819,27 +815,27 @@ html[data-mode="gelap"] body:not(#_) .workspaceRoot .workspaceNavigationRailItem
 }
 
 /* ── Mode gelap: panel yang sebelumnya tetap putih (Infografis, daftar ruangan logbook, info Audit Klinis, kartu unit) ── */
-html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.ifHero, .ifTypeSwitch, .aqRoomOverview, .aqRoomOverviewCard, .acdInfo, .roomCard) { background: rgba(17, 28, 46, .88) !important; background-image: none !important; border-color: rgba(148, 163, 184, .18) !important; color: #e2e8f0 !important; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.ifHero, .ifTypeSwitch, .aqRoomOverview, .aqRoomOverviewCard, .acdInfo, .roomCard) { background: var(--bg-surface) !important; background-image: none !important; border-color: rgba(148, 163, 184, .18) !important; color: #e2e8f0 !important; }
 html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.ifHero, .ifTypeSwitch, .aqRoomOverview, .aqRoomOverviewCard, .acdInfo, .roomCard) :is(h1, h2, h3, h4, strong, b) { color: #f1f5f9 !important; -webkit-text-fill-color: currentColor !important; }
 html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.ifHero, .ifTypeSwitch, .aqRoomOverview, .aqRoomOverviewCard, .acdInfo, .roomCard) :is(p, span, small, label, em) { color: #b9c3d6 !important; }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot .aqRoomOverviewCard:hover { background: rgba(30, 45, 70, .95) !important; border-color: rgba(124, 196, 255, .35) !important; }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot .acdInfo.warn { background: rgba(120, 80, 10, .28) !important; border-color: rgba(251, 191, 36, .35) !important; }
-html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.ifHero, .ifTypeSwitch) :is(select, button) { background: rgba(30, 41, 59, .9) !important; color: #e2e8f0 !important; border-color: rgba(148, 163, 184, .25) !important; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot .aqRoomOverviewCard:hover { background: var(--bg-surface) !important; border-color: rgba(124, 196, 255, .35) !important; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot .acdInfo.warn { background: color-mix(in srgb, rgb(120 80 10) 28%, var(--bg-surface)) !important; border-color: rgba(251, 191, 36, .35) !important; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.ifHero, .ifTypeSwitch) :is(select, button) { background: var(--bg-surface) !important; color: #e2e8f0 !important; border-color: rgba(148, 163, 184, .25) !important; }
 /* Form IKP: pintasan bagian A-E, menempel di atas saat menggulir */
-html body:not(#_) .psSectionJump { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 0 10px; margin-bottom: 6px; background: var(--ps-surface, rgba(246, 249, 252, .96)); -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important; }
+html body:not(#_) .psSectionJump { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 0 10px; margin-bottom: 6px; background: var(--ps-surface, var(--bg-surface)); }
 html body:not(#_) .psSectionJump::-webkit-scrollbar { display: none; }
 html body:not(#_) .psSectionJump button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 6px; border-radius: 10px; border: 1px solid rgba(15, 42, 68, .14); background: #fff; color: #2e4a66; font: 600 13px/1.2 var(--font-aureka); cursor: pointer; white-space: nowrap; }
 html body:not(#_) .psSectionJump button b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: #0f2a44; color: #fff; font-size: 12px; }
 html body:not(#_) .psSectionJump button:hover { border-color: rgba(22, 80, 122, .4); color: #0f2a44; }
 html body:not(#_) .psFormSection { scroll-margin-top: 64px; }
-html[data-mode="gelap"] body:not(#_) .psSectionJump { background: rgba(13, 22, 38, .94); }
-html[data-mode="gelap"] body:not(#_) .psSectionJump button { background: rgba(30, 41, 59, .8); color: #cbd5e1; border-color: rgba(148, 163, 184, .2); }
+html[data-mode="gelap"] body:not(#_) .psSectionJump { background: var(--bg-surface); }
+html[data-mode="gelap"] body:not(#_) .psSectionJump button { background: var(--bg-surface); color: #cbd5e1; border-color: rgba(148, 163, 184, .2); }
 html[data-mode="gelap"] body:not(#_) .psSectionJump button b { background: #3b82c4; }
 /* Mode gelap: sisa elemen terang (chip jumlah ruangan, nomor ruangan, kotak konfirmasi survei) */
-html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.aqRoomOverviewCount, .aqRoomOverviewIndex) { background: rgba(59, 130, 196, .18) !important; color: #bfe3ff !important; border-color: rgba(124, 196, 255, .25) !important; }
-html[data-mode="gelap"] body:not(#_) .svPrivacy { background: rgba(120, 80, 10, .26) !important; border-color: rgba(251, 191, 36, .32) !important; color: #f1e7cf !important; }
+html[data-mode="gelap"] body:not(#_) .workspaceRoot :is(.aqRoomOverviewCount, .aqRoomOverviewIndex) { background: color-mix(in srgb, rgb(59 130 196) 18%, var(--bg-surface)) !important; color: #bfe3ff !important; border-color: rgba(124, 196, 255, .25) !important; }
+html[data-mode="gelap"] body:not(#_) .svPrivacy { background: color-mix(in srgb, rgb(120 80 10) 26%, var(--bg-surface)) !important; border-color: rgba(251, 191, 36, .32) !important; color: #f1e7cf !important; }
 html[data-mode="gelap"] body:not(#_) .svPrivacy :is(b, strong) { color: #fde68a !important; }
-html[data-mode="gelap"] body:not(#_) .cpBadge { background: rgba(59, 130, 196, .2) !important; color: #bfe3ff !important; border-color: rgba(124, 196, 255, .25) !important; }
+html[data-mode="gelap"] body:not(#_) .cpBadge { background: color-mix(in srgb, rgb(59 130 196) 20%, var(--bg-surface)) !important; color: #bfe3ff !important; border-color: rgba(124, 196, 255, .25) !important; }
 /* ── Desktop: rail submenu sejajar konten (tidak menempel sidebar), judul modul tidak dobel, pemilih ruangan tidak terpotong ── */
 @media (min-width: 721px) {
   html body:not(#_) .workspaceRoot .workspaceNavigationRail { margin: 4px 24px 14px !important; width: auto !important; align-items: flex-start !important; }
@@ -876,11 +872,11 @@ html body:not(#_) .hlReminderHead span:not(.hlReminderIcon) { font-size: 12px; c
 html body:not(#_) .hlReminderIcon { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #fde7b8; color: #8a5a00; }
 html body:not(#_) .hlReminderIcon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 html body:not(#_) .hlReminder .hlReminderRow { background: #fff !important; border-color: #f3e1b8 !important; }
-html[data-mode="gelap"] body:not(#_) .hlReminder { background: rgba(120, 80, 10, .18) !important; border-color: rgba(251, 191, 36, .3) !important; }
+html[data-mode="gelap"] body:not(#_) .hlReminder { background: color-mix(in srgb, rgb(120 80 10) 18%, var(--bg-surface)) !important; border-color: rgba(251, 191, 36, .3) !important; }
 html[data-mode="gelap"] body:not(#_) .hlReminderHead h3 { color: #fde68a; }
 html[data-mode="gelap"] body:not(#_) .hlReminderHead span:not(.hlReminderIcon) { color: #e3c27f; }
-html[data-mode="gelap"] body:not(#_) .hlReminderIcon { background: rgba(251, 191, 36, .2); color: #fde68a; }
-html[data-mode="gelap"] body:not(#_) .hlReminder .hlReminderRow { background: rgba(15, 23, 42, .5) !important; border-color: rgba(251, 191, 36, .22) !important; }
+html[data-mode="gelap"] body:not(#_) .hlReminderIcon { background: color-mix(in srgb, rgb(251 191 36) 20%, var(--bg-surface)); color: #fde68a; }
+html[data-mode="gelap"] body:not(#_) .hlReminder .hlReminderRow { background: var(--bg-surface) !important; border-color: rgba(251, 191, 36, .22) !important; }
 
 /* Hybrid Navigation V3: six domain groups, contextual functional groups.
    Reuse the current Arktik/sidebar tokens; no palette or theme replacement. */
@@ -945,7 +941,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace {
   gap: 16px;
   width: 100%;
   min-width: 0;
-  color: #0b1f33;
+  color: var(--text-primary);
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace :is(button,input,select,textarea) { font: inherit; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmHero {
@@ -967,7 +963,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmEyebrow {
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmHero h1 {
   margin: 5px 0 7px;
-  color: #0b1f33;
+  color: var(--text-primary);
   font-size: clamp(23px,2.4vw,31px);
   line-height: 1.2;
   letter-spacing: -.025em;
@@ -1000,7 +996,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace :is(input,select
   min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
-  color: #0b1f33;
+  color: var(--text-primary);
   background: #fff;
   border: 1px solid #b9cada;
   border-radius: 10px;
@@ -1010,7 +1006,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace :is(input,select
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace textarea { min-height: 76px; resize: vertical; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace :is(input,select,textarea):focus-visible {
   border-color: #23689e;
-  box-shadow: 0 0 0 3px rgba(35,104,158,.16);
+  box-shadow: 0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary));
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmKpis {
   display: grid;
@@ -1032,7 +1028,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmKpis article
   font-weight: 700;
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmKpis strong {
-  color: #0b1f33;
+  color: var(--text-primary);
   font-size: 28px;
   line-height: 1.1;
 }
@@ -1045,7 +1041,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTabs {
   flex-wrap: wrap;
   gap: 6px;
   padding: 5px;
-  background: #e9f1f8;
+  background: var(--bg-canvas);
   border: 1px solid #d2dfeb;
   border-radius: 12px;
 }
@@ -1104,7 +1100,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmOverviewIntr
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTableHead strong,
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmOverviewIntro strong {
-  color: #0b1f33;
+  color: var(--text-primary);
   font-size: 15px;
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTableHead span,
@@ -1142,7 +1138,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTableScroll 
   line-height: 1.45;
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTableScroll tr:last-child td { border-bottom: 0; }
-html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTableScroll td strong { display: block; color: #0b1f33; font-size: 13px; font-weight: 700; }
+html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTableScroll td strong { display: block; color: var(--text-primary); font-size: 13px; font-weight: 700; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTableScroll td small {
   display: block;
   margin-top: 4px;
@@ -1158,7 +1154,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmTableScroll 
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDefinition { min-width: 280px; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDefinition span { display: block; max-width: 430px; white-space: normal; }
-html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmValue { color: #0b1f33; font-weight: 750; white-space: nowrap; }
+html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmValue { color: var(--text-primary); font-weight: 750; white-space: nowrap; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmSource { color: #415d77; font-size: 11px; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmLocked { color: #536b80; font-size: 11px; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmAction,
@@ -1166,8 +1162,8 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmPrimary {
   min-height: 42px;
   padding: 9px 13px;
   color: #fff;
-  background: #16507a;
-  border: 1px solid #16507a;
+  background: var(--brand-primary);
+  border: 1px solid var(--brand-primary);
   border-radius: 9px;
   font-size: 12px;
   font-weight: 750;
@@ -1211,7 +1207,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmGroupCard {
   cursor: pointer;
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmGroupCard > span:first-child { color: #34516b; font-size: 12px; font-weight: 700; }
-html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmGroupCard strong { color: #0b1f33; font-size: 20px; }
+html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmGroupCard strong { color: var(--text-primary); font-size: 20px; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmGroupCard small { color: #587087; font-size: 11px; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmMiniTrack { display: block; height: 5px; overflow: hidden; background: #dce6ee; border-radius: 99px; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmMiniTrack i { display: block; height: 100%; background: #2f739f; border-radius: inherit; }
@@ -1232,7 +1228,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmOverlay {
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(8,24,39,.58);
+  background: color-mix(in srgb, rgb(8 24 39) 58%, var(--bg-surface));
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog {
   display: grid;
@@ -1241,11 +1237,11 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog {
   max-height: min(88vh,900px);
   overflow: auto;
   padding: 21px;
-  color: #0b1f33;
+  color: var(--text-primary);
   background: #fff;
   border: 1px solid #d0dce7;
   border-radius: 16px;
-  box-shadow: 0 22px 65px rgba(4,20,35,.28);
+  box-shadow: none;
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmConfigDialog { width: min(850px,100%); }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog header,
@@ -1259,7 +1255,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog heade
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog header > div { display: grid; gap: 4px; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog header span,
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog header small { color: #536b80; font-size: 11px; }
-html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog h2 { margin: 2px 0; color: #0b1f33; font-size: 20px; line-height: 1.3; }
+html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog h2 { margin: 2px 0; color: var(--text-primary); font-size: 20px; line-height: 1.3; }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmDialog header button {
   width: 40px;
   min-width: 40px;
@@ -1435,7 +1431,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmImportSucces
   font-weight: 650;
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmImportStats strong {
-  color: #0b1f33;
+  color: var(--text-primary);
   font-size: 22px;
   line-height: 1.2;
 }
@@ -1465,7 +1461,7 @@ html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmImportPrevie
   gap: 12px;
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmImportPreview > div:first-child strong {
-  color: #0b1f33;
+  color: var(--text-primary);
   font-size: 13px;
 }
 html body:not(#_) :is(.workspaceRoot, .spmPortal) .spmWorkspace .spmImportPreview > div:first-child span {

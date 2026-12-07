@@ -14,7 +14,7 @@ html[data-skin]:root body .workspaceRoot .workspaceContent table.aqData :is(th, 
   position: sticky !important; left: 0 !important;
   min-width: 48px !important; width: 48px !important; max-width: 48px !important;
   padding-left: 12px !important; padding-right: 8px !important;
-  box-shadow: 1px 0 0 rgba(11, 70, 122, .12) !important;
+  box-shadow: none !important;
 }
 html[data-skin]:root body .workspaceRoot .workspaceContent table.aqData td:first-child { z-index: 2 !important; background: #fff !important; }
 html[data-skin]:root body .workspaceRoot .workspaceContent table.aqData th:first-child { z-index: 4 !important; }

@@ -33,7 +33,7 @@ test('Arktik is the active workspace skin and Solid override layers are not load
   const base = read('app/globals.css')
   assert.match(typography, /Plus Jakarta Sans/)
   assert.ok(tokens.includes('--aureka-font-sans: var(--font-aureka), "Plus Jakarta Sans"'))
-  assert.match(tokens, /--aureka-color-primary: #16507a/)
+  assert.match(tokens, /--aureka-color-primary: var\(--brand-primary\)/)
   assert.ok(base.includes('font-family:var(--font-aureka),"Plus Jakarta Sans"'))
 })
 

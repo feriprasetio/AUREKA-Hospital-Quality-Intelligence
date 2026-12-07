@@ -107,7 +107,7 @@ html[data-mode="gelap"] .hlRepLink{color:#67e8f9}
 .hlReportingLegend i{width:12px;height:12px;border-radius:3px;background:#e9eff5}
 .hlReportingLegend i.hasData{background:#2877b4}
 .hlRepActions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hlRepActions label{display:flex;align-items:center;gap:6px;font-size:12px}.hlRepActions select{min-height:36px;padding:0 8px;color:inherit;background:var(--field-bg,transparent);border:1px solid var(--line);border-radius:9px}
-.hlReportingDetailBtn{border:1px solid #cbddea;border-radius:10px;background:#fff;color:#16507a;min-height:36px;padding:0 12px;font-family:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer}
+.hlReportingDetailBtn{border:1px solid #cbddea;border-radius:10px;background:#fff;color:var(--brand-primary);min-height:36px;padding:0 12px;font-family:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer}
 .hlReportingDetailBtn:hover{background:#f2f7fb}
 .hlReportingTableWrap{overflow:auto;border:1px solid #e1eaf1;border-radius:10px}
 .hlReportingTableTitle{padding:10px 12px;background:#f4f8fb;color:#24445f;font-size:12px;font-weight:700}
@@ -118,17 +118,17 @@ html[data-mode="gelap"] .hlRepLink{color:#67e8f9}
 .hlReportingStatus.reported{background:#e4f2ea;color:#26734c}
 html[data-mode="gelap"] .hlRepSummary strong{color:#f1f5f9}
 html[data-mode="gelap"] .hlRepSummary p,html[data-mode="gelap"] .hlReportingLegend{color:#b9c3d6}
-html[data-mode="gelap"] .hlRepBar{background:rgba(148,163,184,.18)}
+html[data-mode="gelap"] .hlRepBar{background:color-mix(in srgb, rgb(148 163 184) 18%, var(--bg-surface))}
 html[data-mode="gelap"] :is(.hlRepBar i,.hlReportingCell.hasData,.hlReportingLegend i.hasData){background:#3b82c4}
 html[data-mode="gelap"] :is(.hlReportingCorner,.hlReportingMonth){color:#94a3b8}
 html[data-mode="gelap"] .hlReportingMonth.now{color:#f1f5f9}
 html[data-mode="gelap"] .hlReportingRoom button{color:#cbd5e1}
-html[data-mode="gelap"] .hlReportingRoom button:hover{background:rgba(148,163,184,.12)}
-html[data-mode="gelap"] :is(.hlReportingCell,.hlReportingLegend i){background:rgba(148,163,184,.14)}
+html[data-mode="gelap"] .hlReportingRoom button:hover{background:color-mix(in srgb, rgb(148 163 184) 12%, var(--bg-surface))}
+html[data-mode="gelap"] :is(.hlReportingCell,.hlReportingLegend i){background:color-mix(in srgb, rgb(148 163 184) 14%, var(--bg-surface))}
 html[data-mode="gelap"] .hlReportingCell.future{background:transparent;border-color:rgba(148,163,184,.18)}
-html[data-mode="gelap"] .hlReportingDetailBtn{background:rgba(30,41,59,.8);border-color:rgba(148,163,184,.25);color:#cbd5e1}
+html[data-mode="gelap"] .hlReportingDetailBtn{background:var(--bg-surface);border-color:rgba(148,163,184,.25);color:#cbd5e1}
 html[data-mode="gelap"] .hlReportingTableWrap{border-color:rgba(148,163,184,.18)}
-html[data-mode="gelap"] :is(.hlReportingTableTitle,.hlReportingTable th){background:rgba(30,41,59,.8);color:#cbd5e1}
+html[data-mode="gelap"] :is(.hlReportingTableTitle,.hlReportingTable th){background:var(--bg-surface);color:#cbd5e1}
 html[data-mode="gelap"] .hlReportingTable td{color:#e2e8f0;border-color:rgba(148,163,184,.14)}
 @media(max-width:640px){.hlRepActions{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.hlRepBar i{transition:none}}

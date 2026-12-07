@@ -19,7 +19,7 @@ function contrast(a, b) {
 }
 
 function variables(source) {
-  return Object.fromEntries([...source.matchAll(/(--aureka-[a-z-]+)\s*:\s*(#[a-f\d]{6})\s*;/gi)].map(match => [match[1], match[2]]))
+  return Object.fromEntries([...source.matchAll(/(--[a-z-]+)\s*:\s*(#[a-f\d]{6}|var\(--[a-z-]+\))\s*;/gi)].map(match => [match[1], match[2]]))
 }
 
 test('all action/button contrast pairs pass WCAG AA normal-text 4.5:1 in light and dark', () => {
@@ -27,8 +27,16 @@ test('all action/button contrast pairs pass WCAG AA normal-text 4.5:1 in light a
   const darkStart = css.indexOf('html[data-skin="arktik"][data-mode="gelap"] {')
   const buttonStart = css.indexOf('html[data-skin="arktik"] body')
   assert.ok(lightStart >= 0 && darkStart > lightStart && buttonStart > darkStart)
-  const light = variables(css.slice(lightStart, darkStart))
-  const dark = variables(css.slice(darkStart, buttonStart))
+  const tokens = read('app/design-tokens.css')
+  const darkTokens = tokens.indexOf(':root[data-skin="arktik"][data-mode="gelap"]')
+  const base = variables(tokens.slice(0, darkTokens))
+  const light = { ...base, ...variables(css.slice(lightStart, darkStart)) }
+  const dark = { ...base, ...variables(tokens.slice(darkTokens)), ...variables(css.slice(darkStart, buttonStart)) }
+  const color = (palette, key) => {
+    const value = palette[key]
+    const alias = /^var\((--[a-z-]+)\)$/.exec(value)
+    return alias ? color(palette, alias[1]) : value
+  }
   for (const [name, palette] of [['terang',light],['gelap',dark]]) {
     const pairs = [
       ['utama', '--aureka-action-bg','--aureka-action-fg'],
@@ -38,8 +46,8 @@ test('all action/button contrast pairs pass WCAG AA normal-text 4.5:1 in light a
     ]
     for (const [label, bg, fg] of pairs) {
       assert.ok(palette[bg] && palette[fg], name + '/' + label + ': missing paired tokens')
-      assert.ok(contrast(palette[bg],palette[fg]) >= 4.5,
-        name + '/' + label + ' has insufficient contrast: ' + contrast(palette[bg],palette[fg]).toFixed(2) + ':1')
+      assert.ok(contrast(color(palette, bg),color(palette, fg)) >= 4.5,
+        name + '/' + label + ' has insufficient contrast: ' + contrast(color(palette, bg),color(palette, fg)).toFixed(2) + ':1')
     }
   }
 })

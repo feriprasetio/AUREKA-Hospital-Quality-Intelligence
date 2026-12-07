@@ -6,7 +6,7 @@
   --sv-ink: #172820;
   --sv-muted: #5d6d66;
   --sv-line: rgba(160, 180, 170, 0.45);
-  --sv-card: rgba(255, 255, 255, 0.72);
+  --sv-card: var(--bg-surface);
   --sv-soft: rgba(255, 255, 255, 0.6);
   --sv-on-soft: color-mix(in srgb, var(--sv-accent) 12%, white);
   display: grid;
@@ -19,10 +19,10 @@
 }
 html[data-skin="arktik"] .svWizard {
   --sv-accent: #0b1f33;
-  --sv-ink: #0b1f33;
+  --sv-ink: var(--text-primary);
   --sv-muted: #3d5670;
   --sv-line: rgba(150, 180, 210, 0.5);
-  --sv-card: rgba(255, 255, 255, 0.58);
+  --sv-card: var(--bg-surface);
   --sv-on-soft: #e3eef8;
 }
 
@@ -34,21 +34,19 @@ html[data-skin="arktik"] .svWizard {
   gap: 8px;
   padding: 12px 16px;
   background: var(--sv-card);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 18px;
-  box-shadow: 0 10px 28px rgba(20, 60, 110, 0.08);
+  box-shadow: none;
 }
 .svTopRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; }
 .svEyebrow { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 12px; color: var(--sv-muted); }
-.svCount { font-weight: 700; font-variant-numeric: tabular-nums; }
-.svBar { height: 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.07); overflow: hidden; }
+.svCount { font-weight: 700; font-family: var(--aureka-font-mono) !important; font-variant-numeric: tabular-nums; }
+.svBar { height: 8px; border-radius: 999px; background: color-mix(in srgb, rgb(0 0 0) 7%, var(--bg-surface)); overflow: hidden; }
 .svBar i { display: block; height: 100%; border-radius: inherit; background: var(--sv-accent); transition: width .35s ease; }
 .svSteps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
 .svStepDot {
   width: 22px; height: 8px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
-  background: rgba(0, 0, 0, 0.12); transition: background .2s, width .2s;
+  background: color-mix(in srgb, rgb(0 0 0) 12%, var(--bg-surface)); transition: background .2s, width .2s;
 }
 .svStepDot.ok { background: color-mix(in srgb, var(--sv-accent) 45%, white); }
 .svStepDot.now { width: 34px; background: var(--sv-accent); }
@@ -58,11 +56,9 @@ html[data-skin="arktik"] .svWizard {
 .svCard {
   padding: 22px;
   background: var(--sv-card);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 22px;
-  box-shadow: 0 14px 34px rgba(20, 60, 110, 0.08);
+  box-shadow: none;
 }
 .svHead { margin-bottom: 16px; }
 .svStepNo { font-size: 12px; font-weight: 700; color: var(--sv-muted); }
@@ -80,7 +76,7 @@ html[data-skin="arktik"] .svWizard {
 .svReq { color: #b3352e; }
 .svSelect select {
   width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 15px; color: var(--sv-ink);
-  background: rgba(255, 255, 255, 0.85); border: 1px solid var(--sv-line); border-radius: 14px;
+  background: var(--bg-surface); border: 1px solid var(--sv-line); border-radius: 14px;
 }
 .svChips, .svPills { display: flex; flex-wrap: wrap; gap: 8px; }
 .svChip {
@@ -105,13 +101,13 @@ html[data-skin="arktik"] .svWizard {
 .svLegend.solo { font-weight: 600; margin-top: 6px; }
 .svLegend.solo span { font-weight: 500; }
 .svQ {
-  padding: 16px; border-radius: 18px; background: rgba(255, 255, 255, 0.6);
+  padding: 16px; border-radius: 18px; background: var(--bg-surface);
   border: 1px solid var(--sv-line); transition: border-color .2s, background .2s; scroll-margin: 120px;
 }
-.svQ.ok { background: rgba(255, 255, 255, 0.82); border-color: color-mix(in srgb, var(--sv-accent) 25%, white); }
+.svQ.ok { background: var(--bg-surface); border-color: color-mix(in srgb, var(--sv-accent) 25%, white); }
 .svQ header { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--sv-muted); }
 .svQNo { font-weight: 700; }
-.svQCode { padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.05); font-weight: 600; }
+.svQCode { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, rgb(0 0 0) 5%, var(--bg-surface)); font-weight: 600; }
 .svQDone { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--sv-accent); color: #fff; font-size: 12px; }
 .svQ p { margin: 8px 0 12px; font-size: 15.5px; line-height: 1.5; font-weight: 500; }
 
@@ -119,7 +115,7 @@ html[data-skin="arktik"] .svWizard {
 .svScale.many { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .svDot {
   min-height: 48px; font: inherit; font-size: 16px; color: var(--sv-ink); cursor: pointer;
-  background: rgba(255, 255, 255, 0.85); border: 1px solid var(--sv-line); border-radius: 14px;
+  background: var(--bg-surface); border: 1px solid var(--sv-line); border-radius: 14px;
   transition: background .15s, color .15s, transform .1s, border-color .15s;
 }
 .svDot b { font-weight: 700; }
@@ -135,7 +131,7 @@ html[data-skin="arktik"] .svWizard {
 .svBurn {
   display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 14px 16px; min-height: 64px;
   font: inherit; font-size: 14.5px; line-height: 1.5; color: var(--sv-ink); cursor: pointer;
-  background: rgba(255, 255, 255, 0.66); border: 1px solid var(--sv-line); border-radius: 18px;
+  background: var(--bg-surface); border: 1px solid var(--sv-line); border-radius: 18px;
   transition: border-color .15s, background .15s;
 }
 .svBurn:hover { border-color: var(--sv-accent); }
@@ -152,8 +148,7 @@ html[data-skin="arktik"] .svWizard {
 .svReview { display: grid; gap: 16px; justify-items: center; }
 .svRing {
   --p: 0; width: 132px; height: 132px; border-radius: 50%; display: grid; place-content: center; text-align: center;
-  background: radial-gradient(closest-side, rgba(255,255,255,.95) 78%, transparent 79%),
-    conic-gradient(var(--sv-accent) calc(var(--p) * 1%), rgba(0,0,0,.08) 0);
+  background: var(--bg-surface);
 }
 .svRing b { font-size: 28px; line-height: 1; }
 .svRing small { color: var(--sv-muted); font-size: 12px; }
@@ -161,7 +156,7 @@ html[data-skin="arktik"] .svWizard {
 .svReview li button {
   width: 100%; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 0 16px; font: inherit; font-size: 14px; color: var(--sv-ink); cursor: pointer; text-align: left;
-  background: rgba(255, 255, 255, 0.7); border: 1px solid var(--sv-line); border-radius: 14px;
+  background: var(--bg-surface); border: 1px solid var(--sv-line); border-radius: 14px;
 }
 .svReview li em { font-style: normal; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .svReview li.ok em { color: #2f7a55; }
@@ -173,20 +168,18 @@ html[data-skin="arktik"] .svWizard {
   position: sticky; bottom: 10px; z-index: 5;
   display: flex; align-items: center; gap: 10px; padding: 10px;
   background: var(--sv-card);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 18px;
-  box-shadow: 0 10px 28px rgba(20, 60, 110, 0.12);
+  box-shadow: none;
 }
 .svNavInfo { flex: 1; text-align: center; font-size: 12.5px; color: var(--sv-muted); min-width: 0; }
 .svBtn {
   min-height: 48px; padding: 0 20px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-  border-radius: 14px; border: 1px solid var(--sv-line); background: rgba(255, 255, 255, 0.8); color: var(--sv-ink);
+  border-radius: 14px; border: 1px solid var(--sv-line); background: var(--bg-surface); color: var(--sv-ink);
 }
 .svBtn.primary { background: var(--sv-accent); color: #fff; border-color: var(--sv-accent); }
 .svBtn:disabled { opacity: .45; cursor: not-allowed; }
 .svBtn.pulse { animation: svPulse 1.6s ease-in-out 2; }
-@keyframes svPulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sv-accent) 22%, transparent); } }
+@keyframes svPulse { 50% { box-shadow: none; } }
 
 .svDone { text-align: center; padding: 40px 22px; background: var(--sv-card); border-radius: 22px; border: 1px solid rgba(255,255,255,.85); display: grid; gap: 12px; justify-items: center; }
 .svDoneMark { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; color: #fff; background: var(--sv-accent); }
@@ -211,20 +204,20 @@ html[data-skin="arktik"][data-mode="gelap"] .svWizard {
   --sv-ink: #eef2fa;
   --sv-muted: #b9c3d6;
   --sv-line: rgba(255, 255, 255, 0.16);
-  --sv-card: rgba(255, 255, 255, 0.07);
+  --sv-card: var(--bg-surface);
   --sv-soft: rgba(255, 255, 255, 0.06);
   --sv-on-soft: rgba(90, 169, 230, 0.16);
   --sv-accent-ink: #07101e;
 }
 html[data-skin="arktik"][data-mode="gelap"] .svWizard :is(.svQ, .svBurn, .svReview li button, .svDot, .svSelect select, .svBtn) {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-surface);
   color: var(--sv-ink);
 }
-html[data-skin="arktik"][data-mode="gelap"] .svWizard .svQ.ok { background: rgba(255, 255, 255, 0.1); }
+html[data-skin="arktik"][data-mode="gelap"] .svWizard .svQ.ok { background: var(--bg-surface); }
 html[data-skin="arktik"][data-mode="gelap"] .svWizard :is(.svDot.on, .svChip.on, .svBtn.primary) { background: var(--sv-accent); color: #07101e; }
-html[data-skin="arktik"][data-mode="gelap"] .svWizard .svRing { background: radial-gradient(closest-side, #0e1426 78%, transparent 79%), conic-gradient(var(--sv-accent) calc(var(--p) * 1%), rgba(255,255,255,.1) 0); }
-html[data-skin="arktik"][data-mode="gelap"] .svWizard :is(.svBar, .svStepDot:not(.ok):not(.now), .svQCode) { background: rgba(255, 255, 255, 0.12); }
-html[data-skin="arktik"][data-mode="gelap"] .svWizard .svError { background: rgba(179, 53, 46, 0.25); color: #ffb4ad; }
+html[data-skin="arktik"][data-mode="gelap"] .svWizard .svRing { background: var(--bg-surface); }
+html[data-skin="arktik"][data-mode="gelap"] .svWizard :is(.svBar, .svStepDot:not(.ok):not(.now), .svQCode) { background: var(--bg-surface); }
+html[data-skin="arktik"][data-mode="gelap"] .svWizard .svError { background: color-mix(in srgb, rgb(179 53 46) 25%, var(--bg-surface)); color: #ffb4ad; }
 
 /* ===== Tata letak ringkas (lebar penuh, minim scroll) ===== */
 html body:not(#_) .svWizard { max-width: 1180px; gap: 10px; }
@@ -261,6 +254,6 @@ html body:not(#_) .svBtn { min-height: 42px; }
   html body:not(#_) .svQ:has(.svScaleWrap) > .svScaleWrap { grid-column: 2; grid-row: 1 / span 2; }
   html body:not(#_) .svQ:has(.svScaleWrap) .svScaleEnds { display: none; }
   html body:not(#_) .svQ:has(.svScaleWrap) .svScale { gap: 5px; }
-  html body:not(#_) .svLegend { position: sticky; top: 84px; z-index: 3; justify-content: flex-end; padding: 6px 10px; border-radius: 10px; background: var(--sv-card); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  html body:not(#_) .svLegend { position: sticky; top: 84px; z-index: 3; justify-content: flex-end; padding: 6px 10px; border-radius: 10px; background: var(--sv-card); }
   html body:not(#_) .svBurnout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -317,33 +317,33 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
     <section className="staffDirectory">
       <style>{`
         .staffDirectory{display:grid;gap:14px;min-width:0}
-        .sdPanel{padding:18px 20px;border:1px solid rgba(255,255,255,.74);border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.56),rgba(255,255,255,.26));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(22px) saturate(150%)}
+        .sdPanel{padding:18px 20px;border:1px solid rgba(255,255,255,.74);border-radius:22px;background:var(--bg-surface);box-shadow:none}
         .sdHead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
         .sdEyebrow{font-size:12px;letter-spacing:.15em;text-transform:uppercase;font-weight:900;color:var(--accent,#0f7656)}
         .sdTitle{font-size:23px;letter-spacing:-.04em;font-weight:950;margin:5px 0;color:var(--text,#20372d)}
         .sdDesc{font-size:12px;line-height:1.55;color:var(--muted,#64756b);max-width:780px;margin:0}
         .sdActions{display:flex;gap:8px;flex-wrap:wrap}
-        .sdBtn{border:1px solid rgba(255,255,255,.78);background:rgba(255,255,255,.56);color:var(--text,#20372d);border-radius:12px;padding:10px 13px;font-size:12px;font-weight:900;cursor:pointer;min-height:40px}
-        .sdBtn.primary{background:linear-gradient(135deg,var(--accent,#0f7656),var(--accent2,#084f3a));color:#fff;border-color:transparent}
+        .sdBtn{border:1px solid rgba(255,255,255,.78);background:var(--bg-surface);color:var(--text,#20372d);border-radius:12px;padding:10px 13px;font-size:12px;font-weight:900;cursor:pointer;min-height:40px}
+        .sdBtn.primary{background:var(--accent,#0f7656);color:#fff;border-color:transparent}
         .sdBtn:disabled{opacity:.55;cursor:wait}
         .sdKpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:15px}
-        .sdKpi{padding:12px;border:1px solid rgba(255,255,255,.74);background:rgba(255,255,255,.32);border-radius:15px;min-width:0}
+        .sdKpi{padding:12px;border:1px solid rgba(255,255,255,.74);background:var(--bg-surface);border-radius:15px;min-width:0}
         .sdKpi span{font-size:12px;font-weight:850;color:var(--muted,#64756b);display:block}
         .sdKpi strong{font-size:23px;letter-spacing:-.03em;color:var(--text,#20372d);display:block;margin-top:3px}
         .sdBlueprintVisuals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-        .sdBlueprintCard{min-width:0;padding:14px 15px;border:1px solid rgba(35,63,50,.12);border-radius:14px;background:rgba(255,255,255,.46)}
+        .sdBlueprintCard{min-width:0;padding:14px 15px;border:1px solid rgba(35,63,50,.12);border-radius:14px;background:var(--bg-surface)}
         .sdBlueprintHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.sdBlueprintHead h3{margin:0;font-size:13px;color:var(--text,#20372d)}.sdBlueprintHead p{margin:5px 0 0;font-size:12px;line-height:1.45;color:var(--muted,#64756b)}.sdBlueprintHead>b{font-size:12px;white-space:nowrap}
         .sdBlueprintStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}.sdBlueprintStats>div{padding:9px;border:1px solid rgba(35,63,50,.1);border-radius:10px}.sdBlueprintStats span{display:block;font-size:11px;color:var(--muted,#64756b)}.sdBlueprintStats strong{display:block;font-size:20px;margin-top:4px;color:var(--text,#20372d)}
         .sdBlueprintBars{display:grid;gap:9px;margin-top:13px}.sdBlueprintBar{display:grid;grid-template-columns:minmax(100px,1fr) minmax(50px,1.5fr) 35px;gap:8px;align-items:center;font-size:12px}.sdBlueprintBar>span{overflow-wrap:anywhere}.sdBlueprintBar>b{text-align:right;font-variant-numeric:tabular-nums}.sdBlueprintBar>div{height:8px;border-radius:99px;background:#e3eaf0;overflow:hidden}.sdBlueprintBar i{display:block;height:100%;border-radius:inherit;background:#236a9b}
         @media(max-width:760px){.sdBlueprintVisuals{grid-template-columns:1fr}.sdBlueprintStats{grid-template-columns:repeat(3,minmax(0,1fr))}}
         .sdFilters{display:grid;grid-template-columns:minmax(220px,1fr) minmax(160px,.45fr) minmax(190px,.65fr);gap:9px;margin-top:14px}
-        .sdFilters input,.sdFilters select{width:100%;min-width:0;min-height:42px;padding:10px 12px;border-radius:12px;border:1px solid rgba(35,63,50,.14);background:rgba(255,255,255,.72);color:var(--text,#20372d);font-size:12px}
-        .sdNotice{padding:10px 12px;border-radius:12px;background:rgba(15,118,86,.08);border:1px solid rgba(15,118,86,.14);font-size:12px;line-height:1.5;color:var(--text,#20372d);margin-top:10px}
+        .sdFilters input,.sdFilters select{width:100%;min-width:0;min-height:42px;padding:10px 12px;border-radius:12px;border:1px solid rgba(35,63,50,.14);background:var(--bg-surface);color:var(--text,#20372d);font-size:12px}
+        .sdNotice{padding:10px 12px;border-radius:12px;background:color-mix(in srgb, rgb(15 118 86) 8%, var(--bg-surface));border:1px solid rgba(15,118,86,.14);font-size:12px;line-height:1.5;color:var(--text,#20372d);margin-top:10px}
         .sdError{padding:10px 12px;border-radius:12px;background:#fff0ef;border:1px solid #f3c6c1;color:#97372e;font-size:12px;line-height:1.5;margin-top:10px}
-        .sdTableWrap{overflow:auto;max-height:65vh;border-radius:16px;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.25)}
+        .sdTableWrap{overflow:auto;max-height:65vh;border-radius:16px;border:1px solid rgba(255,255,255,.8);background:var(--bg-surface)}
         .sdTable{width:100%;min-width:1120px;border-collapse:separate;border-spacing:0;font-size:12px}
         .sdTable th{position:sticky;top:0;z-index:2;background:#eff6f2;text-align:left;color:#5a6f63;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:11px 10px;border-bottom:1px solid #d8e7de}
-        .sdTable td{padding:11px 10px;vertical-align:top;border-bottom:1px solid rgba(37,67,51,.09);color:var(--text,#20372d);background:rgba(255,255,255,.2)}
+        .sdTable td{padding:11px 10px;vertical-align:top;border-bottom:1px solid rgba(37,67,51,.09);color:var(--text,#20372d);background:var(--bg-surface)}
         .sdName{font-weight:900;font-size:12px;color:var(--text,#20372d)}
         .sdSub{font-size:12px;color:var(--muted,#64756b);margin-top:3px;line-height:1.4}
         .sdPill{display:inline-flex;border-radius:999px;padding:5px 8px;font-size:12px;font-weight:900;white-space:nowrap}
@@ -351,8 +351,8 @@ export default function StaffDirectoryWorkspace({dataFirst=false}:{dataFirst?:bo
         .sdActionsCell{display:flex;gap:5px;flex-wrap:wrap}
         .sdMini{border:1px solid #d7e2db;background:#fff;border-radius:9px;padding:6px 8px;font-size:12px;font-weight:850;cursor:pointer;color:#335143;white-space:nowrap}
         .sdMini:disabled{opacity:.55;cursor:wait}
-        .sdEditBackdrop{position:fixed;inset:0;z-index:var(--aureka-z-dialog,2147483500);display:grid;place-items:center;padding:18px;background:rgba(17,33,25,.48);backdrop-filter:blur(8px)}
-        .sdEditDialog{width:min(880px,100%);max-height:min(92vh,920px);overflow:auto;padding:22px;border:1px solid rgba(255,255,255,.8);border-radius:22px;background:#f8fbf9;color:#20372d;box-shadow:0 24px 80px rgba(0,0,0,.24)}
+        .sdEditBackdrop{position:fixed;inset:0;z-index:var(--aureka-z-dialog,2147483500);display:grid;place-items:center;padding:18px;background:rgba(17,33,25,.48)}
+        .sdEditDialog{width:min(880px,100%);max-height:min(92vh,920px);overflow:auto;padding:22px;border:1px solid rgba(255,255,255,.8);border-radius:22px;background:#f8fbf9;color:#20372d;box-shadow:none}
         .sdEditHeader{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:16px}
         .sdEditGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
         .sdEditField{display:grid;gap:6px;min-width:0}

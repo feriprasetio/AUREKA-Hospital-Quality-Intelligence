@@ -39,19 +39,19 @@ export default function PatientRegistryIntelligence({ onOpenDirectory }: Props) 
     <div className="priActions"><button type="button" className="priPrimary" onClick={onOpenDirectory}>Lihat Direktori</button></div>
     <style jsx>{`
       .patientRegistryIntelligence{display:grid;gap:18px;min-width:0;color:var(--ink,#18324a)}
-      .priHero{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px;border:1px solid rgba(255,255,255,.8);border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(231,241,249,.66));box-shadow:0 10px 30px rgba(36,65,90,.06)}
+      .priHero{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:22px;border:1px solid rgba(255,255,255,.8);border-radius:22px;background:var(--bg-surface);box-shadow:none}
       .priEyebrow{font-size:10px;letter-spacing:.14em;font-weight:800;color:#38799f}.priHero h2{margin:8px 0 7px;font-size:clamp(20px,2vw,27px);line-height:1.2;font-weight:800;color:#193c59}.priHero p{max-width:68ch;margin:0;color:#657b8d;font-size:13px;line-height:1.65}
       .priStatus{flex:none;font-size:12px;font-weight:700;color:var(--aureka-color-foreground-secondary)}
-      .priMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.priMetric{display:grid;gap:9px;min-width:0;padding:18px;border:1px solid rgba(255,255,255,.88);border-radius:18px;background:rgba(255,255,255,.68);box-shadow:0 8px 24px rgba(36,65,90,.045)}
+      .priMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.priMetric{display:grid;gap:9px;min-width:0;padding:18px;border:1px solid rgba(255,255,255,.88);border-radius:18px;background:var(--bg-surface);box-shadow:none}
       .priMetric span{font-size:12px;font-weight:700;color:var(--aureka-color-foreground-secondary)}.priMetric strong{font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.04em;color:#1d5274;font-variant-numeric:tabular-nums}.priMetric small{font-size:11px;line-height:1.5;color:var(--aureka-color-foreground-secondary)}
       .priActions{display:flex;flex-wrap:wrap;gap:9px}.priActions button{min-height:42px;padding:0 15px;border-radius:12px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
-      .priPrimary{border:1px solid #245f86;background:#245f86;color:#fff;box-shadow:0 5px 14px rgba(36,95,134,.16)}.priSecondary{border:1px solid #c8d9e5;background:rgba(255,255,255,.76);color:#285674}.priNara{border:1px solid rgba(67,151,177,.38);background:rgba(222,244,247,.72);color:#246678}
-      .priNotice{padding:12px 14px;border:1px solid #e5d4b1;border-radius:12px;background:rgba(255,248,232,.82);color:#7a5d2b;font-size:12px;line-height:1.5}.priFootnote{font-size:11px;line-height:1.5;color:#82919d}
+      .priPrimary{border:1px solid #245f86;background:#245f86;color:#fff;box-shadow:none}.priSecondary{border:1px solid #c8d9e5;background:var(--bg-surface);color:#285674}.priNara{border:1px solid rgba(67,151,177,.38);background:color-mix(in srgb, rgb(222 244 247) 72%, var(--bg-surface));color:#246678}
+      .priNotice{padding:12px 14px;border:1px solid #e5d4b1;border-radius:12px;background:var(--bg-surface);color:#7a5d2b;font-size:12px;line-height:1.5}.priFootnote{font-size:11px;line-height:1.5;color:#82919d}
       @media(max-width:760px){.priHero{display:grid}.priMetrics{grid-template-columns:1fr}.priMetric{grid-template-columns:1fr auto}.priMetric small{grid-column:1/-1}.priActions{display:grid}.priActions button{width:100%}}
-      :global(html[data-mode="gelap"]) .priHero,:global(html[data-mode="gelap"]) .priMetric{background:rgba(20,27,38,.78);border-color:rgba(255,255,255,.1);box-shadow:none}
+      :global(html[data-mode="gelap"]) .priHero,:global(html[data-mode="gelap"]) .priMetric{background:var(--bg-surface);border-color:rgba(255,255,255,.1);box-shadow:none}
       :global(html[data-mode="gelap"]) .priHero h2,:global(html[data-mode="gelap"]) .priMetric strong{color:#d9eefb}
       :global(html[data-mode="gelap"]) .priHero p,:global(html[data-mode="gelap"]) .priMetric span,:global(html[data-mode="gelap"]) .priMetric small,:global(html[data-mode="gelap"]) .priFootnote{color:#a7b8c7}
-      :global(html[data-mode="gelap"]) .priSecondary{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#cfe7f4}
+      :global(html[data-mode="gelap"]) .priSecondary{background:var(--bg-surface);border-color:rgba(255,255,255,.12);color:#cfe7f4}
     `}</style>
   </section>
 }

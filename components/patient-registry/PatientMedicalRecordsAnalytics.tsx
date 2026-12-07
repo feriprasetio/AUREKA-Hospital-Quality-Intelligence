@@ -96,16 +96,16 @@ export default function PatientMedicalRecordsAnalytics({
         .pmaKpis3{grid-template-columns:repeat(3,minmax(0,1fr))}.pmaDef{font-size:18px!important}
         .pmaReadmit{display:grid;gap:10px}.pmaReadmitBadge{display:inline-block;padding:2px 8px;border-radius:99px;background:#fef3c7;color:#92400e;font-weight:700;font-size:11px}
         .pmaPager{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:12px;color:#516779}
-        html[data-mode="gelap"] .pmaReadmitBadge{background:rgba(245,158,11,.18);color:#fcd34d}
+        html[data-mode="gelap"] .pmaReadmitBadge{background:color-mix(in srgb, rgb(245 158 11) 18%, var(--bg-surface));color:#fcd34d}
         @media(max-width:640px){.pmaKpis3{grid-template-columns:1fr}}
         .pmaNote{padding:12px 14px;border:1px solid #dbe7ef;border-radius:11px;background:#f6f9fb;color:#4d6477;font-size:11px;line-height:1.6}
         @media(max-width:1100px){.pmaKpis{grid-template-columns:repeat(3,minmax(0,1fr))}.pmaGrid{grid-template-columns:1fr}}
         @media(max-width:640px){.pmaKpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pmaBand{grid-template-columns:95px minmax(45px,1fr) 30px}.pmaTrend{gap:2px}.pmaMonth b,.pmaMonth small{font-size:8px}}
-        html[data-mode="gelap"] .patientRecordAnalytics .pmaKpis article{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+        html[data-mode="gelap"] .patientRecordAnalytics .pmaKpis article{background:var(--bg-surface);border-color:rgba(255,255,255,.1)}
         html[data-mode="gelap"] .patientRecordAnalytics>header h2,html[data-mode="gelap"] .pmaKpis strong,html[data-mode="gelap"] .patientRecordAnalytics .pmaGrid h3{color:#e6edf5}
         html[data-mode="gelap"] .pmaKpis span,html[data-mode="gelap"] .pmaKpis small,html[data-mode="gelap"] .pmaMonth b,html[data-mode="gelap"] .pmaMonth small,html[data-mode="gelap"] .pmaBand span,html[data-mode="gelap"] .pmaQualityRow span{color:#bdc9d4}
-        html[data-mode="gelap"] .pmaBand progress,html[data-mode="gelap"] .pmaQualityRow progress,html[data-mode="gelap"] .pmaBand progress::-webkit-progress-bar,html[data-mode="gelap"] .pmaQualityRow progress::-webkit-progress-bar{background:rgba(255,255,255,.1)}
-        html[data-mode="gelap"] .pmaNote{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);color:#bdc9d4}
+        html[data-mode="gelap"] .pmaBand progress,html[data-mode="gelap"] .pmaQualityRow progress,html[data-mode="gelap"] .pmaBand progress::-webkit-progress-bar,html[data-mode="gelap"] .pmaQualityRow progress::-webkit-progress-bar{background:var(--bg-surface)}
+        html[data-mode="gelap"] .pmaNote{background:var(--bg-surface);border-color:rgba(255,255,255,.1);color:#bdc9d4}
       `}</style>
       <header>
 

@@ -6,15 +6,16 @@
 <title>FPPE: RSUD Sultan Syarif Mohamad Alkadrie</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-:root{--navy:#17324d;--blue:#246b9c;--border:#cfd8df;--text:#202a33;--muted:#657483;--light:#f5f8fa;--good:#18864b;--warn:#9a6800;--bad:#b22c2c}
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+:root{--navy:#0E4D46;--blue:#0E4D46;--border:#DDE3E0;--text:#111918;--muted:#4B5B58;--light:#EFF3F1;--brand-primary:#0E4D46;--bg-surface:#FFFFFF;--bg-canvas:#F7F8F7;--bg-subtle:#EFF3F1;--good:#18864b;--warn:#9a6800;--bad:#b22c2c}
 *{box-sizing:border-box}
-body{margin:0;background:#edf2f5;color:var(--text);font-family:Segoe UI,Arial,sans-serif}
+body{margin:0;background:var(--bg-canvas);color:var(--text);font-family:"Plus Jakarta Sans",system-ui,sans-serif}
 .container{max-width:1280px;margin:auto;padding:20px}
-.header{background:linear-gradient(135deg,var(--navy),#2b6688);color:#fff;border-radius:16px;padding:20px 22px;margin-bottom:14px}
+.header{background:var(--navy);color:#fff;border-radius:16px;padding:20px 22px;margin-bottom:14px}
 .header h1{margin:0;font-size:25px}
 .header p{margin:4px 0 0;font-size:13px}
 .grid{display:grid;grid-template-columns:330px 1fr;gap:14px}
-.card{background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 6px 18px rgba(20,45,65,.07)}
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:none}
 .card .hd{padding:13px 15px;border-bottom:1px solid var(--border);font-weight:800;color:var(--navy)}
 .card .bd{padding:15px}
 label{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px}
@@ -91,25 +92,25 @@ tr:last-child td{border-bottom:0}
 
 @media screen {
   :root{--navy:#203b34;--blue:#17634d;--border:#dfe7e2;--text:#203b34;--muted:#65766b;--light:#f5f7f5;--good:#218653;--warn:#93620d;--bad:#a83838}
-  body{background:#f5f7f6;color:var(--text);font:12px/1.5 "Segoe UI",Arial,sans-serif}
+  body{background:var(--bg-canvas);color:var(--text);font:12px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
   .container{max-width:none;padding:14px}
   .header{background:transparent;color:var(--text);border:0;border-bottom:1px solid var(--border);border-radius:0;padding:0 0 12px;margin-bottom:14px;box-shadow:none}
   .header h1{font-size:18px;letter-spacing:-.02em;line-height:1.4}
   .header p{font-size:11px;color:var(--muted);line-height:1.6}
   .grid{grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:14px;align-items:start}
-  .card{min-width:0;background:#fff;border:1px solid var(--border);border-radius:7px;box-shadow:none;overflow:hidden}
+  .card{min-width:0;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:none;overflow:hidden}
   .card .hd{padding:11px 12px;border-bottom:1px solid var(--border);font-size:12px;font-weight:650;color:var(--navy);background:#f9fbf9}
   .card .bd{padding:12px}
   label{color:var(--muted);font-size:11px;font-weight:600}
   input,select,textarea{min-width:0;min-height:35px;border:1px solid #d7e2d7;border-radius:5px;padding:7px 9px;background:#fff;color:var(--text);outline:none}
-  input:focus,select:focus,textarea:focus{border-color:#599374;box-shadow:0 0 0 2px #17634d15}
+  input:focus,select:focus,textarea:focus{border-color:#599374;box-shadow:0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary))}
   .muted{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.6}
   .mini-title,.section-title h2{color:var(--navy)}
   .section-mini{border-top-color:var(--border)}
   .field-inline{grid-template-columns:repeat(2,minmax(0,1fr))}
   .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   #resetFppeBtn{grid-column:1/-1}
-  button{min-width:0;min-height:35px;border-radius:5px;padding:7px 9px;font:600 11px/1.5 "Segoe UI",Arial,sans-serif;transition:filter .12s ease}
+  button{min-width:0;min-height:35px;border-radius:5px;padding:7px 9px;font:600 11px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;transition:filter .12s ease}
   button:hover{filter:brightness(.97)}
   button:focus-visible,.table-wrap:focus-visible{outline:2px solid #599374;outline-offset:2px}
   .primary{background:#17634d;color:#fff}
@@ -144,7 +145,7 @@ tr:last-child td{border-bottom:0}
   .header h1{font-size:22px;font-weight:750;letter-spacing:-.015em;color:var(--navy)}
   .header p{font-size:13px}
   .grid{grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px}
-  .card{border-radius:18px;border:1px solid var(--border);box-shadow:0 1px 2px rgba(11,47,82,.04),0 8px 24px rgba(11,47,82,.05)}
+  .card{border-radius:10px;border:1px solid var(--border);box-shadow:none}
   .card .hd{padding:14px 18px;font-size:14px;font-weight:700;background:#fff;color:var(--navy);border-bottom:1px solid var(--border)}
   .card .bd{padding:16px 18px}
   .sidebar{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
@@ -153,14 +154,14 @@ tr:last-child td{border-bottom:0}
   .field{margin-bottom:14px}
   input,select,textarea{min-height:42px;padding:9px 12px;border:1px solid #d6dfe9;border-radius:11px;font-size:14px;transition:border-color .18s ease,box-shadow .2s ease}
   textarea{min-height:88px}
-  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(59,143,214,.16)}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--aureka-focus-contrast, var(--brand-primary))}
   .muted{font-size:12px}
   .section-mini{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
   .mini-title{font-size:13px;font-weight:750;margin-bottom:10px}
   .field-inline{gap:10px}
   .actions{gap:8px;margin-top:14px}
   button{min-height:42px;border-radius:11px;padding:9px 14px;font:650 13.5px/1.3 "Plus Jakarta Sans",system-ui,sans-serif;transition:background-color .18s ease,box-shadow .18s ease,transform .12s ease}
-  button:hover{filter:none;box-shadow:0 6px 16px rgba(11,47,82,.12)}
+  button:hover{filter:none;box-shadow:none}
   button:active{transform:scale(.98)}
   .primary{background:var(--navy);color:#fff}
   .primary:hover{background:#123f6b}
@@ -218,8 +219,11 @@ tr:last-child td{border-bottom:0}
 
   .flow-card{padding:0}
   .flow-card .sign-block{border:0!important;background:#fff;border-radius:18px}
-  .flow-actions{display:flex!important;flex-wrap:wrap;gap:8px;padding:12px 14px;background:#fff;border:1px solid var(--border);border-radius:16px;position:sticky;bottom:0;box-shadow:0 -6px 18px rgba(11,47,82,.06)}
+  .flow-actions{display:flex!important;flex-wrap:wrap;gap:8px;padding:12px 14px;background:#fff;border:1px solid var(--border);border-radius:16px;position:sticky;bottom:0;box-shadow:none}
   .flow-actions #resetFppeBtn{margin-left:auto}
+
+h1,h2{font-style:normal}
+input[type=number],input[type=date],output,.score{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>

@@ -274,48 +274,48 @@ export default function CertificateTemplateEditor({ templateKey, role, onClose }
 
       <style>{`
         .certificateEditorBackdrop{position:fixed;inset:0;z-index:var(--aureka-z-dialog,2147483500);background:rgba(7,20,34,.68);display:grid;place-items:center;padding:14px}
-        .certificateEditorDialog{width:min(1460px,100%);max-height:96vh;overflow:auto;border:1px solid var(--border,rgba(100,125,150,.25));border-radius:18px;background:var(--surface,#f4f8fc);color:var(--text,#0b1f33);box-shadow:0 24px 70px rgba(0,0,0,.28)}
-        .certificateEditorHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:18px 20px;border-bottom:1px solid var(--border,rgba(100,125,150,.2));background:var(--panel,rgba(255,255,255,.75))}
+        .certificateEditorDialog{width:min(1460px,100%);max-height:96vh;overflow:auto;border:1px solid var(--border,rgba(100,125,150,.25));border-radius:18px;background:var(--surface,#f4f8fc);color:var(--text,var(--text-primary));box-shadow:none}
+        .certificateEditorHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:18px 20px;border-bottom:1px solid var(--border,rgba(100,125,150,.2));background:var(--panel,var(--bg-surface))}
         .certificateEditorEyebrow{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted,#58718a)}
         .certificateEditorHeader h2{margin:4px 0;font-size:20px;letter-spacing:-.03em}
         .certificateEditorHeader p{margin:0;color:var(--muted,#58718a);font-size:12px;line-height:1.5}
         .certificateEditorClose{width:44px;height:44px;border:1px solid var(--border,rgba(100,125,150,.24));border-radius:10px;background:transparent;color:inherit;font-size:24px;cursor:pointer}
-        .certificateEditorMessage{margin:12px 18px 0;padding:10px 12px;border-radius:9px;background:rgba(22,80,122,.08);font-size:12px}
-        .certificateEditorMessage.error{background:rgba(185,28,28,.08);color:#991b1b}
+        .certificateEditorMessage{margin:12px 18px 0;padding:10px 12px;border-radius:9px;background:color-mix(in srgb, rgb(22 80 122) 8%, var(--bg-surface));font-size:12px}
+        .certificateEditorMessage.error{background:color-mix(in srgb, rgb(185 28 28) 8%, var(--bg-surface));color:#991b1b}
         .certificateEditorBody{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;padding:16px;align-items:start}
         .certificateEditorStagePanel{min-width:0}
         .certificateEditorStageToolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;color:var(--muted,#58718a);font-size:11px;font-weight:750}
         .certificateEditorStageViewport{overflow:auto;padding:4px}
-        .certificateEditorStage{position:relative;width:100%;aspect-ratio:842/595;min-width:650px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#fff 0%,#eff7fd 65%,#e5f1fa 100%);border:1px solid #b4cddd;box-shadow:0 8px 22px rgba(15,42,68,.10);touch-action:none}
+        .certificateEditorStage{position:relative;width:100%;aspect-ratio:842/595;min-width:650px;overflow:hidden;background:var(--bg-surface);border:1px solid #b4cddd;box-shadow:none;touch-action:none}
         .certificateEditorBorder{position:absolute;inset:1.2%;border:2px solid #0f2a44;pointer-events:none}
         .certificateEditorBorder:after{content:"";position:absolute;inset:7px;border:1px solid #71b4db}
-        .certificateEditorCorner{position:absolute;width:15%;height:14%;background:linear-gradient(135deg,#0f2a44 0%,#16507a 68%,#38a9d4 68%,#80cde9 100%);opacity:.95;pointer-events:none}
+        .certificateEditorCorner{position:absolute;width:15%;height:14%;background:#0f2a44;opacity:.95;pointer-events:none}
         .certificateEditorCorner.topLeft{top:0;left:0;clip-path:polygon(0 0,100% 0,0 100%)}
         .certificateEditorCorner.bottomRight{right:0;bottom:0;clip-path:polygon(100% 0,100% 100%,0 100%)}
-        .certificateEditorElement{position:absolute;z-index:2;transform:translate(-50%,-50%);max-width:45%;padding:4px 7px;border:1px dashed transparent;border-radius:5px;background:rgba(255,255,255,.40);color:#0b1f33;font-size:clamp(8px,.72vw,12px);line-height:1.2;white-space:nowrap;text-align:center;cursor:grab;touch-action:none;user-select:none}
-        .certificateEditorElement.selected{border:1px solid #1682bd;background:rgba(222,244,255,.94);box-shadow:0 0 0 3px rgba(22,130,189,.14);z-index:4}
-        .certificateEditorElement.logo{width:70px;height:70px;white-space:normal;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.72);border:1px dashed #6b9fbd;font-size:9px}
-        .certificateEditorLogoMark{display:grid;place-items:center;width:38px;height:38px;border:2px solid #16507a;border-radius:50%;font-weight:850;color:#16507a}
+        .certificateEditorElement{position:absolute;z-index:2;transform:translate(-50%,-50%);max-width:45%;padding:4px 7px;border:1px dashed transparent;border-radius:5px;background:var(--bg-surface);color:var(--text-primary);font-size:clamp(8px,.72vw,12px);line-height:1.2;white-space:nowrap;text-align:center;cursor:grab;touch-action:none;user-select:none}
+        .certificateEditorElement.selected{border:1px solid #1682bd;background:color-mix(in srgb, rgb(222 244 255) 94%, var(--bg-surface));box-shadow:none;z-index:4}
+        .certificateEditorElement.logo{width:70px;height:70px;white-space:normal;border-radius:50%;display:grid;place-items:center;background:var(--bg-surface);border:1px dashed #6b9fbd;font-size:9px}
+        .certificateEditorLogoMark{display:grid;place-items:center;width:38px;height:38px;border:2px solid var(--brand-primary);border-radius:50%;font-weight:850;color:var(--brand-primary)}
         .certificateEditorElement.signature{display:grid;gap:5px;width:160px;white-space:normal;font-size:10px;background:transparent}
         .certificateEditorSignLine{display:block;width:100%;height:1px;border-top:1px solid #2e4a66}
-        .certificateEditorElement.qr{width:54px;height:54px;display:grid;place-items:center;border:1px dashed #16507a;background:rgba(255,255,255,.7);font-size:10px;font-weight:850}
-        .certificateEditorQrMark{border:3px solid #16507a;padding:5px}
-        .certificateEditorFooterMark{display:inline-flex;align-items:center;gap:6px;color:#16507a;font-size:9px;font-weight:850}
+        .certificateEditorElement.qr{width:54px;height:54px;display:grid;place-items:center;border:1px dashed var(--brand-primary);background:var(--bg-surface);font-size:10px;font-weight:850}
+        .certificateEditorQrMark{border:3px solid var(--brand-primary);padding:5px}
+        .certificateEditorFooterMark{display:inline-flex;align-items:center;gap:6px;color:var(--brand-primary);font-size:9px;font-weight:850}
         .certificateEditorFooterMark img{height:25px;width:auto;max-width:70px;object-fit:contain}
         .certificateEditorHint{margin:9px 0 0;color:var(--muted,#58718a);font-size:11px;line-height:1.5}
         .certificateEditorControls{display:grid;gap:12px;min-width:0}
-        .certificateEditorControlHeading{display:grid;gap:4px;padding:11px 12px;border:1px solid var(--border,rgba(100,125,150,.2));border-radius:10px;background:var(--panel,rgba(255,255,255,.65))}
+        .certificateEditorControlHeading{display:grid;gap:4px;padding:11px 12px;border:1px solid var(--border,rgba(100,125,150,.2));border-radius:10px;background:var(--panel,var(--bg-surface))}
         .certificateEditorControlHeading span,.certificateEditorNudge>span,.certificateEditorElementList>span{font-size:11px;color:var(--muted,#58718a);font-weight:750}
         .certificateEditorControlHeading b{font-size:13px}
         .certificateEditorField{display:grid;gap:5px;font-size:11px;font-weight:750;color:var(--muted,#58718a)}
-        .certificateEditorField input{width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px;border:1px solid var(--border,rgba(100,125,150,.3));border-radius:8px;background:var(--panel,#fff);color:var(--text,#0b1f33);font:inherit;font-size:13px}
+        .certificateEditorField input{width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px;border:1px solid var(--border,rgba(100,125,150,.3));border-radius:8px;background:var(--panel,#fff);color:var(--text,var(--text-primary));font:inherit;font-size:13px}
         .certificateEditorNudge{display:grid;gap:7px}
         .certificateEditorNudge>div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-        .certificateEditorNudge button,.certificateEditorActions button{min-height:38px;padding:7px;border:1px solid var(--border,rgba(100,125,150,.25));border-radius:8px;background:var(--panel,#fff);color:var(--text,#0b1f33);font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+        .certificateEditorNudge button,.certificateEditorActions button{min-height:38px;padding:7px;border:1px solid var(--border,rgba(100,125,150,.25));border-radius:8px;background:var(--panel,#fff);color:var(--text,var(--text-primary));font:inherit;font-size:11px;font-weight:750;cursor:pointer}
         .certificateEditorElementList{display:grid;gap:4px;max-height:245px;overflow:auto}
         .certificateEditorElementList>span{margin-bottom:3px}
-        .certificateEditorElementList button{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text,#0b1f33);text-align:left;font:inherit;font-size:11px;cursor:pointer}
-        .certificateEditorElementList button.active{border-color:rgba(22,80,122,.25);background:rgba(22,80,122,.08)}
+        .certificateEditorElementList button{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text,var(--text-primary));text-align:left;font:inherit;font-size:11px;cursor:pointer}
+        .certificateEditorElementList button.active{border-color:rgba(22,80,122,.25);background:color-mix(in srgb, rgb(22 80 122) 8%, var(--bg-surface))}
         .certificateEditorElementList small{font-size:10px;color:var(--muted,#58718a);white-space:nowrap}
         .certificateEditorActions{display:grid;grid-template-columns:1fr 1.4fr;gap:7px}
         .certificateEditorActions button.primary{background:#0f2a44;border-color:#0f2a44;color:#fff}

@@ -10,17 +10,19 @@
 :root {
   color-scheme: light;
 
-  /* Clinical Editorial */
+  /* Swiss Clinical Grid */
   --bg-canvas: #F7F8F7;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #EFF3F2;
-  --border-hairline: #DDE4E2;
+  --bg-subtle: #EFF3F1;
+  --border-hairline: #DDE3E0;
+  --border-row: #E8ECEA;
+  --bg-row-hover: #F4F7F6;
   --border-strong: #C2CECB;
-  --brand-primary: #0F4C5C;
-  --brand-hover: #0B3A47;
-  --brand-tint: #E8F1F3;
-  --text-primary: #111C1E;
-  --text-secondary: #4E5F63;
+  --brand-primary: #0E4D46;
+  --brand-hover: #093833;
+  --brand-tint: #E7F0EE;
+  --text-primary: #111918;
+  --text-secondary: #4B5B58;
   --text-muted: #718286;
   --status-pass-bg: #EAF6F1;
   --status-pass-text: #136F50;
@@ -28,24 +30,24 @@
   --status-pending-text: #475569;
 
   /* Brand */
-  --aureka-color-primary: #16507a;
-  --aureka-color-primary-hover: #0f2a44;
+  --aureka-color-primary: var(--brand-primary);
+  --aureka-color-primary-hover: var(--brand-hover);
   --aureka-color-primary-active: #0b1f33;
-  --aureka-color-primary-soft: #e3eff8;
-  --aureka-color-sidebar: rgba(255, 255, 255, 0.72);
+  --aureka-color-primary-soft: var(--brand-tint);
+  --aureka-color-sidebar: var(--bg-surface);
 
   /* Semantic surfaces */
-  --aureka-color-background: #e9f1f8;
-  --aureka-color-surface: #ffffff;
-  --aureka-color-surface-muted: rgba(255, 255, 255, 0.55);
-  --aureka-color-surface-raised: #ffffff;
+  --aureka-color-background: var(--bg-canvas);
+  --aureka-color-surface: var(--bg-surface);
+  --aureka-color-surface-muted: var(--bg-subtle);
+  --aureka-color-surface-raised: var(--bg-surface);
 
   /* Text and boundaries */
-  --aureka-color-foreground: #0b1f33;
-  --aureka-color-foreground-secondary: #2e4a66;
-  --aureka-color-muted: #536b80;
-  --aureka-color-border: rgba(255, 255, 255, 0.85);
-  --aureka-color-border-strong: rgba(140, 170, 200, 0.55);
+  --aureka-color-foreground: var(--text-primary);
+  --aureka-color-foreground-secondary: var(--text-secondary);
+  --aureka-color-muted: var(--text-secondary);
+  --aureka-color-border: var(--border-hairline);
+  --aureka-color-border-strong: var(--border-strong);
   --aureka-color-ring: rgba(29, 95, 153, 0.28);
 
   --surface-app: var(--aureka-color-background);
@@ -104,10 +106,10 @@
   --aureka-radius-full: 9999px;
 
   /* Elevation — intentionally restrained for operational workspaces */
-  --aureka-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --aureka-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-  --aureka-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
-  --aureka-shadow-dialog: 0 18px 48px rgba(15, 23, 42, 0.18);
+  --aureka-shadow-xs: none;
+  --aureka-shadow-sm: none;
+  --aureka-shadow-md: none;
+  --aureka-shadow-dialog: none;
 
   /* Interaction */
   --aureka-duration-fast: 120ms;
@@ -135,12 +137,14 @@
 
 :root[data-skin="arktik"][data-mode="gelap"] {
   color-scheme: dark;
-  --bg-canvas: #111C1E;
-  --bg-surface: #19292C;
-  --bg-subtle: #223538;
-  --border-hairline: #3A5053;
+  --bg-canvas: #101A18;
+  --bg-surface: #192724;
+  --bg-subtle: #23332F;
+  --border-hairline: #3A4C46;
+  --border-row: #354840;
+  --bg-row-hover: #263833;
   --border-strong: #688183;
-  --brand-tint: #233C42;
+  --brand-tint: #29453D;
   --text-primary: #F0F6F5;
   --text-secondary: #BCCDCB;
   --text-muted: #9BB0AC;
@@ -148,20 +152,20 @@
   --status-pass-text: #A7E6CB;
   --status-pending-bg: #283744;
   --status-pending-text: #D2E0EB;
-  --aureka-color-background: #0d1420;
-  --aureka-color-surface: #172331;
-  --aureka-color-surface-muted: #1d2a39;
-  --aureka-color-surface-raised: #233346;
-  --aureka-color-foreground: #ecf3fb;
-  --aureka-color-foreground-secondary: #becddd;
-  --aureka-color-muted: #abc0d1;
-  --aureka-color-border: #324457;
-  --aureka-color-border-strong: #526b84;
-  --aureka-color-primary: #9bccf3;
-  --aureka-color-primary-hover: #b4dafa;
+  --aureka-color-background: var(--bg-canvas);
+  --aureka-color-surface: var(--bg-surface);
+  --aureka-color-surface-muted: var(--bg-subtle);
+  --aureka-color-surface-raised: var(--bg-surface);
+  --aureka-color-foreground: var(--text-primary);
+  --aureka-color-foreground-secondary: var(--text-secondary);
+  --aureka-color-muted: var(--text-secondary);
+  --aureka-color-border: var(--border-hairline);
+  --aureka-color-border-strong: var(--border-strong);
+  --aureka-color-primary: #92CFBF;
+  --aureka-color-primary-hover: #B6E3D8;
   --aureka-color-primary-active: #d2e8fa;
   --aureka-color-on-primary: #10263b;
-  --aureka-color-primary-soft: #1d3955;
+  --aureka-color-primary-soft: var(--brand-tint);
   --aureka-color-ring: #8bc7f1;
   --aureka-color-danger: #f6a8ac;
   --aureka-color-danger-soft: #39232c;
