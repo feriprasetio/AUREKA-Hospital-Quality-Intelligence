@@ -28,6 +28,17 @@ type CertificateResult = {
   issuer?: string; signature_type?: string
 }
 
+const indicatorClusters = [
+  { label: 'Pencegahan Infeksi', codes: ['KKT', 'KPAPD'] },
+  { label: 'Ketepatan Waktu', codes: ['WTSC', 'WTRJ', 'POE', 'KWVD', 'PHKL'] },
+  { label: 'Kepatuhan Klinis', codes: ['KF', 'KCP'] },
+  { label: 'Keselamatan & Kepuasan', codes: ['KIP', 'KPRPJ', 'KWTK', 'IKP'] },
+] as const
+
+function PublicationSkeleton() {
+  return <span className="aurekaPublicSkeleton" aria-hidden="true" />
+}
+
 const normalize = (input: string) => input.toLocaleLowerCase('id-ID').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')
 const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : null
 const display = (value: unknown, unit = '') => {
@@ -137,6 +148,7 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
   const [feedAttempt,setFeedAttempt]=useState(0)
   const [certificateInput,setCertificateInput]=useState('')
   const [indicatorQuery,setIndicatorQuery]=useState('')
+  const [indicatorCluster,setIndicatorCluster]=useState<string|null>(null)
   const [expandedIndicator,setExpandedIndicator]=useState<string|null>(null)
   useEffect(()=>{
     let active=true
@@ -157,14 +169,18 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
   const indicators=useMemo(()=>publishedItems(feed),[feed])
   const measured=indicators.filter(item=>number(item.actual)!==null)
   const indicatorTerms=indicatorQuery.trim().toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean)
-  const visibleIndicators=NATIONAL_INDICATORS.filter(([code,title])=>indicatorTerms.every(term=>(code+' '+title).toLocaleLowerCase('id-ID').includes(term)))
+  const clusterCodes: readonly string[] | undefined = indicatorClusters.find(cluster=>cluster.label===indicatorCluster)?.codes
+  const visibleIndicators=NATIONAL_INDICATORS.filter(([code,title])=>
+    (!clusterCodes || clusterCodes.includes(code)) &&
+    indicatorTerms.every(term=>(code+' '+title).toLocaleLowerCase('id-ID').includes(term)),
+  )
   const available=Object.values(feed||{}).filter(Boolean).length
   const updated=Object.values(feed||{}).filter(Boolean).map(x=>x?.published_at).filter((x):x is string=>Boolean(x)).sort().at(-1)
   if(verificationCode)return <CertificateVerification key={verificationCode} code={verificationCode} logoSrc={logoSrc}/>
   const submitCertificate=()=>{const code=certificateInput.trim().toUpperCase();if(code)window.location.hash='cert/'+encodeURIComponent(code)}
   return <main className="aurekaPublic" id="beranda">
     <a className="aurekaPublicSkip" href="#konten">Lewati ke konten</a>
-    <header className="aurekaPublicHeader">
+    <header className="aurekaPublicHeader aurekaPublicLandingHeader">
       <div className="aurekaPublicContainer aurekaPublicHeaderInner">
         <a className="aurekaPublicBrand" href="#beranda"><img src={logoSrc} alt="" width={160} height={136}/><span><strong>AUREKA</strong><small>Hospital Quality Intelligence</small></span></a>
         <nav className="aurekaPublicNav" aria-label="Navigasi publik">
@@ -172,7 +188,7 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
         </nav>
         <div className="aurekaPublicHeaderActions">
           <button type="button" className="aurekaPublicTheme" aria-label={mode==='gelap'?'Ganti tema terang':'Ganti tema gelap'} onClick={()=>setAurekaMode(mode==='gelap'?'terang':'gelap')}>{mode==='gelap'?<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>:<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>}</button>
-          <button type="button" className="aurekaPublicPrimary" onClick={onLogin}>Masuk ke AUREKA</button>
+          <button type="button" className="aurekaPublicPrimary aurekaPublicLogin" onClick={onLogin}>Masuk ke AUREKA</button>
         </div>
       </div>
     </header>
@@ -182,20 +198,20 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
         <div className="aurekaPublicContainer aurekaPublicHeroGrid">
           <div>
             <p className="aurekaPublicEyebrow">Portal informasi publik</p>
-            <h1>Mutu dan keselamatan pasien di RSUD Kota Pontianak</h1>
+            <h1>Mutu dan keselamatan pasien <span>di RSUD Kota Pontianak</span></h1>
             <p className="aurekaPublicLead">Jelajahi indikator mutu nasional, upaya keselamatan pasien, manajemen risiko, serta pengesahan sertifikat melalui satu portal institusional.</p>
             <div className="aurekaPublicHeroButtons"><a className="aurekaPublicPrimary" href="#inm">Lihat capaian mutu</a><a className="aurekaPublicSecondary" href="#trust">Verifikasi sertifikat</a></div>
             <p className="aurekaPublicInstitution">UPT RSUD Sultan Syarif Mohamad Alkadrie · Kota Pontianak</p>
           </div>
           <section className="aurekaPublicHeroPanel" aria-labelledby="aureka-public-overview" aria-busy={loading}>
-            <h2 className="aurekaPublicPanelTitle" id="aureka-public-overview">Ikhtisar data publik</h2>
+            <h2 className="aurekaPublicPanelTitle" id="aureka-public-overview">Status Publikasi Data</h2>
             <div className="aurekaPublicHighlights">
-              <div><span>Indikator dengan capaian</span><strong>{loading?'…':indicators.length?String(measured.length)+' / '+String(indicators.length):'-'}</strong><small>Dari profil yang terpublikasi</small></div>
-              <div><span>Domain terpublikasi</span><strong>{loading?'…':loadError&&!feed?'–':String(available)+' / 3'}</strong><small>INM, keselamatan, risiko</small></div>
+              <div><span>Indikator dengan capaian</span><strong>{loading?<PublicationSkeleton/>:indicators.length?String(measured.length)+' / '+String(indicators.length):'-'}</strong><small>Dari profil yang terpublikasi</small></div>
+              <div><span>Domain terpublikasi</span><strong>{loading?<PublicationSkeleton/>:loadError&&!feed?'–':String(available)+' / 3'}</strong><small>INM, keselamatan, risiko</small></div>
             </div>
             <div className="aurekaPublicPreview">
               <strong>Periode publikasi</strong>
-              <p className={updated?'aurekaPublicNumber':undefined}>{updated?'Pembaruan terakhir '+dateText(updated):loading||loadError?feedUnavailable:'Belum ada dataset yang disetujui untuk tayang di ruang publik.'}</p>
+              <p className={updated?'aurekaPublicNumber':undefined}>{loading?<PublicationSkeleton/>:updated?'Pembaruan terakhir '+dateText(updated):loadError?feedUnavailable:'Belum ada dataset yang disetujui untuk tayang di ruang publik.'}</p>
               {loadError&&<div role="alert">
                 <p>{feed?'Data yang ditampilkan berasal dari pembaruan terakhir. Layanan belum dapat memuat data terbaru.':'Layanan data publik belum dapat dijangkau.'}</p>
                 <button type="button" className="aurekaPublicSecondary" onClick={()=>{setLoadError(false);setLoading(true);setFeedAttempt(attempt=>attempt+1)}}>Coba lagi</button>
@@ -205,33 +221,37 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
         </div>
       </section>
 
-      <section className="aurekaPublicSection aurekaPublicContainer">
-        <div className="aurekaPublicQuickGrid">
-          <a href="#inm"><strong>Indikator Nasional Mutu</strong><small>Capaian, target, tren dan metodologi</small></a>
-          <a href="#safety"><strong>Keselamatan Pasien</strong><small>Pelaporan agregat dan pembelajaran</small></a>
-          <a href="#risk"><strong>Manajemen Risiko</strong><small>Profil risiko dan pengendalian</small></a>
-          <a href="#trust"><strong>Keaslian Sertifikat</strong><small>Pengesahan tanpa login</small></a>
-        </div>
-      </section>
-
       <section className="aurekaPublicSection aurekaPublicContainer" aria-labelledby="inm-title">
         <DomainHeader id="inm" kicker="01 · INDIKATOR NASIONAL MUTU" title="Indikator Nasional Mutu" description="Jelajahi 13 indikator mutu rumah sakit. Nilai hanya ditampilkan bila sudah direkonsiliasi dan disetujui untuk publikasi."/>
-        <div className="aurekaPublicSectionMeta" id="inm-title"><span className={feed?.inm?'aurekaPublicNumber':undefined}>{feed?.inm?'Periode: '+feed.inm.period:feedUnavailable}</span><span className={feed?.inm?'aurekaPublicNumber':undefined}>{feed?.inm?'Terbit: '+dateText(feed.inm.published_at):'Data tidak direkayasa'}</span></div>
+        <div className="aurekaPublicSectionMeta" id="inm-title"><span className={feed?.inm?'aurekaPublicNumber':undefined}>{loading?<PublicationSkeleton/>:feed?.inm?'Periode: '+feed.inm.period:feedUnavailable}</span><span className={feed?.inm?'aurekaPublicNumber':undefined}>{loading?<PublicationSkeleton/>:feed?.inm?'Terbit: '+dateText(feed.inm.published_at):'Data tidak direkayasa'}</span></div>
         <div className="aurekaPublicCatalogToolbar">
           <label htmlFor="public-inm-search">Cari indikator</label>
           <input id="public-inm-search" type="search" value={indicatorQuery} onChange={event=>{setIndicatorQuery(event.target.value);setExpandedIndicator(null)}} placeholder="Nama atau kode indikator" autoComplete="off"/>
+          <div className="aurekaPublicClusterFilters" role="group" aria-label="Kelompok indikator">
+            <button type="button" aria-pressed={indicatorCluster===null} onClick={()=>{setIndicatorCluster(null);setExpandedIndicator(null)}}>Semua ({NATIONAL_INDICATORS.length})</button>
+            {indicatorClusters.map(({label})=><button key={label} type="button" aria-pressed={indicatorCluster===label} onClick={()=>{setIndicatorCluster(label);setExpandedIndicator(null)}}>{label}</button>)}
+          </div>
           <span role="status">{visibleIndicators.length} dari {NATIONAL_INDICATORS.length} indikator</span>
         </div>
-        <div className="aurekaPublicCatalog" role="region" aria-label="Katalog Indikator Nasional Mutu" tabIndex={0}>
+        <div className="aurekaPublicCatalog" role="region" aria-label="Katalog Indikator Nasional Mutu" tabIndex={0} aria-busy={loading}>
           <table>
-            <thead><tr><th scope="col">Indikator</th><th scope="col">Periode</th><th scope="col">Capaian</th><th scope="col">Rincian</th></tr></thead>
+            <thead><tr><th scope="col">Indikator</th><th scope="col">Periode</th><th scope="col">Capaian</th><th scope="col">Target</th><th scope="col">Rincian</th></tr></thead>
             <tbody>{visibleIndicators.map(([code,title])=>{
               const item=indicators.find(i=>normalize(i.title||'')===normalize(title)||normalize(i.code||'')===normalize(code))
               const expanded=expandedIndicator===code
               const detailId='public-inm-detail-'+code
+              const actual=number(item?.actual)
+              const target=number(item?.target)
+              const magnitude=Math.max(item?.unit?.includes('%')?100:1,actual??0,target??0)
               return <Fragment key={code}>
-                <tr><th scope="row">{title}</th><td className={item?.period||feed?.inm?.period?'aurekaPublicNumber':undefined}>{item?.period||feed?.inm?.period||(loading||loadError?feedUnavailable:'Belum ada data resmi')}</td><td className="aurekaPublicIndicatorValue">{item&&number(item.actual)!==null?display(item.actual,item.unit):'—'}</td><td><button type="button" className="aurekaPublicSecondary aurekaPublicDetailButton" aria-label={(expanded?'Tutup rincian ':'Lihat rincian ')+title} aria-expanded={expanded} aria-controls={expanded?detailId:undefined} onClick={()=>setExpandedIndicator(expanded?null:code)}>{expanded?'Tutup':'Detail'}</button></td></tr>
-                {expanded&&<tr id={detailId} className="aurekaPublicCatalogDetail"><td colSpan={4}><div className="aurekaPublicIndicatorDetail">
+                <tr>
+                  <th scope="row">{title}</th>
+                  <td className={item?.period||feed?.inm?.period?'aurekaPublicNumber':undefined}>{loading?<PublicationSkeleton/>:item?.period||feed?.inm?.period||(loadError?feedUnavailable:'Belum ada data resmi')}</td>
+                  <td className="aurekaPublicIndicatorValue">{loading?<PublicationSkeleton/>:actual!==null?<>{display(actual,item?.unit)}<span className="aurekaPublicProgress" aria-hidden="true"><span style={{width:Math.max(0,actual/magnitude*100)+'%'}}/></span></>:loadError?'—':<span className="aurekaPublicPending">Menunggu Rekonsiliasi</span>}</td>
+                  <td className="aurekaPublicTargetValue aurekaPublicNumber">{loading?<PublicationSkeleton/>:target===null?'—':display(target,item?.unit)}</td>
+                  <td><button type="button" className="aurekaPublicSecondary aurekaPublicDetailButton" aria-label={(expanded?'Tutup rincian ':'Lihat rincian ')+title} aria-expanded={expanded} aria-controls={expanded?detailId:undefined} onClick={()=>setExpandedIndicator(expanded?null:code)}>{expanded?'Tutup':'Detail'}</button></td>
+                </tr>
+                {expanded&&<tr id={detailId} className="aurekaPublicCatalogDetail"><td colSpan={5}><div className="aurekaPublicIndicatorDetail">
                 <div><span>Target</span><strong className="aurekaPublicNumber">{item?display(item.target,item.unit):'Belum tersedia'}</strong></div>
                 <div><span>Status capaian</span><strong>{item?.status||'Belum dapat dinilai'}</strong></div>
                 <div><span>Numerator</span><strong className="aurekaPublicNumber">{display(item?.numerator)}</strong></div>
@@ -239,10 +259,10 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
                 {item?.definition&&<p><b>Definisi:</b> {item.definition}</p>}
                 {item?.source&&<p><b>Sumber:</b> {item.source}</p>}
                 {item?.trend&&item.trend.length>0&&<div className="aurekaPublicTrend">{item.trend.slice(-12).map((p,i)=><div key={i}><span className="aurekaPublicNumber">{p.period}</span><strong>{display(p.actual,item.unit)}</strong></div>)}</div>}
-                {!item&&<p>{loading||loadError?feedUnavailable:'Belum ada nilai indikator yang terpublikasi.'}</p>}
+                {!item&&<p>{loading?<PublicationSkeleton/>:loadError?feedUnavailable:'Belum ada nilai indikator yang terpublikasi.'}</p>}
               </div></td></tr>}
               </Fragment>
-            })}{!visibleIndicators.length&&<tr><td colSpan={4}>Tidak ada indikator sesuai pencarian.</td></tr>}</tbody>
+            })}{!visibleIndicators.length&&<tr><td colSpan={5}>Tidak ada indikator sesuai pencarian.</td></tr>}</tbody>
           </table>
         </div>
         <p className="aurekaPublicFootnote">Catatan metodologis: target, operator pembanding, numerator, denominator, grain pengukuran, dan versi profil wajib mengikuti standar indikator yang disahkan. Belum tersedia bukan berarti capaian nol.</p>
