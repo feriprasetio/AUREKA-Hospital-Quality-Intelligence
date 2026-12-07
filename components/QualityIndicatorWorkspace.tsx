@@ -34,6 +34,7 @@ import { calculateInclusiveDurationDays, matchLogbookOption } from '@/lib/aureka
 import {aurekaSupabase} from '@/lib/aureka/supabase'
 import {toUserFacingError} from '@/lib/ui/error-feedback'
 import {readAllPages} from '@/lib/aureka/pagination'
+import {readAllCreatedPages,createdCursorFilter} from '@/lib/aureka/cursor-pagination'
 import { useLatestWorkspaceRequest } from '@/lib/ui/use-latest-workspace-request'
 import { clearInteractiveExcelHeaderMappingScope, hydrateInteractiveExcelHeaderMappings } from '@/lib/aureka/interactive-header-mapping'
 import {LiquidGlass,LiquidGlassButton} from '@/components/LiquidGlass'
@@ -620,12 +621,13 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
    return
   }
   let cancelled=false
+  const overviewController=new AbortController()
   setRoomOverviewBusy(true)
   // Avoid 37 simultaneous PostgREST COUNT requests against quality_records.
   // The existing aggregate RPC checks auth and room scope on the server.
   void (async()=>{
    try{
-    const {data,error}=await sb.rpc('aureka_quality_room_month_counts',{p_year:year,p_grain:null})
+    const {data,error}=await sb.rpc('aureka_quality_room_month_counts',{p_year:year,p_grain:null}).abortSignal(overviewController.signal)
     if(error)throw error
     if(!cancelled)setRoomOverview(aggregateRoomOverviewCounts(rooms,data??[]))
    }catch{
@@ -635,7 +637,7 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
     if(!cancelled)setRoomOverviewBusy(false)
    }
   })()
-  return()=>{cancelled=true}
+  return()=>{cancelled=true;overviewController.abort()}
  },[isAdmin,initialRoomId,roomId,roomKey,year])
  const canImportWorkbook=isAdmin||canViewAllRooms
  const canImportOutpatientWorkbook=canImportWorkbook||(!isValidator&&Number(initialRoomId)===11)
@@ -805,9 +807,13 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
    return fieldValue(p,field,getLayout(Number(p.roomId)))
  }
 
+ const logbookReadController=useRef<AbortController|null>(null)
  const load=useCallback(async()=>{
    const isCurrent=beginLoad()
    if(!isCurrent)return false
+   logbookReadController.current?.abort()
+   const controller=new AbortController()
+   logbookReadController.current=controller
    setLoading(true)
    setMessage('')
    // Remove legacy PHI caches without reading or restoring their contents.
@@ -821,7 +827,7 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
      }
      const profilesTask=readAllPages<Profile>((from,to)=>q().from('indicator_profiles').select('*')
        .eq('room_id',roomId).eq('profile_year',year).eq('status','published').eq('is_active',true)
-       .order('code').order('id').range(from,to))
+       .order('code').order('id').range(from,to).abortSignal(controller.signal))
      // Personnel fields are linked only to the locked roster for the current unit.
      const staffTask=(async()=>{
        const assignedPairs=await readAllPages<{staff_id:string;room_id:number}>((from,to)=>q().from('staff_team_assignments')
@@ -829,7 +835,7 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
          .eq('room_id',roomId)
          .eq('assignment_status','active')
          .order('staff_id',{ascending:true})
-         .range(from,to))
+         .range(from,to).abortSignal(controller.signal))
        const roomByStaff=new Map<string,number>(assignedPairs.map((a:any)=>[String(a.staff_id),Number(a.room_id)]))
        const assignedStaffIds=Array.from(roomByStaff.keys())
        const batches:string[][]=[]
@@ -839,18 +845,21 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
            .select('id,employee_code,display_name,profession_group,position_title,directory_status')
            .eq('directory_status','available')
            .in('id',batch)
-           .order('display_name')
+           .order('display_name').abortSignal(controller.signal)
          if(staffError) throw staffError
          return (sd??[]).map((s:any)=>({...s,id:String(s.id),room_id:Number(roomByStaff.get(String(s.id)))})) as TeamStaffOption[]
        }))
        return results.flat()
      })()
-     const recordsTask=readAllPages<any>((from,to)=>q().from('quality_records').select('*')
-       .eq('room_id',roomId).eq('profile_year',year).neq('status','archived')
-       .order('created_at',{ascending:false}).order('id').range(from,to))
+     const recordsTask=readAllCreatedPages<any>((cursor,size)=>{
+       let query=q().from('quality_records').select('id,room_id,record_date,core_data,subject_json,entered_by,status,review_required,validation_note,validated_by,validated_at,measurement_grain,updated_at,created_at')
+         .eq('room_id',roomId).eq('profile_year',year).neq('status','archived')
+       if(cursor)query=query.lte('created_at',cursor.created_at).or(createdCursorFilter(cursor))
+       return query.order('created_at',{ascending:false}).order('id').limit(size).abortSignal(controller.signal)
+     },500,controller.signal)
      const mappingTask=(async()=>{
        try{
-         const {data,error}=await q().rpc('quality_excel_header_mapping_list',{p_room_id:roomId,p_profile_year:year,p_importer_key:null})
+         const {data,error}=await q().rpc('quality_excel_header_mapping_list',{p_room_id:roomId,p_profile_year:year,p_importer_key:null}).abortSignal(controller.signal)
          if(error)throw error
          return Array.isArray(data?.mappings)?data.mappings:[]
        }catch{
@@ -874,7 +883,7 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
        const batchResults=await Promise.all(responseBatches.slice(offset,offset+6).map(ids=>
          readAllPages<any>((from,to)=>q().from('quality_record_responses')
            .select('record_id,indicator_id,response_label,response_code,raw_value,review_status')
-           .in('record_id',ids).order('record_id').order('indicator_id').range(from,to)),
+           .in('record_id',ids).order('record_id').order('indicator_id').range(from,to).abortSignal(controller.signal)),
        ))
        for(const batch of batchResults)for(const item of batch){
          const profile=profileById.get(String(item.indicator_id))
@@ -899,7 +908,7 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
              .select('record_id,staff_id,field_key')
              .in('record_id',batch)
              .order('record_id').order('field_key')
-             .range(attrFrom,attrFrom+499)
+             .range(attrFrom,attrFrom+499).abortSignal(controller.signal)
            if(attributionError) throw attributionError
            ;(attributions??[]).forEach((a:any)=>{
              const key=String(a.record_id)
@@ -950,10 +959,10 @@ export default function QualityIndicatorWorkspace({initialRoomId,rooms,isAdmin,i
      setSource('Supabase tidak tersedia')
      setMessage('Data logbook belum dapat dimuat. '+toUserFacingError(e,{fallback:'Periksa koneksi dan hak akses, lalu coba kembali.'}))
      return false
-   }finally{if(isCurrent())setLoading(false)}
+   }finally{controller.abort();if(logbookReadController.current===controller)logbookReadController.current=null;if(isCurrent())setLoading(false)}
  },[beginLoad,scopeKey,roomId,roomMap,year,isAdmin])
 
- useEffect(()=>{void load()},[load])
+ useEffect(()=>{void load();return()=>{logbookReadController.current?.abort()}},[load])
 
  // Refresh the published profiles after a replacement for this unit and year.
  useEffect(()=>{
