@@ -109,14 +109,19 @@
 
 html[data-mode="gelap"] .akModal { color-scheme: dark; }
 
-@media (max-width: 640px) {
-  .akModalRoot { --ak-gutter-bottom: 0px; place-items: end stretch; }
-  .akModal, .akModal-md, .akModal-xl { width: 100%; border-radius: 14px 14px 0 0; }
+@media (max-width: 768px) {
+  .akModalRoot { --ak-gutter-bottom: 0px; place-items: end stretch; padding-inline: 0; }
+  .akModal, .akModal-md, .akModal-xl { width: 100%; border-radius: 24px 24px 0 0; }
+  .akModal::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 999px; background: var(--text-muted); opacity: .65; flex: 0 0 4px; margin: 10px auto 2px; }
   .akModalHead { padding-block: 12px; }
+  .akModalClose { flex-basis: 48px; width: 48px; height: 48px; }
+  .akModal :is(button, select, textarea, input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"])) { min-height: 48px; }
+  .akModal button { min-width: 48px; }
+  .akModal :is(input:not([type="checkbox"],[type="radio"],[type="range"]),select,textarea) { font-size: 16px; }
   .akModalBody:last-child, .akModalFoot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .akModalFoot > .akBtn { flex: 1 1 120px; }
   .akModalFoot > * { overflow-wrap: anywhere; }
-  .akModalFoot button { min-height: 44px; white-space: normal; }
+  .akModalFoot button { min-height: 48px; white-space: normal; }
   .akModalBody :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) { font-size: 16px; }
 }
 
@@ -130,7 +135,7 @@ html[data-mode="gelap"] .akModal { color-scheme: dark; }
   @keyframes akmUp { from { translate: 0 100%; } to { translate: none; } }
   .akModalRoot { animation: akmFade .22s ease; }
   .akModal { animation: akmIn .24s cubic-bezier(.22, 1, .36, 1); }
-  @media (max-width: 640px) { .akModal { animation: akmUp .25s cubic-bezier(.22, 1, .36, 1); } }
+  @media (max-width: 768px) { .akModal { animation: akmUp 200ms cubic-bezier(.2, 0, 0, 1); } }
 }
 
 html[data-aureka-motion="off"] :is(.akModalRoot, .akModal, .akModal button) { animation: none !important; transition: none !important; }
@@ -324,4 +329,47 @@ html body .akModalRoot .akModal .aqWorkbookChoices > button.aqBtn.primary.aqImpo
 }
 @media (max-width: 640px) {
   .qualityBatchCount { flex-basis: 100%; }
+}
+
+
+/* Shared Material 3 presentation for the known portaled workspace editors.
+   Focus, confirmation, form state and save behavior remain in their owners. */
+@media (max-width: 768px) {
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-root="true"] {
+    box-sizing: border-box; position: fixed !important; inset: var(--material-visible-top, 0px) 0 auto !important;
+    height: var(--material-visible-height, 100dvh) !important; display: flex !important;
+    flex-direction: column !important; justify-content: flex-end !important; align-items: stretch !important;
+    padding: max(8px, env(safe-area-inset-top)) 0 0 !important; overflow: hidden !important;
+    overscroll-behavior: contain; animation: none !important;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-root="true"] > [data-mobile-sheet-panel="true"] {
+    box-sizing: border-box; position: relative !important; inset: auto !important; width: 100% !important;
+    min-width: 0 !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
+    max-height: 100% !important; margin: 0 !important; flex: 0 1 auto !important;
+    border: 1px solid var(--border) !important; border-radius: 24px 24px 0 0 !important;
+    background: var(--surface) !important; color: var(--text-primary) !important;
+    padding-bottom: env(safe-area-inset-bottom) !important; overscroll-behavior-y: contain;
+    transform: none !important; animation: akmUp 200ms cubic-bezier(.2,0,0,1) !important;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"]::before {
+    content: ""; display: block; position: relative; width: 36px; height: 4px; min-height: 4px;
+    flex: 0 0 4px; border-radius: 999px; background: var(--text-muted); opacity: .65; margin: 10px auto 2px;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"]:is(.psModalSheet,.rmModalSheet,.spmDialog,.secModal,.oppeModal,.sdEditDialog) { overflow-y: auto !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"]:is(.aqEditorDialog,.cpBuilderModal,.acdDrawer) { overflow: hidden !important; display: flex !important; flex-direction: column !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] > .aqInlineEditor { max-height: 100% !important; min-height: 0 !important; flex: 1 1 auto !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(.aqBody,.cpBuilderModalBody,.acdDrawerBody) { min-height: 0 !important; overflow-y: auto !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(.aqFoot,.psFormFooter,.rmFormFooter,.oppeModalFooter,.secModalFooter,.acdDrawerFoot,.cpBuilderModalBody>.cpFooter), html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"].spmDialog>footer {
+    position: sticky !important; bottom: 0 !important; flex-shrink: 0 !important; z-index: 6;
+    background: var(--surface) !important; border-top: 1px solid var(--border) !important;
+    color: var(--text-primary) !important; padding-bottom: max(12px,env(safe-area-inset-bottom)) !important;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(.psModalTop,.secModalHeader) { top: 0 !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(button,select,textarea,input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"])) { min-height: 48px !important; touch-action: manipulation; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(button, [role="button"]) { min-width: 48px !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(input:not([type="checkbox"],[type="radio"],[type="range"]),select,textarea) { font-size: 16px !important; }
+  html[data-aureka-motion="off"] body:not(#_):not(#__) [data-mobile-sheet-root="true"] > [data-mobile-sheet-panel="true"] { animation: none !important; }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-root="true"] > [data-mobile-sheet-panel="true"] { animation: none !important; }
 }

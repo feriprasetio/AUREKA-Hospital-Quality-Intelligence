@@ -11,6 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type React from 'react'
 import { createPortal } from 'react-dom'
 import { localDay } from '@/lib/aureka/actionable-dashboard'
+import { IKP_DRAFT_TTL, IKP_LOCAL_DRAFT_EVENT, IKP_REGISTER_EVENT } from '@/lib/ui/mobile-material'
 import type { SafetyFocus } from '@/lib/aureka/focus'
 import { gradeIncident, IMPACT_OPTIONS } from '@/lib/patient-safety/grading'
 import IncidentExcelImport from '@/components/patient-safety/IncidentExcelImport'
@@ -112,7 +113,7 @@ const INCIDENT_SECTIONS: { letter: string; title: string; fields: IncidentField[
 ]
 const INCIDENT_FIELDS = INCIDENT_SECTIONS.flatMap(s => s.fields)
 const DRAFT_SKIP = new Set(['C1', 'C2', 'C3'])
-const DRAFT_TTL = 7 * 24 * 60 * 60 * 1000
+const DRAFT_TTL = IKP_DRAFT_TTL
 // Isian administratif (penjamin, tanggal/jam masuk, kejadian di ruangan lain) tidak menghalangi pengiriman.
 const INCIDENT_OPTIONAL = new Set(['C5', 'C6', 'C7', 'D5', 'D7'])
 // Untuk KNC/KPC tidak ada pasien yang terpapar/cedera, jadi identitas korban tidak wajib.
@@ -600,7 +601,7 @@ export default function PatientSafetyWorkspace({
   useEffect(() => { void supabase.auth.getSession().then(({ data }) => setDraftUid(data.session?.user?.id || '')) }, [supabase])
   const draftKey = draftUid ? `aureka-ikp-draft:${draftUid}:${incidentId || 'new'}` : ''
   const [draftOffer, setDraftOffer] = useState<{ data: Record<string, string>; savedAt: number } | null>(null)
-  const dropDraft = (key = draftKey) => { try { if (key) localStorage.removeItem(key) } catch { /* abaikan */ } }
+  const dropDraft = (key = draftKey) => { try { if (key) { localStorage.removeItem(key); window.dispatchEvent(new Event(IKP_LOCAL_DRAFT_EVENT)) } } catch { /* abaikan */ } }
   useEffect(() => {
     setDraftOffer(null)
     if (!formOpen || !draftKey) return
@@ -623,6 +624,7 @@ export default function PatientSafetyWorkspace({
       try {
         const data = Object.fromEntries(Object.entries(incidentData).filter(([k, v]) => !DRAFT_SKIP.has(k) && !k.startsWith('_import_') && String(v || '').trim()))
         localStorage.setItem(draftKey, JSON.stringify({ savedAt: Date.now(), data }))
+         window.dispatchEvent(new Event(IKP_LOCAL_DRAFT_EVENT))
       } catch { /* penyimpanan perangkat penuh/diblokir: abaikan */ }
     }, 800)
     return () => window.clearTimeout(t)
@@ -746,6 +748,7 @@ export default function PatientSafetyWorkspace({
       }
       dropDraft(draftUid ? `aureka-ikp-draft:${draftUid}:new` : '')
       dropDraft(draftUid ? `aureka-ikp-draft:${draftUid}:${result.data.id}` : '')
+      window.dispatchEvent(new Event(IKP_REGISTER_EVENT))
       setIncidentId(result.data.id)
       setIncidentCode(result.data.incident_code)
       setIncidentStatus(result.data.status as IncidentStatus)

@@ -11,8 +11,8 @@ test('HP: rel kiri/kanan tampil sebagai bilah bawah; preferensi tersimpan tidak 
   assert.deepEqual(effectiveSpatialPreferences({ ...left, position: 'top' }, true), { ...left, position: 'top' })
   assert.deepEqual(left, { position: 'left', mode: 'expanded', dock: false }, 'objek asli tidak dimutasi')
   const home = readFileSync(new URL('../components/HomeClient.tsx', import.meta.url), 'utf8')
-  assert.match(home, /phoneMedia=window\.matchMedia\('\(max-width:720px\)'\)/)
-  assert.match(home, /const spatial=effectiveSpatialPreferences\(spatialSaved,spatialPhone\)/)
+  assert.match(home, /phoneMedia=window\.matchMedia\('\(max-width:768px\)'\)/)
+  assert.match(home, /const spatial=spatialPhone\?\{\.\.\.effectiveSpatialPreferences\(spatialSaved,true\),position:'bottom' as const,mode:'compact' as const\}:effectiveSpatialPreferences\(spatialSaved,false\)/)
   // Menyimpan dari HP tidak menimpa posisi laptop dengan posisi tampilan HP.
   assert.match(home, /next\.position===spatial\.position\?\{\.\.\.next,position:spatialSaved\.position\}:next/)
 })

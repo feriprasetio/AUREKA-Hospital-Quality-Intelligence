@@ -18,6 +18,43 @@ const dialogStack: HTMLElement[] = []
 let scrollLocks = 0
 let bodyOverflow = ''
 
+// Existing portaled editors share the viewport contract only while open.
+const MOBILE_EDITOR_BACKDROPS = '.aqEditorBack,.psModalBackdrop,.rmModalBackdrop,.oppeModalBackdrop,.sdEditBackdrop,.cpBuilderOverlay,.spmOverlay,.secModalBackdrop,.acdDrawerBack'
+function attachMobileEditor(dialog: HTMLElement) {
+  const backdrop = dialog.parentElement
+  if (!backdrop?.matches(MOBILE_EDITOR_BACKDROPS)) return
+  const media = window.matchMedia('(max-width: 768px)')
+  const viewport = window.visualViewport
+  let frame = 0
+  backdrop.dataset.mobileSheetRoot = 'true'
+  dialog.dataset.mobileSheetPanel = 'true'
+  const sync = () => {
+    if (!media.matches || !viewport || Math.abs(viewport.scale - 1) > .01 || viewport.height <= 0) {
+      backdrop.style.removeProperty('--material-visible-height')
+      backdrop.style.removeProperty('--material-visible-top')
+      return
+    }
+    backdrop.style.setProperty('--material-visible-height', Math.floor(viewport.height) + 'px')
+    backdrop.style.setProperty('--material-visible-top', Math.max(0, Math.round(viewport.offsetTop)) + 'px')
+  }
+  const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(sync) }
+  sync()
+  viewport?.addEventListener('resize', schedule)
+  viewport?.addEventListener('scroll', schedule)
+  media.addEventListener('change', schedule)
+  return () => {
+    cancelAnimationFrame(frame)
+    viewport?.removeEventListener('resize', schedule)
+    viewport?.removeEventListener('scroll', schedule)
+    media.removeEventListener('change', schedule)
+    backdrop.style.removeProperty('--material-visible-height')
+    backdrop.style.removeProperty('--material-visible-top')
+    delete backdrop.dataset.mobileSheetRoot
+    delete dialog.dataset.mobileSheetPanel
+  }
+}
+
+
 export function lockDocumentScroll() {
   if (scrollLocks === 0) bodyOverflow = document.body.style.overflow
   scrollLocks += 1
@@ -67,6 +104,7 @@ export function useAccessibleDialog<T extends HTMLElement = HTMLElement>({
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     dialogStack.push(dialog)
     const unlockScroll = lockScroll ? lockDocumentScroll() : undefined
+    const detachMobileEditor = attachMobileEditor(dialog)
 
     const focusable = getFocusableElements(dialog)
     const initialFocus = focusable.find(element => element.hasAttribute('data-dialog-autofocus')) ?? focusable[0] ?? dialog
@@ -117,6 +155,7 @@ export function useAccessibleDialog<T extends HTMLElement = HTMLElement>({
       if (index >= 0) dialogStack.splice(index, 1)
       document.removeEventListener('keydown', handleKeyDown)
       document.removeEventListener('focusin', handleFocusIn)
+      detachMobileEditor?.()
       unlockScroll?.()
       if (!wasTop) return
       const remaining = dialogStack.at(-1)

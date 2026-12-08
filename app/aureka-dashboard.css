@@ -895,3 +895,34 @@ html body .adTaskHome { display: none; }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adTaskList > button { border-bottom: 1px solid var(--dash-edge) !important; }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adTaskList > p { color: var(--dash-muted) !important; }
 }
+
+/* The dashboard owns its mobile KPI presentation; desktop remains unchanged. */
+.adKpiDots { display: none; }
+@media (max-width: 768px) {
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis {
+    display: flex !important;
+    grid-template-columns: none !important;
+    gap: 10px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis::-webkit-scrollbar { display: none; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis > .adCard { flex: 0 0 84%; scroll-snap-align: start; min-width: 0; border-radius: 16px !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis > .adCard:only-child { flex-basis: 100%; }
+  .adKpis:has(> .adCard:nth-child(2))::after { content: ""; flex: 0 0 max(0px, calc(16% - 10px)); }
+  .adKpiDots { display: flex; justify-content: center; align-items: center; }
+  .adKpiDots > button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: var(--text-muted); }
+  .adKpiDots > button > span { display: block; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+  .adKpiDots > button[aria-current="true"] { color: var(--accent); }
+  .adKpiDots > button[aria-current="true"] > span { width: 16px; }
+  .adKpiDots > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adDeck { display: flex !important; flex-direction: column !important; gap: 10px !important; min-width: 0; }
+  .adActionFilters { display: flex; flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
+  .adActionFilterScroll { overflow-x: auto; scrollbar-width: none; }
+  .adActionFilters > button { min-height: 48px; flex: 0 0 auto; }
+  .adActionFilters > button[aria-pressed="true"]::before { content: "✓"; margin-inline-end: 4px; }
+}

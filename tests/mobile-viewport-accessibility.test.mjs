@@ -30,5 +30,5 @@ test('shared modal follows the visible viewport without suppressing pinch zoom',
   assert.match(source,/viewport\.removeEventListener\('scroll', sync\)/)
   assert.match(css,/height: var\(--ak-visible-height, 100dvh\)/)
   assert.match(css,/inset: var\(--ak-visible-top, 0px\) 0 auto/)
-  assert.match(css,/\.akModalFoot button \{ min-height: 44px/)
+  assert.match(css,/\.akModalFoot button \{ min-height: 48px/)
 })
