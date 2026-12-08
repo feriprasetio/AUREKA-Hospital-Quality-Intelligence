@@ -741,10 +741,10 @@ try {
   await check('single dashboard prioritizes performance and decisions without embedded administration',async()=>{
     await viewport(1366)
     await wait("document.querySelector('.adOverview .adCardAction') && document.querySelector('.adActionPanel')")
-    const hierarchy=await evaluate(`(()=>{const q=s=>document.querySelector(s),top=s=>q(s).getBoundingClientRect().top;const card=q('.adCardAction'),style=getComputedStyle(card.closest('.adCard')),panel=getComputedStyle(q('.adActionPanel'));return {order:top('.adOverview')<top('.adDeck'),heading:parseFloat(getComputedStyle(q('.adHead h1')).fontSize),metric:parseFloat(getComputedStyle(q('.adValue')).fontSize),edge:parseFloat(style.borderTopWidth),panelRule:parseFloat(panel.borderTopWidth),shadow:style.boxShadow,panelShadow:panel.boxShadow,overviewLabel:q('.adOverview h2').textContent,duplicate:!!q('[data-actionable-dashboard] .commandCentre,[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adTools')}})()`)
+    const hierarchy=await evaluate(`(()=>{const q=s=>document.querySelector(s),top=s=>q(s).getBoundingClientRect().top;const card=q('.adCardAction'),style=getComputedStyle(card.closest('.adCard')),panel=getComputedStyle(q('.adActionPanel'));return {order:top('.adOverview')<top('.adDeck'),heading:parseFloat(getComputedStyle(q('.adHead h1')).fontSize),metric:parseFloat(getComputedStyle(q('.adValue')).fontSize),edge:parseFloat(style.borderTopWidth),panelRule:parseFloat(panel.borderTopWidth),shadow:style.boxShadow,panelShadow:panel.boxShadow,cardBg:style.backgroundColor,panelBg:panel.backgroundColor,overviewLabel:q('.adOverview h2').textContent,duplicate:!!q('[data-actionable-dashboard] .commandCentre,[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adTools')}})()`)
     assert.ok(hierarchy.order,JSON.stringify(hierarchy))
     assert.ok(await evaluate("Array.from(document.querySelectorAll('.phoneHeaderOnly')).every(el=>getComputedStyle(el).display==='none')"),'phone-only controls leaked into desktop header')
-    assert.ok(hierarchy.heading>=28&&hierarchy.metric>=25&&hierarchy.edge>=2&&hierarchy.panelRule>=1&&hierarchy.shadow!=='none'&&hierarchy.panelShadow!=='none',JSON.stringify(hierarchy))
+    assert.ok(hierarchy.heading>=28&&hierarchy.metric>=25&&hierarchy.edge>=2&&hierarchy.shadow==='none'&&hierarchy.panelShadow==='none'&&hierarchy.cardBg==='rgba(0, 0, 0, 0)'&&hierarchy.panelBg==='rgba(0, 0, 0, 0)',JSON.stringify(hierarchy))
     assert.equal(hierarchy.overviewLabel,'Ringkasan kinerja')
     assert.equal(hierarchy.duplicate,false)
     await screenshot('reconstructed-dashboard-desktop-1366')
@@ -889,6 +889,11 @@ try {
               const stripRect=strip.getBoundingClientRect()
               const buttons=[...strip.querySelectorAll('.spatialCategoryNode>button[data-arctic-category]')].filter(b=>b.getClientRects().length)
               const problems=[]
+              const shell=document.querySelector('.workspaceRoot'),header=document.querySelector('.workspaceHeaderBar'),navStyle=getComputedStyle(nav)
+              const expectedRail=document.createElement('span');expectedRail.style.color=getComputedStyle(document.documentElement).getPropertyValue('--clinical-rail');document.body.append(expectedRail)
+              const railColor=getComputedStyle(expectedRail).color;expectedRail.remove()
+              if(navStyle.backgroundColor!==railColor||navStyle.backgroundColor===getComputedStyle(shell).backgroundColor||navStyle.backgroundColor===getComputedStyle(header).backgroundColor)problems.push('Sidebar surface is not distinct from shell and header')
+              if(parseFloat(nav.dataset.position==='left'?navStyle.borderRightWidth:navStyle.borderLeftWidth)<1)problems.push('Sidebar divider missing')
               for(const button of buttons){
                 const r=button.getBoundingClientRect(),icon=button.querySelector('.spatialGlyph'),g=icon?.getBoundingClientRect()
                 const active=button.getAttribute('aria-current')==='true',marker=getComputedStyle(button,'::after')
