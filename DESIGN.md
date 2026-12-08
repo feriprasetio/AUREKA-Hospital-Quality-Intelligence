@@ -15,15 +15,15 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 2
 - Default Alkadrie: hijau institusi dengan aksen kuning logo, Minimalis: putih solid dan monokrom, Modern: navy dengan biru kontemporer. Masing-masing mendukung Terang, Gelap dan Sistem.
 - Keluarga tema dan preferensi mode independen: `localStorage['aureka-theme']` dan `localStorage['aureka-mode-preference']`; `data-mode` adalah mode efektif kompatibilitas. Migrasi tema lama mempertahankan mode visual lama.
 - Token kanonik di `app/design-tokens.css`, bridge alias di `app/aureka-canvas-preferences.css`. Header Modern navy; Alkadrie dan Minimalis mengikuti permukaan. Status klinis dan risk matrix dipertahankan.
-- Permukaan solid; layout informasi tetap cardless. Form, dialog dan tabel tetap memiliki batas. Plus Jakarta Sans dan angka tabular pada KPI/tabel.
+- Crisp Clinical Elevation: kanvas tenang, panel/KPI terangkat secara selektif, kontrol bersarang lembut. Palet keluarga asli tetap tersedia; NARA dikecualikan dari perubahan ini. Form, dialog dan tabel tetap memiliki batas. Plus Jakarta Sans dan angka tabular pada KPI/tabel.
 
 ## Aturan pakai
 
 - **Ukuran huruf:** minimal 11px untuk teks apa pun. Isi tabel dan formulir 13 sampai 15px. Input di HP 16px supaya iOS tidak zoom.
 - **Kontras:** teks normal minimal 4,5:1 dan teks besar 3:1, di ketiga tema.
 - **Label:** huruf biasa (sentence case), tanpa huruf kapital berjarak lebar. Singkatan resmi (PMKP, FMEA, OPPE, ICU) tetap kapital.
-- **Permukaan:** halaman workspace memakai **Canvas cardless**. Judul, deskripsi, KPI dan ringkasan dibaca langsung di atas latar AUREKA; gunakan whitespace, skala huruf, pemisah tipis, bukan panel putih solid. **Jangan** meratakan permukaan form, input, menu popup, konfirmasi, atau dialog keselamatan pasien. Preset `Samar` boleh menambah warna sangat tipis, tidak menjadikan kartu solid lagi. Blur tidak dipakai untuk panel isi.
-- **Bayangan:** hanya untuk lapisan yang benar-benar melayang (popup, dropdown, toast). Konten biasa tanpa bayangan, border kartu ataupun latar putih; gunakan pemisah tipis bila diperlukan.
+- **Permukaan:** halaman workspace memakai **Crisp Clinical Elevation**: judul dan deskripsi langsung di atas kanvas, KPI dan panel data eksplisit memakai permukaan terangkat, kontrol bersarang memakai bidang lembut. Jangan mengubah permukaan NARA. **Jangan** meratakan permukaan form, input, menu popup, konfirmasi, atau dialog keselamatan pasien. Preset `Samar` tetap berlaku pada kelompok informasi non-elevated. Blur tidak dipakai untuk panel isi.
+- **Bayangan:** dua bayangan tipis pada panel/KPI terangkat; popup, dropdown dan toast tetap memakai elevasi overlay. Hindari bayangan berulang pada panel bersarang.
 - **Radius:** 10 sampai 12px untuk kontrol form dan tombol; 16 sampai 20px untuk popup. Konten cardless tidak perlu radius; tidak semua kontrol dibuat pil.
 - **Panah (→ ↗):** hanya kalau menunjukkan arah yang nyata (Berikutnya, Lanjut, alur A → B). Tidak dipakai sebagai hiasan tombol.
 - **Emoji:** tidak dipakai di UI. Pakai ikon yang relevan atau tidak sama sekali.

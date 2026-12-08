@@ -18,6 +18,7 @@ export async function readAllCreatedPages<T extends CreatedCursor>(
   readPage: (cursor: CreatedCursor | null, size: number) => PromiseLike<PageResponse<T>>,
   pageSize = 500,
   signal?: AbortSignal,
+  smallerPageOnError?: (error: unknown, size: number) => number | undefined,
 ): Promise<T[]> {
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 1000) throw new RangeError('Ukuran halaman cursor tidak valid.')
   const rows: T[] = []
@@ -27,7 +28,12 @@ export async function readAllCreatedPages<T extends CreatedCursor>(
     signal?.throwIfAborted()
     const { data, error } = await readPage(cursor, pageSize)
     signal?.throwIfAborted()
-    if (error) throw error
+    if (error) {
+      const nextSize = smallerPageOnError?.(error, pageSize)
+      if (nextSize === undefined || !Number.isSafeInteger(nextSize) || nextSize < 1 || nextSize >= pageSize) throw error
+      pageSize = nextSize
+      continue
+    }
     if (!Array.isArray(data) || data.length > pageSize) throw new TypeError('Halaman cursor tidak valid.')
     for (const row of data) {
       if (seen.has(row.id)) throw new Error('Halaman database berulang; muat ulang data.')

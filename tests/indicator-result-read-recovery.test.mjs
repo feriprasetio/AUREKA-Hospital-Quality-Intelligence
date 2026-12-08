@@ -70,10 +70,28 @@ test('missing RPC falls back to scoped PostgREST with identical pending review h
   assert.ok(fallback.filters.some(f=>f[0]==='eq'&&f[1]==='room_id'&&f[2]===1))
 })
 
-test('permission and timeout failures propagate without falling back or publishing partial results',async()=>{
-  for(const code of ['42501','57014']){
-    const client=mockClient({rpc:()=>({data:null,error:{code}})})
-    await assert.rejects(readOperationalIndicatorRecords(client,2026,null,signal),{code})
-    assert.equal(client.requests.length,1)
-  }
+test('permission errors never fall back or retry',async()=>{
+  const client=mockClient({rpc:()=>({data:null,error:{code:'42501'}})})
+  await assert.rejects(readOperationalIndicatorRecords(client,2026,null,signal),{code:'42501'})
+  assert.equal(client.requests.length,1)
+})
+
+test('a slow page retries the same cursor at a lower size without dropping rows',async()=>{
+  const data=Array.from({length:780},(_,i)=>({...record,id:makeId(i+1),review_rows:[]}))
+  const client=mockClient({rpc:args=>{
+    const start=args.p_after_id?data.findIndex(row=>row.id===args.p_after_id)+1:0
+    if(start&&args.p_limit===500)return {data:null,error:{code:'57014'}}
+    return {data:data.slice(start,start+args.p_limit),error:null}
+  }})
+  const result=await readOperationalIndicatorRecords(client,2026,null,signal)
+  assert.deepEqual(result.rows,data)
+  assert.deepEqual(client.requests.map(({args})=>[args.p_after_id,args.p_limit]),[
+    [null,500],[makeId(500),500],[makeId(500),250],[makeId(750),250],
+  ])
+})
+
+test('persistent timeouts stop at the minimum page without publishing partial results',async()=>{
+  const client=mockClient({rpc:()=>({data:null,error:{code:'57014'}})})
+  await assert.rejects(readOperationalIndicatorRecords(client,2026,null,signal),{code:'57014'})
+  assert.deepEqual(client.requests.map(({args})=>args.p_limit),[500,250,125,62,50])
 })

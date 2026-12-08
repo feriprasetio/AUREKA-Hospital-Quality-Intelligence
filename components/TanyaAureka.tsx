@@ -3,11 +3,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
-import NaraAvatar from '@/components/NaraAvatar'
+import dynamic from 'next/dynamic'
+import NaraAvatar from '@/components/nara/NaraAvatar'
+import { responseMascotState, type MascotCue } from '@/components/nara/nara-mascot-state'
 import { NARA_PROVIDERS, type NaraProvider } from '@/lib/nara-providers'
 import { readNaraTables } from '@/lib/nara-artifacts'
 import NaraVisualRenderer from '@/components/NaraVisualRenderer'
 import { parseNaraVisual, type NaraVisualSpec } from '@/lib/nara-visual'
+
+const NaraLiveMascot = dynamic(() => import('@/components/nara/NaraLiveMascot'), { ssr: false, loading: () => <div className="naraLivePlaceholder"><NaraAvatar size={140}/></div> })
 
 type Reminder = { units: string[]; message: string; selected?: string[]; status?: 'draft' | 'sending' | 'sent' | 'cancelled'; result?: string }
 type NaraIntelligence = {
@@ -103,6 +107,8 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
+  const [mascotCue, setMascotCue] = useState<MascotCue | null>(null)
+  const isNara = showAvatar || /\bnara\b/i.test(assistantName)
   const [retried, setRetried] = useState(false)
   const [provider, setProvider] = useState<NaraProvider | ''>('')
   const engines = stage?.engines ?? null
@@ -275,12 +281,14 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     stage?.onBusyChange(false)
     if (error || !data?.answer) {
       const text = error ? await errorText(error) : 'AI tidak memberikan jawaban.'
+      setMascotCue(c => ({ state: 'alert', id: (c?.id ?? 0) + 1 }))
       setMsgs(m => [...m, { role: 'model', text, error: true }])
       return
     }
     const parsedVisual = parseNaraVisual(String(data.answer))
     const { text, reminder } = extractReminder(parsedVisual.text)
     if (reminder) void loadRooms()
+    setMascotCue(c => ({ state: responseMascotState(false, data.intelligence?.snapshot_status), id: (c?.id ?? 0) + 1 }))
     setMsgs(m => [...m, { role: 'model', text: text || (parsedVisual.visual ? 'Berikut visualisasi berdasarkan data yang tersedia.' : 'Berikut jawabannya.'), reminder, visual: parsedVisual.visual, intelligence: data.intelligence && typeof data.intelligence === 'object' ? data.intelligence as NaraIntelligence : undefined }])
   }
 
@@ -305,14 +313,15 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const route = lastResult?.intelligence?.route
   const staged = Boolean(stage) && msgs.length === 0 && !busy
   const panel = open && <section className={(embedded ? 'tanyaPanel tanyaPanelEmbedded' : 'tanyaPanel') + (staged ? ' tanyaStaged' : '')} role={embedded ? 'region' : 'dialog'} aria-label={assistantName}>
+    {isNara && <NaraLiveMascot key="nara-live" busy={busy} cue={mascotCue}/>}
     {staged && stage && <div className="tanyaStage">
-      <NaraAvatar size={88} interactive/>
+      {!isNara && <NaraAvatar size={88}/>}
       <div><p className="naraEngineBadge" role="status">{engines?.length === 5 ? '5 AI Engines Ready' : engines ? `${engines.length} dari 5 API terkonfigurasi` : '5 API dalam Auto-Router · status belum terverifikasi'}</p>
       <h2>{stage.title}</h2>
       <p>Pilih agen spesialis atau tulis pertanyaan tentang data AUREKA.</p></div>
     </div>}
     {!staged && <header className="tanyaHead">
-      {showAvatar ? <NaraAvatar size={40}/> : <span className="tanyaMark" aria-hidden="true">✦</span>}
+      {!isNara && <span className="tanyaMark" aria-hidden="true">✦</span>}
       <div><strong>{assistantName}</strong>{assistantSubtitle && <span>{assistantSubtitle}</span>}</div>
       {msgs.length > 0 && <>
         <button type="button" className="tanyaGhost" onClick={saveChat} title="Unduh percakapan sebagai file teks">Simpan</button>

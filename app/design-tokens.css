@@ -291,6 +291,105 @@
   color-scheme: dark;
 }
 
+
+/* Crisp Clinical Elevation — separate scoped workspace tokens; NARA and original family tokens remain unchanged. */
+:root[data-theme="alkadrie"][data-mode="terang"] {
+  --clinical-canvas: #f6f8f7;
+  --clinical-surface: #ffffff;
+  --clinical-field: #f8faf9;
+  --clinical-track: #f1f5f3;
+  --clinical-edge: #d5e0da;
+  --clinical-primary: #134e42;
+  --clinical-on-primary: #ffffff;
+  --clinical-focus: #134e42;
+  --clinical-volume: #d99b26;
+  --clinical-attention: #dc2626;
+  --clinical-card-edge: rgba(19, 60, 51, 0.10);
+  --clinical-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(19, 60, 51, 0.03);
+  --clinical-badge-ink: #134e42;
+  --clinical-badge-bg: #e8f4ee;
+}
+:root[data-theme="alkadrie"][data-mode="gelap"] {
+  --clinical-canvas: #0b1410;
+  --clinical-surface: #14201a;
+  --clinical-field: #1b2b22;
+  --clinical-track: #20332a;
+  --clinical-edge: #476253;
+  --clinical-primary: #134e42;
+  --clinical-on-primary: #ffffff;
+  --clinical-focus: #86efac;
+  --clinical-volume: #eab85c;
+  --clinical-attention: #fca5a5;
+  --clinical-card-edge: var(--clinical-edge);
+  --clinical-shadow: 0 1px 2px rgba(0,0,0,.20), 0 4px 12px rgba(0,0,0,.12);
+  --clinical-badge-ink: #d1fae5;
+  --clinical-badge-bg: #203b30;
+}
+:root[data-theme="minimalis"][data-mode="terang"] {
+  --clinical-canvas: #f8fafc;
+  --clinical-surface: #ffffff;
+  --clinical-field: #f8faf9;
+  --clinical-track: #f1f5f3;
+  --clinical-edge: #d5e0da;
+  --clinical-primary: #134e42;
+  --clinical-on-primary: #ffffff;
+  --clinical-focus: #134e42;
+  --clinical-volume: #d99b26;
+  --clinical-attention: #dc2626;
+  --clinical-card-edge: rgba(19, 60, 51, 0.10);
+  --clinical-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(19, 60, 51, 0.03);
+  --clinical-badge-ink: #134e42;
+  --clinical-badge-bg: #e8f4ee;
+}
+:root[data-theme="minimalis"][data-mode="gelap"] {
+  --clinical-canvas: #09090b;
+  --clinical-surface: #18181b;
+  --clinical-field: #222225;
+  --clinical-track: #27272a;
+  --clinical-edge: #51515a;
+  --clinical-primary: #134e42;
+  --clinical-on-primary: #ffffff;
+  --clinical-focus: #86efac;
+  --clinical-volume: #eab85c;
+  --clinical-attention: #fca5a5;
+  --clinical-card-edge: var(--clinical-edge);
+  --clinical-shadow: 0 1px 2px rgba(0,0,0,.20), 0 4px 12px rgba(0,0,0,.12);
+  --clinical-badge-ink: #d1fae5;
+  --clinical-badge-bg: #203b30;
+}
+:root[data-theme="modern"][data-mode="terang"] {
+  --clinical-canvas: #f3f6fb;
+  --clinical-surface: #ffffff;
+  --clinical-field: #f8faf9;
+  --clinical-track: #f1f5f3;
+  --clinical-edge: #d5e0da;
+  --clinical-primary: #134e42;
+  --clinical-on-primary: #ffffff;
+  --clinical-focus: #134e42;
+  --clinical-volume: #d99b26;
+  --clinical-attention: #dc2626;
+  --clinical-card-edge: rgba(19, 60, 51, 0.10);
+  --clinical-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(19, 60, 51, 0.03);
+  --clinical-badge-ink: #134e42;
+  --clinical-badge-bg: #e8f4ee;
+}
+:root[data-theme="modern"][data-mode="gelap"] {
+  --clinical-canvas: #0a1120;
+  --clinical-surface: #162338;
+  --clinical-field: #1b2a41;
+  --clinical-track: #20314b;
+  --clinical-edge: #4b607d;
+  --clinical-primary: #134e42;
+  --clinical-on-primary: #ffffff;
+  --clinical-focus: #86efac;
+  --clinical-volume: #eab85c;
+  --clinical-attention: #fca5a5;
+  --clinical-card-edge: var(--clinical-edge);
+  --clinical-shadow: 0 1px 2px rgba(0,0,0,.20), 0 4px 12px rgba(0,0,0,.12);
+  --clinical-badge-ink: #d1fae5;
+  --clinical-badge-bg: #203b30;
+}
+
 :root[data-skin="arktik"][data-theme][data-mode] {
   --theme-canvas-bg: var(--canvas-bg);
   --theme-surface: var(--surface);

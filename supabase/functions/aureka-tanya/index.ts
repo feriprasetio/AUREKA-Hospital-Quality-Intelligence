@@ -1099,7 +1099,7 @@ async function handle(req: Request): Promise<Response> {
       });
       if (saveError) { reports.push(item.diagnosis + ": gagal disimpan"); continue; }
       saved++;
-      const diagnosis = item.diagnosis.replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
+      const diagnosis = item.diagnosis.replace(/[\\|\r\n]+/g, " ").trim();
       table.push("| " + diagnosis + " | " + item.code + " | " + Math.round(item.confidence * 100) + "% | Belum tervalidasi |");
       reports.push("- " + item.diagnosis + " → " + item.code + " (" + Math.round(item.confidence * 100) + "%; belum tervalidasi)");
     }
