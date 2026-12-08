@@ -26,6 +26,8 @@ const exceptions = []
 const requests = []
 const checks = []
 const measurements = []
+const themeMatrix = []
+let themePerformance = null
 const interceptions = new Set()
 const cancelledNetworkRequests = new Set()
 let stopping = false
@@ -886,7 +888,7 @@ try {
       if(await evaluate('document.documentElement.dataset.mode')!==originalMode)await chooseTheme(originalMode)
       await wait(()=>call(function(mode){return document.documentElement.dataset.mode===mode},originalMode),'Restore theme')
     })
-    await check('all primary workspaces fit desktop, tablet and phone viewports', async () => {
+    await check('all twelve primary workspaces fit all six palettes across four viewports', async () => {
       const destinations = [
         ['#beranda', 'home'], ['#nara-ai', 'nara'], ['#pasien/register-pasien/direktori-pasien', 'patients'],
         ['#indikator-mutu/form-logbook', 'quality'], ['#peningkatan-kinerja-klinis/clinical-pathway', 'clinical'],
@@ -894,25 +896,64 @@ try {
         ['#analitik-rumah-sakit', 'insights'], ['#program/recommendations', 'analytics'],
         ['#sekretariat/register', 'secretariat'], ['#sumber-daya-manusia/team', 'staff'], ['#pengaturan/profile', 'settings'],
       ]
-      for (const mode of ['terang','gelap']) {
-        if(await evaluate('document.documentElement.dataset.mode')!==mode){await click('#spatial-settings-trigger');await clickText('[aria-label="Mode tampilan"] button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai')}
-        await wait(() => call(function (mode) { return document.documentElement.dataset.mode === mode }, mode), 'Display mode '+mode)
-        for (const width of [1440, 820, 390, 320]) {
-          await viewport(width)
-          for (const [hash, module] of destinations) {
-            await call(function (hash) { location.hash=hash;window.scrollTo(0,0) }, hash)
-            await wait(() => call(function (module) { return document.querySelector('.moduleEnter')?.dataset.workspaceContainer === module }, module), module)
-            await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
-            await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
-            await layout(`${module} ${mode} ${width}px`)
+      const families=['alkadrie','minimalis','modern']
+      const modes=['terang','gelap']
+      const widths=[1440,820,390,320]
+      const choose=async(theme,mode)=>{
+        await viewport(1366)
+        await wait("innerWidth===1366")
+        await click('#spatial-settings-trigger')
+        await click('[data-theme-option="'+theme+'"]')
+        await clickText('[aria-label="Mode tampilan"] button',mode==='gelap'?'Gelap':'Terang')
+        await wait(()=>call(function(theme,mode){return document.documentElement.dataset.theme===theme&&document.documentElement.dataset.mode===mode},theme,mode),'Palette '+theme+'/'+mode)
+        await clickText('.spatialSettingsFooter button','Selesai')
+        await wait("!document.querySelector('.spatialSettingsPanel')")
+      }
+      await send('Performance.enable')
+      await send('DOM.enable')
+      await send('CSS.enable')
+      await send('CSS.startRuleUsageTracking')
+      const initial=await send('Performance.getMetrics')
+      try {
+        for (const theme of families) for (const mode of modes) {
+          await choose(theme,mode)
+          for (const width of widths) {
+            await viewport(width)
+            await wait(()=>call(function(width){return innerWidth===width},width),'Matrix viewport '+width)
+            for (const [hash,module] of destinations) {
+              const start=performance.now()
+              await call(function(hash){location.hash=hash;window.scrollTo({top:0,behavior:'instant'})},hash)
+              await wait(()=>call(function(module){return document.querySelector('.moduleEnter')?.dataset.workspaceContainer===module},module),module)
+              await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
+              await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+              const readyMs=Math.round(performance.now()-start)
+              await layout(`${module} ${theme}/${mode} ${width}px`)
+              const state=await evaluate("({theme:document.documentElement.dataset.theme,mode:document.documentElement.dataset.mode,canvas:getComputedStyle(document.querySelector('.workspaceRoot')).backgroundColor,header:getComputedStyle(document.querySelector('.workspaceHeaderBar')).backgroundColor})")
+              assert.equal(state.theme,theme)
+              assert.equal(state.mode,mode)
+              const palette=await evaluate("(()=>{const s=getComputedStyle(document.documentElement),rgb=v=>{const e=document.createElement('span');e.style.color=v;document.body.append(e);const color=getComputedStyle(e).color;e.remove();return color};return {canvas:rgb(s.getPropertyValue('--theme-canvas-bg').trim()),header:rgb(s.getPropertyValue('--theme-topbar-bg').trim())}})()")
+              assert.equal(state.canvas,palette.canvas,'Canvas token mismatch '+module)
+              assert.equal(state.header,palette.header,'Header token mismatch '+module)
+              themeMatrix.push({theme,mode,width,module,readyMs,...state})
+              if(width===1440||width===390)await screenshot(`matrix-${theme}-${mode}-${module}-${width}`)
+            }
           }
         }
+        assert.equal(themeMatrix.length,families.length*modes.length*widths.length*destinations.length)
+      } finally {
+        const final=await send('Performance.getMetrics')
+        const usage=await send('CSS.stopRuleUsageTracking')
+        const metricMap=entries=>Object.fromEntries(entries.map(({name,value})=>[name,value]))
+        const before=metricMap(initial.metrics),after=metricMap(final.metrics)
+        const times=themeMatrix.map(x=>x.readyMs).sort((a,b)=>a-b)
+        const percentile=q=>times.length?times[Math.min(times.length-1,Math.ceil(q*times.length)-1)]:null
+        themePerformance={scope:'isolated Chromium; fixture data; harness navigation latency, not field Web Vitals',caseCount:times.length,medianReadyMs:percentile(.5),p95ReadyMs:percentile(.95),maxReadyMs:percentile(1),layoutCountDelta:after.LayoutCount-before.LayoutCount,layoutDurationSeconds:after.LayoutDuration-before.LayoutDuration,scriptDurationSeconds:after.ScriptDuration-before.ScriptDuration,jsHeapUsedBytes:after.JSHeapUsedSize,observedRuleRanges:usage.ruleUsage.length,usedRuleRanges:usage.ruleUsage.filter(r=>r.used).length}
+        writeFileSync(`${artifacts}/theme-matrix.json`,JSON.stringify({cases:themeMatrix,performance:themePerformance},null,2))
+        console.log('Theme matrix performance:',JSON.stringify(themePerformance))
+        await send('CSS.disable')
+        await send('Performance.disable')
       }
-      await click('#spatial-settings-trigger')
-      await clickText('[aria-label="Mode tampilan"] button','Terang')
-      await clickText('.spatialSettingsFooter button','Selesai')
-      await wait("document.documentElement.dataset.mode==='terang'")
-      await viewport(1366)
+      await choose('alkadrie','terang')
       await evaluate("location.hash='#beranda'")
       await wait("document.querySelector('[data-actionable-dashboard]')||(location.hash!=='#beranda'?(location.hash='#beranda'):dispatchEvent(new HashChangeEvent('hashchange')),false)",'Dashboard after hash')
     })
@@ -2288,7 +2329,7 @@ try {
   }
   await stopInterception()
   assert.deepEqual(exceptions, [], 'Browser runtime or interception exceptions')
-  const report = { mode: 'isolated Supabase fixtures; no backend acceptance', checks, measurements, requestCount: requests.length, runtimeExceptions: exceptions }
+  const report = { mode: 'isolated Supabase fixtures; no backend acceptance', checks, measurements, themeMatrix, themePerformance, requestCount: requests.length, runtimeExceptions: exceptions }
   writeFileSync(`${artifacts}/report.json`, JSON.stringify(report, null, 2))
   console.log(`Passed ${checks.length} browser checks; ${requests.length} mocked requests; no runtime exceptions.`)
   console.log('Artifacts: ' + artifacts)

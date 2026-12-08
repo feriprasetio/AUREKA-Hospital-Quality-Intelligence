@@ -8,9 +8,7 @@ html body:not(#_) :is(.workspaceRoot, .akModalRoot, .authPage, .a2-landing, .tan
   font-family: var(--font-aureka), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif !important;
 }
 /* Judul besar di beranda publik tetap memakai huruf serif sebagai ciri desain */
-html body:not(#_) .a2-landing :is(.a2-hero h1, .a2-hero h1 *, .a2-section-heading h2, .a2-capa-copy h2) {
-  font-family: Georgia, "Times New Roman", serif !important;
-}
+
 html body:not(#_) .workspaceRoot { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 /* Jarak huruf normal: judul lama terlalu rapat sehingga terlihat "padat" */
 html body:not(#_) .workspaceRoot .workspaceContent :is(h1, h2, h3, h4, h5, strong, b, th) { letter-spacing: -0.005em !important; }
@@ -161,8 +159,8 @@ html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlGreeting { color
 html body:not(#_) .workspaceRoot .homeLanding .hlHeroMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html body:not(#_) .workspaceRoot .homeLanding .hlHeroChip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); font-size: 13px; font-weight: 600; }
 html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlUnitHint { color: rgba(255, 255, 255, .7) !important; font-size: 12px; }
-html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn { background: rgba(255, 255, 255, .14) !important; color: #fff !important; border-color: rgba(255, 255, 255, .3) !important; }
-html body:not(#_) .workspaceRoot .homeLanding .hlWelcomeCard .hlPwBtn:hover { background: rgba(255, 255, 255, .24) !important; }
+
+
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 16px 0; }
 html body:not(#_) .workspaceRoot .homeLanding .hlShortcut {
   display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; cursor: pointer; color: inherit; font: inherit;
@@ -791,7 +789,7 @@ html[data-mode="gelap"] body:not(#_) .workspaceRoot table thead th { color: #c4d
 @media (max-width: 720px), (pointer: coarse) {
   html body:not(#_) :is(.workspaceRoot, .authPage, .a2-landing, [aria-modal="true"]) :is(button, select, [role="tab"], [role="button"], input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) { min-height: 44px !important; }
   html body:not(#_) :is(.workspaceRoot, .authPage, .a2-landing, [aria-modal="true"]) :is(button, [role="tab"], [role="button"]) { min-width: 44px !important; }
-  html body:not(#_) .authPage :is(.authForgot, a, button.authLink), html body:not(#_) .a2-landing :is(.a2-hero-links a, .a2-mobile-nav a, .a2-header a, .a2-footer a) { display: inline-flex !important; align-items: center !important; min-height: 44px !important; }
+  
 }
 @media (max-width: 900px) {
   html body:not(#_) .workspaceRoot .workspaceContent { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
