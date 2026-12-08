@@ -19,8 +19,20 @@ test('lightweight inert ornament and queue segments do not change data semantics
  assert.match(css,/\.adActionFilters\{display:inline-flex;flex-wrap:nowrap/)
  assert.match(css,/white-space:nowrap/)
  assert.match(css,/\.adActionFilterScroll\{[^}]*overflow-x:auto/)
- assert.match(css,/\.corakInsangKpi\{display:block;[^}]*opacity:0\.04;pointer-events:none/)
- assert.match(canvas,/\.corakInsangTopbar\{[^}]*opacity:0\.04;pointer-events:none/)
+ assert.doesNotMatch(css,/corakInsangKpi/)
+ assert.match(canvas,/\.workspaceHeaderProfile > \.corakInsangProfile\{[^}]*position:absolute;[^}]*opacity:var\(--insang-opacity\);pointer-events:none/)
+ const home=read('components/HomeClient.tsx')
+ assert.match(home,/className="workspaceHeaderProfile"[^>]*>\s*<CorakInsang className="corakInsangProfile"\/>/)
+ assert.doesNotMatch(home,/corakInsangTopbar/)
+ assert.doesNotMatch(read('components/workspace/ActionableDashboard.tsx'),/CorakInsang/)
+ const tokens=read('app/design-tokens.css')
+ for(const theme of ['alkadrie','minimalis','modern'])for(const mode of ['terang','gelap']){
+  const block=tokens.split(':root[data-theme="'+theme+'"][data-mode="'+mode+'"] {')[1].split('}')[0]
+  assert.match(block,/--insang-ink: #[0-9a-f]{6}/)
+  assert.match(block,/--insang-detail: #[0-9a-f]{6}/)
+  const opacity=Number(block.match(/--insang-opacity: ([.\d]+)/)[1])
+  assert.ok(opacity>=.1&&opacity<=.2)
+ }
  assert.match(read('app/aureka-global.css'),/background:var\(--theme-brass\);transform:rotate\(45deg\)/)
 })
 

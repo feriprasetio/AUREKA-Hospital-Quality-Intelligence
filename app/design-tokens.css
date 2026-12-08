@@ -294,6 +294,9 @@
 
 /* Structured Shell, Cardless Content — separate scoped workspace tokens; NARA and original family tokens remain unchanged. */
 :root[data-theme="alkadrie"][data-mode="terang"] {
+  --insang-ink: #087a3c;
+  --insang-detail: #b58a16;
+  --insang-opacity: .14;
   --clinical-rail: #f0f5f2;
   --clinical-canvas: #f6f8f7;
   --clinical-surface: #ffffff;
@@ -311,6 +314,9 @@
   --clinical-badge-bg: #e8f4ee;
 }
 :root[data-theme="alkadrie"][data-mode="gelap"] {
+  --insang-ink: #4ade80;
+  --insang-detail: #ffc810;
+  --insang-opacity: .17;
   --clinical-rail: #101b15;
   --clinical-canvas: #0b1410;
   --clinical-surface: #14201a;
@@ -328,6 +334,9 @@
   --clinical-badge-bg: #203b30;
 }
 :root[data-theme="minimalis"][data-mode="terang"] {
+  --insang-ink: #71717a;
+  --insang-detail: #a1a1aa;
+  --insang-opacity: .15;
   --clinical-rail: #f1f3f5;
   --clinical-canvas: #f8fafc;
   --clinical-surface: #ffffff;
@@ -345,6 +354,9 @@
   --clinical-badge-bg: #e8f4ee;
 }
 :root[data-theme="minimalis"][data-mode="gelap"] {
+  --insang-ink: #a1a1aa;
+  --insang-detail: #d4d4d8;
+  --insang-opacity: .16;
   --clinical-rail: #101013;
   --clinical-canvas: #09090b;
   --clinical-surface: #18181b;
@@ -362,6 +374,9 @@
   --clinical-badge-bg: #203b30;
 }
 :root[data-theme="modern"][data-mode="terang"] {
+  --insang-ink: #93bbff;
+  --insang-detail: #60a5fa;
+  --insang-opacity: .17;
   --clinical-rail: #e9eff7;
   --clinical-canvas: #f3f6fb;
   --clinical-surface: #ffffff;
@@ -379,6 +394,9 @@
   --clinical-badge-bg: #e8f4ee;
 }
 :root[data-theme="modern"][data-mode="gelap"] {
+  --insang-ink: #93bbff;
+  --insang-detail: #60a5fa;
+  --insang-opacity: .14;
   --clinical-rail: #101b2d;
   --clinical-canvas: #0a1120;
   --clinical-surface: #162338;

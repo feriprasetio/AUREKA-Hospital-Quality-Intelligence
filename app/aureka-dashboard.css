@@ -326,11 +326,9 @@ html[data-mode="gelap"] .adPicMonitor {
 .adActionFilters button[aria-pressed="true"]{background:var(--theme-accent);color:var(--theme-accent-contrast)}
 .adActionFilters button:focus-visible{outline:2px solid var(--theme-accent);outline-offset:2px}
 .adKpis>.adCard{position:relative}
-.adKpis>.adCard .corakInsangKpi{display:none}
-.adKpis>.adCard:first-child .corakInsangKpi{display:block;position:absolute;top:0;right:0;width:112px;height:64px;color:var(--theme-brass);opacity:0.04;pointer-events:none}
 .adHead .adNaraAction{border-color:var(--theme-brass);color:var(--theme-accent)}
 .adHeadline::before,.adHeadline::after{content:none}
-@media(forced-colors:active){.adActionFilters button[aria-pressed="true"]{background:Highlight;color:HighlightText}.corakInsangKpi{display:none!important}}
+@media(forced-colors:active){.adActionFilters button[aria-pressed="true"]{background:Highlight;color:HighlightText}}
 
 /* ===== 8. Daftar baris: klaster kanan rapi dan tidak menempel tepi ===== */
 .adList { display: grid; min-width: 0; }
