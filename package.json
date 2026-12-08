@@ -15,7 +15,8 @@
     "test:unit": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:data": "node scripts/validate-aureka-data.mjs",
     "test": "npm run test:unit && npm run test:data && npm run typecheck",
-    "ci": "npm test && npm run build"
+    "ci": "npm test && npm run build",
+    "build:3d": "node scripts/build-nara-3d.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
