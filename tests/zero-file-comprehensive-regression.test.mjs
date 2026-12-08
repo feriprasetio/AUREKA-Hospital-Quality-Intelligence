@@ -88,10 +88,23 @@ test('storage policy still blocks authenticated client uploads regardless of old
     assert.ok(migration.includes('AS RESTRICTIVE FOR ' + verb + ' TO anon, authenticated'))
   }
   assert.match(migration, /WITH CHECK \(false\)/)
-  const nara = read('supabase/migrations/20261208040112_nara_private_originals.sql')
+  const nara = read('supabase/migrations/20261208044105_nara_private_originals.sql')
   assert.match(nara, /'nara-uploads', 'nara-uploads', false, 5242880/)
   for (const verb of ['insert', 'update']) {
     const policy = nara.split('alter policy aureka_zero_file_' + verb + '_block on storage.objects')[1]?.split(';')[0]
     assert.ok(policy?.includes("with check (bucket_id = 'nara-uploads' and public.nara_can_write_original(name))"))
   }
+})
+
+
+test('NARA private originals preserve restrictive ownership checks for reads and deletions', () => {
+  const nara = read('supabase/migrations/20261208044105_nara_private_originals.sql')
+  for (const verb of ['select', 'delete']) {
+    const policy = nara.split('alter policy aureka_zero_file_' + verb + '_block on storage.objects')[1]?.split(';')[0]
+    assert.ok(policy?.includes("bucket_id = 'nara-uploads' and (storage.foldername(name))[1] = (select auth.uid())::text"))
+  }
+  const reconcile = read('supabase/migrations/20261208044048_nara_session_cache.sql')
+  assert.match(reconcile, /refusing automatic schema replacement/)
+  assert.match(reconcile, /in access exclusive mode/)
+  assert.doesNotMatch(reconcile, /drop table/i)
 })
