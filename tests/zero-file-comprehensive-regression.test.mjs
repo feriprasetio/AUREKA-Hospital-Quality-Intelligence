@@ -28,7 +28,7 @@ test('only the private NARA originals helper can use the Storage SDK', () => {
   for (const path of paths) {
     const contents = read(path)
     const storageCalls = [...contents.matchAll(/\.storage\s*\.\s*from\s*\(([^)]*)\)/g)]
-    if (storageCalls.length && (path !== 'lib/nara-originals.ts'
+    if (storageCalls.length && (path !== 'lib/nara/supabase-store.ts'
       || !contents.includes("const NARA_UPLOADS = 'nara-uploads'")
       || storageCalls.some(call => call[1].trim() !== 'NARA_UPLOADS'))) violations.push(path + ': Storage SDK access')
     if (/storage\/v1\/object(?:\/|$)/.test(contents)) violations.push(path + ': direct Storage API')

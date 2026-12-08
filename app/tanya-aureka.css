@@ -321,3 +321,33 @@ button.naraMascot { cursor: pointer; }
 @media (max-width: 768px) {
   .naraAttachmentControls label, .naraAttachmentControls input::file-selector-button { min-height: 48px; }
 }
+
+.naraCompanionDialog {
+  width: min(680px, calc(100vw - 24px)); max-width: none; max-height: min(82dvh, 760px);
+  margin: max(12px, 10dvh) auto auto; padding: 16px; overflow: auto;
+  color: var(--text-primary); background: var(--nara-elevated);
+  border: 1px solid var(--nara-line); border-radius: 18px;
+  box-shadow: 0 18px 60px #0004;
+}
+.naraCompanionDialog::backdrop { background: #10192388; }
+.naraCompanionHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 12px; }
+.naraCompanionHeader div { display: grid; flex: 1; gap: 3px; min-width: 135px; }
+.naraCompanionHeader small, .naraTokenBadge { color: var(--text-secondary); }
+.naraCompanionHeader button, .naraDropChoices button, .naraArchivedFiles button {
+  border: 1px solid var(--nara-line); border-radius: 10px; padding: 0 12px;
+  color: var(--text-primary); background: var(--nara-elevated); overflow-wrap: anywhere;
+}
+.naraDropChoices { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
+.naraDropChoices strong, .naraArchivedFiles strong { width: 100%; overflow-wrap: anywhere; }
+.naraGlobalDrop { position: fixed; inset: 12px; z-index: 1300; pointer-events: none; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 18px; background: color-mix(in srgb, var(--surface-elevated) 92%, transparent); color: var(--text-primary); text-align: center; }
+.naraComposerBar .naraModuleChip { width: auto; max-width: min(100%, 235px); }
+.naraTokenBadge { display: inline-block; margin-inline-start: 8px; }
+@media (max-width: 768px) {
+  .naraCompanionDialog { margin-top: 12px; max-height: calc(100dvh - 24px); }
+}
+
+.naraLocalSample { width: 100%; min-width: 0; }
+.naraLocalSample summary { cursor: pointer; color: var(--text-primary); }
+.naraLocalSample div { overflow: auto; max-height: 190px; }
+.naraLocalSample table { width: max-content; max-width: none; border-collapse: collapse; font-size: 12px; }
+.naraLocalSample :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--nara-line); text-align: left; }

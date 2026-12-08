@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { distillFileForAgent } from '../lib/nara-attachments.ts'
+import { distillFileForAgent } from '../lib/nara/file-distiller.ts'
 import { readAttachmentSummary } from '../supabase/functions/aureka-tanya/attachment-summary.ts'
 
 test('quoted multiline CSV yields only approved aggregate data for the provider', async () => {
@@ -21,7 +21,7 @@ test('quoted multiline CSV yields only approved aggregate data for the provider'
 test('rejects small, malformed and unsupported uploads', async () => {
   await assert.rejects(distillFileForAgent(new File(['target\n90%'], 'small.csv')), /minimal lima/)
   await assert.rejects(distillFileForAgent(new File(['nama,capaian\nA'], 'bad.csv')), /susunan header/)
-  await assert.rejects(distillFileForAgent(new File(['raw'], 'record.json')), /CSV, TSV, atau TXT/)
+  await assert.rejects(distillFileForAgent(new File(['raw'], 'record.docx')), /CSV, TSV, TXT, JSON, XLSX, atau PDF/)
   await assert.rejects(distillFileForAgent(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.csv')), /5 MiB/)
 })
 

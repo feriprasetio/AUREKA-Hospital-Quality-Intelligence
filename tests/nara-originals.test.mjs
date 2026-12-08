@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { archiveNaraOriginal, deleteNaraSession } from '../lib/nara-originals.ts'
+import { archiveNaraOriginal, deleteNaraSession } from '../lib/nara/supabase-store.ts'
 
 test('original bytes stay out of the metadata RPC and upload only to a reserved path', async () => {
   const calls = []

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { DistilledAttachment } from './nara-attachments'
+import type { DistilledAttachment } from './file-distiller'
 
 const NARA_UPLOADS = 'nara-uploads'
 
@@ -34,4 +34,21 @@ export async function deleteNaraSession(client: SupabaseClient, sessionId: strin
 export async function fetchNaraOriginal(client: SupabaseClient, path: string) {
   const { data, error } = await client.storage.from(NARA_UPLOADS).download(path)
   return error ? null : data
+}
+
+export async function listNaraSessions(client: SupabaseClient, userId: string) {
+  const { data } = await client.from('nara_sessions').select('id,title,updated_at')
+    .eq('user_id', userId).order('updated_at', { ascending: false }).limit(50)
+  return data ?? []
+}
+
+export async function loadNaraMessages(client: SupabaseClient, userId: string, sessionId: string) {
+  const { data } = await client.from('nara_messages').select('role,content,artifact_json')
+    .eq('user_id', userId).eq('session_id', sessionId).order('id', { ascending: false }).limit(60)
+  return (data ?? []).reverse()
+}
+
+export async function listNaraOriginals(client: SupabaseClient, sessionId: string): Promise<{ file_name: string; storage_path: string }[]> {
+  const { data } = await client.rpc('nara_list_originals', { p_session_id: sessionId })
+  return Array.isArray(data) ? data : []
 }

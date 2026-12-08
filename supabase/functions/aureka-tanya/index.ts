@@ -820,7 +820,7 @@ async function handle(req: Request): Promise<Response> {
   if (contentLength > 32768) return reply(413, { error: "Permintaan terlalu besar." });
   const parsed = await readBoundedJsonObject(req, 32768);
   if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." });
-  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; attachment_summary?: unknown; attachment_file_hash?: unknown; session_id?: unknown; turn_id?: unknown; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
+  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; attachment_summary?: unknown; attachment_file_hash?: unknown; session_id?: unknown; turn_id?: unknown; task?: string; room_id?: number; period_scope?: unknown; profile_year?: number; importer_key?: string; headers?: string[] };
   // Atomic per-user quota is shared by every Edge Function instance; fail closed if unavailable.
   const { data: overLimit, error: limitError } = await db.rpc("aureka_consume_user_rate_limit", { p_bucket: "tanya" });
   if (limitError || typeof overLimit !== "boolean") {
@@ -1024,7 +1024,10 @@ async function handle(req: Request): Promise<Response> {
     && /^[a-z0-9]{8,40}$/.test(body.session_id) ? body.session_id : null;
   const turnId = typeof body.turn_id === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(body.turn_id) ? body.turn_id : null;
   const unitScope = roomId == null ? "account" : String(roomId);
-  const periodScope = String(requestedYear(question, new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear()));
+  const fallbackYear = new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear();
+  const requestedPeriod = typeof body.period_scope === "number" && Number.isInteger(body.period_scope)
+    && body.period_scope >= 2000 && body.period_scope <= 2099 ? body.period_scope : fallbackYear;
+  const periodScope = String(requestedYear(question, requestedPeriod));
   const noUsage: NaraUsage = { promptTokens: 0, completionTokens: 0 };
   const deliver = async <T extends { answer: string; model?: string; intelligence?: unknown }>(payload: T, usage = noUsage, savedTokens = 0) => {
     const safe = !sensitivePatterns.some(pattern => pattern.test(payload.answer));
@@ -1248,10 +1251,11 @@ async function handle(req: Request): Promise<Response> {
     "9. Analisis data dilakukan backend melalui fungsi database yang menguji autentikasi dan hak akses unit. Model hanya menerima konteks agregat yang telah diminimalkan; jangan meminta data mentah atau mengklaim telah mengubah data.",
     "10. Kamu tidak bisa mengubah data. Tapi kamu BISA menyiapkan draf pengingat/pesan ke PIC unit; pengguna yang memeriksa lalu menekan tombol Kirim (pesan masuk ke Chat unit di Pusat Komunikasi). Jika pengguna meminta mengirim pesan/pengingat ke unit tertentu (atau 'unit tersebut' dari percakapan sebelumnya), jawab singkat (1–2 kalimat, sebut bahwa dia tinggal cek lalu tekan Kirim), lalu tambahkan di AKHIR jawaban satu blok persis seperti ini tanpa code block: [[KIRIM_PENGINGAT]]{\"unit\":[\"Nama Unit 1\",\"Nama Unit 2\"],\"pesan\":\"isi pesan\"}[[/KIRIM_PENGINGAT]]. Nama unit harus persis dari daftar_unit_aktif. Pesan sopan, ringkas (maks 5 kalimat), sebut hal yang perlu dilengkapi dan periodenya, ditutup salam dari Komite PMKP. Jangan menyatakan pesan sudah terkirim.",
     "Pengguna adalah akun AUREKA yang telah terautentikasi; identitas akun tidak dikirim ke model." + (page ? " Sedang membuka halaman: " + page : "") + ".",
-    "DAFTAR MENU AUREKA:",
-    ...MENU_AUREKA.map((m) => "- " + m),
+    ...(!module || /\b(menu|navigasi|halaman|di mana|cara buka)\b/i.test(question)
+      ? ["DAFTAR MENU AUREKA:", ...MENU_AUREKA.map((m) => "- " + m)] : []),
     data ? "DATA AUREKA (sesuai JWT/RLS dan domain skill terpilih, JSON):" : skillPlan && !skillPlan.requiresAggregateData ? "DATA AUREKA: snapshot agregat tidak dimuat karena skill aktif (misalnya Engineering, Knowledge, Statistical, Research, Audit, atau Visual) tidak memerlukan data rumah sakit. Jangan menyimpulkan angka operasional." : "DATA AUREKA: tidak dimuat karena ini obrolan ringan. Kalau pengguna ternyata menanyakan angka, minta dia mengulang pertanyaannya dengan menyebut data yang dimaksud.",
     data ? JSON.stringify(data) : "",
+    body.period_scope === requestedPeriod ? "Periode yang diminta: " + periodScope + ". Nyatakan apabila periode snapshot berbeda." : "",
     attachment ? "Ringkasan lampiran berasal dari tabel pengguna, terpisah dari data operasional AUREKA. Gunakan hanya statistik yang tercantum, jelaskan keterbatasannya, dan jangan menyimpulkan nilai per baris, diagnosis, identitas, atau hasil uji yang tidak tersedia." : "",
   ].join("\n");
 

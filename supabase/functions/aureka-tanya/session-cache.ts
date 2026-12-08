@@ -6,16 +6,7 @@ export type NaraUsage = { promptTokens: number; completionTokens: number };
 export const tokenCount = (value: unknown) =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 1_000_000 ? value : 0;
 
-export async function buildCacheKey(params: {
-  moduleSlug?: string; unitScope: string; periodScope: string; fileHashes: string[]; prompt: string; context: string;
-}): Promise<string> {
-  const keyParts = [
-    params.moduleSlug ?? null, params.unitScope.trim().toLowerCase(), params.periodScope.trim(),
-    [...params.fileHashes].sort(), params.prompt.trim(), params.context,
-  ];
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(keyParts)));
-  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
-}
+export { buildCacheKey } from "./cache-key.ts";
 
 export async function lookupNaraCache(db: SupabaseClient, cacheKey: string) {
   const { data } = await db.rpc("nara_lookup_response", { p_cache_key: cacheKey }).maybeSingle();
