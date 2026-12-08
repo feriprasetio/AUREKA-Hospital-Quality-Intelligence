@@ -31,3 +31,9 @@ export function publicInm(results:IndicatorResult[],year:number,month:number){
  }))
  return {period,payload:{indicators}}
 }
+
+export function closedCandidatePeriods(value:unknown,now:Date):string[]{
+ if(!Array.isArray(value)||value.length>3||!value.every(p=>typeof p==='string'&&/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(p)))throw Error('Invalid source periods')
+ const current=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Pontianak',year:'numeric',month:'2-digit'}).format(now)
+ return [...new Set<string>(value)].filter(p=>p<current).sort().reverse()
+}

@@ -1,15 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,existsSync} from 'node:fs'
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
 const desk=read('components/governance/PublicPublicationDesk.tsx')
-const client=read('lib/aureka/public-sync-client.ts')
 const sql=read('supabase/migrations/20261208090000_public_data_automatic_sync.sql')
 test('legacy snapshot path is no longer required by the public desk',()=>{
  assert.match(desk,/publicFeedRequest\.load/)
  assert.doesNotMatch(desk,/aureka_auto_sync_public_snapshot|aureka_stage_public_portal_snapshot|setInterval\(/)
- assert.match(client,/aureka_public_sync_periods/)
- assert.match(client,/aureka_auto_sync_public_snapshot/)
+ assert.equal(existsSync(new URL('../.github/workflows/public-data-sync.yml',import.meta.url)),false)
+ assert.equal(existsSync(new URL('../scripts/sync-public-data.mjs',import.meta.url)),false)
 })
 test('database contract keeps routine policy separate from sensitive and withdrawn publication',()=>{
  assert.match(sql,/v_actor<>v_policy.approved_by/)

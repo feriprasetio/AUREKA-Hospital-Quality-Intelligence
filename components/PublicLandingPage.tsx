@@ -5,6 +5,7 @@ import { aurekaSupabase } from '@/lib/aureka/supabase'
 import {readWithDeadline} from '@/lib/ui/read-deadline'
 import { publicFeedRequest, type LivePublicFeed as PortalFeed, type PublicIndicator as Indicator, type PublicAggregate as Aggregate } from '@/lib/aureka/public-live-feed'
 import { setAurekaMode, useAurekaMode } from '@/lib/ui/aureka-mode'
+import { safePublicPartition } from '@/lib/aureka/public-publication-engine'
 import { NATIONAL_INDICATORS } from '@/lib/aureka/national-indicators'
 import { NATIONAL_INDICATOR_CLUSTERS } from '@/lib/aureka/public-indicator-clusters'
 
@@ -27,7 +28,7 @@ const dateText = (value?: string) => {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Pontianak'})
 }
-const safeAggregates = (rows?: Aggregate[]) => Array.isArray(rows) ? rows.filter(row => row && typeof row==='object').slice(0,60) : []
+const safeAggregates = (rows?: Aggregate[]):Aggregate[] => Array.isArray(rows)&&rows.length<=12&&rows.every(row=>row&&typeof row.label==='string'&&typeof row.count==='number') ? safePublicPartition(rows.map(row=>({label:row.label!,count:row.count!}))) : []
 const publishedItems = (feed:PortalFeed|null) => Array.isArray(feed?.inm?.payload?.indicators) ? feed.inm.payload.indicators : []
 
 function EmptyData() {

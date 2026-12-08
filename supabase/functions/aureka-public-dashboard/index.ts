@@ -1,7 +1,7 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0'
 import {readIndicatorResultDataset} from '../aureka-inm-calculate/quality-result-dataset.ts'
 import {calculateIndicatorResultsForProfiles} from '../aureka-inm-calculate/quality-results-engine.ts'
-import {publicAggregate,publicInm} from './public-feed.ts'
+import {publicAggregate,publicInm,closedCandidatePeriods} from './public-feed.ts'
 
 const headers={'Access-Control-Allow-Origin':'https://feriprasetio.github.io','Access-Control-Allow-Headers':'apikey,authorization,x-client-info,content-type','Access-Control-Allow-Methods':'GET, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
 const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers})
@@ -27,10 +27,10 @@ async function readFeed():Promise<Feed>{
  const inm=async()=>{
   try{
    const {data:periods,error}=await service.rpc('aureka_live_dashboard_periods').abortSignal(signal)
-   if(error||!Array.isArray(periods)||periods.length>3||!periods.every(p=>typeof p==='string'&&/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(p)))throw Error('periods')
-   const current=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Pontianak',year:'numeric',month:'2-digit'}).format(new Date())
+   if(error)throw Error('periods')
+   const candidates=closedCandidatePeriods(periods,new Date())
    const resultsByYear=new Map<number,ReturnType<typeof calculateIndicatorResultsForProfiles>>()
-   for(const period of [...new Set<string>(periods)].filter(p=>p<current).sort().reverse()){
+   for(const period of candidates){
     if(signal.aborted)throw Error('deadline')
     const year=Number(period.slice(0,4)),month=Number(period.slice(5))
     if(!resultsByYear.has(year)){

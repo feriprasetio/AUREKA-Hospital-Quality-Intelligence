@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {publicAggregate,publicInm,liveDomains} from '../supabase/functions/aureka-public-dashboard/public-feed.ts'
+import {publicAggregate,publicInm,liveDomains,closedCandidatePeriods} from '../supabase/functions/aureka-public-dashboard/public-feed.ts'
 import {NATIONAL_INDICATORS} from '../lib/aureka/national-indicators.ts'
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
 test('public projection only accepts the current three metric domains and canonical labels',()=>{
@@ -27,4 +27,12 @@ test('fixed read-only API excludes visitor filters and source RPCs are service-o
  assert.match(sql,/i.status in \('submitted','under_review','investigation','closed'\)/)
  assert.match(sql,/publication_safe_partition/)
  for(const name of ['aureka_live_dashboard_periods\\(\\)','aureka_live_dashboard_inm_scope\\(integer\\)','aureka_live_dashboard_aggregates\\(\\)'])assert.match(sql,new RegExp('revoke all on function public\\.'+name+' from public,anon,authenticated'))
+})
+
+test('latest closed periods only, deduplicated and ordered by local reporting timezone',()=>{
+ const now=new Date('2026-11-30T17:00:00Z')
+ assert.deepEqual(closedCandidatePeriods(['2026-10','2026-12','2026-11'],now),['2026-11','2026-10'])
+ assert.deepEqual(closedCandidatePeriods(['2026-11','2026-11'],now),['2026-11'])
+ assert.throws(()=>closedCandidatePeriods(['2026-13'],now),/Invalid/)
+ assert.throws(()=>closedCandidatePeriods(['2026-01','2026-02','2026-03','2026-04'],now),/Invalid/)
 })
