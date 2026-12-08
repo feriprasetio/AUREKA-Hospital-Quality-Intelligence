@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NARA_MODULES, type NaraModuleSlug } from '@/supabase/functions/aureka-tanya/modules'
+import { NARA_MODULES, type NaraModuleSlug } from '@/lib/nara/modules'
 
 const glyphs = [
   <path key="audit" d="M5 19v-7m5 7V7m5 12v-9m5 9V5"/>,

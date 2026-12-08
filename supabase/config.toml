@@ -25,6 +25,9 @@ site_url = "http://localhost:3000"
 [realtime]
 enabled = true
 
+[functions.nara-ai]
+verify_jwt = true
+
 [functions.aureka-tanya]
 verify_jwt = true
 

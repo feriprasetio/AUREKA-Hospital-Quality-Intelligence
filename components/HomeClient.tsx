@@ -41,6 +41,7 @@ const ActionableDashboard=dynamic(()=>import('@/components/workspace/ActionableD
 const PicPerformanceWorkspace=dynamic(()=>import('@/components/PicPerformanceWorkspace'),{ssr:false,loading:()=>workspaceChunkLoading('Monitoring Kinerja PIC')})
 const StudentOrientationWorkspace=dynamic(()=>import('@/components/StudentOrientationWorkspace'),{ssr:false,loading:()=>workspaceChunkLoading('Orientasi Mahasiswa')})
 const InHouseTrainingWorkspace=dynamic(()=>import('@/components/InHouseTrainingWorkspace'),{ssr:false,loading:()=>workspaceChunkLoading('In House Training')})
+const NaraCompanion=dynamic(()=>import('@/components/NaraCompanion'),{ssr:false})
 const NaraAIWorkspace=dynamic(()=>import('@/components/NaraAIWorkspace'),{ssr:false,loading:()=>workspaceChunkLoading('NARA AI')})
 const InfographicsDashboard=dynamic(()=>import('@/components/governance/InfographicsDashboard'),{ssr:false,loading:()=>workspaceChunkLoading('Infografis')})
 const PublicPublicationDesk=dynamic(()=>import('@/components/governance/PublicPublicationDesk'),{ssr:false,loading:()=>workspaceChunkLoading('Konsol Publikasi Publik')})
@@ -689,6 +690,21 @@ export default function HomeClient(){
   return true
  }
  const openMainModule=(id:string)=>navigateWorkspace(id,id==='analytics'&&!canAccessAdministration?'recommendations':'')
+ const [naraCompanionOpen,setNaraCompanionOpen]=useState(false)
+ const openNaraCompanion=useCallback(()=>setNaraCompanionOpen(true),[])
+ const closeNaraCompanion=useCallback(()=>setNaraCompanionOpen(false),[])
+ useEffect(()=>{
+  if(view!=='workspace'||!permissionsReady)return
+  const handle=(event:KeyboardEvent)=>{
+   if(event.altKey&&event.code==='Space'&&!event.repeat&&!event.defaultPrevented&&!document.querySelector('dialog[open], [role=dialog][aria-modal=true]')){
+    event.preventDefault()
+    openNaraCompanion()
+   }
+  }
+  window.addEventListener('keydown',handle)
+  return()=>window.removeEventListener('keydown',handle)
+ },[view,permissionsReady,openNaraCompanion])
+ const naraRoomId=role==='DEWAN_PENGAWAS'||(admin&&allRoomsScope)?null:activeWorkspaceRoomId??(manager?roomsList[0]?.id??null:null)
  const openNaraWithContext=(prompt:string,pageContext:string)=>{
    setNaraPendingPrompt(prompt)
    setNaraContextPage(pageContext.slice(0,120))
@@ -1173,6 +1189,9 @@ export default function HomeClient(){
      <span>{currentContainer}</span>
     </div>
  if(view==='workspace')return <main data-aureka-theme="arktik" data-arctic-shell="continuum" data-arctic-preview={arcticPreview?'true':undefined} data-mobile-material={spatialPhone?'true':undefined} data-spatial-position={spatial.position} data-spatial-mode={spatialMode} data-spatial-dock={spatial.mode==='hidden'&&spatial.dock?'true':undefined} className="workspaceRoot workspaceDesk">
+ {permissionsReady&&<NaraCompanion key={user?.id} sb={sb} open={naraCompanionOpen} onOpen={openNaraCompanion} onClose={closeNaraCompanion}
+  page={currentContainer} roomId={naraRoomId} roomLabel={roomsList.find(item=>item.id===naraRoomId)?.name||'Cakupan akses akun'}
+  onStudio={()=>{closeNaraCompanion();openMainModule('nara')}}/>}
  <button type="button" className="workspaceSkipLink" onClick={()=>{const content=document.getElementById('workspace-main-content');content?.focus();content?.scrollIntoView({block:'start'})}}>Lewati navigasi ke area kerja</button>
  <section className="workspaceContent">
   <header className="workspaceHeaderBar"><CorakInsang className="corakInsangTopbar"/>
@@ -1204,7 +1223,7 @@ export default function HomeClient(){
     </div>}/>
    </div>
    {permissionsReady&&<UnifiedImportCenter key={String(user?.id)+'|'+role} role={role} rooms={roomsList} roomId={effectiveQualityRoomId} canOpenRealcost={canAccessRealcost} canOpen={canOpenContinuumWorkspace} onOpen={destination=>{navigateWorkspace(destination.module,destination.section)}}/>}
-   <button type="button" className="workspaceHeaderIcon workspaceGlobalServiceButton workspaceNaraButton" title="Buka NARA AI" aria-label="Buka NARA AI" onClick={()=>active==='nara'?openMainModule('nara'):openNaraWithContext('Analisis halaman '+currentContainer+' pada cakupan '+(activeWorkspaceRoom?.name||room?.name||'unit yang diizinkan')+'. Gunakan hanya data AUREKA yang tersedia dan diizinkan oleh role saya. Sajikan ringkasan, tren, anomali, sumber dan periode data, keterbatasan, serta rekomendasi prioritas. Jangan menampilkan identitas pasien, jangan mengubah data, dan tandai bagian yang memerlukan verifikasi manusia.',activeNavModuleLabel+' · '+currentContainer)}>
+   <button type="button" className="workspaceHeaderIcon workspaceGlobalServiceButton workspaceNaraButton" title="Buka NARA Companion (Alt+Space)" aria-label="Buka NARA AI" aria-haspopup="dialog" aria-expanded={naraCompanionOpen} onClick={openNaraCompanion}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span className="workspaceNaraLabel" aria-hidden="true">NARA</span>
    </button>
    <button type="button" className="workspaceHeaderIcon workspaceGlobalServiceButton workspaceInboxButton" data-workspace-popover-trigger="inbox" title="Buka Pusat Komunikasi" aria-label="Buka Pusat Komunikasi" aria-expanded={supportOpen} aria-controls={supportOpen?'workspace-popover-inbox':undefined} onClick={()=>{openSupportChat('admin');setNotificationHistoryOpen(false)}}>
@@ -1294,7 +1313,7 @@ export default function HomeClient(){
     <ActionableDashboard key={continuumScopeKey} client={sb} ready={permissionsReady} userId={user?.id||''} roomId={dashboardRoomId} roomName={dashboardRoomName} canOpen={canOpenContinuumWorkspace} onOpen={target=>{if(canOpenContinuumWorkspace(target)&&navigateWorkspace(target.module,target.section,target.incidentId||target.incidentFilter?{nonce:Date.now(),incidentId:target.incidentId,incidentFilter:target.incidentFilter,tab:'incidents'}:null)){if(role==='PMKP'&&target.qualityFocus)updateSelectedQualityRoom(dashboardRoomId);setDashboardTarget(target)}}} onAskNara={()=>openNaraWithContext('Tinjau prioritas operasional mutu dan keselamatan pasien sesuai data berizin. Gunakan capaian internal dari data tercatat; bedakan dari pengesahan formal.','Dashboard mutu dan keselamatan pasien')}/>
    </>
    :active==='insights'?<><InfographicsDashboard mode="full" role={role} rooms={roomsList} initialRoomId={admin?(allRoomsScope?null:activeWorkspaceRoomId):(manager||role==='DEWAN_PENGAWAS'?null:activeWorkspaceRoomId)} unitLocked={!['ADMIN','PMKP','MANAGEMENT','DIREKTUR','DEWAN_PENGAWAS'].includes(role||'')} onNavigate={(id)=>openMainModule(id)} onRoomChange={admin?updateWorkspaceRoom:undefined} onAskNara={({period,scope})=>openNaraWithContext('Analisis data agregat AUREKA untuk periode '+period+' dan cakupan '+scope+'. Jelaskan pola penting, temuan, keterbatasan data, dan prioritas tindak lanjut tanpa mengubah data.','Analitik & Infografis · '+period+' · '+scope)}/>{['ADMIN','PMKP','DIREKTUR','MANAGEMENT'].includes(role||'')&&<DashboardTools title="Kelola publikasi landing page AUREKA"><PublicPublicationDesk key={JSON.stringify([user?.id,role])} dataFirst={arcticPreview} role={role} userId={user?.id||''}/></DashboardTools>}</>
-   :active==='nara'?<NaraAIWorkspace sb={sb} page={naraContextPage||currentContainer} userName={profile?.full_name||user?.email||'Pengguna'} initialPrompt={naraPendingPrompt||undefined} onInitialPromptConsumed={consumeNaraPrompt} rooms={roomsList} showSafety={admin||manager||role==='DEWAN_PENGAWAS'} roomId={role==='DEWAN_PENGAWAS'?null:admin&&allRoomsScope?null:activeWorkspaceRoomId??(manager?roomsList[0]?.id??null:null)}/>
+   :active==='nara'?<NaraAIWorkspace sb={sb} page={naraContextPage||currentContainer} userName={profile?.full_name||user?.email||'Pengguna'} initialPrompt={naraPendingPrompt||undefined} onInitialPromptConsumed={consumeNaraPrompt} rooms={roomsList} showSafety={admin||manager||role==='DEWAN_PENGAWAS'} roomId={naraRoomId}/>
    :active==='patients'?<PatientRegistryWorkspace key={'patient-registry-'+String(activeWorkspaceRoomId??'profile')} registryTab={patientsRegistryTab} onRegistryTabChange={setPatientsRegistryTab} dataFirst={arcticPreview} patternTab={patientPatternTab} rooms={roomsList} initialRoomId={activeWorkspaceRoomId??null} isAdmin={admin} canViewAllRooms={admin||role==='PMKP'} lockRoomScope={admin&&!allRoomsScope} onAskNara={openNaraWithContext}/>
    :active==='clinical'&&realcostAuditOpen?<RealcostAuditWorkspace sb={sb} dataFirst={arcticPreview}/>
    :active==='clinical'&&qualityResultsView?<QualityResultsWorkspace key={'clinical-results-'+qualityResultsView+'-'+String(activeWorkspaceRoomId??'profile')} mode={qualityResultsView} initialRoomId={qualityResultsRoomId} rooms={roomsList} canViewAllRooms={admin||role==='PMKP'} lockRoomScope={admin&&!allRoomsScope} onRoomChange={updateSelectedQualityRoom}/>

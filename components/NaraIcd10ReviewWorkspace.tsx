@@ -71,7 +71,7 @@ export default function NaraIcd10ReviewWorkspace({ sb, onBack }: { sb: SupabaseC
     setError('')
     setNotice('')
     try {
-      const { data, error: invokeError } = await sb.functions.invoke('aureka-tanya', {
+      const { data, error: invokeError } = await sb.functions.invoke('nara-ai', {
         body: {
           task: 'icd10_suggest',
           question: 'Usulkan pemetaan ICD-10 WHO 2019 untuk istilah diagnosis individual agregat yang belum memiliki usulan. Jangan menetapkan kode resmi atau diagnosis utama dari urutan teks.',

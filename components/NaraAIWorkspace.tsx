@@ -1,5 +1,6 @@
 'use client'
 
+import { deleteNaraSession, listNaraSessions } from '@/lib/nara/supabase-store'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -32,7 +33,9 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
   const [collapsed, setCollapsed] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const closeMobileHistory = () => setListOpen(false)
+  const [historyError, setHistoryError] = useState('')
   const [search, setSearch] = useState('')
+  const [attachmentTarget, setAttachmentTarget] = useState<HTMLDivElement | null>(null)
   const [messages, setMessages] = useState<TanyaMessage[]>([])
   const [workspaceView, setWorkspaceView] = useState<'chat' | 'icd10'>('chat')
 
@@ -40,25 +43,35 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
   const listKey = uid ? LIST_KEY + ':' + uid : null
   useEffect(() => {
     let cancelled = false
-    void sb.auth.getSession().then(({ data }) => {
+    void sb.auth.getSession().then(async ({ data }) => {
       if (cancelled) return
       const id = data.session?.user?.id ?? null
       setUid(id)
       try {
         const raw = id ? localStorage.getItem(LIST_KEY + ':' + id) : null
         // Buang percakapan yang isinya sudah tidak ada (mis. terhapus saat logout), supaya tidak ada riwayat kosong yang tak bisa dibuka.
-        const list = (raw ? (JSON.parse(raw) as Convo[]) : []).filter((c) => id && localStorage.getItem('nara-ai-history:' + id + ':nara:' + c.id))
+        const local = (raw ? (JSON.parse(raw) as Convo[]) : []).filter((c) => id && localStorage.getItem('nara-ai-history:' + id + ':nara:' + c.id))
+        const remote = id ? await listNaraSessions(sb, id).catch(() => []) : []
+        if (cancelled) return
+        const merged = new Map(local.map(item => [item.id, item]))
+        for (const row of remote ?? []) {
+          const updatedAt = Date.parse(row.updated_at)
+          if (!merged.has(row.id) || updatedAt > merged.get(row.id)!.updatedAt) {
+            merged.set(row.id, { id: row.id, title: row.title, updatedAt })
+          }
+        }
+        const list = [...merged.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 50)
         setConvos(list)
         if (id) localStorage.setItem(LIST_KEY + ':' + id, JSON.stringify(list))
         if (list[0] && Date.now() - list[0].updatedAt < 6 * 3_600_000) setActiveId(list[0].id) // lanjutkan percakapan terakhir (<6 jam)
-      } catch { /* penyimpanan tidak tersedia */ } finally { setSessionsReady(true) }
+      } catch { /* penyimpanan tidak tersedia */ } finally { if (!cancelled) setSessionsReady(true) }
     })
     return () => { cancelled = true }
   }, [sb])
   useEffect(() => {
     if (!uid) return
     let current = true
-    void sb.functions.invoke('aureka-tanya', { body: { warmup: true, routing_status: true } }).then(({ data }) => {
+    void sb.functions.invoke('nara-ai', { body: { warmup: true, routing_status: true } }).then(({ data }) => {
       if (current && Array.isArray(data?.providers)) setEngines(data.providers)
     }).catch(() => undefined)
     return () => { current = false }
@@ -92,7 +105,9 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
       closeMobileHistory()
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     }
-    if (!(await aurekaConfirm('Percakapan "' + c.title + '" akan dihapus dari perangkat ini.', { title: 'Hapus percakapan?', confirmLabel: 'Hapus', danger: true }))) return
+    if (!(await aurekaConfirm('Percakapan "' + c.title + '" akan dihapus dari akun dan perangkat ini.', { title: 'Hapus percakapan?', confirmLabel: 'Hapus', danger: true }))) return
+    if (!(await deleteNaraSession(sb, c.id))) { setHistoryError('Sesi belum dapat dihapus dari akun.'); return }
+    setHistoryError('')
     try { if (uid) localStorage.removeItem('nara-ai-history:' + uid + ':nara:' + c.id) } catch { /* abaikan */ }
     persist(convos.filter((x) => x.id !== c.id))
     if (c.id === activeId) { setActiveId(newId()); setMessages([]) }
@@ -126,6 +141,7 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
     starters: specialists,
     engines,
     onBusyChange: setBusy,
+    attachmentTarget,
     roomLabel,
     roomId,
     openIcdReview: () => { setWorkspaceView('icd10'); closeMobileHistory() },
@@ -143,14 +159,15 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
 
   const sidebar = <NaraSessionSidebar groups={groups} activeId={activeId} total={convos.length}
     query={search} onSearch={setSearch} onNew={startNew} onOpen={openConvo} onRemove={removeConvo}
-    roomLabel={roomLabel} counts={counts} busy={busy} />
+    roomLabel={roomLabel} counts={counts} busy={busy} attachmentRef={setAttachmentTarget} />
 
-  return <div className="naraWorkspace" aria-label="NARA Agentic Clinical Workspace">
+  return <div className="naraWorkspace" aria-label="NARA Clinical Studio">
     <header className="naraWorkspaceHeader">
       <button type="button" className="naraDesktopHistory" onClick={() => setCollapsed(value => !value)} aria-expanded={!collapsed} aria-controls="nara-session-sidebar">{collapsed ? 'Tampilkan sesi' : 'Ciutkan sesi'}</button>
       <button type="button" className="naraMobileHistory" onClick={() => setListOpen(true)} aria-expanded={listOpen}>Riwayat sesi</button>
-      <strong>NARA Agentic Clinical Workspace</strong>
+      <strong>NARA Clinical Studio</strong>
     </header>
+    {historyError && <p role="alert">{historyError}</p>}
     <div className={'naraZones' + (collapsed ? ' naraHistoryCollapsed' : '')}>
       <div id="nara-session-sidebar" className="naraDesktopSidebar" hidden={collapsed}>{!listOpen && sidebar}</div>
       {listOpen && <NaraMobileHistory onClose={closeMobileHistory}>{sidebar}</NaraMobileHistory>}
@@ -178,10 +195,10 @@ function NaraMobileHistory({ children, onClose }: { children: ReactNode; onClose
   </dialog>
 }
 
-function NaraSessionSidebar({ groups, activeId, total, query, onSearch, onNew, onOpen, onRemove, roomLabel, counts, busy }: {
+function NaraSessionSidebar({ groups, activeId, total, query, onSearch, onNew, onOpen, onRemove, roomLabel, counts, busy, attachmentRef }: {
   groups: [string, Convo[]][]; activeId: string; total: number; query: string; onSearch: (query: string) => void
   onNew: () => void; onOpen: (id: string) => void; onRemove: (item: Convo) => Promise<void>; roomLabel: string
-  counts: { indicators: number | null; logbook: number | null } | null; busy: boolean
+  counts: { indicators: number | null; logbook: number | null } | null; busy: boolean; attachmentRef: (element: HTMLDivElement | null) => void
 }) {
   return <aside className="naraHistory" aria-label="Sesi NARA">
     <button type="button" className="naraNew" disabled={busy} onClick={onNew}>+ Sesi Agent Baru</button>
@@ -194,6 +211,7 @@ function NaraSessionSidebar({ groups, activeId, total, query, onSearch, onNew, o
         <div><dt>Entri logbook</dt><dd>{counts?.logbook?.toLocaleString('id-ID') ?? '-'}</dd></div>
       </dl>
     </section>
+    <div ref={attachmentRef}/>
     <div className="naraHistoryList">
       <h3>Riwayat Sesi <span className="naraCount">({total})</span></h3>
       {!groups.length && <p>{query.trim() ? 'Tidak ada sesi yang cocok.' : 'Sesi pertama akan muncul setelah Anda mengirim pertanyaan.'}</p>}
