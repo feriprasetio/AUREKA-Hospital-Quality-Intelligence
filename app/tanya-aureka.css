@@ -166,9 +166,12 @@ html body .tanyaPanel .tanyaMsg.model .tanyaReminder :is(b, label, small) { -web
 .tanyaStaged .naraLiveMascot { justify-content:center; border-bottom:0; }
 .tanyaList { min-height:0; }
 @media (max-width:768px) {
-  .naraLiveMascot { gap:8px; padding:4px 10px; }
-  .naraLiveActions { flex-wrap:nowrap; overflow-x:auto; max-width:100%; }
-  .naraLiveActions button { flex:0 0 auto; min-height:48px; }
+  .naraLiveMascot { gap:6px; padding:4px 10px; flex-direction:column; align-items:stretch; }
+  .naraLiveFace { align-self:center; width:96px; height:96px; }
+  .naraLiveFace .naraAvatar { width:96px!important; height:96px!important; }
+  .naraLiveInfo { width:100%; text-align:center; }
+  .naraLiveActions { justify-content:center; flex-wrap:wrap; max-width:100%; }
+  .naraLiveActions button { flex:0 1 auto; min-height:48px; }
 }
 @media (max-height:560px) {
   .naraLiveFace { width:96px; height:96px; }
