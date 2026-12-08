@@ -76,7 +76,7 @@ test('public INM catalog is data-first and uses explicit accessible expansion', 
 
 
 test('public feed and certificate verification have bounded read-only recovery',()=>{
- assert.match(feed,/readWithDeadline\(signal=>fetch\(/)
+ assert.match(feed,/readJsonWithDeadline<any>\(signal=>fetch\(/)
  assert.match(feed,/undefined,30_000\)/)
  assert.match(feed,/credentials:'omit'/)
  assert.match(landing,/readWithDeadline\(signal=>aurekaSupabase.rpc\('aureka_verify_education_certificate'/)
