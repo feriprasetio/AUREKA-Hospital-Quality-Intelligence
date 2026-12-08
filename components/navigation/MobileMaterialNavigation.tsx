@@ -22,6 +22,7 @@ type Props = {
   onNewIncident: () => void
   onNara: () => void
   onAccount: () => void
+  onImport?: () => void
   onInbox: () => void
   onNotifications: () => void
   notificationCount: number
@@ -39,7 +40,7 @@ function Glyph({ path }: { path: string }) {
 }
 
 /** Alternative presentation of the same authorized destination registry. */
-export default function MobileMaterialNavigation({ groups, active, client, userId, roomId, canOpen, onNavigate, onSelect, onNewIncident, onNara, onAccount, onInbox, onNotifications, notificationCount }: Props) {
+export default function MobileMaterialNavigation({ groups, active, client, userId, roomId, canOpen, onNavigate, onSelect, onNewIncident, onNara, onAccount, onImport, onInbox, onNotifications, notificationCount }: Props) {
   const [more, setMore] = useState(false)
   const [localDraft, setLocalDraft] = useState(false)
   const [remoteDraft, setRemoteDraft] = useState<{ scope: string; present: boolean } | null>(null)
@@ -87,7 +88,7 @@ export default function MobileMaterialNavigation({ groups, active, client, userI
       window.removeEventListener(IKP_REGISTER_EVENT, refresh)
       window.removeEventListener('focus', refresh)
     }
-  }, [client, safetyAllowed, userId, roomId, scope, active])
+  }, [client, safetyAllowed, userId, roomId, scope])
 
   const visibleTabs = tabs.filter(tab => tab.module === 'home' || canOpen(tab))
   const draft = safetyAllowed && (localDraft || (remoteDraft?.scope === scope && remoteDraft.present))
@@ -121,6 +122,7 @@ export default function MobileMaterialNavigation({ groups, active, client, userI
         </section>)}
         {canOpen({ module: 'safety', section: 'fmea-reactive' }) && <section><h3>Analisis insiden</h3><button type="button" onClick={() => select('safety', 'fmea-reactive')}>FMEA Reaktif<span aria-hidden="true">›</span></button></section>}
         <section><h3>Layanan dan akun</h3>
+          {onImport && <button type="button" onClick={() => action(onImport)}>Impor data<span aria-hidden="true">›</span></button>}
           <button type="button" onClick={() => action(onInbox)}>Pusat Komunikasi<span aria-hidden="true">›</span></button>
           <button type="button" onClick={() => action(onNotifications)}>Notifikasi{notificationCount > 0 ? ' (' + notificationCount + ')' : ''}<span aria-hidden="true">›</span></button>
           <button type="button" onClick={() => action(onAccount)}>Akun dan profil<span aria-hidden="true">›</span></button>
