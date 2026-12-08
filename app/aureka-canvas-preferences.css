@@ -1189,7 +1189,7 @@ html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspace
 .materialMobileDock, .materialMobileFabGroup, .materialMobileBack, .materialMobileUnit { display: none; }
 @media (max-width: 768px) {
   html, body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
-  :is(.workspaceRoot, .akModalRoot, .authArctic, .a2-landing) :is(button, [role="button"], summary, select, input, textarea) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  :is(.workspaceRoot, .akModalRoot, .authArctic, .aurekaPublic) :is(button, [role="button"], summary, select, input, textarea) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   :is(.workspaceRoot, .akModalRoot, .authArctic) :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"]), select, textarea) { font-size: 16px !important; min-height: 48px; }
   :is(.workspaceRoot, .akModalRoot, .authArctic) :is(button, [role="button"], summary) { min-height: 48px; min-width: 48px; }
   .workspaceRoot[data-mobile-material="true"] > .workspaceContent { --spatial-nav-height: calc(76px + env(safe-area-inset-bottom)); }

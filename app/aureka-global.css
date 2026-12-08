@@ -430,7 +430,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryBar{display:flex;gap:5px;min-width:0;padding:5px 12px;align-items:center;}
 .workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip{display:flex!important;flex:1 1 auto;overflow-x:auto;gap:3px;padding:0;scrollbar-width:thin;}
 .workspaceRoot[data-spatial-position] .spatialCategoryNode{flex:0 0 auto;min-width:0;}
-.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip .spatialCategoryNode>button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;box-shadow:none!important;white-space:nowrap;}
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip .spatialCategoryNode>button{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;box-shadow:none!important;white-space:nowrap;}
 .workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip button[aria-current="true"]{box-shadow:none!important;background:var(--executive-selected)!important;}
 .workspaceRoot[data-spatial-position] .spatialNavigation .arcticFullLabel{display:none!important;}
 .workspaceRoot[data-spatial-position] .spatialNavigation .arcticShortLabel{display:inline!important;}
@@ -458,7 +458,14 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 .workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticCategoryBar{flex-direction:column;align-items:stretch;max-height:calc(100dvh - var(--aur-header-h,56px));padding:16px 10px;gap:12px;overflow:visible;}
 .workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticCategoryStrip{flex-direction:column;align-items:stretch;overflow-x:hidden;overflow-y:auto;min-height:0;max-height:calc(100dvh - var(--aur-header-h,56px) - 110px);}
 .workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .spatialCategoryNode>button{width:100%;text-align:left;justify-content:flex-start;line-height:1.4;font-size:13px;border-radius:10px;}
-.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="compact"] .spatialCategoryNode>button{justify-content:center;padding:6px;}
+/* Compact rails reserve a full touch target for the glyph, not the current marker.
+   Keep vertical scrolling available without a scrollbar narrowing the 64px rail. */
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="compact"] .arcticCategoryBar{padding-inline:6px;align-items:center;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="compact"] .arcticCategoryStrip{width:100%;align-items:center;scrollbar-width:none;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="compact"] .spatialCategoryNode{width:100%;display:grid;justify-items:center;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="compact"] .spatialCategoryNode>button{box-sizing:border-box;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0;gap:0;justify-content:center;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="compact"] .spatialCategoryNode>button>.spatialGlyph{display:block;width:20px;height:20px;flex:0 0 20px;}
+.workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation[data-mode="compact"] .spatialShortcutTrigger{box-sizing:border-box;width:44px;min-width:44px;height:44px;padding:0;gap:0;}
 .workspaceRoot:is([data-spatial-position="left"],[data-spatial-position="right"]) .spatialNavigation .arcticActionsTrigger{width:100%;}
 .workspaceRoot[data-spatial-position="left"] .spatialNavigation{border-right:1px solid var(--executive-line)!important;}
 .workspaceRoot[data-spatial-position="right"] .spatialNavigation{border-left:1px solid var(--executive-line)!important;}
@@ -822,5 +829,8 @@ html[data-mode=gelap] .aicStatus[data-status=committed]{background:#193c2d;color
 .commandDataPanel .workspaceSearchClear{position:static!important;inset:auto!important;width:auto!important;height:auto!important;justify-self:start}
 .commandApplyFilter{background:var(--theme-accent);color:var(--theme-accent-contrast)}
 .commandScope button:focus-visible,.commandDataPanel :is(button,input):focus-visible{outline:2px solid var(--theme-accent);outline-offset:2px}
-.workspaceRoot[data-spatial-position] .spatialNavigation :is(.arcticCategoryStrip,.spatialChildren,.spatialQuickDock,.arcticExecutiveDestinations) button:is([aria-current="true"],[aria-current="page"])::after{content:"";display:block;flex:none;width:6px;height:6px;align-self:center;background:var(--theme-brass);transform:rotate(45deg);margin-inline-start:5px}
+/* Brass is a decorative corner marker, never a flex/grid item.
+   Subpages and quick dock retain their own existing active background/underline/check. */
+.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip .spatialCategoryNode>button[aria-current="true"]::after{content:"";position:absolute;display:block;width:6px;height:6px;inset-block-start:4px;inset-inline-end:4px;background:var(--theme-brass);transform:rotate(45deg);pointer-events:none;}
+@media(forced-colors:active){.workspaceRoot[data-spatial-position] .spatialNavigation .arcticCategoryStrip .spatialCategoryNode>button[aria-current="true"]::after{background:Highlight;forced-color-adjust:none;}}
 @media(forced-colors:active){.commandScope button[aria-pressed=true]{background:Highlight;color:HighlightText}}

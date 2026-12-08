@@ -757,7 +757,7 @@ try {
     for(let i=1;i<=cards;i++){
       await click('.adKpiDots button:nth-child('+i+')')
       await wait("document.querySelector('.adKpiDots button:nth-child("+i+")').getAttribute('aria-current')==='true'")
-      assert.ok(await call(function(i){const strip=document.querySelector('.adKpis'),card=strip.children[i-1],a=strip.getBoundingClientRect(),b=card.getBoundingClientRect();return b.left>=a.left-2&&b.right<=a.right+2},i),'KPI card not reachable: '+i)
+      await wait(()=>call(function(i){const strip=document.querySelector('.adKpis'),card=strip.children[i-1],a=strip.getBoundingClientRect(),b=card.getBoundingClientRect();return b.left>=a.left-2&&b.right<=a.right+2},i),'KPI card fully reachable: '+i)
     }
     await click('.adKpiDots button:first-child')
     await wait("document.querySelector('.adKpiDots button:first-child').getAttribute('aria-current')==='true'")
@@ -872,6 +872,40 @@ try {
         const actual=await evaluate("({canvas:getComputedStyle(document.querySelector('.workspaceRoot')).backgroundColor,topbar:getComputedStyle(document.querySelector('.workspaceHeaderBar')).backgroundColor})")
         assert.deepEqual(actual,{canvas,topbar})
         await screenshot('theme-'+theme+'-'+mode)
+        // Actual compact left/right rails: active and inactive glyphs must share
+        // the same 20px geometry, centered independently of the corner marker.
+        const savedPosition=await evaluate("document.querySelector('.workspaceRoot').dataset.spatialPosition")
+        const savedMode=await evaluate("document.querySelector('.workspaceRoot').dataset.spatialMode")
+        for(const [position,label] of [['left','Kiri'],['right','Kanan']]){
+          await spatialSettings({position:label,mode:'Compact'})
+          await wait(()=>call(function(position){const nav=document.querySelector('.spatialNavigation');return nav?.dataset.position===position&&nav?.dataset.mode==='compact'},position),'Compact rail '+position)
+          for(const width of [1366,820]){
+            await viewport(width)
+            await wait(()=>call(function(width){return innerWidth===width},width),'Rail viewport '+width)
+            await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+            const geometry=await call(function(){
+              const nav=document.querySelector('.spatialNavigation')
+              const strip=nav.querySelector('.arcticCategoryStrip')
+              const stripRect=strip.getBoundingClientRect()
+              const buttons=[...strip.querySelectorAll('.spatialCategoryNode>button[data-arctic-category]')].filter(b=>b.getClientRects().length)
+              const problems=[]
+              for(const button of buttons){
+                const r=button.getBoundingClientRect(),icon=button.querySelector('.spatialGlyph'),g=icon?.getBoundingClientRect()
+                const active=button.getAttribute('aria-current')==='true',marker=getComputedStyle(button,'::after')
+                const name=button.dataset.arcticCategory
+                if(!g||Math.abs(g.width-20)>1||Math.abs(g.height-20)>1||Math.abs((g.left+g.right-r.left-r.right)/2)>1||Math.abs((g.top+g.bottom-r.top-r.bottom)/2)>1)problems.push(name+' icon clipped or shifted')
+                if(r.width<43||r.height<43||r.left<stripRect.left-1||r.right>stripRect.right+1)problems.push(name+' target clipped')
+                if(active&&(marker.position!=='absolute'||marker.pointerEvents!=='none'||marker.content==='none'))problems.push(name+' active marker participates in layout')
+              }
+              return {count:buttons.length,active:buttons.filter(b=>b.getAttribute('aria-current')==='true').length,problems}
+            })
+            assert.ok(geometry.count>=4&&geometry.active===1, 'Compact rail categories unavailable '+JSON.stringify(geometry))
+            assert.deepEqual(geometry.problems,[],theme+'/'+mode+' '+position+' '+width+'px')
+            if(width===1366)await screenshot('compact-rail-'+theme+'-'+mode+'-'+position)
+          }
+        }
+        await viewport(1366)
+        await spatialSettings({position:({left:'Kiri',right:'Kanan',top:'Atas',bottom:'Bawah'})[savedPosition],mode:({expanded:'Expanded',compact:'Compact',hidden:'Hidden'})[savedMode]})
       }
       await send('Page.reload')
       await wait("document.querySelector('.workspaceHeaderBar') && document.documentElement.dataset.theme==='modern' && document.documentElement.dataset.mode==='gelap'")
@@ -953,13 +987,21 @@ try {
               await call(function(hash){location.hash=hash;window.scrollTo({top:0,behavior:'instant'})},hash)
               await wait(()=>call(function(module){return document.querySelector('.moduleEnter')?.dataset.workspaceContainer===module},module),module)
               await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
+              if (module === 'nara') {
+                await wait("document.querySelector('.moduleEnter .naraLiveFace svg') && document.querySelector('.moduleEnter .naraLiveStatus')")
+                assert.ok(await evaluate("(()=>{const face=document.querySelector('.moduleEnter .naraLiveFace'),r=face.getBoundingClientRect(),svg=face.querySelector('svg');return r.width>=96&&r.height>=96&&r.left>=-1&&r.right<=innerWidth+1&&getComputedStyle(face).visibility==='visible'&&svg.getBoundingClientRect().height>0})()"),'NARA mascot must be visible and within viewport')
+                if(theme==='alkadrie'&&mode==='terang'&&width===1440){
+                  await click('.moduleEnter .naraLiveFace')
+                  await wait("document.querySelector('.moduleEnter .naraLiveMascot')?.dataset.expression==='greet'")
+                }
+              }
               await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
               const readyMs=Math.round(performance.now()-start)
               await layout(`${module} ${theme}/${mode} ${width}px`)
               const state=await evaluate("({theme:document.documentElement.dataset.theme,mode:document.documentElement.dataset.mode,canvas:getComputedStyle(document.querySelector('.workspaceRoot')).backgroundColor,header:getComputedStyle(document.querySelector('.workspaceHeaderBar')).backgroundColor})")
               assert.equal(state.theme,theme)
               assert.equal(state.mode,mode)
-              const palette=await evaluate("(()=>{const s=getComputedStyle(document.documentElement),rgb=v=>{const e=document.createElement('span');e.style.color=v;document.body.append(e);const color=getComputedStyle(e).color;e.remove();return color};return {canvas:rgb(s.getPropertyValue('--theme-canvas-bg').trim()),header:rgb(s.getPropertyValue('--theme-topbar-bg').trim())}})()")
+              const palette=await evaluate("(()=>{const s=getComputedStyle(document.documentElement),rgb=v=>{const e=document.createElement('span');e.style.color=v;document.body.append(e);const color=getComputedStyle(e).color;e.remove();return color};return {canvas:rgb(s.getPropertyValue(document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='nara'?'--theme-canvas-bg':'--clinical-canvas').trim()),header:rgb(s.getPropertyValue('--theme-topbar-bg').trim())}})()")
               assert.equal(state.canvas,palette.canvas,'Canvas token mismatch '+module)
               assert.equal(state.header,palette.header,'Header token mismatch '+module)
               themeMatrix.push({theme,mode,width,module,readyMs,...state})

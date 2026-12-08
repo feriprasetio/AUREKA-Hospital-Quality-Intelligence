@@ -128,3 +128,53 @@ html body .tanyaPanel .tanyaMsg.model .tanyaReminder :is(b, label, small) { -web
 .tanyaPanelEmbedded .tanyaMsg.naraModelMsg .naraAnswerBody{min-width:0;flex:1}
 .tanyaPanelEmbedded .tanyaMsg.naraModelMsg .naraAnswerBody p:first-child{margin-top:0}
 .tanyaPanelEmbedded .tanyaMsg.naraModelMsg .naraAnswerBody p:last-child{margin-bottom:0}
+
+/* NARA living companion: scoped to the assistant, never an overlay on workspace controls. */
+.naraAvatar.naraOrangutan { background:transparent; border-radius:0; box-shadow:none; overflow:visible; }
+.naraOrangutan .naraMascotMouth { opacity:0; }
+.naraOrangutan .naraMascotArm { opacity:0; }
+.naraLiveMascot { flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-width:0; padding:6px 14px; box-sizing:border-box; border-bottom:1px solid var(--border,var(--tn-line)); color:var(--text-primary,var(--tn-ink)); }
+.naraLivePlaceholder { display:grid; place-items:center; flex:0 0 auto; min-height:140px; }
+.naraLiveFace { flex:0 0 auto; display:grid; place-items:center; width:140px; height:140px; border:0; border-radius:14px; background:transparent; cursor:pointer; padding:0; }
+.naraLiveFace:disabled { cursor:default; }
+.naraLiveInfo { min-width:0; display:grid; gap:5px; }
+.naraLiveInfo strong { font-size:15px; line-height:1.3; }
+.naraLiveStatus { font-size:12px; line-height:1.4; color:var(--text-secondary,var(--tn-muted)); }
+.naraLiveActions { display:flex; flex-wrap:wrap; gap:4px; min-width:0; }
+.naraLiveActions button { font:inherit; font-size:11px; min-height:44px; padding:0 9px; border-radius:10px; border:1px solid var(--border,var(--tn-line)); background:transparent; color:var(--text-primary,var(--tn-ink)); cursor:pointer; }
+.naraLiveActions button[aria-pressed="true"] { border-color:var(--accent,var(--tn-navy)); font-weight:700; }
+.naraLiveActions button:disabled { opacity:.65; cursor:default; }
+.naraLiveFace:focus-visible,.naraLiveActions button:focus-visible { outline:2px solid var(--accent,var(--tn-navy)); outline-offset:2px; }
+.naraLiveMascot .naraMascotBody,.naraLiveMascot .naraMascotHead,.naraLiveMascot .naraMascotEyes,.naraLiveMascot .naraMascotArm,.naraLiveMascot .naraMascotMouth { transform-box:fill-box; transform-origin:center; }
+.naraLiveMascot .naraMascotArm { transform-origin:right bottom; }
+.naraLiveMascot .naraMascotTrack { transform:translate(var(--nara-look-x,0px),var(--nara-look-y,0px)); transition:transform .15s ease-out; }
+.naraLiveMascot[data-expression="idle"] .naraMascotBody { animation:naraLiveBreathe 3.2s ease-in-out 2; }
+.naraLiveMascot[data-expression="greet"] .naraMascotArm,.naraLiveMascot[data-expression="celebrate"] .naraMascotArm { opacity:1; animation:naraLiveWave .45s ease-in-out 4; }
+.naraLiveMascot[data-expression="thinking"] .naraMascotHead { animation:naraLiveThink 2.4s ease-in-out infinite; }
+.naraLiveMascot[data-expression="talking"] .naraMascotMouth { opacity:1; animation:naraLiveTalk .42s ease-in-out 6; }
+.naraLiveMascot[data-expression="talking"] .naraMascotSmile { opacity:0; }
+.naraLiveMascot[data-expression="alert"] .naraMascotHead { animation:naraLiveAlert .4s ease-in-out 4; }
+.naraLiveMascot[data-expression="celebrate"] .naraMascotBody { animation:naraLiveCelebrate .45s ease-in-out 4; }
+.naraLiveMascot[data-paused="true"] svg * { animation-play-state:paused!important; }
+@keyframes naraLiveBreathe { 50% { transform:scale(1.015,.99); } }
+@keyframes naraLiveWave { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(18deg)} }
+@keyframes naraLiveThink { 0%,100%{transform:rotate(0)} 50%{transform:rotate(-6deg) translateY(1px)} }
+@keyframes naraLiveTalk { 0%,100%{transform:scaleY(.4)} 50%{transform:scaleY(1.35)} }
+@keyframes naraLiveAlert { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-4deg)} 75%{transform:rotate(4deg)} }
+@keyframes naraLiveCelebrate { 50%{transform:translateY(-4px)} }
+.tanyaPanelEmbedded .naraLiveMascot { justify-content:flex-start; }
+.tanyaStaged .naraLiveMascot { justify-content:center; border-bottom:0; }
+.tanyaList { min-height:0; }
+@media (max-width:768px) {
+  .naraLiveMascot { gap:8px; padding:4px 10px; }
+  .naraLiveActions { flex-wrap:nowrap; overflow-x:auto; max-width:100%; }
+  .naraLiveActions button { flex:0 0 auto; min-height:48px; }
+}
+@media (max-height:560px) {
+  .naraLiveFace { width:96px; height:96px; }
+  .naraLiveFace .naraAvatar { width:96px!important; height:96px!important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .naraLiveMascot svg * { animation:none!important; transition:none!important; }
+  .naraLiveMascot .naraMascotTrack { transform:none!important; }
+}

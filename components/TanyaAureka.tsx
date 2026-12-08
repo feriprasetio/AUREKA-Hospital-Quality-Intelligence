@@ -1,10 +1,15 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import dynamic from 'next/dynamic'
+import NaraAvatar from '@/components/nara/NaraAvatar'
+import { responseMascotState, type MascotCue } from '@/components/nara/nara-mascot-state'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
 import NaraVisualRenderer from '@/components/NaraVisualRenderer'
 import { parseNaraVisual, type NaraVisualSpec } from '@/lib/nara-visual'
+
+const NaraLiveMascot = dynamic(() => import('@/components/nara/NaraLiveMascot'), { ssr: false, loading: () => <div className="naraLivePlaceholder"><NaraAvatar size={140}/></div> })
 
 type Reminder = { units: string[]; message: string; selected?: string[]; status?: 'draft' | 'sending' | 'sent' | 'cancelled'; result?: string }
 type NaraIntelligence = {
@@ -83,21 +88,6 @@ async function errorText(error: unknown): Promise<string> {
   return 'Pertanyaan Anda belum dapat dijawab NARA. Coba lagi sebentar lagi.'
 }
 
-function NaraAvatar({ size = 34 }: { size?: number }) {
-  return <span className="naraAvatar" style={{ width: size, height: size }} aria-label="Avatar NARA AI" role="img">
-    <svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true">
-      <defs><linearGradient id="naraAvatarGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#36d6c5"/><stop offset="1" stopColor="#2876bd"/></linearGradient></defs>
-      <rect x="1" y="1" width="46" height="46" rx="15" fill="#102d4c"/>
-      <path d="M24 5 39 13.5v17L24 39 9 30.5v-17L24 5Z" fill="url(#naraAvatarGradient)" opacity=".22"/>
-      <path d="M14 18.5c0-5.4 4.3-9.5 10-9.5s10 4.1 10 9.5v9c0 5.1-4.3 9-10 9s-10-3.9-10-9v-9Z" fill="#e8f8ff"/>
-      <path d="M18 23h.2M29.8 23h.2" stroke="#153e61" strokeWidth="3.5" strokeLinecap="round"/>
-      <path d="M19 29c1.4 1.7 2.9 2.5 5 2.5s3.6-.8 5-2.5" fill="none" stroke="#2876bd" strokeWidth="2" strokeLinecap="round"/>
-      <path d="M24 4v5M21 4h6" stroke="#45d9ca" strokeWidth="2" strokeLinecap="round"/>
-      <circle cx="10" cy="22" r="2" fill="#45d9ca"/><circle cx="38" cy="22" r="2" fill="#45d9ca"/>
-    </svg>
-  </span>
-}
-
 export type TanyaStage = { title: string; subtitle?: string; starters: { label: string; prompt: string; icon?: ReactNode }[] }
 export type TanyaMessage = Msg
 
@@ -106,6 +96,8 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
+  const [mascotCue, setMascotCue] = useState<MascotCue | null>(null)
+  const isNara = showAvatar || /\bnara\b/i.test(assistantName)
   const [mounted, setMounted] = useState(false)
   const [historyReady, setHistoryReady] = useState(false)
   const [rooms, setRooms] = useState<Room[]>([])
@@ -256,9 +248,11 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     setBusy(false)
     if (error || !data?.answer) {
       const text = error ? await errorText(error) : 'AI tidak memberikan jawaban.'
+      setMascotCue(c => ({ state: 'alert', id: (c?.id ?? 0) + 1 }))
       setMsgs(m => [...m, { role: 'model', text, error: true }])
       return
     }
+    setMascotCue(c => ({ state: responseMascotState(false, data.intelligence?.snapshot_status), id: (c?.id ?? 0) + 1 }))
     const parsedVisual = parseNaraVisual(String(data.answer))
     const { text, reminder } = extractReminder(parsedVisual.text)
     if (reminder) void loadRooms()
@@ -278,12 +272,11 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const staged = Boolean(stage) && msgs.length === 0 && !busy
   const panel = open && <section className={(embedded ? 'tanyaPanel tanyaPanelEmbedded' : 'tanyaPanel') + (staged ? ' tanyaStaged' : '')} role={embedded ? 'region' : 'dialog'} aria-label={assistantName}>
     {staged && stage && <div className="tanyaStage">
-      {showAvatar && <NaraAvatar size={56}/>}
       <h2>{stage.title}</h2>
       {stage.subtitle && <p>{stage.subtitle}</p>}
     </div>}
     {!staged && <header className="tanyaHead">
-      {showAvatar ? <NaraAvatar size={40}/> : <span className="tanyaMark" aria-hidden="true">✦</span>}
+      {!isNara && <span className="tanyaMark" aria-hidden="true">✦</span>}
       <div><strong>{assistantName}</strong>{assistantSubtitle && <span>{assistantSubtitle}</span>}</div>
       {msgs.length > 0 && <>
         <button type="button" className="tanyaGhost" onClick={saveChat} title="Unduh percakapan sebagai file teks">Simpan</button>
@@ -291,6 +284,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       </>}
       <button type="button" className="tanyaClose" aria-label={'Tutup ' + assistantName} onClick={() => setOpen(false)}>×</button>
     </header>}
+    {isNara && <NaraLiveMascot key="nara-live" busy={busy} cue={mascotCue}/>}
     {!staged && <div className="tanyaList" ref={listRef} aria-live="polite">
       {msgs.length === 0 && <div className="tanyaWelcome">
         <p>Halo, Aku {assistantName}, rekan kerjamu untuk urusan mutu, keselamatan pasien, dan risiko. Mau ngobrol, tanya istilah, atau cek data unit, langsung tulis aja ya.</p>
