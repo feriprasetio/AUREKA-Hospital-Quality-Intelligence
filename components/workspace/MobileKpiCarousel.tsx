@@ -1,6 +1,7 @@
 'use client'
 
 import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
+import { fullyVisibleKpiIndex } from './mobile-kpi-visibility'
 
 export default function MobileKpiCarousel({ children }: { children: ReactNode }) {
   const strip = useRef<HTMLDivElement>(null)
@@ -10,14 +11,11 @@ export default function MobileKpiCarousel({ children }: { children: ReactNode })
     const element = strip.current
     if (!element) return
     const measure = () => {
-      const left = element.getBoundingClientRect().left
-      let best = 0
-      let distance = Infinity
-      Array.from(element.children).forEach((child, index) => {
-        const next = Math.abs(child.getBoundingClientRect().left - left)
-        if (next < distance) { distance = next; best = index }
-      })
-      setActive(best)
+      // A pagination dot must not announce a card as current while its
+      // trailing edge is still clipped during smooth scrolling.
+      const best = fullyVisibleKpiIndex(element.getBoundingClientRect(),
+        Array.from(element.children, child => child.getBoundingClientRect()))
+      if (best !== null) setActive(best)
     }
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     observer?.observe(element)
