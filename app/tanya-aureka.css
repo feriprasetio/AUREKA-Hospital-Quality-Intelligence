@@ -137,24 +137,21 @@ html body .tanyaPanel .tanyaMsg.model .tanyaReminder :is(b, label, small) { -web
 .naraLiveFace { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 36px; }
 .naraLiveInfo { display: grid; line-height: 1.25; min-width: 0; }
 .naraLiveStatus { font-size: 11px; color: var(--text-secondary); }
-.naraLiveMascot .naraMascotBody,.naraLiveMascot .naraMascotHead,.naraLiveMascot .naraMascotEyes,.naraLiveMascot .naraMascotArm,.naraLiveMascot .naraMascotMouth { transform-box:fill-box; transform-origin:center; }
-.naraLiveMascot .naraMascotArm { transform-origin:right bottom; }
-.naraLiveMascot[data-expression="idle"] .naraMascotBody { animation:naraLiveBreathe 3.2s ease-in-out 2; }
-.naraLiveMascot[data-expression="greet"] .naraMascotArm,.naraLiveMascot[data-expression="celebrate"] .naraMascotArm { opacity:1; animation:naraLiveWave .45s ease-in-out 4; }
-.naraLiveMascot[data-expression="thinking"] .naraMascotHead { animation:naraLiveThink 2.4s ease-in-out infinite; }
-.naraLiveMascot[data-expression="talking"] .naraMascotMouth { opacity:1; animation:naraLiveTalk .42s ease-in-out 6; }
-.naraLiveMascot[data-expression="talking"] .naraMascotSmile { opacity:0; }
-.naraLiveMascot[data-expression="alert"] .naraMascotHead { animation:naraLiveAlert .4s ease-in-out 4; }
-.naraLiveMascot[data-expression="celebrate"] .naraMascotBody { animation:naraLiveCelebrate .45s ease-in-out 4; }
-@keyframes naraLiveBreathe { 50% { transform:scale(1.015,.99); } }
-@keyframes naraLiveWave { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(18deg)} }
-@keyframes naraLiveThink { 0%,100% { transform: scale(1); } 50% { transform: scale(1.055); } }
-@keyframes naraLiveTalk { 0%,100%{transform:scaleY(.4)} 50%{transform:scaleY(1.35)} }
-@keyframes naraLiveAlert { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-4deg)} 75%{transform:rotate(4deg)} }
-@keyframes naraLiveCelebrate { 50%{transform:translateY(-4px)} }
+.naraDot {
+  display: block; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent, #245b66);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #245b66) 14%, transparent);
+}
+.naraLiveFace .naraDot { width: 19px; height: 19px; }
+.naraLiveMascot[data-expression="greet"] .naraDot,
+.naraLiveMascot[data-expression="celebrate"] .naraDot { animation: naraDotBloom .52s ease-out 2; }
+.naraLiveMascot[data-expression="thinking"] .naraDot { animation: naraDotBloom 1.25s ease-in-out infinite; }
+.naraLiveMascot[data-expression="talking"] .naraDot { animation: naraDotBloom .6s ease-in-out 4; }
+.naraLiveMascot[data-expression="alert"] .naraDot { animation: naraDotBloom .38s ease-in-out 2; }
+@keyframes naraDotBloom { 50% { transform: scale(1.3); opacity: .75; } }
 .tanyaList { min-height: 0; }
 @media (prefers-reduced-motion:reduce) {
-  .naraLiveMascot svg *, .naraCompactStudio .typing i { animation:none!important; transition:none!important; }
+  .naraLiveMascot .naraDot, .naraCompactStudio .typing i { animation:none!important; transition:none!important; }
 }
 
 /* NARA Agentic Clinical Workspace */
@@ -424,3 +421,23 @@ html[data-mode="gelap"] .naraAgentStage .naraCompactStudio {
   .naraCompactHeader button, .naraWorkspace .naraComposerBar .naraAttachButton { min-width: 48px; min-height: 48px; }
   .naraCompactStudio .naraModuleChip { font-size: 12px; }
 }
+
+.naraCompactStudio .tanyaMsg.model:not(.error, .typing) {
+  width: 100%; padding: 8px 0; background: transparent; border: 0;
+}
+.naraMessageDot { display: grid; place-items: center; flex: 0 0 28px; height: 28px; }
+.naraCompactStudio .naraAnswerBody { font-size: 14px; line-height: 1.65; }
+.naraCompactStudio .naraAnswerBody :is(p, ul, ol) { margin-block: 0 10px; }
+.naraCompactStudio .naraAnswerBody h5 { font-size: 15px; margin-block: 13px 5px; }
+.naraCompactStudio .naraAnswerBody li + li { margin-block-start: 4px; }
+.naraReplyDetails summary { cursor: pointer; color: var(--text-secondary); font-weight: 650; }
+.naraReplyDetails[open] summary { margin-bottom: 8px; }
+.naraReplyActions, .naraFollowUps { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.naraReplyActions button, .naraFollowUps button {
+  border: 1px solid var(--nara-chat-edge); border-radius: 12px; color: var(--text-primary);
+  background: var(--nara-chat-card); padding: 5px 9px; cursor: pointer; font-size: 12px;
+}
+.naraReplyActions button:hover, .naraFollowUps button:hover { background: var(--surface-subtle); }
+.naraReplyActions button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; vertical-align: middle; }
+.naraReplyActions span { font-size: 12px; color: var(--text-secondary); }
+.naraFollowUps { padding-inline-start: 36px; }

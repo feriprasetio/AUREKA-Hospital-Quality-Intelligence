@@ -5,20 +5,22 @@ import type { TanyaMessage } from '@/components/TanyaAureka'
 import { naraVisualTable, readNaraTables, type NaraTable } from '@/lib/nara-artifacts'
 import { buildCsvTable, downloadCsv } from '@/lib/aureka/csv-export'
 
-export default function NaraArtifactPanel({ messages }: { messages: TanyaMessage[] }) {
+export default function NaraArtifactPanel({ messages, selection }: { messages: TanyaMessage[]; selection?: { index: number } }) {
   const artifact = useMemo(() => {
-    for (let index = messages.length - 1; index >= 0; index--) {
+    const indices = messages.map((_, index) => index).reverse()
+    if (selection) indices.unshift(selection.index)
+    for (const index of indices) {
       const message = messages[index]
-      if (message.role !== 'model' || message.error) continue
+      if (!message || message.role !== 'model' || message.error) continue
       const { summary, tables } = readNaraTables(message.text)
       if (message.visual) tables.push(naraVisualTable(message.visual))
       if (tables.length) return { summary: summary || message.visual?.interpretation, tables, message }
     }
-  }, [messages])
-  const [closed, setClosed] = useState<TanyaMessage>()
+  }, [messages, selection])
+  const [closed, setClosed] = useState<{ message: TanyaMessage; selection?: { index: number } }>()
   if (!artifact) return null
-  if (closed === artifact.message) return <button className="naraArtifactReopen" type="button" onClick={() => setClosed(undefined)}>Buka artefak</button>
-  return <ArtifactContent key={messages.indexOf(artifact.message)} artifact={artifact} onClose={() => setClosed(artifact.message)}/>
+  if (closed?.message === artifact.message && closed.selection === selection) return <button className="naraArtifactReopen" type="button" onClick={() => setClosed(undefined)}>Buka artefak</button>
+  return <ArtifactContent key={messages.indexOf(artifact.message)} artifact={artifact} onClose={() => setClosed({ message: artifact.message, selection })}/>
 }
 
 function ArtifactContent({ artifact, onClose }: {
