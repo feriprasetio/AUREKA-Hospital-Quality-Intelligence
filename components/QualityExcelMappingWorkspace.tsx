@@ -413,7 +413,7 @@ export default function QualityExcelMappingWorkspace({
     }
     setAiBusy(true); setError(''); setNotice(''); setAiSuggestions([])
     try {
-      const { data, error: invokeError } = await sb.functions.invoke('aureka-tanya', {
+      const { data, error: invokeError } = await sb.functions.invoke('nara-ai', {
         body: {
           task: 'excel_mapping_suggest',
           room_id: roomId,

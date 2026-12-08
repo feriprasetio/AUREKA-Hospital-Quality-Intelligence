@@ -71,7 +71,7 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
   useEffect(() => {
     if (!uid) return
     let current = true
-    void sb.functions.invoke('aureka-tanya', { body: { warmup: true, routing_status: true } }).then(({ data }) => {
+    void sb.functions.invoke('nara-ai', { body: { warmup: true, routing_status: true } }).then(({ data }) => {
       if (current && Array.isArray(data?.providers)) setEngines(data.providers)
     }).catch(() => undefined)
     return () => { current = false }

@@ -90,7 +90,7 @@ function renderAnswer(text: string): ReactNode {
 async function errorText(error: unknown): Promise<string> {
   const e = error as { name?: string; context?: Response; message?: string }
   if (e?.context && typeof e.context.json === 'function') {
-    if (e.context.status === 404) return 'NARA AI belum diaktifkan di server. Super Admin perlu men-deploy fungsi "aureka-tanya".'
+    if (e.context.status === 404) return 'NARA AI belum diaktifkan di server. Super Admin perlu men-deploy fungsi "nara-ai".'
     try { const body = await e.context.json(); if (body?.error) return String(body.error) + (body.detail ? ' (' + String(body.stage || '') + ': ' + String(body.detail) + ')' : '') } catch { /* abaikan */ }
   }
   if (e?.name === 'FunctionsFetchError') return 'NARA AI belum dapat dihubungi. Periksa koneksi, atau fungsi server belum diaktifkan.'
@@ -275,7 +275,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       const lastWarm = Number(sessionStorage.getItem('aureka-tanya-warm') || 0)
       if (!agentic && Date.now() - lastWarm > 4 * 60 * 1000) {
         sessionStorage.setItem('aureka-tanya-warm', String(Date.now()))
-        void sb.functions.invoke('aureka-tanya', { body: { warmup: true } }).catch(() => undefined)
+        void sb.functions.invoke('nara-ai', { body: { warmup: true } }).catch(() => undefined)
       }
     } catch { /* abaikan */ }
     if (embedded) return
@@ -351,11 +351,11 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     setBusy(true)
     stage?.onBusyChange(true)
     // Penyedia AI gratis kadang menolak sesaat (sibuk/kuota per menit): coba ulang otomatis hingga 2× sebelum menampilkan galat.
-    let { data, error } = await sb.functions.invoke('aureka-tanya', { body: requestBody })
+    let { data, error } = await sb.functions.invoke('nara-ai', { body: requestBody })
     for (let attempt = 1; attempt <= 2 && error && [429, 500, 502, 503, 504].includes(Number((error as { context?: { status?: number } }).context?.status)); attempt++) {
       setRetried(true)
       await new Promise((r) => setTimeout(r, attempt * 2500))
-      ;({ data, error } = await sb.functions.invoke('aureka-tanya', { body: requestBody }))
+      ;({ data, error } = await sb.functions.invoke('nara-ai', { body: requestBody }))
     }
     if (error || !data?.answer) {
       setBusy(false)

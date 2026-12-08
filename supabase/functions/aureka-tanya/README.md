@@ -1,4 +1,4 @@
-# aureka-tanya — Tanya AUREKA
+# nara-ai — Tanya AUREKA
 
 Asisten AI (Groq dan/atau Google Gemini) yang menjawab pertanyaan berdasarkan data AUREKA sesuai hak akses pengguna (RLS).
 
@@ -8,12 +8,13 @@ Kunci API **jangan** ditulis di kode atau di repo. Simpan sebagai secret Supabas
 
 ```bash
 supabase secrets set GEMINI_API_KEY=<kunci-dari-Google-AI-Studio> --project-ref ktukmjscopggkzrkgnzp
+supabase functions deploy nara-ai --project-ref ktukmjscopggkzrkgnzp
 supabase functions deploy aureka-tanya --project-ref ktukmjscopggkzrkgnzp
 ```
 
 Atau lewat Dashboard Supabase:
 1. Edge Functions → Secrets → tambah `GEMINI_API_KEY`.
-2. Edge Functions → Deploy new function → nama `aureka-tanya` → tempel isi `index.ts` → Deploy (biarkan "Verify JWT" aktif).
+2. Jalankan workflow **Deploy NARA Edge Function** dari branch `main`. Kedua endpoint memakai handler dan verifikasi JWT yang sama.
 
 Opsional: `GEMINI_MODEL` (bawaan `gemini-flash-lite-latest`) dan `GEMINI_FALLBACK_MODEL` (bawaan `gemini-flash-latest`, dipakai otomatis saat model utama sibuk).
 
@@ -76,9 +77,12 @@ Skill spesialis dapat dikombinasikan untuk pertanyaan lintas domain. Batas orkes
 Setelah perubahan branch digabungkan ke branch produksi, deploy ulang Edge Function:
 
 ```bash
+supabase functions deploy nara-ai --project-ref ktukmjscopggkzrkgnzp
 supabase functions deploy aureka-tanya --project-ref ktukmjscopggkzrkgnzp
 ```
 
-Tidak ada perubahan skema database atau migrasi SQL pada peningkatan skill ini. Secret API yang sudah ada tetap dikelola melalui Supabase Secrets dan tidak perlu dipindahkan ke kode klien.
+Aplikasi memakai endpoint `nara-ai`. Endpoint `aureka-tanya` masih melayani klien yang memakai versi lama. Secret provider tetap berada di Supabase Secrets yang sama.
+
+Versi migrasi produksi untuk fitur ini adalah `20261208044048`, `20261208044105`, dan `20261208044107`. Workflow mencocokkan isi ketiga migrasi dengan riwayat produksi tanpa menjalankan DDL. Untuk proyek baru, terapkan file migrasi sesuai urutan versi. Untuk produksi yang sudah mempunyai ketiga versi, gunakan deployment fungsi dan hindari menjalankan ulang SQL.
 
 Batas: 20 permintaan per pengguna per 10 menit, di samping kuota provider AI.
