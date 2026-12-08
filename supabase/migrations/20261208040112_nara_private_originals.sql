@@ -1,7 +1,9 @@
 begin;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('nara-uploads', 'nara-uploads', false, 5242880, array['text/csv', 'text/tab-separated-values', 'text/plain']);
+values ('nara-uploads', 'nara-uploads', false, 5242880, array['text/csv', 'text/tab-separated-values', 'text/plain'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 alter table public.nara_sessions add column deleting_at timestamptz;
 
@@ -82,6 +84,14 @@ with check (bucket_id = 'nara-uploads' and public.nara_can_write_original(name))
 alter policy aureka_zero_file_update_block on storage.objects
 using (bucket_id = 'nara-uploads' and (storage.foldername(name))[1] = (select auth.uid())::text)
 with check (bucket_id = 'nara-uploads' and public.nara_can_write_original(name));
+
+-- Existing restrictive SELECT/DELETE blocks must also allow the owner's private bucket.
+-- Without these narrow exceptions, uploads cannot be verified, downloaded or removed.
+alter policy aureka_zero_file_select_block on storage.objects
+using (bucket_id = 'nara-uploads' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+alter policy aureka_zero_file_delete_block on storage.objects
+using (bucket_id = 'nara-uploads' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 create policy nara_original_insert on storage.objects for insert to authenticated
 with check (bucket_id = 'nara-uploads' and (storage.foldername(name))[1] = (select auth.uid())::text);

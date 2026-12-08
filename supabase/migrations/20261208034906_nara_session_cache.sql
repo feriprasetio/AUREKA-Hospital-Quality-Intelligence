@@ -1,5 +1,42 @@
 begin;
 
+-- The retired prototype used UUID session keys and a global cache.
+-- Archive only an entirely empty, recognized prototype; never discard data or guess ownership.
+do $reconcile$
+begin
+  if to_regclass('public.nara_sessions') is not null
+    or to_regclass('public.nara_messages') is not null
+    or to_regclass('public.nara_attachments') is not null
+    or to_regclass('public.nara_response_cache') is not null then
+    if (select data_type from information_schema.columns
+        where table_schema = 'public' and table_name = 'nara_sessions' and column_name = 'id')
+        is distinct from 'uuid'
+       or to_regclass('public.nara_messages') is null
+       or to_regclass('public.nara_attachments') is null
+       or to_regclass('public.nara_response_cache') is null then
+      raise exception 'Unexpected NARA legacy schema; manual reconciliation required';
+    end if;
+    lock table public.nara_sessions, public.nara_messages, public.nara_attachments,
+      public.nara_response_cache in access exclusive mode;
+    if exists (select 1 from public.nara_sessions)
+      or exists (select 1 from public.nara_messages)
+      or exists (select 1 from public.nara_attachments)
+      or exists (select 1 from public.nara_response_cache)
+      or exists (select 1 from storage.objects where bucket_id = 'nara-uploads') then
+      raise exception 'NARA legacy data exists; refusing automatic schema replacement';
+    end if;
+    create schema nara_legacy_reconciliation;
+    revoke all on schema nara_legacy_reconciliation from public, anon, authenticated;
+    revoke all on public.nara_sessions, public.nara_messages,
+      public.nara_attachments, public.nara_response_cache from public, anon, authenticated;
+    alter table public.nara_sessions set schema nara_legacy_reconciliation;
+    alter table public.nara_messages set schema nara_legacy_reconciliation;
+    alter table public.nara_attachments set schema nara_legacy_reconciliation;
+    alter table public.nara_response_cache set schema nara_legacy_reconciliation;
+  end if;
+end;
+$reconcile$;
+
 create table public.nara_sessions (
   user_id uuid not null references auth.users(id) on delete cascade,
   id text not null check (id ~ '^[a-z0-9]{8,40}$'),

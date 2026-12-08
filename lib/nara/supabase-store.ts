@@ -20,7 +20,7 @@ export async function archiveNaraOriginal(client: SupabaseClient, sessionId: str
 
 export async function deleteNaraSession(client: SupabaseClient, sessionId: string) {
   const { data: paths, error: prepareError } = await client.rpc('nara_prepare_session_delete', { p_session_id: sessionId })
-  if (prepareError && prepareError.code !== 'PGRST202') return false
+  if (prepareError) return false
   if (Array.isArray(paths)) {
     for (let offset = 0; offset < paths.length; offset += 100) {
       const { error } = await client.storage.from(NARA_UPLOADS).remove(paths.slice(offset, offset + 100))
@@ -28,7 +28,7 @@ export async function deleteNaraSession(client: SupabaseClient, sessionId: strin
     }
   }
   const { error } = await client.rpc('nara_delete_session', { p_session_id: sessionId })
-  return !error || error.code === 'PGRST202'
+  return !error
 }
 
 export async function fetchNaraOriginal(client: SupabaseClient, path: string) {

@@ -42,3 +42,9 @@ test('a failed Storage deletion leaves the session available for a cleanup retry
   assert.equal(await deleteNaraSession(client, 'session'), true)
   assert.equal(calls.at(-1), 'nara_delete_session')
 })
+
+
+test('missing persistence RPC never claims a server-side deletion succeeded', async () => {
+  const client = { async rpc() { return { error: { code: 'PGRST202' } } } }
+  assert.equal(await deleteNaraSession(client, 'session'), false)
+})
