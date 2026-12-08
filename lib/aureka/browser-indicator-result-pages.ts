@@ -18,7 +18,11 @@ export async function readOperationalIndicatorRecords(
         throw new Error('Halaman sumber capaian indikator tidak lengkap.')
       }
       return {data,error:null}
-    },500,signal)
+    },500,signal,(error,size)=>{
+      const code=(error as {code?:string}|null)?.code
+      // Retry the same cursor without skipping rows or resetting completed pages.
+      return code==='57014'&&size>50?Math.max(50,Math.floor(size/2)):undefined
+    })
     return {rows,includesReviews:true}
   } catch (error) {
     signal.throwIfAborted()
