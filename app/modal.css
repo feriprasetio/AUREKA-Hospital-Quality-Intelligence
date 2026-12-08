@@ -330,3 +330,46 @@ html body .akModalRoot .akModal .aqWorkbookChoices > button.aqBtn.primary.aqImpo
 @media (max-width: 640px) {
   .qualityBatchCount { flex-basis: 100%; }
 }
+
+
+/* Shared Material 3 presentation for the known portaled workspace editors.
+   Focus, confirmation, form state and save behavior remain in their owners. */
+@media (max-width: 768px) {
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-root="true"] {
+    box-sizing: border-box; position: fixed !important; inset: var(--material-visible-top, 0px) 0 auto !important;
+    height: var(--material-visible-height, 100dvh) !important; display: flex !important;
+    flex-direction: column !important; justify-content: flex-end !important; align-items: stretch !important;
+    padding: max(8px, env(safe-area-inset-top)) 0 0 !important; overflow: hidden !important;
+    overscroll-behavior: contain; animation: none !important;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-root="true"] > [data-mobile-sheet-panel="true"] {
+    box-sizing: border-box; position: relative !important; inset: auto !important; width: 100% !important;
+    min-width: 0 !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
+    max-height: 100% !important; margin: 0 !important; flex: 0 1 auto !important;
+    border: 1px solid var(--border) !important; border-radius: 24px 24px 0 0 !important;
+    background: var(--surface) !important; color: var(--text-primary) !important;
+    padding-bottom: env(safe-area-inset-bottom) !important; overscroll-behavior-y: contain;
+    transform: none !important; animation: akmUp 200ms cubic-bezier(.2,0,0,1) !important;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"]::before {
+    content: ""; display: block; position: relative; width: 36px; height: 4px; min-height: 4px;
+    flex: 0 0 4px; border-radius: 999px; background: var(--text-muted); opacity: .65; margin: 10px auto 2px;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"]:is(.psModalSheet,.rmModalSheet,.spmDialog,.secModal,.oppeModal,.sdEditDialog) { overflow-y: auto !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"]:is(.aqEditorDialog,.cpBuilderModal,.acdDrawer) { overflow: hidden !important; display: flex !important; flex-direction: column !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] > .aqInlineEditor { max-height: 100% !important; min-height: 0 !important; flex: 1 1 auto !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(.aqBody,.cpBuilderModalBody,.acdDrawerBody) { min-height: 0 !important; overflow-y: auto !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(.aqFoot,.psFormFooter,.rmFormFooter,.oppeModalFooter,.secModalFooter,.acdDrawerFoot,.cpBuilderModalBody>.cpFooter), html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"].spmDialog>footer {
+    position: sticky !important; bottom: 0 !important; flex-shrink: 0 !important; z-index: 6;
+    background: var(--surface) !important; border-top: 1px solid var(--border) !important;
+    color: var(--text-primary) !important; padding-bottom: max(12px,env(safe-area-inset-bottom)) !important;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(.psModalTop,.secModalHeader) { top: 0 !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(button,select,textarea,input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"])) { min-height: 48px !important; touch-action: manipulation; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(button, [role="button"]) { min-width: 48px !important; }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-panel="true"] :is(input:not([type="checkbox"],[type="radio"],[type="range"]),select,textarea) { font-size: 16px !important; }
+  html[data-aureka-motion="off"] body:not(#_):not(#__) [data-mobile-sheet-root="true"] > [data-mobile-sheet-panel="true"] { animation: none !important; }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) [data-mobile-sheet-root="true"] > [data-mobile-sheet-panel="true"] { animation: none !important; }
+}
