@@ -23,3 +23,12 @@ test('lightweight inert ornament and queue segments do not change data semantics
  assert.match(canvas,/\.corakInsangTopbar\{[^}]*opacity:0\.04;pointer-events:none/)
  assert.match(read('app/aureka-global.css'),/background:var\(--theme-brass\);transform:rotate\(45deg\)/)
 })
+
+test('active brass marker cannot take layout space away from compact sidebar icons',()=>{
+ const css=read('app/aureka-global.css')
+ assert.doesNotMatch(css,/\.spatialNavigation :is\(\.arcticCategoryStrip,\.spatialChildren,\.spatialQuickDock,\.arcticExecutiveDestinations\)/)
+ assert.match(css,/\.spatialCategoryNode>button\[aria-current="true"\]::after\{[^}]*position:absolute;[^}]*inset-block-start:4px;inset-inline-end:4px;[^}]*pointer-events:none;/)
+ assert.match(css,/\.spatialNavigation\[data-mode="compact"\] \.spatialCategoryNode>button\{[^}]*width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0;gap:0;justify-content:center;/)
+ assert.match(css,/\.spatialCategoryNode>button>\.spatialGlyph\{display:block;width:20px;height:20px;flex:0 0 20px;/)
+ assert.match(css,/\.spatialNavigation\[data-mode="compact"\] \.arcticCategoryStrip\{[^}]*scrollbar-width:none;/)
+})
