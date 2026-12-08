@@ -14,7 +14,7 @@ import { readNaraTables } from '@/lib/nara-artifacts'
 import NaraVisualRenderer from '@/components/NaraVisualRenderer'
 import { parseNaraVisual, type NaraVisualSpec } from '@/lib/nara-visual'
 
-import NaraLiveMascot from '@/components/nara/NaraLiveMascot'
+import NaraLiveMascot, { NaraDot } from '@/components/nara/NaraLiveMascot'
 
 type Reminder = { units: string[]; message: string; selected?: string[]; status?: 'draft' | 'sending' | 'sent' | 'cancelled'; result?: string }
 type NaraIntelligence = {
@@ -56,9 +56,15 @@ const SUGGESTIONS = [
 const STORE_KEY = 'nara-ai-history'
 
 /** Render teks jawaban AI secara aman (tanpa HTML): paragraf, poin, dan **tebal**. */
-function renderAnswer(text: string): ReactNode {
-  const inline = (s: string, k: string) => s.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-    /^\*\*[^*]+\*\*$/.test(part) ? <b key={k + i}>{part.slice(2, -2)}</b> : <span key={k + i}>{part}</span>)
+function renderAnswer(text: string): ReactNode[] {
+  const inline = (line: string, key: string): ReactNode[] => line.split(/(`[^`]+`|\*\*\*[^*]+\*\*\*|\*\*(?:[^*\n]|\*[^*\n]+\*)+\*\*|\*[^*\n]+\*)/g).map((part, i) => {
+    const id = key + i
+    if (/^`[^`]+`$/.test(part)) return <code key={id}>{part.slice(1, -1)}</code>
+    if (/^\*\*\*[^*]+\*\*\*$/.test(part)) return <strong key={id}><em>{part.slice(3, -3)}</em></strong>
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={id}>{inline(part.slice(2, -2), id + '-')}</strong>
+    if (/^\*[^*]+\*$/.test(part)) return <em key={id}>{part.slice(1, -1)}</em>
+    return <span key={id}>{part}</span>
+  })
   const blocks: ReactNode[] = []
   let list: { ordered: boolean; items: string[] } | null = null
   const flush = () => {
@@ -79,7 +85,7 @@ function renderAnswer(text: string): ReactNode {
     }
     flush()
     if (!line.trim()) continue
-    const heading = /^#{1,4}\s+(.*)$/.exec(line)
+    const heading = /^#{1,6}\s+(.*)$/.exec(line) ?? /^\*\*([^*]+)\*\*:?$/.exec(line.trim())
     blocks.push(heading ? <h5 key={'b' + blocks.length}>{inline(heading[1], 'h' + blocks.length)}</h5> : <p key={'b' + blocks.length}>{inline(line, 'p' + blocks.length)}</p>)
   }
   flush()
@@ -99,6 +105,7 @@ async function errorText(error: unknown): Promise<string> {
 export type TanyaStage = {
   title: string
   compact?: boolean
+  onOpenArtifact?: (index: number) => void
   attachmentTarget?: HTMLElement | null
   starters: (Pick<NaraModuleSpec, 'slug' | 'label' | 'shortTag' | 'description' | 'starterPrompts'> & { command: string; icon: ReactNode })[]
   engines: string[] | null
@@ -428,6 +435,20 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     <strong>Berkas terlampir</strong>
     {savedOriginals.map(file => <button key={file.storage_path} type="button" onClick={() => void downloadOriginal(file)}>Unduh {file.file_name}</button>)}
   </section>
+  const [copyStatus, setCopyStatus] = useState<{ index: number; label: string }>()
+  const replyIndex = msgs.findLastIndex(message => message.role === 'model' && !message.error)
+  const followUp = (prompt: string) => {
+    setDraft(prompt)
+    inputRef.current?.focus({ preventScroll: true })
+  }
+  const copyReply = async (message: Msg, index: number) => {
+    try {
+      await navigator.clipboard.writeText(message.text)
+      setCopyStatus({ index, label: 'Disalin' })
+    } catch {
+      setCopyStatus({ index, label: 'Gagal menyalin' })
+    }
+  }
   const lastResult = msgs.findLast(message => message.role === 'model')
   const route = lastResult?.intelligence?.route
   const staged = Boolean(stage) && msgs.length === 0 && !busy
@@ -462,8 +483,15 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
         <p>Halo, Aku {assistantName}, rekan kerjamu untuk urusan mutu, keselamatan pasien, dan risiko. Mau ngobrol, tanya istilah, atau cek data unit, langsung tulis aja ya.</p>
         <div className="tanyaChips">{SUGGESTIONS.map(s => <button type="button" key={s} onClick={() => void ask(s)}>{s}</button>)}</div>
       </div>}
-      {msgs.map((m, i) => <div key={i} className={'tanyaMsg ' + m.role + (m.error ? ' error' : '') + (showAvatar && m.role === 'model' ? ' naraModelMsg' : '')}>
-        {m.role === 'model' && !m.error ? <>{showAvatar && <NaraAvatar size={28}/>}<div className="naraAnswerBody">{renderAnswer(stage ? readNaraTables(m.text).summary || 'Tabel tersedia di panel artefak.' : m.text)}{m.visual && <NaraVisualRenderer spec={m.visual}/>}
+      {msgs.map((m, i) => {
+        const parsed = stage && m.role === 'model' && !m.error ? readNaraTables(m.text) : null
+        const blocks = m.role === 'model' && !m.error
+          ? renderAnswer(parsed ? parsed.summary || 'Buka tabel untuk melihat hasilnya.' : m.text)
+          : []
+        const longReply = studio && blocks.length > 5 && m.text.length > 1000
+        return <div key={i} className={'tanyaMsg ' + m.role + (m.error ? ' error' : '') + (showAvatar && m.role === 'model' ? ' naraModelMsg' : '')}>
+        {m.role === 'model' && !m.error ? <>{studio ? <span className="naraMessageDot"><NaraDot/></span> : showAvatar && <NaraAvatar size={28}/>}<div className="naraAnswerBody">
+          {longReply ? <>{blocks.slice(0, 4)}<details className="naraReplyDetails"><summary>Baca selengkapnya</summary>{blocks.slice(4)}</details></> : blocks}{m.visual && <NaraVisualRenderer spec={m.visual}/>}
           {!studio && m.intelligence && <div className="naraEvidenceMeta" style={{ display: 'grid', gap: 3, marginTop: 10, padding: '8px 10px', border: '1px solid rgba(125,145,165,.24)', borderRadius: 10, fontSize: 11, lineHeight: 1.45, color: 'var(--muted, #66788a)' }}>
             <span><b>Model:</b> {m.intelligence.model || 'Tidak tersedia'}</span>
             {Boolean(m.intelligence.domains?.length) && <span><b>Domain data:</b> {m.intelligence.domains?.join(' · ')}</span>}
@@ -472,6 +500,14 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
             <span><b>Status data:</b> {m.intelligence.snapshot_status === 'available' ? 'Data agregat tersedia' : m.intelligence.snapshot_status === 'unavailable' ? 'Snapshot tidak tersedia; jawaban dibatasi' : 'Tidak diperlukan untuk pertanyaan ini'}</span>
             {m.intelligence.source && <span><b>Basis jawaban:</b> {m.intelligence.source}</span>}
             {m.intelligence.generated_at && <span><b>Waktu jawaban:</b> {new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Pontianak'}).format(new Date(m.intelligence.generated_at))}</span>}
+          </div>}
+          {studio && <div className="naraReplyActions" role="group" aria-label="Aksi jawaban">
+            <button type="button" onClick={() => void copyReply(m, i)} aria-label="Salin jawaban" title="Salin jawaban">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            </button>
+            {copyStatus?.index === i && <span role="status">{copyStatus.label}</span>}
+            {stage?.onOpenArtifact && (Boolean(parsed?.tables.length) || m.visual) &&
+              <button type="button" onClick={() => stage.onOpenArtifact?.(i)}>Lihat tabel</button>}
           </div>}
         </div></> : <p>{m.text}</p>}
         {m.reminder && <div className="tanyaReminder">
@@ -491,7 +527,13 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
             </div>}
           {m.reminder.result && <small className={m.reminder.status === 'sent' ? 'ok' : 'err'}>{m.reminder.result}</small>}
         </div>}
-      </div>)}
+        </div>
+      })}
+      {studio && !busy && replyIndex === msgs.length - 1 && replyIndex >= 0 && <div className="naraFollowUps" aria-label="Lanjutkan percakapan">
+        <button type="button" onClick={() => followUp('Ringkas jawaban terakhir menjadi tiga poin utama. Pertahankan angka dan batasan yang relevan.')}>Ringkas jawaban</button>
+        <button type="button" onClick={() => followUp('Apa langkah berikutnya dari jawaban terakhir? Susun prioritas dan hal yang perlu diverifikasi.')}>Susun langkah berikutnya</button>
+        <button type="button" onClick={() => followUp('Jelaskan sumber, periode, dan keterbatasan dari jawaban terakhir. Sebutkan bila informasinya belum tersedia.')}>Jelaskan dasar jawaban</button>
+      </div>}
       {busy && <div className="tanyaMsg model typing" role="status" aria-label="NARA sedang menyiapkan jawaban"><i /><i /><i /></div>}
     </div>}
     {historyError && <p role="status">{historyError}</p>}

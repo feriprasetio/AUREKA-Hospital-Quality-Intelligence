@@ -36,6 +36,7 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
   const [historyError, setHistoryError] = useState('')
   const [search, setSearch] = useState('')
   const [attachmentTarget, setAttachmentTarget] = useState<HTMLDivElement | null>(null)
+  const [artifactRequest, setArtifactRequest] = useState<{ session: string; index: number; turnCount: number }>()
   const [messages, setMessages] = useState<TanyaMessage[]>([])
   const [workspaceView, setWorkspaceView] = useState<'chat' | 'icd10'>('chat')
 
@@ -141,6 +142,7 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
     starters: specialists,
     engines,
     onBusyChange: setBusy,
+    onOpenArtifact: (index: number) => setArtifactRequest({ session: activeId, index, turnCount: messages.length }),
     attachmentTarget,
     roomLabel,
     roomId,
@@ -181,7 +183,7 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
             onMessages={onMessages} stage={stage} initialPrompt={initialPrompt} onInitialPromptConsumed={onInitialPromptConsumed}/>}
         </NaraAgentStage>
       )}
-      {workspaceView === 'chat' && <NaraArtifactPanel key={activeId} messages={messages}/>}
+      {workspaceView === 'chat' && <NaraArtifactPanel key={activeId} messages={messages} selection={artifactRequest?.session === activeId && artifactRequest.turnCount === messages.length ? artifactRequest : undefined}/>}
     </div>
   </div>
 }

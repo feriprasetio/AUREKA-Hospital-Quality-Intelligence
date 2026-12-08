@@ -969,7 +969,7 @@ try {
               await wait(()=>call(function(module){return document.querySelector('.moduleEnter')?.dataset.workspaceContainer===module},module),module)
               await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
               if (module === 'nara') {
-                await wait("document.querySelector('.moduleEnter .naraCompactHeader .naraLiveFace svg')")
+                await wait("document.querySelector('.moduleEnter .naraCompactHeader .naraLiveFace .naraDot')")
                 assert.ok(await evaluate("(()=>{const h=document.querySelector('.naraCompactHeader'),face=h.querySelector('.naraLiveFace'),r=face.getBoundingClientRect();return h.getBoundingClientRect().height<=56.5&&Math.abs(r.width-36)<.5&&Math.abs(r.height-36)<.5&&r.left>=-1&&r.right<=innerWidth+1&&h.querySelectorAll('button').length===2})()"),'NARA header must fit 56px and show a 36px mascot with two actions')
                 assert.ok(await evaluate("!document.querySelector('.moduleEnter :is(.naraLiveActions,.naraTrace,.naraRouting,.naraEngineBadge)')"),'Studio should omit system controls')
               }
