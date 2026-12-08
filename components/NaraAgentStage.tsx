@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { NARA_MODULES, type NaraModuleSlug } from '@/supabase/functions/aureka-tanya/modules'
 
 const glyphs = [
   <path key="audit" d="M5 19v-7m5 7V7m5 12v-9m5 9V5"/>,
@@ -9,14 +10,20 @@ const glyphs = [
   <path key="pdsa" d="M20 7v4h-4M4 17v-4h4m12-2a8 8 0 0 0-13-5m-3 7a8 8 0 0 0 13 5"/>,
 ]
 
-export const specialists = [
-  { command: 'audit', label: 'Audit Mutu & Logbook', detail: 'Tinjau capaian, tren, dan kelengkapan pelaporan.', prompt: 'Audit indikator mutu dan entri logbook pada periode terbaru yang tersedia. Sajikan tabel indikator, target, capaian, dan tindak lanjut. Pisahkan data yang belum dilaporkan dari capaian nol.' },
-  { command: 'ikp', label: 'Keselamatan Pasien & IKP', detail: 'Identifikasi pola insiden dan prioritas pencegahan.', prompt: 'Analisis keselamatan pasien dan IKP dari data agregat yang tersedia. Buat tabel pola insiden, risiko prioritas, dan rekomendasi pencegahan. Cantumkan periode dan keterbatasan data.' },
-  { command: 'icd10', label: 'Validasi ICD-10 & Koding', detail: 'Susun usulan koding untuk tinjauan PMIK/DPJP.', prompt: 'Usulkan pemetaan ICD-10 WHO 2019 untuk istilah diagnosis yang memenuhi ambang privasi. Sajikan istilah, kode usulan, alasan, dan status verifikasi. Pisahkan variasi ejaan dari kondisi klinis yang berbeda.' },
-  { command: 'riset', label: 'Riset & Biostatistik', detail: 'Rancang metode dan interpretasi statistik.', prompt: 'Bantu rancang studi peningkatan mutu. Susun pertanyaan penelitian, definisi variabel, metode analisis, asumsi, dan keterbatasan. Minta informasi yang diperlukan sebelum menghitung statistik.' },
-  { command: 'ringkasan', label: 'Ringkasan Eksekutif', detail: 'Rangkum temuan dan keputusan untuk manajemen.', prompt: 'Susun ringkasan eksekutif mutu, keselamatan pasien, dan manajemen risiko. Buat tabel temuan, bukti, prioritas, dan keputusan yang diperlukan. Cantumkan periode dan sumber.' },
-  { command: 'pdsa', label: 'Rencana Aksi PDSA', detail: 'Ubah temuan mutu menjadi siklus perbaikan terukur.', prompt: 'Rumuskan rencana Plan-Do-Study-Act untuk satu prioritas peningkatan mutu. Buat tabel tahap, aksi, penanggung jawab, ukuran hasil, dan jadwal evaluasi. Tandai usulan dan data yang perlu dikonfirmasi.' },
-].map((item, index) => ({ ...item, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{glyphs[index]}</svg> }))
+const commands: Record<NaraModuleSlug, { command: string; icon: ReactNode }> = {
+  mutu_indikator: { command: 'audit', icon: glyphs[0] },
+  ikp_keselamatan: { command: 'ikp', icon: glyphs[1] },
+  icd10_coding: { command: 'icd10', icon: glyphs[2] },
+  clinical_pathway: { command: 'clinical', icon: glyphs[3] },
+  riset_statistik: { command: 'riset', icon: glyphs[4] },
+  eksekutif_pdsa: { command: 'ringkasan', icon: glyphs[5] },
+}
+
+export const specialists = NARA_MODULES.map(({ slug, label, shortTag, description, starterPrompts }) => ({
+  slug, label, shortTag, description, starterPrompts,
+  command: commands[slug].command,
+  icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{commands[slug].icon}</svg>,
+}))
 
 export default function NaraAgentStage({ children }: { children: ReactNode }) {
   return <section className="naraAgentStage" aria-label="Percakapan dengan NARA">{children}</section>

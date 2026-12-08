@@ -61,7 +61,7 @@ test('ICD-10 review requires official code title and validation reference before
 })
 
 test('NARA exposes a clinical diagnosis starter and a dedicated ICD-10 review workspace', () => {
-  assert.match(read('components/NaraAgentStage.tsx'), /Validasi ICD-10 & Koding/)
+  assert.match(read('supabase/functions/aureka-tanya/modules.ts'), /Validasi ICD-10 & Koding/)
   assert.match(workspace, /NaraIcd10ReviewWorkspace/)
   assert.match(workspace, /Validasi ICD-10/)
 })

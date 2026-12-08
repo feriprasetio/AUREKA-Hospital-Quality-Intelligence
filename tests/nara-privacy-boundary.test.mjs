@@ -74,7 +74,7 @@ test('NARA identity and the single-entry UI are consistent', () => {
   const nara = read('components/NaraAIWorkspace.tsx')
   assert.match(nara, /NaraIcd10ReviewWorkspace/)
   assert.match(nara, /Validasi ICD-10/)
-  assert.match(read('components/NaraAgentStage.tsx'), /Validasi ICD-10 & Koding/)
+  assert.match(read('supabase/functions/aureka-tanya/modules.ts'), /Validasi ICD-10 & Koding/)
 })
 
 test('top disease ranking is calculated by a protected database function, not an external model', () => {
@@ -136,7 +136,7 @@ test('ICD-10 suggestions remain proposed-only and the NARA reviewer UI enforces 
   const review = read('components/NaraIcd10ReviewWorkspace.tsx')
   assert.match(nara, /NaraIcd10ReviewWorkspace/)
   assert.match(nara, /Validasi ICD-10/)
-  assert.match(read('components/NaraAgentStage.tsx'), /Validasi ICD-10 & Koding/)
+  assert.match(read('supabase/functions/aureka-tanya/modules.ts'), /Validasi ICD-10 & Koding/)
   assert.match(review, /Validasi pemetaan/)
   assert.match(review, /status === 'validated'/)
   assert.match(review, /validation_reference/)

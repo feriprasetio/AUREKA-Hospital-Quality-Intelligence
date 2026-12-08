@@ -4,7 +4,8 @@ import { readBoundedJsonObject } from './bounded-json.ts'
 // Data diambil dengan JWT pengguna sehingga RLS berlaku: AI hanya melihat data yang boleh dilihat pengguna itu.
 // Tidak ada data identitas pasien yang dikirim ke AI (ringkasan IKP hanya berupa hitungan).
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
-import { planNaraSkills, isNaraSmallTalk } from "./skills.ts";
+import { NARA_MODULES, orderNaraProviders, type NaraModuleSlug } from "./modules.ts";
+import { planNaraSkills, isNaraSmallTalk, type NaraSkillId } from "./skills.ts";
 import { scopeSnapshotForSkills } from "./skill-policy.ts";
 
 const corsHeaders = {
@@ -12,6 +13,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store, max-age=0",
+};
+const MODULE_SKILLS: Record<NaraModuleSlug, NaraSkillId> = {
+  mutu_indikator: "quality",
+  ikp_keselamatan: "patient_safety",
+  icd10_coding: "clinical",
+  clinical_pathway: "clinical",
+  riset_statistik: "statistics",
+  eksekutif_pdsa: "executive",
 };
 const MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-flash-lite-latest";
 const FALLBACK_MODEL = Deno.env.get("GEMINI_FALLBACK_MODEL") || "gemini-flash-latest";
@@ -502,13 +511,13 @@ function formatTopDiseaseAnswer(data: Record<string, unknown>) {
 const QUOTA = "Kuota AI gratis sedang habis. Coba lagi beberapa menit lagi.";
 
 /** Gemini: model utama, lalu model cadangan bila sibuk/kuota habis. */
-async function askGemini(apiKey: string, system: string, contents: Turn[], deadline: number, jsonMode = false): Promise<AiResult> {
+async function askGemini(apiKey: string, system: string, contents: Turn[], deadline: number, jsonMode = false, maxOutputTokens = jsonMode ? 2200 : 1200): Promise<AiResult> {
   const payload = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents,
     generationConfig: {
       temperature: jsonMode ? 0.1 : 0.6,
-      maxOutputTokens: jsonMode ? 2200 : 1200,
+      maxOutputTokens,
       ...(jsonMode ? { responseMimeType: "application/json" } : {}),
     },
   });
@@ -559,6 +568,7 @@ async function askOpenAi(
   contents: Turn[],
   deadline: number,
   jsonMode = false,
+  maxOutputTokens = jsonMode ? 2200 : 1200,
 ): Promise<AiResult> {
   const messages = [
     { role: "system", content: system },
@@ -574,7 +584,7 @@ async function askOpenAi(
       model,
       messages,
       temperature: jsonMode ? 0.1 : 0.6,
-      max_tokens: jsonMode ? 2200 : 1200,
+      max_tokens: maxOutputTokens,
       ...(useJsonMode ? { response_format: { type: "json_object" } } : {}),
       ...extra,
     });
@@ -808,7 +818,7 @@ async function handle(req: Request): Promise<Response> {
   if (contentLength > 32768) return reply(413, { error: "Permintaan terlalu besar." });
   const parsed = await readBoundedJsonObject(req, 32768);
   if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." });
-  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
+  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
   // Atomic per-user quota is shared by every Edge Function instance; fail closed if unavailable.
   const { data: overLimit, error: limitError } = await db.rpc("aureka_consume_user_rate_limit", { p_bucket: "tanya" });
   if (limitError || typeof overLimit !== "boolean") {
@@ -819,7 +829,8 @@ async function handle(req: Request): Promise<Response> {
   if (body.warmup && body.routing_status === true) return reply(200, { providers: configuredOrder });
   if (!configuredOrder.length) return reply(500, { error: "NARA AI belum dikonfigurasi di server (isi secret GEMINI_API_KEY, GROQ_API_KEY, atau NVIDIA_API_KEY dengan kode kunci saja)." });
   const preferred = typeof body.preferred_provider === "string" ? body.preferred_provider : "";
-  const order = configuredOrder.includes(preferred) ? [preferred, ...configuredOrder.filter((id) => id !== preferred)] : configuredOrder;
+  const module = body.clinical_workspace === true ? NARA_MODULES.find(item => item.slug === body.module_slug) : undefined;
+  const order = orderNaraProviders(configuredOrder, preferred, module?.preferredTier);
   const attempted = new Set<string>();
   const route = () => ({ attempted: [...attempted], fallback: attempted.size > 1 || (Boolean(preferred) && !configuredOrder.includes(preferred) && attempted.size > 0) });
   // Pemanasan saat panel dibuka: siapkan ringkasan data di cache, tanpa memanggil AI.
@@ -1155,7 +1166,7 @@ async function handle(req: Request): Promise<Response> {
   const smallTalk = isNaraSmallTalk(question);
   const page = (body.page || "").toString().slice(0, 80);
   // Deterministic skill routing runs before model invocation; the LLM may synthesize, never select data access.
-  const skillPlan = smallTalk ? null : planNaraSkills(question);
+  const skillPlan = smallTalk ? null : planNaraSkills(question, module ? MODULE_SKILLS[module.slug] : undefined);
 
   const snapshotDomains = [...new Set(skillPlan?.domains || [])].sort();
   // Cache partition includes the latest role, room and profile revision. Role/room changes
@@ -1175,6 +1186,8 @@ async function handle(req: Request): Promise<Response> {
   // Account identity is intentionally excluded from external model context.
   const system = [
     "Kamu adalah NARA AI (AUREKA Intelligence), asisten intelijen rumah sakit untuk mutu, keselamatan pasien, manajemen risiko, statistik, tata kelola, dan dukungan keputusan.",
+    module?.compactSystemPrompt ?? "",
+    module ? "Instruksi modul hanya untuk analisis pendukung. Gunakan data agregat yang tersedia, jangan menganggap berkas tersedia atau menyimpulkan fakta yang tidak didukung, dan serahkan validasi klinis atau koding akhir kepada reviewer berwenang." : "",
     skillPlan ? "SKILL ORCHESTRATION (ditetapkan backend, bukan oleh model):" : "",
     skillPlan ? JSON.stringify({ mode: skillPlan.mode, primary: skillPlan.primary, selected_skill_ids: skillPlan.selected, selected_skills: skillPlan.labels, requested_data_domains: skillPlan.domains, aggregate_snapshot_required: skillPlan.requiresAggregateData }) : "",
     ...(skillPlan?.instructions.map((instruction) => "ATURAN SKILL: " + instruction) || []),
@@ -1226,7 +1239,7 @@ async function handle(req: Request): Promise<Response> {
     for (const key of available[provider]) {
       if (Date.now() >= providerDeadline) break;
       attempted.add(provider);
-      const result = provider === "gemini" ? await askGemini(key, system, contents, providerDeadline) : await askOpenAi(OPENAI_PROVIDERS[provider], key, system, contents, providerDeadline);
+      const result = provider === "gemini" ? await askGemini(key, system, contents, providerDeadline, false, module?.maxOutputTokens) : await askOpenAi(OPENAI_PROVIDERS[provider], key, system, contents, providerDeadline, false, module?.maxOutputTokens);
       if (!("status" in result)) {
         const answer = appendRiskDistributionFallback(question, result.answer, data);
         return reply(200, {

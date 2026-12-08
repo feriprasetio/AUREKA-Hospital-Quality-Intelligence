@@ -6,6 +6,7 @@ import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
 import dynamic from 'next/dynamic'
 import NaraAvatar from '@/components/nara/NaraAvatar'
 import { responseMascotState, type MascotCue } from '@/components/nara/nara-mascot-state'
+import type { NaraModuleSpec } from '@/supabase/functions/aureka-tanya/modules'
 import { NARA_PROVIDERS, type NaraProvider } from '@/lib/nara-providers'
 import { readNaraTables } from '@/lib/nara-artifacts'
 import NaraVisualRenderer from '@/components/NaraVisualRenderer'
@@ -93,7 +94,7 @@ async function errorText(error: unknown): Promise<string> {
 
 export type TanyaStage = {
   title: string
-  starters: { command: string; label: string; detail: string; prompt: string; icon: ReactNode }[]
+  starters: (Pick<NaraModuleSpec, 'slug' | 'label' | 'shortTag' | 'description' | 'starterPrompts'> & { command: string; icon: ReactNode })[]
   engines: string[] | null
   onBusyChange: (busy: boolean) => void
   roomLabel: string
@@ -105,6 +106,7 @@ export type TanyaMessage = Msg
 export default function TanyaAureka({ sb, page, embedded = false, assistantName = 'NARA AI', assistantSubtitle, showAvatar = false, initialPrompt, onInitialPromptConsumed, storageScope, onMessages, stage }: { sb: SupabaseClient; page?: string; embedded?: boolean; assistantName?: string; assistantSubtitle?: string; showAvatar?: boolean; initialPrompt?: string; onInitialPromptConsumed?: () => void; /** Riwayat terpisah (mis. satu percakapan NARA); tanpa ini riwayat dibagi dengan Tanya AUREKA. */ storageScope?: string; onMessages?: (msgs: Msg[]) => void; /** Tampilan awal ala aplikasi chat: sapaan besar + kotak tanya di tengah. */ stage?: TanyaStage }) {
   const [open, setOpen] = useState(embedded)
   const [msgs, setMsgs] = useState<Msg[]>([])
+  const [specialist, setSpecialist] = useState<TanyaStage['starters'][number]>()
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [mascotCue, setMascotCue] = useState<MascotCue | null>(null)
@@ -253,7 +255,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     })
   }
 
-  const ask = async (q: string) => {
+  const ask = async (q: string, moduleSlug: NaraModuleSpec['slug'] | null | undefined = specialist?.slug) => {
     const question = q.trim()
     if (!question || busy) return
     const history = msgs.filter(m => !m.error).slice(-10).map(m => ({ role: m.role, text: m.text + (m.reminder ? '\n(Draf pengingat untuk: ' + (m.reminder.selected ?? m.reminder.units).join(', ') + ', status: ' + (m.reminder.status === 'sent' ? 'sudah dikirim' : m.reminder.status === 'cancelled' ? 'dibatalkan' : 'belum dikirim') + ')' : '') }))
@@ -262,7 +264,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     const requestBody = { question, history, page,
       ...(provider ? { preferred_provider: provider } : {}),
       ...(stage && useRoom && stage.roomId != null ? { room_id: stage.roomId } : {}),
-      ...(stage ? { clinical_workspace: true } : {}), ...(requestsIcd10Proposal ? { task: 'icd10_suggest' } : {}) }
+      ...(stage ? { clinical_workspace: true, module_slug: moduleSlug } : {}), ...(requestsIcd10Proposal ? { task: 'icd10_suggest' } : {}) }
     setMsgs(m => [...m, { role: 'user', text: question }])
     setDraft('')
     setShowRooms(false)
@@ -298,15 +300,16 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     if (!prompt) { handledInitialPrompt.current = null; return }
     if (handledInitialPrompt.current === prompt) return
     handledInitialPrompt.current = prompt
-    void ask(prompt)
+    void ask(prompt, null)
     onInitialPromptConsumed?.()
   }, [initialPrompt, onInitialPromptConsumed, historyReady])
 
   const commands = stage && /^\/[a-z0-9]*$/i.test(draft.trim())
-    ? stage.starters.filter(item => item.command.startsWith(draft.trim().slice(1).toLowerCase()))
+    ? stage.starters.filter(item => item.command.startsWith(draft.trim().slice(1).toLowerCase()) || (item.slug === 'eksekutif_pdsa' && 'pdsa'.startsWith(draft.trim().slice(1).toLowerCase())))
     : []
   const chooseSpecialist = (item: NonNullable<TanyaStage>['starters'][number]) => {
-    setDraft(item.prompt)
+    setSpecialist(item)
+    setDraft(item.starterPrompts[0])
     inputRef.current?.focus({ preventScroll: true })
   }
   const lastResult = msgs.findLast(message => message.role === 'model')
@@ -391,6 +394,10 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
             event.currentTarget.form?.requestSubmit()
           }
         }}/>
+      {specialist && <div className="naraComposerOptions" role="group" aria-label={'Prompt agen ' + specialist.label}>
+        <button type="button" aria-label={'Lepas agen ' + specialist.label} onClick={() => { setSpecialist(undefined); inputRef.current?.focus() }}>{specialist.shortTag} ×</button>
+        {specialist.starterPrompts.map(prompt => <button type="button" key={prompt} onClick={() => { setDraft(prompt); inputRef.current?.focus() }}>{prompt}</button>)}
+      </div>}
       {commands.length > 0 && <div className="naraComposerOptions" role="group" aria-label="Perintah agen">
         {commands.map(item => <button type="button" key={item.command} onClick={() => chooseSpecialist(item)}>/{item.command} · {item.label}</button>)}
       </div>}
@@ -423,7 +430,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     {staged && stage && <>
       <h3 className="naraSpecialistTitle">Agen spesialis</h3>
       <div className="naraSpecialistGrid">{stage.starters.map(item => <button type="button" key={item.command} onClick={() => chooseSpecialist(item)}>
-        {item.icon}<span><strong>{item.label}</strong><small>{item.detail}</small></span>
+        {item.icon}<span><strong>{item.label}</strong><small>{item.description}</small></span>
       </button>)}</div>
       <button type="button" className="naraIcdReviewLink" onClick={stage.openIcdReview}>Buka antrean tinjauan ICD-10</button>
     </>}
