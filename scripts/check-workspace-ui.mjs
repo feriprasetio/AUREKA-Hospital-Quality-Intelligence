@@ -437,21 +437,22 @@ const check = async (name, action) => {
   checks.push(name)
   console.log('PASS ' + name)
 }
-const viewport = (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 720 })
+const viewport = (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width <= 768 })
 const screenshot = async name => {
   await evaluate("Promise.all(Array.from(document.querySelectorAll('[role=\"dialog\"]')).flatMap(e=>e.getAnimations({subtree:true})).filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).map(a=>a.finished.catch(()=>{}))).then(()=>undefined)")
   const image = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
   writeFileSync(`${artifacts}/${name}.png`, Buffer.from(image.data, 'base64'))
 }
 const layout = async label => {
+  await wait("innerWidth>768?!document.querySelector('[data-mobile-material=true]'):!!document.querySelector('[data-mobile-material=true] .materialMobileDock')", 'Responsive shell settled')
   const sizes = await evaluate(`(()=>{const root=document.querySelector('.workspaceRoot'),content=document.querySelector('.workspaceContent');return{viewport:innerWidth,document:document.documentElement.scrollWidth,available:document.documentElement.clientWidth,root:root.getBoundingClientRect().width,content:content.getBoundingClientRect().width}})()`)
   measurements.push({ label, ...sizes })
   assert.ok(sizes.document <= sizes.viewport + 1, label + ' horizontal overflow: ' + JSON.stringify(sizes))
-  if (sizes.viewport <= 720) assert.ok(sizes.content >= sizes.available - 2, label + ' leaves an unused page column: ' + JSON.stringify(sizes))
+  if (sizes.viewport <= 768) assert.ok(sizes.content >= sizes.available - 2, label + ' leaves an unused page column: ' + JSON.stringify(sizes))
   assert.ok(sizes.content > 300 || sizes.viewport < 340, label + ' content is unusably narrow')
-  const clippedControls = await evaluate(`Array.from(document.querySelectorAll('.moduleEnter button,.moduleEnter input,.moduleEnter select,.moduleEnter textarea,.workspaceHeaderProfile')).filter(e=>e.getClientRects().length&&!e.closest('.workspaceTableViewport,[role="dialog"],.oppePrintOnly,.adActionFilterScroll')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left<0)}).map(e=>({label:e.getAttribute('aria-label')||e.title||e.textContent.slice(0,70)||e.tagName,className:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))`)
+  const clippedControls = await evaluate(`Array.from(document.querySelectorAll('.moduleEnter button,.moduleEnter input,.moduleEnter select,.moduleEnter textarea,.workspaceHeaderProfile')).filter(e=>e.getClientRects().length&&!e.closest('.workspaceTableViewport,[role="dialog"],.oppePrintOnly,.adActionFilterScroll,.adKpis,.workspacePillStrip')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left<0)}).map(e=>({label:e.getAttribute('aria-label')||e.title||e.textContent.slice(0,70)||e.tagName,className:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))`)
   assert.deepEqual(clippedControls, [], label + ' has clipped controls')
-  const headerCollisions = await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),search=header.querySelector('.workspaceGlobalSearch'),context=document.querySelector('.spatialWorkspaceContext');if(!header||!search||!context)return ['missing header/search/context'];const box=e=>e.getBoundingClientRect(),h=box(header),s=box(search),c=box(context),issues=[];const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;const children=Array.from(header.children).filter(e=>!e.matches('.corakInsangTopbar')&&e.getClientRects().length&&getComputedStyle(e).display!=='none'&&box(e).width>0&&box(e).height>0);if(getComputedStyle(header).display!=='grid')issues.push('header not grid');if(getComputedStyle(search).position!=='relative')issues.push('search out of flow');if(s.top<h.top-1||s.bottom>h.bottom+1||s.left<h.left-1||s.right>h.right+1)issues.push('search outside header');if(overlap(s,c))issues.push('search overlaps breadcrumb/scope');for(let i=0;i<children.length;i++){const a=box(children[i]);if(a.left<h.left-1||a.right>h.right+1||a.top<h.top-1||a.bottom>h.bottom+1)issues.push('header child outside: '+children[i].className);for(let j=i+1;j<children.length;j++)if(overlap(a,box(children[j])))issues.push('header overlap: '+children[i].className+' / '+children[j].className)}return issues})()`)
+  const headerCollisions = await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),search=header.querySelector('.workspaceGlobalSearch'),context=document.querySelector('.spatialWorkspaceContext');if(!header||!search||!context)return ['missing header/search/context'];const box=e=>e.getBoundingClientRect(),h=box(header),s=box(search),c=box(context),issues=[];const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;const children=Array.from(header.children).filter(e=>!e.matches('.corakInsangTopbar')&&e.getClientRects().length&&getComputedStyle(e).display!=='none'&&box(e).width>0&&box(e).height>0);const phone=innerWidth<=768;if(getComputedStyle(header).display!==(phone?'flex':'grid'))issues.push('unexpected header display');if(phone&&h.height>64)issues.push('phone header too tall');if(getComputedStyle(search).position!=='relative')issues.push('search out of flow');if(s.top<h.top-1||s.bottom>h.bottom+1||s.left<h.left-1||s.right>h.right+1)issues.push('search outside header');if(overlap(s,c))issues.push('search overlaps breadcrumb/scope');for(let i=0;i<children.length;i++){const a=box(children[i]);if(a.left<h.left-1||a.right>h.right+1||a.top<h.top-1||a.bottom>h.bottom+1)issues.push('header child outside: '+children[i].className);for(let j=i+1;j<children.length;j++)if(overlap(a,box(children[j])))issues.push('header overlap: '+children[i].className+' / '+children[j].className)}return issues})()`)
   assert.deepEqual(headerCollisions, [], label + ' header geometry conflict')
 }
 const goModule = async (id,label) => {
@@ -719,6 +720,22 @@ try {
     await screenshot('reconstructed-dashboard-desktop-1366')
     await viewport(390)
     await layout('Reconstructed dashboard 390')
+    const cards=await evaluate("document.querySelectorAll('.adKpis > .adCard').length")
+    assert.ok(cards>1,'Expected synthetic dashboard cards')
+    assert.equal(await evaluate("document.querySelectorAll('.adKpiDots button').length"),cards)
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.adKpis')).scrollSnapType"),'x mandatory')
+    for(let i=1;i<=cards;i++){
+      await click('.adKpiDots button:nth-child('+i+')')
+      await wait("document.querySelector('.adKpiDots button:nth-child("+i+")').getAttribute('aria-current')==='true'")
+      assert.ok(await call(function(i){const strip=document.querySelector('.adKpis'),card=strip.children[i-1],a=strip.getBoundingClientRect(),b=card.getBoundingClientRect();return b.left>=a.left-2&&b.right<=a.right+2},i),'KPI card not reachable: '+i)
+    }
+    await click('.adKpiDots button:first-child')
+    await wait("document.querySelector('.adKpiDots button:first-child').getAttribute('aria-current')==='true'")
+    await click('.materialMobileDock button:last-child')
+    await wait("document.querySelector('.materialMobileMenu')")
+    assert.ok(await evaluate("Array.from(document.querySelectorAll('.materialMobileMenu button')).some(b=>b.textContent.includes('Audit Clinical Pathway'))"))
+    await key('Escape')
+    await wait("!document.querySelector('.materialMobileMenu')")
     assert.ok(await evaluate("document.querySelector('.adOverview').getBoundingClientRect().top<document.querySelector('.adDeck').getBoundingClientRect().top"))
     await screenshot('reconstructed-dashboard-phone-390')
     await viewport(1366)
@@ -864,7 +881,7 @@ try {
         ['#sekretariat/register', 'secretariat'], ['#sumber-daya-manusia/team', 'staff'], ['#pengaturan/profile', 'settings'],
       ]
       for (const mode of ['terang','gelap']) {
-        if(await evaluate('document.documentElement.dataset.mode')!==mode) await click('.workspaceThemeButton')
+        if(await evaluate('document.documentElement.dataset.mode')!==mode){await click('#spatial-settings-trigger');await clickText('[aria-label="Mode tampilan"] button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai')}
         await wait(() => call(function (mode) { return document.documentElement.dataset.mode === mode }, mode), 'Display mode '+mode)
         for (const width of [1440, 820, 390, 320]) {
           await viewport(width)
@@ -877,7 +894,9 @@ try {
           }
         }
       }
-      await click('.workspaceThemeButton')
+      await click('#spatial-settings-trigger')
+      await clickText('[aria-label="Mode tampilan"] button','Terang')
+      await clickText('.spatialSettingsFooter button','Selesai')
       await wait("document.documentElement.dataset.mode==='terang'")
       await viewport(1366)
       await evaluate("location.hash='#beranda'")
@@ -1014,7 +1033,7 @@ try {
         await viewport(width)
         await wait(() => call(function (width) { return innerWidth === width }, width), 'Viewport '+width)
         for (const mode of ['terang','gelap']) {
-          if (await evaluate('document.documentElement.dataset.mode') !== mode) await click('.workspaceThemeButton')
+          if (await evaluate('document.documentElement.dataset.mode') !== mode){await click('#spatial-settings-trigger');await clickText('[aria-label="Mode tampilan"] button',mode==='gelap'?'Gelap':'Terang');await clickText('.spatialSettingsFooter button','Selesai')}
           await wait(() => call(function (mode) { return document.documentElement.dataset.mode === mode }, mode), 'Display mode '+mode)
           await layout(`Dashboard ${mode} ${width}px`)
           if (![320,768,1440].includes(width)) continue
@@ -1024,7 +1043,7 @@ try {
           assert.ok(await evaluate(`(()=>{const r=document.querySelector('[role=dialog]').getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.height<=innerHeight+1})()`), `Navigation dialog overflows at ${width}px in ${mode}`)
           await key('Escape')
           // Di HP tombol pengaturan disembunyikan (dibuka dari menu akun), jadi fokus tidak bisa kembali ke tombol itu.
-          await wait(width<=720?"!document.querySelector('.spatialSettingsPanel')":"!document.querySelector('.spatialSettingsPanel') && document.activeElement.id==='spatial-settings-trigger'")
+          await wait("!document.querySelector('.spatialSettingsPanel') && document.activeElement.id==='spatial-settings-trigger'")
           await screenshot(`dashboard-${mode}-${width}`)
         }
       }

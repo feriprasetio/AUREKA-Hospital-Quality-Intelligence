@@ -61,7 +61,8 @@ export default function WorkspaceTableViewport({
       const complexRows = rows.some(tr => Array.from(tr.cells).some(cell => cell.rowSpan > 1) || (tr.cells.length !== heads.length && !(tr.cells.length === 1 && tr.cells[0].colSpan === heads.length)))
       if (heads.length < 2 || heads.length > 9 || editable || complexRows) { if (table.getAttribute('data-ak-cards') === 'on') table.removeAttribute('data-ak-cards'); return }
       if (table.getAttribute('data-ak-cards') !== 'on') table.setAttribute('data-ak-cards', 'on')
-      const primary = heads.findIndex((h, i) => h && !table.querySelector(`tbody > tr > td:nth-child(${i + 1}) input`))
+      const titleColumn = heads.findIndex(h => /^(nama|judul|indikator|diagnosis|diagnosa|risiko|insiden|kasus|uraian|kode|nomor laporan)\b/i.test(h))
+      const primary = titleColumn >= 0 ? titleColumn : heads.findIndex((h, i) => h && !/^(no\.?|#|aksi|pilih)$/i.test(h) && !table.querySelector(`tbody > tr > td:nth-child(${i + 1}) input`))
       rows.forEach((tr) => Array.from(tr.children).forEach((td, i) => {
         if ((td as HTMLTableCellElement).colSpan > 1) return
         const want = heads[i] || ''

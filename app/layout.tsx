@@ -4,6 +4,7 @@ import './aureka-global.css'
 /* Dashboard mutu & keselamatan pasien — sheet konsolidasi; sengaja diimpor terakhir agar menang kaskade atas aturan ad* legacy. */
 import './aureka-dashboard.css'
 import UpdateNotifier from '@/components/layout/UpdateNotifier'
+import MobileThemeColor from '@/components/layout/MobileThemeColor'
 import { THEME_BOOTSTRAP } from '@/lib/ui/aureka-theme'
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], display: 'swap', variable: '--font-aureka' })
@@ -27,6 +28,7 @@ export const viewport: Viewport = {
   // Pertahankan pinch-to-zoom untuk aksesibilitas; input ponsel sebaiknya berukuran minimal 16px.
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#eef1f5' },
     { media: '(prefers-color-scheme: dark)', color: '#0a0d13' },
@@ -54,7 +56,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: "try{for(var i=0;i<localStorage.length;i++){if(/^sb-.+-auth-token$/.test(localStorage.key(i)||\'\')){document.documentElement.setAttribute(\'data-ak-booting\',\'1\');setTimeout(function(){document.documentElement.removeAttribute(\'data-ak-booting\')},6000);break}}}catch(e){}try{if(!localStorage.getItem(\'aureka:appearance:v2\')){var ts=localStorage.getItem(\'aureka-text-size\');if(ts===\'besar\'||ts===\'sangat-besar\')document.documentElement.setAttribute(\'data-text-size\',ts);if(localStorage.getItem(\'aureka-motion\')===\'off\')document.documentElement.setAttribute(\'data-motion\',\'off\')}}catch(e){}window.addEventListener(\'error\',function(e){var t=String((e&&e.message)||\'\')+String(e&&e.error&&e.error.name||\'\');if(/ChunkLoadError|Loading chunk|Failed to load chunk/i.test(t)){try{if(!sessionStorage.getItem(\'aureka-chunk-reload\')){sessionStorage.setItem(\'aureka-chunk-reload\',\'1\');location.reload()}}catch(x){}}});window.addEventListener(\'load\',function(){setTimeout(function(){try{sessionStorage.removeItem(\'aureka-chunk-reload\')}catch(x){}},10000)});" }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
-      <body>{children}<UpdateNotifier /></body>
+      <body>{children}<MobileThemeColor /><UpdateNotifier /></body>
     </html>
   )
 }

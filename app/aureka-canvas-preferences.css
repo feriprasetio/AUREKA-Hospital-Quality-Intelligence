@@ -1134,3 +1134,68 @@ html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspace
  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .spatialBrandGroup .arcticWordmark{display:none!important}
 }
 @media(forced-colors:active){html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .workspaceHeaderBar .corakInsangTopbar{display:none!important}}
+
+/* Material 3 phone shell: use the existing family/mode tokens; never mutate palette values. */
+.materialMobileDock, .materialMobileFabGroup, .materialMobileBack, .materialMobileUnit { display: none; }
+@media (max-width: 768px) {
+  html, body { overscroll-behavior-y: contain; -webkit-tap-highlight-color: transparent; }
+  :is(.workspaceRoot, .akModalRoot, .authArctic, .a2-landing) :is(button, [role="button"], summary, select, input, textarea) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  :is(.workspaceRoot, .akModalRoot, .authArctic) :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"]), select, textarea) { font-size: 16px !important; min-height: 48px; }
+  :is(.workspaceRoot, .akModalRoot, .authArctic) :is(button, [role="button"], summary) { min-height: 48px; min-width: 48px; }
+  .workspaceRoot[data-mobile-material="true"] > .workspaceContent { --spatial-nav-height: calc(76px + env(safe-area-inset-bottom)); }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] > .workspaceContent { grid-template-columns: minmax(0, 1fr) !important; padding-bottom: calc(148px + env(safe-area-inset-bottom)) !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar {
+    box-sizing: border-box; position: sticky !important; top: 0; display: flex !important;
+    align-items: center !important; justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 4px !important;
+    min-height: calc(56px + env(safe-area-inset-top)) !important; height: calc(56px + env(safe-area-inset-top)) !important;
+    padding: env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left)) !important;
+    color: var(--topbar-text) !important; background: var(--topbar-bg) !important; border-bottom: 1px solid var(--topbar-border) !important;
+    z-index: 80; overflow: visible !important;
+  }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar :is(.spatialHeaderToggle,.workspaceImportButton,.workspaceNaraButton,.workspaceInboxButton,[data-workspace-popover-trigger="notifications"],.workspaceHeaderProfile) { display: none !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar .spatialBrandGroup { flex: 1 1 0 !important; min-width: 0 !important; }
+  .workspaceRoot[data-mobile-material="true"]  .workspaceHeaderBar .arcticWordmark { min-width: 0; overflow: hidden; }
+  .workspaceRoot[data-mobile-material="true"] .workspaceHeaderBar .arcticWordmark b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .workspaceRoot[data-mobile-material="true"] .workspaceHeaderBar .arcticWordmark small { display: none !important; }
+  .workspaceRoot[data-mobile-material="true"] .spatialBrandGroup:has(.materialMobileBack) .brandLogoWrap { display: none !important; }
+  .workspaceRoot[data-mobile-material="true"] .materialMobileBack, .workspaceRoot[data-mobile-material="true"] .materialMobileUnit { display: block; min-height: 48px; border: 0; background: transparent; color: var(--topbar-text); font: inherit; }
+  .workspaceRoot[data-mobile-material="true"] .materialMobileBack { flex: 0 0 48px; width: 48px; font-size: 23px; }
+  .workspaceRoot[data-mobile-material="true"] .materialMobileUnit { flex: 0 1 96px; min-width: 48px; max-width: 96px; height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--topbar-border); border-radius: 999px; padding-inline: 8px; font-size: 11px; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar > .workspaceGlobalSearch[data-open="true"] { display: flex !important; position: relative !important; inset: auto !important; height: 48px !important; min-height: 48px !important; flex: 0 0 48px !important; width: 48px !important; min-width: 48px !important; max-width: 48px !important; padding: 0 !important; background: transparent !important; border: 0 !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceGlobalSearch .arcticQuickTrigger { width: 48px !important; height: 48px !important; min-height: 48px !important; justify-content: center !important; padding: 0 !important; color: var(--topbar-text) !important; background: transparent !important; border: 0 !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceGlobalSearch .arcticQuickTrigger :is(span,kbd) { display: none !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar > .spatialSettingsTrigger { display: flex !important; justify-content: center !important; flex: 0 0 48px !important; width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important; padding: 0 !important; background: transparent !important; color: var(--topbar-text) !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar .spatialBrandGroup .arcticWordmark { display: block !important; min-width: 0 !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar .spatialBrandGroup .arcticHome { min-width: 0 !important; min-height: 48px !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar .spatialBrandGroup { gap: 0 !important; overflow: hidden !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar > :is(.workspaceHeaderIcon,.workspaceHeaderProfile,.workspaceImportButton) { display: none !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspacePillStrip { flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; gap: 8px !important; scrollbar-width: none; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspacePillStrip > button { min-height: 48px !important; flex: 0 0 auto !important; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceContent > .spatialWorkspaceContext { min-width: 0; }
+  html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position][data-mobile-material="true"] .workspaceHeaderBar > .spatialSettingsTrigger > span { position: static !important; clip: auto !important; width: auto !important; height: auto !important; overflow: visible !important; font-size: 11px; }
+  .materialMobileDock {
+    position: fixed; inset: auto 0 0; z-index: 50; display: flex; box-sizing: border-box;
+    height: calc(76px + env(safe-area-inset-bottom)); padding: 4px max(0px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0px,env(safe-area-inset-left));
+    background: var(--surface); border-top: 1px solid var(--border); color: var(--text-secondary);
+  }
+  .materialMobileDock > button { display: flex; flex: 1 1 0; min-width: 48px; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; font-weight: 650; white-space: nowrap; }
+  .materialMobileIndicator { position: relative; width: 56px; max-width: 100%; height: 30px; border-radius: 999px; display: grid; place-items: center; }
+  .materialMobileIndicator > svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .materialMobileDock > button[aria-current="page"] { color: var(--text-primary); font-weight: 750; }
+  .materialMobileDock > button[aria-current="page"] .materialMobileIndicator { color: var(--accent-contrast); background: var(--accent); }
+  .materialMobileBadge { position: absolute; top: 1px; right: 6px; display: block; width: 10px; height: 10px; border: 2px solid var(--surface); border-radius: 50%; background: var(--status-warn); }
+  .materialMobileFabGroup { position: fixed; right: max(16px,env(safe-area-inset-right)); bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 51; display: flex; gap: 8px; align-items: center; }
+  .materialMobileFabGroup:empty { display: none; }
+  .materialMobileFabGroup > button { min-height: 48px; min-width: 48px; border: 1px solid var(--border); border-radius: 16px; background: var(--accent); color: var(--accent-contrast); padding: 0 14px; font: inherit; font-size: 13px; font-weight: 750; box-shadow: 0 4px 12px color-mix(in srgb,var(--text-primary) 16%,transparent); }
+  .workspaceRoot[data-mobile-material="true"]:has(.moduleEnter :is(input:not([type="checkbox"],[type="radio"]),textarea,[contenteditable="true"]):focus) :is(.materialMobileDock,.materialMobileFabGroup) { visibility: hidden; pointer-events: none; }
+  .materialMobileMenu { display: grid; gap: 16px; }
+  .materialMobileMenu section { display: grid; gap: 3px; }
+  .materialMobileMenu h3 { font-size: 13px; color: var(--text-secondary); margin: 4px 0; }
+  .materialMobileMenu section > button { min-height: 48px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); border-radius: 12px; text-align: left; font: inherit; }
+  .materialMobileMenu section > button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .materialMobileMenu section > button[aria-pressed="true"]::after { content: "✓"; color: var(--accent); }
+  :is(.materialMobileDock,.materialMobileFabGroup,.materialMobileMenu) button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-aureka-motion="off"]) :is(.materialMobileDock,.materialMobileFabGroup,.materialMobileMenu,.workspaceHeaderBar) button:not(:disabled):active { transform: scale(.98); }
+  }
+}

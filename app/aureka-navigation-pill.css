@@ -123,3 +123,11 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-s
 @media(pointer:coarse) {
   html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-arctic-shell="continuum"] .workspacePillStrip > button {min-height:44px;}
 }
+
+/* Contextual destinations remain one horizontally scrollable chip strip on phones. */
+@media (max-width: 768px) {
+  .workspacePillStrip { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .workspacePillStrip::-webkit-scrollbar { display: none; }
+  .workspacePillStrip > button { min-height: 48px; min-width: 48px; flex: 0 0 auto; border-radius: 999px; }
+  .workspacePillStrip > button[aria-current="page"]::before { content: "✓"; margin-inline-end: 5px; }
+}
