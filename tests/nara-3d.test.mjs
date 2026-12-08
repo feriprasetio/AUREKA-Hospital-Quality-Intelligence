@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { buildNara } from '../scripts/build-nara-3d.mjs';
 
 function validateNara(bytes, assert) {
@@ -30,6 +33,49 @@ const bytes = readFileSync(new URL('../public/models/nara-mascot.glb', import.me
 test('NARA GLB: valid header, anatomy, meshes, animation tracks and budget', () => {
   validateNara(bytes, assert.ok);
 });
-test('NARA checked-in asset is deterministic and current', () => {
-  assert.deepEqual(bytes, Buffer.from(buildNara()));
+// Compare exact topology and metadata, but allow floating-point rounding across
+// JS engines (e.g. trigonometry at sphere poles). Same-engine builds stay byte exact.
+function unpack(bytes) {
+  const length = bytes.readUInt32LE(12);
+  const json = JSON.parse(bytes.toString('utf8', 20, 20 + length));
+  return { json, bin: bytes.subarray(28 + length) };
+}
+function compare(a, b, path = 'glTF') {
+  if (typeof a === 'number' && typeof b === 'number') {
+    assert.ok(Math.abs(a-b) <= 1e-6, path + ': ' + a + ' vs ' + b);
+  } else if (a && b && typeof a === 'object' && typeof b === 'object') {
+    assert.deepEqual(Object.keys(a), Object.keys(b), path + ' keys');
+    for (const key of Object.keys(a)) compare(a[key], b[key], path + '.' + key);
+  } else assert.equal(a, b, path);
+}
+test('NARA generated asset is deterministic and checked-in model is current across JS engines', () => {
+  const generated = Buffer.from(buildNara());
+  assert.ok(generated.equals(Buffer.from(buildNara())), 'same-runtime binary reproducibility');
+  validateNara(generated, assert.ok);
+  const a = unpack(bytes), b = unpack(generated);
+  compare(a.json, b.json);
+  for (let i = 0; i < a.json.accessors.length; i++) {
+    const acc = a.json.accessors[i], av = a.json.bufferViews[acc.bufferView], bv = b.json.bufferViews[b.json.accessors[i].bufferView];
+    const count = acc.count * ({SCALAR:1,VEC3:3,VEC4:4}[acc.type]);
+    for (let k = 0; k < count; k++) {
+      if (acc.componentType === 5123) {
+        assert.equal(a.bin.readUInt16LE(av.byteOffset+k*2), b.bin.readUInt16LE(bv.byteOffset+k*2), 'index '+i+':'+k);
+      } else {
+        compare(a.bin.readFloatLE(av.byteOffset+k*4), b.bin.readFloatLE(bv.byteOffset+k*4), 'float '+i+':'+k);
+      }
+    }
+  }
+});
+test('npm run build:3d writes the expected GLB without touching the working tree', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'aureka-nara-'));
+  try {
+    mkdirSync(join(dir, 'scripts'));
+    copyFileSync(new URL('../scripts/build-nara-3d.mjs', import.meta.url), join(dir, 'scripts/build-nara-3d.mjs'));
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    assert.equal(pkg.scripts['build:3d'], 'node scripts/build-nara-3d.mjs');
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({private:true,scripts:{'build:3d':pkg.scripts['build:3d']}}));
+    execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run','build:3d'], {cwd:dir, stdio:'pipe', shell:process.platform === 'win32'});
+    const actual = readFileSync(join(dir, 'public/models/nara-mascot.glb'));
+    assert.ok(actual.equals(Buffer.from(buildNara())), 'CLI output matches generator');
+  } finally { rmSync(dir, {recursive:true,force:true}); }
 });
