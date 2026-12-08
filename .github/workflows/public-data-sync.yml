@@ -1,0 +1,32 @@
+name: AUREKA unattended public data sync
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aureka-public-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && vars.AUREKA_PUBLIC_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Synchronize approved aggregate sources
+        env:
+          AUREKA_PUBLIC_SYNC_EMAIL: ${{ secrets.AUREKA_PUBLIC_SYNC_EMAIL }}
+          AUREKA_PUBLIC_SYNC_PASSWORD: ${{ secrets.AUREKA_PUBLIC_SYNC_PASSWORD }}
+          AUREKA_PUBLIC_SYNC_ACTOR_ID: ${{ vars.AUREKA_PUBLIC_SYNC_ACTOR_ID }}
+          AUREKA_PUBLIC_SYNC_PUBLISHABLE_KEY: ${{ vars.AUREKA_PRODUCTION_SUPABASE_PUBLISHABLE_KEY || secrets.AUREKA_PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+        run: node --experimental-strip-types scripts/sync-public-data.mjs
