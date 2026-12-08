@@ -32,6 +32,7 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
   const [collapsed, setCollapsed] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const closeMobileHistory = () => setListOpen(false)
+  const [historyError, setHistoryError] = useState('')
   const [search, setSearch] = useState('')
   const [messages, setMessages] = useState<TanyaMessage[]>([])
   const [workspaceView, setWorkspaceView] = useState<'chat' | 'icd10'>('chat')
@@ -40,18 +41,30 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
   const listKey = uid ? LIST_KEY + ':' + uid : null
   useEffect(() => {
     let cancelled = false
-    void sb.auth.getSession().then(({ data }) => {
+    void sb.auth.getSession().then(async ({ data }) => {
       if (cancelled) return
       const id = data.session?.user?.id ?? null
       setUid(id)
       try {
         const raw = id ? localStorage.getItem(LIST_KEY + ':' + id) : null
         // Buang percakapan yang isinya sudah tidak ada (mis. terhapus saat logout), supaya tidak ada riwayat kosong yang tak bisa dibuka.
-        const list = (raw ? (JSON.parse(raw) as Convo[]) : []).filter((c) => id && localStorage.getItem('nara-ai-history:' + id + ':nara:' + c.id))
+        const local = (raw ? (JSON.parse(raw) as Convo[]) : []).filter((c) => id && localStorage.getItem('nara-ai-history:' + id + ':nara:' + c.id))
+        const { data: remote } = id
+          ? await sb.from('nara_sessions').select('id,title,updated_at').eq('user_id', id).order('updated_at', { ascending: false }).limit(50)
+          : { data: null }
+        if (cancelled) return
+        const merged = new Map(local.map(item => [item.id, item]))
+        for (const row of remote ?? []) {
+          const updatedAt = Date.parse(row.updated_at)
+          if (!merged.has(row.id) || updatedAt > merged.get(row.id)!.updatedAt) {
+            merged.set(row.id, { id: row.id, title: row.title, updatedAt })
+          }
+        }
+        const list = [...merged.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 50)
         setConvos(list)
         if (id) localStorage.setItem(LIST_KEY + ':' + id, JSON.stringify(list))
         if (list[0] && Date.now() - list[0].updatedAt < 6 * 3_600_000) setActiveId(list[0].id) // lanjutkan percakapan terakhir (<6 jam)
-      } catch { /* penyimpanan tidak tersedia */ } finally { setSessionsReady(true) }
+      } catch { /* penyimpanan tidak tersedia */ } finally { if (!cancelled) setSessionsReady(true) }
     })
     return () => { cancelled = true }
   }, [sb])
@@ -92,7 +105,10 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
       closeMobileHistory()
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     }
-    if (!(await aurekaConfirm('Percakapan "' + c.title + '" akan dihapus dari perangkat ini.', { title: 'Hapus percakapan?', confirmLabel: 'Hapus', danger: true }))) return
+    if (!(await aurekaConfirm('Percakapan "' + c.title + '" akan dihapus dari akun dan perangkat ini.', { title: 'Hapus percakapan?', confirmLabel: 'Hapus', danger: true }))) return
+    const { error } = await sb.rpc('nara_delete_session', { p_session_id: c.id })
+    if (error && error.code !== 'PGRST202') { setHistoryError('Sesi belum dapat dihapus dari akun.'); return }
+    setHistoryError('')
     try { if (uid) localStorage.removeItem('nara-ai-history:' + uid + ':nara:' + c.id) } catch { /* abaikan */ }
     persist(convos.filter((x) => x.id !== c.id))
     if (c.id === activeId) { setActiveId(newId()); setMessages([]) }
@@ -151,6 +167,7 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
       <button type="button" className="naraMobileHistory" onClick={() => setListOpen(true)} aria-expanded={listOpen}>Riwayat sesi</button>
       <strong>NARA Agentic Clinical Workspace</strong>
     </header>
+    {historyError && <p role="alert">{historyError}</p>}
     <div className={'naraZones' + (collapsed ? ' naraHistoryCollapsed' : '')}>
       <div id="nara-session-sidebar" className="naraDesktopSidebar" hidden={collapsed}>{!listOpen && sidebar}</div>
       {listOpen && <NaraMobileHistory onClose={closeMobileHistory}>{sidebar}</NaraMobileHistory>}

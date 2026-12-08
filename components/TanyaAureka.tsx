@@ -17,6 +17,8 @@ const NaraLiveMascot = dynamic(() => import('@/components/nara/NaraLiveMascot'),
 
 type Reminder = { units: string[]; message: string; selected?: string[]; status?: 'draft' | 'sending' | 'sent' | 'cancelled'; result?: string }
 type NaraIntelligence = {
+  cache_hit?: boolean
+  saved_tokens?: number
   model?: string
   route?: { attempted: string[]; fallback: boolean }
   skills?: string[]
@@ -108,6 +110,8 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const [open, setOpen] = useState(embedded)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [specialist, setSpecialist] = useState<TanyaStage['starters'][number]>()
+  const [historyError, setHistoryError] = useState('')
+  const sessionId = stage && storageScope?.startsWith('nara:') ? storageScope.slice(5) : undefined
   const [attachment, setAttachment] = useState<DistilledAttachment>()
   const [attachmentError, setAttachmentError] = useState('')
   const [distilling, setDistilling] = useState(false)
@@ -144,13 +148,24 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     if (embedded) setOpen(true)
     setMounted(true)
     let cancelled = false
-    void sb.auth.getSession().then(({ data }) => {
+    void sb.auth.getSession().then(async ({ data }) => {
       if (cancelled) return
       const uid = data.session?.user?.id
       storeKey.current = uid ? STORE_KEY + ':' + uid + (storageScope ? ':' + storageScope : '') : null
       try {
         const raw = (storeKey.current && localStorage.getItem(storeKey.current)) || (storageScope ? null : sessionStorage.getItem(STORE_KEY))
         if (raw) { applyingRemote.current = true; setMsgs(JSON.parse(raw)) }
+        else if (uid && sessionId) {
+          const { data: saved } = await sb.from('nara_messages').select('role,content,artifact_json')
+            .eq('user_id', uid).eq('session_id', sessionId).order('id', { ascending: false }).limit(60)
+          if (cancelled) return
+          if (saved?.length) setMsgs([...saved].reverse().map(row => {
+            if (row.role === 'user') return { role: 'user', text: row.content }
+            const parsed = parseNaraVisual(row.content)
+            const { text } = extractReminder(parsed.text)
+            return { role: 'model', text, visual: parsed.visual, intelligence: row.artifact_json ?? undefined }
+          }))
+        }
         if (!storageScope) sessionStorage.removeItem(STORE_KEY)
       } catch { /* abaikan */ }
       hydrated.current = true
@@ -164,7 +179,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     }
     window.addEventListener('aureka-tanya-sync', onSync)
     return () => { cancelled = true; window.removeEventListener('aureka-tanya-sync', onSync) }
-  }, [embedded, sb, storageScope])
+  }, [embedded, sb, storageScope, sessionId])
   useEffect(() => {
     // Jangan simpan/siarkan sebelum riwayat dimuat (panel baru tidak boleh menghapus riwayat panel lain).
     if (!hydrated.current) { applyingRemote.current = false; return }
@@ -178,7 +193,12 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
 
   const clearChat = async () => {
     if (!msgs.length) return
-    if (!(await aurekaConfirm('Hapus seluruh riwayat percakapan NARA AI di perangkat ini?', { danger: true }))) return
+    if (!(await aurekaConfirm(sessionId ? 'Hapus percakapan ini dari akun dan perangkat?' : 'Hapus riwayat percakapan di perangkat ini?', { danger: true }))) return
+    if (sessionId) {
+      const { error } = await sb.rpc('nara_delete_session', { p_session_id: sessionId })
+      if (error && error.code !== 'PGRST202') { setHistoryError('Percakapan belum dapat dihapus dari akun.'); return }
+    }
+    setHistoryError('')
     setMsgs([])
   }
   const saveChat = () => {
@@ -269,7 +289,8 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     const requestBody = { question, history, page,
       ...(provider ? { preferred_provider: provider } : {}),
       ...(stage && useRoom && stage.roomId != null ? { room_id: stage.roomId } : {}),
-      ...(stage ? { clinical_workspace: true, module_slug: moduleSlug } : {}), ...(attachmentSummary ? { attachment_summary: attachmentSummary } : requestsIcd10Proposal ? { task: 'icd10_suggest' } : {}) }
+      ...(stage ? { clinical_workspace: true, module_slug: moduleSlug } : {}),
+      ...(sessionId ? { session_id: sessionId, turn_id: crypto.randomUUID() } : {}), ...(attachmentSummary ? { attachment_summary: attachmentSummary } : requestsIcd10Proposal ? { task: 'icd10_suggest' } : {}) }
     setMsgs(m => [...m, { role: 'user', text: question }])
     setDraft('')
     setShowRooms(false)
@@ -293,6 +314,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       return
     }
     if (attachmentSummary) setAttachment(undefined)
+    setHistoryError(data.persisted === false ? 'Jawaban tersimpan di perangkat ini.' : '')
     const parsedVisual = parseNaraVisual(String(data.answer))
     const { text, reminder } = extractReminder(parsedVisual.text)
     if (reminder) void loadRooms()
@@ -334,7 +356,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       <div><strong>{assistantName}</strong>{assistantSubtitle && <span>{assistantSubtitle}</span>}</div>
       {msgs.length > 0 && <>
         <button type="button" className="tanyaGhost" onClick={saveChat} title="Unduh percakapan sebagai file teks">Simpan</button>
-        <button type="button" className="tanyaGhost danger" disabled={busy} onClick={clearChat} title="Hapus riwayat chat di perangkat ini">Hapus</button>
+        <button type="button" className="tanyaGhost danger" disabled={busy} onClick={clearChat} title={sessionId ? "Hapus percakapan dari akun dan perangkat" : "Hapus riwayat chat di perangkat ini"}>Hapus</button>
       </>}
       <button type="button" className="tanyaClose" aria-label={'Tutup ' + assistantName} onClick={() => setOpen(false)}>×</button>
     </header>}
@@ -349,6 +371,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
             <span><b>Model:</b> {m.intelligence.model || 'Tidak tersedia'}</span>
             {Boolean(m.intelligence.domains?.length) && <span><b>Domain data:</b> {m.intelligence.domains?.join(' · ')}</span>}
             {Boolean(m.intelligence.skills?.length) && <span><b>Keahlian analitik:</b> {m.intelligence.skills?.join(' · ')}</span>}
+            {m.intelligence.cache_hit && <span><b>Cache akun:</b> {m.intelligence.saved_tokens ? `${m.intelligence.saved_tokens.toLocaleString('id-ID')} token dihemat` : 'Jawaban digunakan kembali'}</span>}
             <span><b>Status data:</b> {m.intelligence.snapshot_status === 'available' ? 'Data agregat tersedia' : m.intelligence.snapshot_status === 'unavailable' ? 'Snapshot tidak tersedia; jawaban dibatasi' : 'Tidak diperlukan untuk pertanyaan ini'}</span>
             {m.intelligence.source && <span><b>Basis jawaban:</b> {m.intelligence.source}</span>}
             {m.intelligence.generated_at && <span><b>Waktu jawaban:</b> {new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Pontianak'}).format(new Date(m.intelligence.generated_at))}</span>}
@@ -380,6 +403,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       </div>}
       {busy && !stage && <div className="tanyaMsg model typing" aria-label="AUREKA sedang menjawab"><i /><i /><i /></div>}
     </div>}
+    {historyError && <p role="status">{historyError}</p>}
     <form className="tanyaComposer" onSubmit={event => {
       event.preventDefault()
       if (commands.length) chooseSpecialist(commands[0])

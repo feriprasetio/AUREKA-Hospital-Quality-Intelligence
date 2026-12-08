@@ -1,3 +1,4 @@
+import { buildCacheKey, lookupNaraCache, persistNaraTurn, tokenCount, type NaraUsage } from "./session-cache.ts";
 import { readAttachmentSummary } from './attachment-summary.ts'
 import { readBoundedJsonObject } from './bounded-json.ts'
 // Tanya AUREKA — asisten tanya-jawab berbasis data AUREKA (Gemini, Groq, NVIDIA; opsional DeepSeek/LLM7).
@@ -414,7 +415,7 @@ async function snapshot(db: SupabaseClient, domains: readonly string[], roomId: 
 }
 
 type Turn = { role: string; parts: { text: string }[] };
-type AiResult = { answer: string; model: string } | { status: number; error: string };
+type AiResult = { answer: string; model: string; usage: NaraUsage } | { status: number; error: string };
 const BUSY = "Layanan AI sedang sibuk. Coba lagi sebentar lagi.";
 
 function isTopDiseaseQuery(question: string) {
@@ -536,7 +537,7 @@ async function askGemini(apiKey: string, system: string, contents: Turn[], deadl
     if (res.ok) {
       const out = await res.json();
       const answer = (out?.candidates?.[0]?.content?.parts || []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || "").join("").trim();
-      if (answer) return { answer, model };
+      if (answer) return { answer, model, usage: { promptTokens: tokenCount(out?.usageMetadata?.promptTokenCount), completionTokens: tokenCount(out?.usageMetadata?.candidatesTokenCount) + tokenCount(out?.usageMetadata?.thoughtsTokenCount) } };
       continue;
     }
     const errorBody = (await res.text()).slice(0, 300);
@@ -622,7 +623,7 @@ async function askOpenAi(
     if (res.ok) {
       const out = await res.json();
       const answer = String(out?.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-      if (answer) return { answer, model };
+      if (answer) return { answer, model, usage: { promptTokens: tokenCount(out?.usage?.prompt_tokens), completionTokens: tokenCount(out?.usage?.completion_tokens) } };
       console.warn(p.label, model, "empty assistant content");
       continue;
     }
@@ -819,7 +820,7 @@ async function handle(req: Request): Promise<Response> {
   if (contentLength > 32768) return reply(413, { error: "Permintaan terlalu besar." });
   const parsed = await readBoundedJsonObject(req, 32768);
   if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." });
-  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; attachment_summary?: unknown; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
+  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; attachment_summary?: unknown; session_id?: unknown; turn_id?: unknown; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
   // Atomic per-user quota is shared by every Edge Function instance; fail closed if unavailable.
   const { data: overLimit, error: limitError } = await db.rpc("aureka_consume_user_rate_limit", { p_bucket: "tanya" });
   if (limitError || typeof overLimit !== "boolean") {
@@ -1019,6 +1020,27 @@ async function handle(req: Request): Promise<Response> {
     roomName = String(room.name);
   }
 
+  const sessionId = body.clinical_workspace === true && typeof body.session_id === "string"
+    && /^[a-z0-9]{8,40}$/.test(body.session_id) ? body.session_id : null;
+  const turnId = typeof body.turn_id === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(body.turn_id) ? body.turn_id : null;
+  const unitScope = roomId == null ? "account" : String(roomId);
+  const periodScope = String(requestedYear(question, new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear()));
+  const noUsage: NaraUsage = { promptTokens: 0, completionTokens: 0 };
+  const deliver = async <T extends { answer: string; model?: string; intelligence?: unknown }>(payload: T, usage = noUsage, savedTokens = 0) => {
+    const safe = !sensitivePatterns.some(pattern => pattern.test(payload.answer));
+    let persisted = false;
+    if (sessionId && turnId && safe) {
+      try {
+        persisted = await persistNaraTurn(db, {
+          sessionId, turnId, unitScope, periodScope, moduleSlug: module?.slug, question,
+          answer: payload.answer, model: payload.model ?? null, artifact: payload.intelligence ?? null,
+          usage, savedTokens, attachment,
+        });
+      } catch { /* Riwayat lokal tetap tersedia bila penyimpanan akun gagal. */ }
+    }
+    return reply(200, { ...payload, ...(sessionId ? { persisted, usage, saved_tokens: savedTokens } : {}) });
+  };
+
   // AI-assisted ICD-10: hanya istilah diagnosis agregat (ambang >=5 pasien) yang dikirim.
   // No. RM dipakai internal oleh RPC untuk deduplikasi; No. RM/nama/NIK tidak pernah masuk ke payload provider.
   if (task === "icd10_suggest") {
@@ -1045,7 +1067,7 @@ async function handle(req: Request): Promise<Response> {
       const message = awaitingReview
         ? "Tidak ada istilah diagnosis baru yang memerlukan usulan AI. Saat ini ada " + awaitingReview + " usulan ICD-10 yang menunggu verifikasi reviewer PMIK/DPJP."
         : "Tidak ada istilah diagnosis baru yang memenuhi kriteria untuk diusulkan. Istilah dengan kelompok kurang dari lima pasien tetap tidak dikirim ke provider AI demi perlindungan privasi.";
-      return reply(200, {
+      return deliver({
         answer: message, model: "database:icd10-review-queue", proposed: 0, pending: 0, awaiting_review: awaitingReview,
       intelligence: {
         model: "database:icd10-review-queue",
@@ -1071,7 +1093,7 @@ async function handle(req: Request): Promise<Response> {
     ].join("\n");
     const contents: Turn[] = [{ role: "user", parts: [{ text: JSON.stringify(payload) }] }];
     const deadline = Date.now() + PROVIDER_ROUTE_BUDGET_MS;
-    let selected: { provider: string; model: string; suggestions: Icd10AiSuggestion[] } | null = null;
+    let selected: { provider: string; model: string; suggestions: Icd10AiSuggestion[]; usage: NaraUsage } | null = null;
     let lastError = BUSY;
     const providerDiagnostics: string[] = [];
     for (const provider of order) {
@@ -1089,7 +1111,7 @@ async function handle(req: Request): Promise<Response> {
         }
         const suggestions = parseIcd10AiSuggestions(result.answer, allowedTerms);
         if (suggestions.length) {
-          selected = { provider, model: result.model, suggestions };
+          selected = { provider, model: result.model, suggestions, usage: result.usage };
         } else {
           providerDiagnostics.push(provider + "/" + result.model + ": respons diterima, tetapi format/istilah/kode/confidence tidak lolos validasi.");
           console.warn("NARA ICD-10 response rejected by validator", provider, result.model);
@@ -1133,7 +1155,7 @@ async function handle(req: Request): Promise<Response> {
     const continuation = pending > 0
       ? "\n\nMasih ada " + pending + " istilah baru dalam antrean. Jalankan kembali usulan AI untuk memproses kelompok berikutnya."
       : "";
-    return reply(200, {
+    return deliver({
       answer: "NARA membuat " + saved + " usulan pemetaan ICD-10 dari " + safeRows.length + " istilah diagnosis agregat. Semua disimpan sebagai usulan, bukan kode tervalidasi.\n\n" + (body.clinical_workspace === true ? table.join("\n") : reports.join("\n")) + continuation +
         (awaitingReview ? "\n\n" + awaitingReview + " usulan sebelumnya juga masih menunggu validasi reviewer." : ""),
       model: selected.provider + ":" + selected.model, proposed: saved, pending, awaiting_review: awaitingReview + saved,
@@ -1147,7 +1169,7 @@ async function handle(req: Request): Promise<Response> {
         generated_at: new Date().toISOString(),
         page: null,
       },
-    });
+    }, selected.usage);
   }
 
   // Ranking diagnosis dihitung di database yang memeriksa JWT dan cakupan unit.
@@ -1161,7 +1183,7 @@ async function handle(req: Request): Promise<Response> {
       console.error("NARA clinical summary unavailable", clinicalError?.code || "unknown");
       return reply(503, { error: "Analitik diagnosis belum dapat dibaca. Periksa migrasi NARA Clinical Intelligence dan hak akses unit." });
     }
-    return reply(200, {
+    return deliver({
       answer: formatTopDiseaseAnswer(clinical as Record<string, unknown>),
       model: "database:clinical-analytics",
       intelligence: { model: "database:clinical-analytics", skills: ["Clinical Intelligence"], domains: ["clinical"], snapshot_status: "available", source: "aureka_nara_clinical_summary (secure RPC)", generated_at: new Date().toISOString(), page: null },
@@ -1240,6 +1262,27 @@ async function handle(req: Request): Promise<Response> {
       : question }] },
   ];
 
+  // Cache only standalone, read-only answers that do not rely on an operational snapshot.
+  const cacheKey = sessionId && turnId && !task && !history.length && !needsAggregateData
+    ? await buildCacheKey({
+      moduleSlug: module?.slug, unitScope, periodScope, fileHashes: [], prompt: question,
+      context: JSON.stringify([authorizationScope, order, system, attachment]),
+    })
+    : null;
+  if (cacheKey) {
+    try {
+      const hit = await lookupNaraCache(db, cacheKey);
+      if (hit && typeof hit.response_text === "string" && !/KIRIM_PENGINGAT/i.test(hit.response_text)
+        && !sensitivePatterns.some(pattern => pattern.test(hit.response_text))) {
+        const model = typeof hit.artifact_json?.model === "string" ? hit.artifact_json.model : undefined;
+        return deliver({ answer: hit.response_text, model, intelligence: {
+          model, snapshot_status: "not_required", source: "Cache akun NARA", generated_at: new Date().toISOString(),
+          cache_hit: true, saved_tokens: tokenCount(hit.saved_tokens),
+        } }, noUsage, tokenCount(hit.saved_tokens));
+      }
+    } catch { /* Cache tidak memblokir jawaban. */ }
+  }
+
   let last: AiResult = { status: 502, error: BUSY };
   const providerDeadline = Date.now() + PROVIDER_ROUTE_BUDGET_MS;
   for (const provider of order) {
@@ -1250,7 +1293,7 @@ async function handle(req: Request): Promise<Response> {
       const result = provider === "gemini" ? await askGemini(key, system, contents, providerDeadline, false, module?.maxOutputTokens) : await askOpenAi(OPENAI_PROVIDERS[provider], key, system, contents, providerDeadline, false, module?.maxOutputTokens);
       if (!("status" in result)) {
         const answer = appendRiskDistributionFallback(question, result.answer, data);
-        return reply(200, {
+        const payload = {
           answer,
           model: provider + ":" + result.model,
           intelligence: {
@@ -1263,7 +1306,18 @@ async function handle(req: Request): Promise<Response> {
             generated_at: new Date().toISOString(),
             page: page || null,
           },
-        });
+        };
+        if (cacheKey && !/KIRIM_PENGINGAT/i.test(answer) && !sensitivePatterns.some(pattern => pattern.test(answer))) {
+          try {
+            await db.from("nara_response_cache").upsert({
+              user_id: who.user.id, cache_key: cacheKey, response_text: answer,
+              artifact_json: { model: payload.model },
+              saved_tokens: result.usage.promptTokens + result.usage.completionTokens,
+              expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+            }, { onConflict: "user_id,cache_key" });
+          } catch { /* Jawaban tetap dikirim bila cache gagal. */ }
+        }
+        return deliver(payload, result.usage);
       }
       last = result;
       console.warn("nara-ai", provider, "gagal:", result.error);
