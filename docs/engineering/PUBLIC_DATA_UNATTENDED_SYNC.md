@@ -2,7 +2,7 @@
 
 The scheduled GitHub Actions job runs every six hours (and via workflow dispatch) on main, independently of the browser. It uses the same aggregate reader, period-selection algorithm, and authenticated write RPC as the control center. It never uses a service-role key, does not retrieve raw clinical rows, emits only domain/period/status, and does not grant publication consent. Existing independent source attestation and Director policy remain mandatory. Each domain is isolated; rejected writes never fall back to an older period. No new package dependency.
 
-Activation (operator-owned, after migration 20261208090000_public_data_automatic_sync.sql and synthetic UAT):
+Activation (operator-owned, after migration 20261208090057_public_data_automatic_sync.sql and synthetic UAT):
 1. Provision a dedicated active automation identity through approved institutional account process; authorize appropriate hospital aggregate scope using existing roles/permissions. Do not reuse an individual's account. Record the expected UUID.
 2. Set repository Actions secrets AUREKA_PUBLIC_SYNC_EMAIL and AUREKA_PUBLIC_SYNC_PASSWORD, and variable AUREKA_PUBLIC_SYNC_ACTOR_ID. Configure the existing production publishable key variable/secret (never service role).
 3. Set AUREKA_PUBLIC_SYNC_ENABLED=true only after review. Run workflow manually once; check success and authorized register. Disable the variable to stop jobs; disable Director policy or withdraw publication separately. The workflow ships disabled by default.
