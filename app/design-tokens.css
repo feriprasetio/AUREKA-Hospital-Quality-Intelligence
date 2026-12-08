@@ -292,8 +292,9 @@
 }
 
 
-/* Crisp Clinical Elevation — separate scoped workspace tokens; NARA and original family tokens remain unchanged. */
+/* Structured Shell, Cardless Content — separate scoped workspace tokens; NARA and original family tokens remain unchanged. */
 :root[data-theme="alkadrie"][data-mode="terang"] {
+  --clinical-rail: #f0f5f2;
   --clinical-canvas: #f6f8f7;
   --clinical-surface: #ffffff;
   --clinical-field: #f8faf9;
@@ -310,6 +311,7 @@
   --clinical-badge-bg: #e8f4ee;
 }
 :root[data-theme="alkadrie"][data-mode="gelap"] {
+  --clinical-rail: #101b15;
   --clinical-canvas: #0b1410;
   --clinical-surface: #14201a;
   --clinical-field: #1b2b22;
@@ -326,6 +328,7 @@
   --clinical-badge-bg: #203b30;
 }
 :root[data-theme="minimalis"][data-mode="terang"] {
+  --clinical-rail: #f1f3f5;
   --clinical-canvas: #f8fafc;
   --clinical-surface: #ffffff;
   --clinical-field: #f8faf9;
@@ -342,6 +345,7 @@
   --clinical-badge-bg: #e8f4ee;
 }
 :root[data-theme="minimalis"][data-mode="gelap"] {
+  --clinical-rail: #101013;
   --clinical-canvas: #09090b;
   --clinical-surface: #18181b;
   --clinical-field: #222225;
@@ -358,6 +362,7 @@
   --clinical-badge-bg: #203b30;
 }
 :root[data-theme="modern"][data-mode="terang"] {
+  --clinical-rail: #e9eff7;
   --clinical-canvas: #f3f6fb;
   --clinical-surface: #ffffff;
   --clinical-field: #f8faf9;
@@ -374,6 +379,7 @@
   --clinical-badge-bg: #e8f4ee;
 }
 :root[data-theme="modern"][data-mode="gelap"] {
+  --clinical-rail: #101b2d;
   --clinical-canvas: #0a1120;
   --clinical-surface: #162338;
   --clinical-field: #1b2a41;
