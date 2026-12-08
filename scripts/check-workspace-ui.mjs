@@ -1005,6 +1005,13 @@ try {
               await layout(`${module} ${theme}/${mode} ${width}px`)
               if(module==='nara'){
                 assert.ok(await evaluate("(()=>{const f=document.querySelector('.moduleEnter .tanyaComposer'),input=f?.querySelector('input[type=file]'),text=f?.querySelector('textarea');if(!f||!input||!text)return false;const r=f.getBoundingClientRect();return [input,text].every(e=>{const a=e.getBoundingClientRect();return a.width>0&&a.left>=r.left-1&&a.right<=r.right+1&&a.right<=innerWidth+1})})()"),'NARA attachment and composer must fit their container')
+                if(width<=768){
+                  await click('.moduleEnter .naraRouting > button')
+                  await wait("document.querySelector('.moduleEnter .naraRoutingPopover')")
+                  await layout(`NARA open router ${theme}/${mode} ${width}px`)
+                  await click('.moduleEnter .naraRouting > button')
+                  await wait("!document.querySelector('.moduleEnter .naraRoutingPopover')")
+                }
               }
               const state=await evaluate("({theme:document.documentElement.dataset.theme,mode:document.documentElement.dataset.mode,canvas:getComputedStyle(document.querySelector('.workspaceRoot')).backgroundColor,header:getComputedStyle(document.querySelector('.workspaceHeaderBar')).backgroundColor})")
               assert.equal(state.theme,theme)
