@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
 const desk=read('components/governance/PublicPublicationDesk.tsx')
-const sql=read('supabase/migrations/20261208090000_public_data_automatic_sync.sql')
+const sql=read('supabase/migrations/20261208090057_public_data_automatic_sync.sql')
 test('legacy snapshot path is no longer required by the public desk',()=>{
  assert.match(desk,/publicFeedRequest\.load/)
  assert.doesNotMatch(desk,/aureka_auto_sync_public_snapshot|aureka_stage_public_portal_snapshot|setInterval\(/)
