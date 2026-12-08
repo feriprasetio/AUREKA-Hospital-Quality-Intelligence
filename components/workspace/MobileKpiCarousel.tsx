@@ -34,8 +34,10 @@ export default function MobileKpiCarousel({ children }: { children: ReactNode })
     const element = strip.current
     const child = element?.children[index]
     if (!element || !child) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.aurekaMotion === 'off'
-    element.scrollTo({ left: element.scrollLeft + child.getBoundingClientRect().left - element.getBoundingClientRect().left, behavior: reduced ? 'instant' : 'smooth' })
+    // A dot is a direct page selection, not a gesture. Commit the position in
+    // one step so aria-current and the fully reachable card cannot diverge
+    // during a smooth animation. Native touch scrolling keeps its own physics.
+    element.scrollTo({ left: element.scrollLeft + child.getBoundingClientRect().left - element.getBoundingClientRect().left, behavior: 'instant' })
   }
   return <>
     <div className="adKpis" ref={strip}>{children}</div>

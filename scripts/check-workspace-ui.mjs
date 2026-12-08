@@ -729,7 +729,7 @@ try {
     for(let i=1;i<=cards;i++){
       await click('.adKpiDots button:nth-child('+i+')')
       await wait("document.querySelector('.adKpiDots button:nth-child("+i+")').getAttribute('aria-current')==='true'")
-      assert.ok(await call(function(i){const strip=document.querySelector('.adKpis'),card=strip.children[i-1],a=strip.getBoundingClientRect(),b=card.getBoundingClientRect();return b.left>=a.left-2&&b.right<=a.right+2},i),'KPI card not reachable: '+i)
+      await wait(()=>call(function(i){const strip=document.querySelector('.adKpis'),card=strip.children[i-1],a=strip.getBoundingClientRect(),b=card.getBoundingClientRect();return b.left>=a.left-2&&b.right<=a.right+2},i),'KPI card fully reachable: '+i)
     }
     await click('.adKpiDots button:first-child')
     await wait("document.querySelector('.adKpiDots button:first-child').getAttribute('aria-current')==='true'")
