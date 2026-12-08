@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { aurekaConfirm } from '@/components/ui/aurekaConfirm'
-import dynamic from 'next/dynamic'
 import NaraAvatar from '@/components/nara/NaraAvatar'
 import { responseMascotState, type MascotCue } from '@/components/nara/nara-mascot-state'
 import type { NaraModuleSpec } from '@/lib/nara/modules'
@@ -15,7 +14,7 @@ import { readNaraTables } from '@/lib/nara-artifacts'
 import NaraVisualRenderer from '@/components/NaraVisualRenderer'
 import { parseNaraVisual, type NaraVisualSpec } from '@/lib/nara-visual'
 
-const NaraLiveMascot = dynamic(() => import('@/components/nara/NaraLiveMascot'), { ssr: false, loading: () => <div className="naraLivePlaceholder"><NaraAvatar size={140}/></div> })
+import NaraLiveMascot from '@/components/nara/NaraLiveMascot'
 
 type Reminder = { units: string[]; message: string; selected?: string[]; status?: 'draft' | 'sending' | 'sent' | 'cancelled'; result?: string }
 type NaraIntelligence = {
@@ -127,8 +126,8 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [mascotCue, setMascotCue] = useState<MascotCue | null>(null)
-  const isNara = showAvatar || /\bnara\b/i.test(assistantName)
-  const [retried, setRetried] = useState(false)
+  const studio = Boolean(stage && !stage.compact)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [provider, setProvider] = useState<NaraProvider | ''>('')
   const engines = stage?.engines ?? null
   const [routeOpen, setRouteOpen] = useState(false)
@@ -316,6 +315,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       const msg = await sb.schema('aureka_system').from('support_messages').insert({ conversation_id: conv.data.id, sender_id: uid, body: body.slice(0, 4000) })
       if (msg.error) failed.push(name); else ok++
     }
+    if (ok) setMascotCue(c => ({ state: 'celebrate', id: (c?.id ?? 0) + 1 }))
     updateReminder(index, {
       status: ok ? 'sent' : 'draft',
       result: ok
@@ -347,13 +347,11 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     setDraft('')
     setShowRooms(false)
     setRouteOpen(false)
-    setRetried(false)
     setBusy(true)
     stage?.onBusyChange(true)
     // Penyedia AI gratis kadang menolak sesaat (sibuk/kuota per menit): coba ulang otomatis hingga 2× sebelum menampilkan galat.
     let { data, error } = await sb.functions.invoke('nara-ai', { body: requestBody })
     for (let attempt = 1; attempt <= 2 && error && [429, 500, 502, 503, 504].includes(Number((error as { context?: { status?: number } }).context?.status)); attempt++) {
-      setRetried(true)
       await new Promise((r) => setTimeout(r, attempt * 2500))
       ;({ data, error } = await sb.functions.invoke('nara-ai', { body: requestBody }))
     }
@@ -380,7 +378,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     const parsedVisual = parseNaraVisual(String(data.answer))
     const { text, reminder } = extractReminder(parsedVisual.text)
     if (reminder) void loadRooms()
-    setMascotCue(c => ({ state: responseMascotState(false, data.intelligence?.snapshot_status), id: (c?.id ?? 0) + 1 }))
+    setMascotCue(c => ({ state: responseMascotState(false, data.intelligence?.snapshot_status, data.intelligence?.target_achieved === true), id: (c?.id ?? 0) + 1 }))
     setMsgs(m => [...m, { role: 'model', text: text || (parsedVisual.visual ? 'Berikut visualisasi berdasarkan data yang tersedia.' : 'Berikut jawabannya.'), reminder, visual: parsedVisual.visual, intelligence: data.intelligence && typeof data.intelligence === 'object' ? data.intelligence as NaraIntelligence : undefined }])
   }
 
@@ -433,16 +431,18 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const lastResult = msgs.findLast(message => message.role === 'model')
   const route = lastResult?.intelligence?.route
   const staged = Boolean(stage) && msgs.length === 0 && !busy
-  const panel = open && <section className={(embedded ? 'tanyaPanel tanyaPanelEmbedded' : 'tanyaPanel') + (staged ? ' tanyaStaged' : '')} role={embedded ? 'region' : 'dialog'} aria-label={assistantName}>
-    {isNara && !stage?.compact && <NaraLiveMascot key="nara-live" busy={busy} cue={mascotCue}/>}
-    {staged && stage && !stage.compact && <div className="tanyaStage">
-      {!isNara && <NaraAvatar size={88}/>}
-      <div><p className="naraEngineBadge" role="status">{engines?.length === 5 ? '5 AI Engines Ready' : engines ? `${engines.length} dari 5 API terkonfigurasi` : '5 API dalam Auto-Router · status belum terverifikasi'}</p>
-      <h2>{stage.title}</h2>
-      <p>Pilih agen spesialis atau tulis pertanyaan tentang data AUREKA.</p></div>
-    </div>}
-    {!staged && <header className="tanyaHead">
-      {!isNara && <span className="tanyaMark" aria-hidden="true">✦</span>}
+  const panel = open && <section className={(embedded ? 'tanyaPanel tanyaPanelEmbedded' : 'tanyaPanel') + (studio ? ' naraCompactStudio' : '')} role={embedded ? 'region' : 'dialog'} aria-label={assistantName}>
+    {studio && <header className="naraCompactHeader">
+      <NaraLiveMascot busy={busy} empty={msgs.length === 0} cue={mascotCue}/>
+      <button type="button" onClick={saveChat} disabled={!msgs.length} aria-label="Simpan sesi" title="Simpan sesi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg>
+      </button>
+      <button type="button" onClick={clearChat} disabled={!msgs.length || busy} aria-label="Hapus sesi" title="Hapus sesi">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/></svg>
+      </button>
+    </header>}
+    {!studio && !staged && <header className="tanyaHead">
+      <span className="tanyaMark" aria-hidden="true">✦</span>
       <div><strong>{assistantName}</strong>{assistantSubtitle && <span>{assistantSubtitle}</span>}</div>
       {msgs.length > 0 && <>
         <button type="button" className="tanyaGhost" onClick={saveChat} title="Unduh percakapan sebagai file teks">Simpan</button>
@@ -450,14 +450,21 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       </>}
       <button type="button" className="tanyaClose" aria-label={'Tutup ' + assistantName} onClick={() => setOpen(false)}>×</button>
     </header>}
-    {!staged && <div className="tanyaList" ref={listRef} aria-live="polite">
-      {msgs.length === 0 && <div className="tanyaWelcome">
+    {(studio || !staged) && <div className="tanyaList" ref={listRef} aria-live="polite">
+      {studio && staged && stage && <div className="naraStudioWelcome">
+        <h2>{stage.title}</h2>
+        <div className="naraSpecialistGrid">{stage.starters.map(item => <button type="button" key={item.command} onClick={() => chooseSpecialist(item)}>
+          {item.icon}<span><strong>{item.label}</strong><small>{item.description}</small></span>
+        </button>)}</div>
+        <button type="button" className="naraIcdReviewLink" onClick={stage.openIcdReview}>Buka antrean tinjauan ICD-10</button>
+      </div>}
+      {!studio && msgs.length === 0 && <div className="tanyaWelcome">
         <p>Halo, Aku {assistantName}, rekan kerjamu untuk urusan mutu, keselamatan pasien, dan risiko. Mau ngobrol, tanya istilah, atau cek data unit, langsung tulis aja ya.</p>
         <div className="tanyaChips">{SUGGESTIONS.map(s => <button type="button" key={s} onClick={() => void ask(s)}>{s}</button>)}</div>
       </div>}
       {msgs.map((m, i) => <div key={i} className={'tanyaMsg ' + m.role + (m.error ? ' error' : '') + (showAvatar && m.role === 'model' ? ' naraModelMsg' : '')}>
         {m.role === 'model' && !m.error ? <>{showAvatar && <NaraAvatar size={28}/>}<div className="naraAnswerBody">{renderAnswer(stage ? readNaraTables(m.text).summary || 'Tabel tersedia di panel artefak.' : m.text)}{m.visual && <NaraVisualRenderer spec={m.visual}/>}
-          {m.intelligence && <div className="naraEvidenceMeta" style={{ display: 'grid', gap: 3, marginTop: 10, padding: '8px 10px', border: '1px solid rgba(125,145,165,.24)', borderRadius: 10, fontSize: 11, lineHeight: 1.45, color: 'var(--muted, #66788a)' }}>
+          {!studio && m.intelligence && <div className="naraEvidenceMeta" style={{ display: 'grid', gap: 3, marginTop: 10, padding: '8px 10px', border: '1px solid rgba(125,145,165,.24)', borderRadius: 10, fontSize: 11, lineHeight: 1.45, color: 'var(--muted, #66788a)' }}>
             <span><b>Model:</b> {m.intelligence.model || 'Tidak tersedia'}</span>
             {Boolean(m.intelligence.domains?.length) && <span><b>Domain data:</b> {m.intelligence.domains?.join(' · ')}</span>}
             {Boolean(m.intelligence.skills?.length) && <span><b>Keahlian analitik:</b> {m.intelligence.skills?.join(' · ')}</span>}
@@ -485,13 +492,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
           {m.reminder.result && <small className={m.reminder.status === 'sent' ? 'ok' : 'err'}>{m.reminder.result}</small>}
         </div>}
       </div>)}
-      {stage && (busy || lastResult) && <div className="naraTrace" role="status">
-        {busy ? <><strong>Proses agen</strong><ol>
-          <li>Analisis konteks ruangan: {useRoom ? stage.roomLabel : 'cakupan akses akun'}</li>
-          <li aria-current="step">{retried ? 'Mencoba kembali permintaan ke Auto-Router' : 'Routing API dan sintesis data klinis di server'}</li>
-        </ol></> : <small>{lastResult?.error ? 'Permintaan gagal' : 'Jawaban siap'}{route?.fallback ? ` · Auto-failover: ${route.attempted.map(id => NARA_PROVIDERS.find(engine => engine.id === id)?.label ?? id).join(' → ')}` : ''}</small>}
-      </div>}
-      {busy && !stage && <div className="tanyaMsg model typing" aria-label="AUREKA sedang menjawab"><i /><i /><i /></div>}
+      {busy && <div className="tanyaMsg model typing" role="status" aria-label="NARA sedang menyiapkan jawaban"><i /><i /><i /></div>}
     </div>}
     {historyError && <p role="status">{historyError}</p>}
     <form className="tanyaComposer" onSubmit={event => {
@@ -514,21 +515,18 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
             event.currentTarget.form?.requestSubmit()
           }
         }}/>
-      {stage && <div className="naraComposerOptions naraAttachmentControls">
-        <label>
-          Lampirkan berkas
-          <input type="file" accept={NARA_FILE_ACCEPT} disabled={busy || distilling} aria-label="Lampirkan berkas CSV, TSV, TXT, JSON, XLSX, atau PDF"
-            onChange={async event => {
-              const file = event.currentTarget.files?.[0]
-              event.currentTarget.value = ''
-              if (file) await prepareAttachment(file)
-            }}/>
-        </label>
+      {stage && <input ref={fileInputRef} type="file" hidden accept={NARA_FILE_ACCEPT} disabled={busy || distilling}
+        onChange={async event => {
+          const file = event.currentTarget.files?.[0]
+          event.currentTarget.value = ''
+          if (file) await prepareAttachment(file)
+        }}/>}
+      {stage && (attachment || distilling || attachmentError) && <div className="naraComposerOptions naraAttachmentControls">
         {distilling && <small role="status">Meringkas berkas…</small>}
         {attachmentError && <small role="alert">{attachmentError}</small>}
         {attachment && <>
-          <small role="status">{attachment.fileName} · {attachment.summary.document ? 'metadata dokumen' : `${attachment.rowCount.toLocaleString('id-ID')} baris`} · sekitar {attachment.distilledTokens} token
-            {attachment.estimatedRawTokens > attachment.distilledTokens && <strong className="naraTokenBadge">Hemat {Math.floor(100 * (1 - attachment.distilledTokens / attachment.estimatedRawTokens))}% token</strong>}
+          <small role="status">{attachment.fileName}{!attachment.summary.document && ` · ${attachment.rowCount.toLocaleString('id-ID')} baris`}
+            {!studio && attachment.estimatedRawTokens > attachment.distilledTokens && <strong className="naraTokenBadge">Hemat {Math.floor(100 * (1 - attachment.distilledTokens / attachment.estimatedRawTokens))}% token</strong>}
           </small>
           {attachment.samples.length > 0 && <details className="naraLocalSample">
             <summary>Sampel lokal ({attachment.samples.length} baris)</summary>
@@ -566,14 +564,17 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       </div>}
       <div className={stage ? 'naraComposerBar' : 'tanyaSend'}>
         {stage && <>
+          <button type="button" className="naraAttachButton" aria-label="Lampirkan berkas" title="Lampirkan berkas" disabled={busy || distilling} onClick={() => fileInputRef.current?.click()}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11-7.5 7.5a5 5 0 0 1-7.1-7.1L14 2.8a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.8 1.8 0 0 1-2.5-2.5l7.3-7.3"/></svg>
+          </button>
           <select className="naraModuleChip" aria-label="Modul analisis" value={specialist?.slug ?? ''} onChange={event => {
             setSpecialist(stage.starters.find(item => item.slug === event.target.value))
           }}>
             <option value="">Modul otomatis</option>
             {stage.starters.map(item => <option key={item.slug} value={item.slug}>{item.label}</option>)}
           </select>
-          <button type="button" aria-expanded={showRooms} onClick={() => { setRouteOpen(false); setShowRooms(value => !value) }}>@ {useRoom ? stage.roomLabel : 'Cakupan akses akun'}</button>
-          <div className="naraRouting">
+          <button type="button" className="naraUnitChip" aria-expanded={showRooms} onClick={() => { setRouteOpen(false); setShowRooms(value => !value) }}><span>{useRoom ? stage.roomLabel : 'Semua unit'}</span></button>
+          {!studio && <div className="naraRouting">
             <button type="button" onClick={() => { setShowRooms(false); setRouteOpen(value => !value) }} aria-expanded={routeOpen}>
               {provider ? 'Prioritas: ' + NARA_PROVIDERS.find(item => item.id === provider)?.label : 'Auto-Router (5 API)'}
             </button>
@@ -584,21 +585,14 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
               </button>)}
               <small>Router beralih otomatis bila API prioritas gagal.</small>
             </div>}
-          </div>
-          {!busy && route?.fallback && <span className="naraFailover">Auto-failover</span>}
+          </div>}
+          {!studio && !busy && route?.fallback && <span className="naraFailover">Auto-failover</span>}
         </>}
         <button type="submit" disabled={busy || distilling || !draft.trim()} aria-label="Kirim pertanyaan">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
       </div>
     </form>
-    {staged && stage && !stage.compact && <>
-      <h3 className="naraSpecialistTitle">Agen spesialis</h3>
-      <div className="naraSpecialistGrid">{stage.starters.map(item => <button type="button" key={item.command} onClick={() => chooseSpecialist(item)}>
-        {item.icon}<span><strong>{item.label}</strong><small>{item.description}</small></span>
-      </button>)}</div>
-      <button type="button" className="naraIcdReviewLink" onClick={stage.openIcdReview}>Buka antrean tinjauan ICD-10</button>
-    </>}
   </section>
 
   const fab = <button type="button" className={'tanyaFab' + (open ? ' on' : '')} title={assistantName} aria-label={open ? 'Tutup ' + assistantName : assistantName} aria-expanded={open} onClick={() => setOpen(v => !v)}>

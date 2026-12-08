@@ -37,7 +37,7 @@ function ArtifactContent({ artifact, onClose }: {
       setNotice('Tidak dapat menyalin. Pilih teks atau unduh CSV.')
     }
   }
-  return <aside className="naraArtifactPanel" aria-label="Artefak jawaban" onKeyDown={event => { if (event.key === 'Escape') onClose() }}>
+  return <aside className="naraArtifacts" aria-label="Artefak jawaban" onKeyDown={event => { if (event.key === 'Escape') onClose() }}>
     <header><h3>Artefak jawaban</h3><button type="button" onClick={onClose} aria-label="Tutup artefak">×</button></header>
     <div className="naraArtifactTabs" role="group" aria-label="Tampilan artefak">
       <button type="button" aria-pressed={view === 'table'} onClick={() => { setView('table'); setNotice('') }}>Tabel</button>
