@@ -28,7 +28,7 @@
   --dash-inset: rgba(11, 31, 51, .035);
   --dash-chip: rgba(11, 31, 51, .05);
   --dash-track: rgba(11, 31, 51, .09);
-  --dash-shadow: var(--clinical-shadow, var(--aureka-shadow-xs));
+  --dash-shadow: none;
   --dash-radius: 14px;
   color: var(--dash-ink);
   min-width: 0;
@@ -38,7 +38,7 @@ html[data-mode="gelap"] .adPicMonitor {
   --dash-inset: rgba(175, 207, 230, .06);
   --dash-chip: rgba(175, 207, 230, .10);
   --dash-track: rgba(175, 207, 230, .14);
-  --dash-shadow: var(--clinical-shadow, none);
+  --dash-shadow: none;
 }
 
 /* ===== 1. Ritme halaman ===== */
@@ -666,16 +666,17 @@ html body .adTaskHome { display: none; }
    [data-workspace-container] menambah kekhususan sehingga aturan di bawah ini
    mengalahkan semua aturan legacy untuk kelas ad* pada semua lebar layar. ===== */
 
-/* Surface ownership for the dashboard: same elevation on desktop and phone. */
+/* Cardless information surfaces, consistent on desktop and phone. */
 html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard :is(.adCard,.adPanel,.adTools) {
-  background:var(--clinical-surface)!important;
-  border:1px solid var(--clinical-card-edge)!important;
-  border-radius:12px!important;
-  box-shadow:var(--clinical-shadow)!important;
+  background:transparent!important;
+  border:0!important;
+  border-block-end:1px solid var(--aureka-canvas-divider)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
   min-width:0;
 }
-html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel { padding:14px 16px!important; }
-html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel > .adPanelHead { border-top:0!important;padding-top:0!important; }
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel { padding:14px 0!important; }
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel > .adPanelHead { border-top:1px solid var(--aureka-canvas-divider)!important;padding-top:12px!important; }
 html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis > .adCard { padding:0!important;overflow:hidden!important;border-top:2.5px solid var(--clinical-kpi-accent,var(--clinical-edge))!important; }
 html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis .adCardAction { border-inline-start:0!important;padding:14px clamp(12px,1.7vw,20px)!important; }
 .adCard[data-kpi-tone="active"]{--clinical-kpi-accent:var(--clinical-focus);}
@@ -773,10 +774,11 @@ html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data
     box-shadow: none !important;
   }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard :is(.adSourceStatus,.adPanel,.adCard,.adMode) {
-    background: var(--dash-surface) !important;
-    border: 1px solid var(--dash-edge) !important;
-    border-radius: var(--dash-radius) !important;
-    box-shadow: var(--dash-shadow) !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-block-end:1px solid var(--aureka-canvas-divider)!important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     margin: 0 !important;
   }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adSourceStatus { padding: 12px 16px !important; }
@@ -869,7 +871,7 @@ html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data
     max-width: 100%;
   }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis::-webkit-scrollbar { display: none; }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis > .adCard { flex: 0 0 84%; scroll-snap-align: start; min-width: 0; border-radius: 16px !important; }
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis > .adCard { flex: 0 0 84%; scroll-snap-align: start; min-width: 0; border-radius: 0 !important; }
   html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .adDashboard .adKpis > .adCard:only-child { flex-basis: 100%; }
   .adKpis:has(> .adCard:nth-child(2))::after { content: ""; flex: 0 0 max(0px, calc(16% - 10px)); }
   .adKpiDots { display: flex; justify-content: center; align-items: center; }

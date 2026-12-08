@@ -223,7 +223,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   .rfmeaPanel, .rfmeaKpi, .ihtCard, .ihtMetrics > div,
   .acdHero, .acdSection, .acdPhase, .igGlass,
   .stMain, .stNav, .stPrefExtras, .adCard, .adPanel, .adTools,
-  .priHero, .aqRoomOverview, .spmHero, .ifHero,
+  .priHero, .aqRoomOverview, .spmHero, .ifHero, .aurekaPublishDisclosure, .aurekaPublishDesk,
   [class$="Card"], [class$="Panel"], [class$="Kpi"], [class$="Tile"],
   [class$="KPI"], [class$="Metrics"]
 ):not(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], form, .akModalRoot)):not(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], form, .akModalRoot) *) {
@@ -384,13 +384,14 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 }
 
 
-/* Crisp Clinical Elevation: explicit surface owners, not generic suffix matches.
+/* Structured Shell, Cardless Content: explicit information surfaces, not generic control resets.
    Preserve NARA, risk cells, form/dialog semantics and existing layout behavior. */
 html[data-skin="arktik"][data-theme][data-mode] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position]:has(.moduleEnter[data-workspace-container]:not([data-workspace-container="nara"])) {
   --arctic-canvas-paint:var(--clinical-canvas);
   background:var(--clinical-canvas)!important;
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) {
+  --aureka-canvas-surface:transparent;
   --aureka-control-surface:var(--clinical-field);
   --aureka-control-edge:var(--clinical-edge);
   --arctic-material-field:var(--clinical-field);
@@ -403,24 +404,25 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
   --aureka-focus-contrast:var(--clinical-focus);
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) :is(.ovPanel, .rmPanel, .rmPlanCard, .psPanel, .qraPanel, .qrcPanel, .sdPanel, .stPanel, .cpPanel, .cpCard, .aqPanel, .aqSection, .acdPanel, .oppePanel, .oppeSection, .fppePanel, .mswPanel, .cwPanel, .roomCard, .metricCard, .systemPanel, .workspaceActivePanel, .secTablePanel, .secCategoryPanel, .secDocumentCard, .ppPanel, .legalPanel, .legalAssetCard, .spoPanel, .spoSection, .rfmeaPanel, .ihtCard, .adPanel, .ifChartCard, .ifMiniCard):not(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], form, .akModalRoot)):not(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], form, .akModalRoot) *) {
-  background:var(--clinical-surface)!important;
-  border:1px solid var(--clinical-card-edge)!important;
-  border-radius:12px!important;
-  box-shadow:var(--clinical-shadow)!important;
+  background:transparent!important;
+  border:0!important;
+  border-block-end:1px solid var(--aureka-canvas-divider)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
   min-width:0;
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) :is(.secSummary > div, .ppKpi, .legalMetrics > div, .ihtMetrics > div, .rfmeaKpi, .ovKpi, .rmKpi, .psKpi, .qraKpi, .sdKpi, .stKpi, .cpKpi, .aqKpi, .priMetric, .aqRegisterSummary > div, .soKpi, .spmKpis > article, .ifKpi):not(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], form, .akModalRoot)):not(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], form, .akModalRoot) *) {
-  background:var(--clinical-surface)!important;
-  border:1px solid var(--clinical-card-edge)!important;
+  background:transparent!important;
+  border:0!important;
   border-block-start:2.5px solid var(--clinical-edge)!important;
-  border-radius:12px!important;
-  box-shadow:var(--clinical-shadow)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
   font-variant-numeric:tabular-nums;
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) :is(.workspaceTableFrame,.workspaceTableViewport,.tableWrap):not(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], form, .akModalRoot)):not(:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"], form, .akModalRoot) *) {
-  background:var(--clinical-surface)!important;
-  border:1px solid var(--clinical-card-edge)!important;
-  border-radius:10px!important;
+  background:transparent!important;
+  border:1px solid var(--aureka-canvas-divider)!important;
+  border-radius:8px!important;
   box-shadow:none!important;
 }
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) :is(.secTablePanel,.ppPanel,.legalPanel,.stPanel,.workspaceActivePanel) {padding-inline:var(--aureka-canvas-block-pad)!important;}
@@ -428,7 +430,7 @@ html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-t
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) :is(.ifKpi,.adCard)[data-kpi-tone="volume"]{border-block-start-color:var(--clinical-volume)!important;}
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) :is(.ifKpi,.adCard)[data-kpi-tone="attention"]{border-block-start-color:var(--clinical-attention)!important;}
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) :is(.ifKpi,.adCard)[data-kpi-tone="neutral"]{border-block-start-color:var(--clinical-edge)!important;}
-html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) .ifMiniCard .ifKpi{background:var(--clinical-field)!important;box-shadow:none!important;}
+html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) .ifMiniCard .ifKpi{background:transparent!important;box-shadow:none!important;}
 html[data-skin="arktik"] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .moduleEnter:not([data-workspace-container="nara"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]),select,textarea) {
   background-color:var(--clinical-field)!important;
   border-color:var(--clinical-edge)!important;
@@ -1152,6 +1154,7 @@ html[data-skin="arktik"][data-theme][data-mode],html[data-skin="arktik"][data-th
 html[data-skin="arktik"][data-theme][data-mode][data-aureka-surface="soft"] .workspaceRoot {--aureka-canvas-surface:var(--theme-surface-subtle)}
 html[data-skin="arktik"][data-theme][data-mode][data-aureka-dividers="none"],html[data-skin="arktik"][data-theme][data-mode][data-aureka-dividers="none"] .workspaceRoot {--aureka-canvas-divider:transparent;--aureka-canvas-divider-strong:transparent}
 html[data-skin="arktik"][data-theme][data-mode][data-aureka-contrast="high"],html[data-skin="arktik"][data-theme][data-mode][data-aureka-contrast="high"] .workspaceRoot {--aureka-canvas-muted:var(--theme-text-primary);--aureka-control-edge:var(--theme-text-muted);--aureka-dialog-edge:var(--theme-text-muted);--aureka-canvas-divider-strong:var(--theme-text-muted)}
+html[data-skin="arktik"][data-theme][data-mode] .workspaceRoot[data-aureka-theme] {--arctic-nav-paint:var(--clinical-rail);--arctic-material-nav-solid:var(--clinical-rail);}
 html[data-skin="arktik"][data-theme][data-mode] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar {background:var(--theme-topbar-bg)!important;color:var(--theme-topbar-text)!important;border-bottom-color:var(--theme-topbar-border)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-skin="arktik"][data-theme][data-mode] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar :is(.workspaceGlobalSearch,.workspaceUnitSelect select) {background:var(--theme-topbar-surface)!important;border-color:var(--theme-topbar-border)!important;color:var(--theme-topbar-text)!important}
 html[data-skin="arktik"][data-theme][data-mode] body:not(#_) .workspaceRoot.workspaceDesk[data-aureka-theme] .workspaceHeaderBar :is(.workspaceHeaderIcon,.workspaceHeaderProfile,.workspaceHeaderProfileText b,.workspaceContext,.arcticHome,.spatialSettingsTrigger,.workspaceGlobalSearch input) {color:var(--theme-topbar-text)!important}

@@ -250,17 +250,17 @@ html body .naraAgentStage .tanyaPanel .tanyaMsg.user :is(p, span, b, li) { color
 .naraEngineBadge { display: inline-block; padding: 4px 8px; border: 1px solid var(--nara-control); border-radius: 8px; font-size: 11px; font-weight: 750; background: var(--nara-surface); }
 .naraMascot { padding: 0; line-height: 0; display: inline-flex; flex: none; background: transparent; border: 0; border-radius: 18px; }
 button.naraMascot { cursor: pointer; }
-.naraAgentStage .tanyaComposer { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--nara-control); border-radius: 12px; background: var(--nara-surface); }
+.naraAgentStage .tanyaComposer { display: grid; grid-template-columns: minmax(0, 1fr); box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; gap: 6px; padding: 8px; border: 1px solid var(--nara-control); border-radius: 12px; background: var(--nara-surface); }
 .naraAgentStage .tanyaComposer textarea { min-width: 0; box-sizing: border-box; width: 100%; resize: none; min-height: 54px; max-height: 176px; padding: 9px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); field-sizing: fixed; }
-.naraComposerBar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--nara-line); }
+.naraComposerBar { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--nara-line); }
 .naraWorkspace :is(.naraComposerBar, .naraComposerOptions) button:not([type=submit]) { display: inline-flex; align-items: center; width: auto; height: auto; flex: 0 1 auto; max-width: 100%; text-align: start; font-size: 12px; }
 .naraWorkspace .naraComposerBar [type=submit] { margin-inline-start: auto; border-radius: 10px; width: 44px; height: 44px; flex: 0 0 44px; }
-.naraRouting { position: relative; }
+.naraRouting { position: relative; min-width: 0; max-width: 100%; }
 .naraRoutingPopover { position: absolute; z-index: 9; inset: calc(100% + 5px) auto auto 0; display: grid; gap: 4px; min-width: 205px; padding: 8px; border: 1px solid var(--nara-control); border-radius: 12px; background: var(--nara-elevated); box-shadow: 0 8px 20px #0003; }
 .naraWorkspace .naraRoutingPopover button { flex-wrap: wrap; justify-content: space-between; gap: 5px; }
 .naraRoutingPopover small, .naraFailover { color: var(--text-secondary); font-size: 11px; }
 .naraWorkspace button[aria-pressed=true] { box-shadow: inset 3px 0 var(--accent); font-weight: 750; }
-.naraComposerOptions { display: flex; flex-wrap: wrap; gap: 6px; }
+.naraComposerOptions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
 .naraSpecialistTitle { margin-block: 26px 10px; }
 .naraSpecialistGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .naraSpecialistGrid button { display: flex; align-items: flex-start; gap: 9px; min-width: 0; min-height: 88px; padding: 11px; border: 1px solid var(--nara-control); border-radius: 10px; color: var(--text-primary); text-align: start; background: transparent; cursor: pointer; }
@@ -307,15 +307,20 @@ button.naraMascot { cursor: pointer; }
   .naraWorkspace :is(input[type=search], select), .naraAgentStage .tanyaComposer textarea { font-size: 16px; }
   .naraSpecialistGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .naraArtifactPanel { inset: auto 0 0; width: 100%; max-height: 68dvh; overscroll-behavior: contain; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
-  .naraRoutingPopover { position: static; }
+  .naraRoutingPopover { position: static; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .naraComposerBar .naraRouting { flex: 1 1 145px; }
+  .naraComposerBar .naraRouting > button { width: 100%; overflow-wrap: anywhere; }
+  .naraAttachmentControls > label { width: 100%; }
+  .naraAttachmentControls > label.naraKeepOriginal { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .naraWorkspace *, .naraWorkspace *::before, .naraWorkspace *::after { scroll-behavior: auto; animation: none; transition: none; }
 }
 
 .naraAttachmentControls { align-items: center; }
-.naraAttachmentControls label { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; color: var(--text-primary); font-size: 12px; }
+.naraAttachmentControls label { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; color: var(--text-primary); font-size: 12px; }
 .naraAttachmentControls input { min-width: 0; max-width: 100%; font: inherit; color: var(--text-secondary); }
+.naraAttachmentControls input[type=file] { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
 .naraAttachmentControls input::file-selector-button { min-height: 44px; border: 1px solid var(--nara-control); border-radius: 10px; background: var(--nara-elevated); color: var(--text-primary); font: inherit; cursor: pointer; }
 .naraAttachmentControls small { color: var(--text-secondary); overflow-wrap: anywhere; }
 @media (max-width: 768px) {
@@ -348,6 +353,6 @@ button.naraMascot { cursor: pointer; }
 
 .naraLocalSample { width: 100%; min-width: 0; }
 .naraLocalSample summary { cursor: pointer; color: var(--text-primary); }
-.naraLocalSample div { overflow: auto; max-height: 190px; }
+.naraLocalSample div { min-width: 0; max-width: 100%; overflow: auto; max-height: 190px; }
 .naraLocalSample table { width: max-content; max-width: none; border-collapse: collapse; font-size: 12px; }
 .naraLocalSample :is(th, td) { padding: 6px 8px; border-bottom: 1px solid var(--nara-line); text-align: left; }
