@@ -1199,3 +1199,16 @@ html[data-skin="arktik"][data-theme][data-mode] body:not(#_):not(#__) .workspace
     html:not([data-aureka-motion="off"]) :is(.materialMobileDock,.materialMobileFabGroup,.materialMobileMenu,.workspaceHeaderBar) button:not(:disabled):active { transform: scale(.98); }
   }
 }
+
+
+/* Existing status filters: preserve their data and selected semantics. */
+@media(max-width:768px) {
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot :is(.rmLevelChips,.cpLibFilter,.adActionFilters) {
+    display: flex !important; flex-wrap: nowrap !important; gap: 8px !important;
+    overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; white-space: nowrap; min-width: 0; max-width: 100%;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot :is(.rmLevelChips,.cpLibFilter,.adActionFilters) > button {
+    flex: 0 0 auto !important; min-height: 48px !important; min-width: 48px !important; border-radius: 999px !important; white-space: nowrap !important;
+  }
+  html[data-skin][data-theme][data-mode] body:not(#_):not(#__) .workspaceRoot :is(.rmLevelChips,.cpLibFilter) > button[aria-pressed="true"]::before { content: "✓"; margin-inline-end: 4px; }
+}
