@@ -66,6 +66,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  const picAccess=allowed('quality','pic-performance'),picActive=picReportingActive(month),picAllowed=picAccess&&picActive,qualityAllowed=allowed('quality','result-unit'),safetyAllowed=allowed('safety','incidents'),fmeaAllowed=allowed('safety','fmea-reactive')
  const key=JSON.stringify([userId,roomId,year,month,revision])
  const pic=useSource<PicMonth>(picAllowed,key,async signal=>{const r=await client.rpc('aureka_actionable_pic_month',{p_month:month,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parsePicMonth(r.data,month,roomId)})
+ // The hospital-wide read includes network and form hydration after the database pages.
  const quality=useSource<IndicatorResult[]>(qualityAllowed,key,async signal=>{
   const d=await readCachedIndicatorResultDataset(client,year,roomId,signal)
   try {
@@ -74,7 +75,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
    signal.throwIfAborted()
    throw new DashboardQualityComputationError('Perhitungan capaian gagal.',{cause:error})
   }
- },90_000)
+ },roomId==null?180_000:90_000)
  const safety=useSource<SafetySnapshot>(safetyAllowed,key+':'+fmeaAllowed,async signal=>{const r=await client.rpc('aureka_actionable_safety',{p_year:year,p_room:roomId,p_include_fmea:fmeaAllowed}).abortSignal(signal);if(r.error)throw r.error;return parseSafetySnapshot(r.data,year)})
  const signals=useSource<OperationalSignals>(ready&&panels.includes('actions'),key,async signal=>{const r=await client.rpc('aureka_operational_signals',{p_year:year,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parseOperationalSignals(r.data,year,roomId)})
  const people=useMemo(()=>pic.data?summarizePic(pic.data.rows):null,[pic.data])
