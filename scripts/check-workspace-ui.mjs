@@ -136,7 +136,7 @@ const fulfill = (requestId, data, code = 200, extra = []) => send('Fetch.fulfill
   body: Buffer.from(JSON.stringify(data)).toString('base64'),
 })
 
-const isBackendRequest = url => url.origin !== new URL(appUrl).origin && /^\/(auth|rest|storage)\/v1(?:\/|$)/.test(url.pathname)
+const isBackendRequest = url => url.origin !== new URL(appUrl).origin && /^\/(auth|rest|storage|functions)\/v1(?:\/|$)/.test(url.pathname)
 
 const handlePausedRequest = async ({ request, requestId }) => {
   const url = new URL(request.url)
