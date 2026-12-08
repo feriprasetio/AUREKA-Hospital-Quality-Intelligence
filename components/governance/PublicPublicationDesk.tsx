@@ -5,6 +5,7 @@ import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewpor
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import { loadPublicInm, loadPublicAggregate } from '@/lib/aureka/public-publication-source'
+import { syncPublicSources } from '@/lib/aureka/public-sync-client'
 import { publicationPayloadMatches } from '@/lib/aureka/public-publication-engine'
 
 type Domain = 'inm' | 'safety' | 'risk'
@@ -94,31 +95,13 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
     if(!canStage||signal.aborted||mutation.current)return
     mutation.current=true;setBusy(true);setError('');setNotice('')
     const results:Partial<Record<Domain,string>>={}
-    const labels:Record<string,string>={unchanged:'Sudah sesuai sumber',staged:'Draf otomatis menunggu persetujuan',published:'Tayang otomatis',older:'Periode tayang lebih baru',withdrawn:'Publikasi ditarik; perlu tinjauan',review:'Draf tersedia; perlu persetujuan'}
+    const labels:Record<string,string>={unchanged:'Sudah sesuai sumber',staged:'Draf otomatis menunggu persetujuan',published:'Tayang otomatis',older:'Periode tayang lebih baru',withdrawn:'Publikasi ditarik; perlu tinjauan',review:'Draf tersedia; perlu persetujuan',unavailable:'Belum ada data sumber yang memenuhi syarat atau sumber tidak dapat dibaca',error:'Sinkronisasi belum dikonfirmasi; data tayang sebelumnya dipertahankan'}
     try{
-      const {data,error}=await aurekaSupabase.rpc('aureka_public_sync_periods').abortSignal(signal)
-      if(error||!Array.isArray(data)||!data.every(p=>typeof p==='string'&&/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(p)))throw new Error('Periode sumber tidak tersedia.')
-      const year=Number(currentPeriod().slice(0,4))
-      const candidates:Record<Domain,string[]>={inm:data.slice(0,3),safety:[String(year),String(year-1)],risk:[String(year),String(year-1)]}
-      for(const domain of ['inm','safety','risk'] as const){
+      await syncPublicSources(aurekaSupabase,signal,result=>{
         if(signal.aborted)return
-        results[domain]='Belum ada data sumber yang memenuhi syarat atau sumber tidak dapat dibaca'
-        for(const period of candidates[domain]){
-          if(signal.aborted)return
-          let payload:Record<string,unknown>
-          try{
-            payload=domain==='inm'?await loadPublicInm(Number(period.slice(0,4)),Number(period.slice(5)),signal):await loadPublicAggregate(domain,Number(period))
-          }catch{continue}
-          if(signal.aborted)return
-          const {data:status,error:syncError}=await aurekaSupabase.rpc('aureka_auto_sync_public_snapshot',{p_domain:domain,p_period_label:period,p_payload:payload}).abortSignal(signal)
-          if(signal.aborted)return
-          if(syncError||typeof status!=='string'||!(status in labels)){
-            results[domain]='Sinkronisasi belum dikonfirmasi; data tayang sebelumnya dipertahankan'
-          }else results[domain]=period+' · '+labels[status]
-          break
-        }
-        if(!signal.aborted)setSyncResults({...results})
-      }
+        results[result.domain]=(result.period?result.period+' · ':'')+labels[result.status]
+        setSyncResults({...results})
+      })
       if(!signal.aborted){setLastSync(new Date().toISOString());await refresh().catch(()=>{})}
     }catch{
       if(!signal.aborted)setError('Sinkronisasi otomatis belum tersedia. Data tayang sebelumnya tidak diubah. Periksa instalasi backend atau akses.')
@@ -212,7 +195,7 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
   if(!canStage)return null
   const draftPanel=<div className="aurekaPublishPanel">
         <div className="aurekaPublishReviewTitle"><h3>Sinkronisasi sumber otomatis</h3><button type="button" className="aurekaPublishGhost" disabled={busy} onClick={()=>{if(lifecycle.current)void sync(lifecycle.current.signal)}}>Sinkronkan ulang</button></div>
-        <p className="aurekaPublishNote">Periode dipilih dari sumber. Pemeriksaan otomatis berjalan ketika panel dibuka dan setiap 15 menit selama panel aktif.</p>
+        <p className="aurekaPublishNote">Periode dipilih dari sumber. Pemeriksaan otomatis berjalan ketika panel dibuka dan setiap 15 menit selama panel aktif. Scheduler terpisah dapat menjalankan pemeriksaan tanpa panel aktif setelah dikonfigurasi.</p>
         {busy&&<p role="status">Memeriksa sumber atau memproses tindakan…</p>}
         <div className="aurekaPublishHistory">{(['inm','safety','risk'] as const).map(key=><article key={key}><strong>{TYPES[key]}</strong><p>{syncResults[key]||'Menunggu pemeriksaan sumber'}</p></article>)}</div>
         {lastSync&&<p className="aurekaPublishNote">Pemeriksaan terakhir: {new Date(lastSync).toLocaleString('id-ID',{timeZone:'Asia/Pontianak'})}</p>}

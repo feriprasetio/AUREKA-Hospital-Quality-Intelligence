@@ -10,7 +10,15 @@ test('Edge INM calculator mirrors the canonical indicator and publication engine
  assert.equal(read('supabase/functions/aureka-inm-calculate/quality-result-dataset.ts'),dataset)
 })
 test('publication source invokes server calculator without browser recomputation fallback',()=>{
- const source=read('lib/aureka/public-publication-source.ts')
+ const source=read('lib/aureka/public-publication-reader.ts')
  assert.match(source,/functions\.invoke\('aureka-inm-calculate'/)
  assert.doesNotMatch(source,/calculateIndicatorResultsForProfiles|readIndicatorResultDataset/)
+})
+
+test('browser and unattended sync reuse the server-only publication reader',()=>{
+ const browser=read('lib/aureka/public-publication-source.ts')
+ const shared=read('lib/aureka/public-sync-client.ts')
+ assert.match(browser,/loadPublicInmFrom\(aurekaSupabase,year,month,signal\)/)
+ assert.match(shared,/loadPublicInmFrom\(client,/)
+ for(const code of [browser,shared])assert.doesNotMatch(code,/calculateIndicatorResultsForProfiles|readIndicatorResultDataset/)
 })
