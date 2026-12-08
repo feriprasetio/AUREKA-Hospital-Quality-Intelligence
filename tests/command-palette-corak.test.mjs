@@ -22,7 +22,7 @@ test('lightweight inert ornament and queue segments do not change data semantics
  assert.doesNotMatch(css,/corakInsangKpi/)
  assert.match(canvas,/\.workspaceHeaderProfile > \.corakInsangProfile\{[^}]*position:absolute;[^}]*opacity:var\(--insang-opacity\);pointer-events:none/)
  const home=read('components/HomeClient.tsx')
- assert.match(home,/className="workspaceHeaderProfile"[^>]*>\s*<CorakInsang className="corakInsangProfile"\/>/)
+ assert.match(home,/className="workspaceHeaderProfile"[^\n]*\n\s*<CorakInsang className="corakInsangProfile"\/>/)
  assert.doesNotMatch(home,/corakInsangTopbar/)
  assert.doesNotMatch(read('components/workspace/ActionableDashboard.tsx'),/CorakInsang/)
  const tokens=read('app/design-tokens.css')
