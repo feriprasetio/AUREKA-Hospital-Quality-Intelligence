@@ -19,7 +19,7 @@ test('INM projection retains canonical engine, strips raw profile source and sup
 })
 test('fixed read-only API excludes visitor filters and source RPCs are service-only',()=>{
  const edge=read('supabase/functions/aureka-public-dashboard/index.ts')
- const sql=read('supabase/migrations/20261208100000_public_live_dashboard.sql')
+ const sql=read('supabase/migrations/20261208115227_public_live_dashboard.sql')
  assert.match(edge,/req.method!=='GET'\|\|new URL\(req.url\).search/)
  assert.match(edge,/readIndicatorResultDataset\(null,year,null,signal,true,'validated',undefined,async/)
  assert.match(edge,/before.fingerprint!==after.fingerprint/)
