@@ -8,6 +8,7 @@ import NaraAvatar from '@/components/nara/NaraAvatar'
 import { responseMascotState, type MascotCue } from '@/components/nara/nara-mascot-state'
 import type { NaraModuleSpec } from '@/supabase/functions/aureka-tanya/modules'
 import { NARA_PROVIDERS, type NaraProvider } from '@/lib/nara-providers'
+import { distillFileForAgent, type DistilledAttachment } from '@/lib/nara-attachments'
 import { readNaraTables } from '@/lib/nara-artifacts'
 import NaraVisualRenderer from '@/components/NaraVisualRenderer'
 import { parseNaraVisual, type NaraVisualSpec } from '@/lib/nara-visual'
@@ -107,6 +108,9 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const [open, setOpen] = useState(embedded)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [specialist, setSpecialist] = useState<TanyaStage['starters'][number]>()
+  const [attachment, setAttachment] = useState<DistilledAttachment>()
+  const [attachmentError, setAttachmentError] = useState('')
+  const [distilling, setDistilling] = useState(false)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [mascotCue, setMascotCue] = useState<MascotCue | null>(null)
@@ -257,14 +261,15 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
 
   const ask = async (q: string, moduleSlug: NaraModuleSpec['slug'] | null | undefined = specialist?.slug) => {
     const question = q.trim()
-    if (!question || busy) return
+    if (!question || busy || distilling) return
+    const attachmentSummary = stage && moduleSlug !== null ? attachment?.summary : undefined
     const history = msgs.filter(m => !m.error).slice(-10).map(m => ({ role: m.role, text: m.text + (m.reminder ? '\n(Draf pengingat untuk: ' + (m.reminder.selected ?? m.reminder.units).join(', ') + ', status: ' + (m.reminder.status === 'sent' ? 'sudah dikirim' : m.reminder.status === 'cancelled' ? 'dibatalkan' : 'belum dikirim') + ')' : '') }))
     const requestsIcd10Proposal = /\b(icd[\s-]?10|kodefikasi|koding)\b/i.test(question)
       && /\b(usulkan|buat|generate|saran|pemetaan|mapping|kodekan|analisis|proses)\b/i.test(question)
     const requestBody = { question, history, page,
       ...(provider ? { preferred_provider: provider } : {}),
       ...(stage && useRoom && stage.roomId != null ? { room_id: stage.roomId } : {}),
-      ...(stage ? { clinical_workspace: true, module_slug: moduleSlug } : {}), ...(requestsIcd10Proposal ? { task: 'icd10_suggest' } : {}) }
+      ...(stage ? { clinical_workspace: true, module_slug: moduleSlug } : {}), ...(attachmentSummary ? { attachment_summary: attachmentSummary } : requestsIcd10Proposal ? { task: 'icd10_suggest' } : {}) }
     setMsgs(m => [...m, { role: 'user', text: question }])
     setDraft('')
     setShowRooms(false)
@@ -287,6 +292,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       setMsgs(m => [...m, { role: 'model', text, error: true }])
       return
     }
+    if (attachmentSummary) setAttachment(undefined)
     const parsedVisual = parseNaraVisual(String(data.answer))
     const { text, reminder } = extractReminder(parsedVisual.text)
     if (reminder) void loadRooms()
@@ -394,6 +400,33 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
             event.currentTarget.form?.requestSubmit()
           }
         }}/>
+      {stage && <div className="naraComposerOptions naraAttachmentControls">
+        <label>
+          Lampirkan tabel
+          <input type="file" accept=".csv,.tsv,.txt" disabled={busy || distilling} aria-label="Lampirkan tabel CSV, TSV, atau TXT"
+            onChange={async event => {
+              const file = event.currentTarget.files?.[0]
+              event.currentTarget.value = ''
+              if (!file) return
+              setAttachmentError('')
+              setDistilling(true)
+              try {
+                setAttachment(await distillFileForAgent(file))
+              } catch (error) {
+                setAttachment(undefined)
+                setAttachmentError(error instanceof Error ? error.message : 'Ringkasan lampiran gagal dibuat.')
+              } finally {
+                setDistilling(false)
+              }
+            }}/>
+        </label>
+        {distilling && <small role="status">Meringkas tabel…</small>}
+        {attachmentError && <small role="alert">{attachmentError}</small>}
+        {attachment && <>
+          <small role="status">{attachment.fileName} · {attachment.rowCount.toLocaleString('id-ID')} baris · sekitar {attachment.distilledTokens} token ringkasan{attachment.summary.metrics.length === 0 ? ' · hanya ukuran tabel' : ' · rerata persentase'}</small>
+          <button type="button" disabled={busy || distilling} onClick={() => setAttachment(undefined)}>Lepas lampiran</button>
+        </>}
+      </div>}
       {specialist && <div className="naraComposerOptions" role="group" aria-label={'Prompt agen ' + specialist.label}>
         <button type="button" aria-label={'Lepas agen ' + specialist.label} onClick={() => { setSpecialist(undefined); inputRef.current?.focus() }}>{specialist.shortTag} ×</button>
         {specialist.starterPrompts.map(prompt => <button type="button" key={prompt} onClick={() => { setDraft(prompt); inputRef.current?.focus() }}>{prompt}</button>)}
@@ -422,7 +455,7 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
           </div>
           {!busy && route?.fallback && <span className="naraFailover">Auto-failover</span>}
         </>}
-        <button type="submit" disabled={busy || !draft.trim()} aria-label="Kirim pertanyaan">
+        <button type="submit" disabled={busy || distilling || !draft.trim()} aria-label="Kirim pertanyaan">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { readAttachmentSummary } from './attachment-summary.ts'
 import { readBoundedJsonObject } from './bounded-json.ts'
 // Tanya AUREKA — asisten tanya-jawab berbasis data AUREKA (Gemini, Groq, NVIDIA; opsional DeepSeek/LLM7).
 // Kunci API disimpan sebagai secret Supabase (GROQ_API_KEY atau GEMINI_API_KEY), tidak pernah dikirim ke browser.
@@ -818,7 +819,7 @@ async function handle(req: Request): Promise<Response> {
   if (contentLength > 32768) return reply(413, { error: "Permintaan terlalu besar." });
   const parsed = await readBoundedJsonObject(req, 32768);
   if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." });
-  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
+  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; attachment_summary?: unknown; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
   // Atomic per-user quota is shared by every Edge Function instance; fail closed if unavailable.
   const { data: overLimit, error: limitError } = await db.rpc("aureka_consume_user_rate_limit", { p_bucket: "tanya" });
   if (limitError || typeof overLimit !== "boolean") {
@@ -839,6 +840,10 @@ async function handle(req: Request): Promise<Response> {
     return reply(200, { ok: true, snapshot: "loaded-on-demand-by-skill" });
   }
   const task = String(body.task || "").trim().toLowerCase();
+  const attachment = body.clinical_workspace === true ? readAttachmentSummary(body.attachment_summary) : null;
+  if (body.attachment_summary !== undefined && (!attachment || task)) {
+    return reply(400, { error: "Ringkasan lampiran hanya dapat digunakan untuk analisis percakapan." });
+  }
   const question = (body.question || "").toString().trim().slice(0, 1500);
   if (!question && task !== "icd10_suggest" && task !== "excel_mapping_suggest") return reply(400, { error: "Pertanyaan kosong." });
   // Fail closed when a user includes likely patient/staff identifiers in a prompt or chat history.
@@ -1147,7 +1152,7 @@ async function handle(req: Request): Promise<Response> {
 
   // Ranking diagnosis dihitung di database yang memeriksa JWT dan cakupan unit.
   // Agregat diagnosis tidak dikirim ke provider LLM eksternal.
-  if (isTopDiseaseQuery(question)) {
+  if (!attachment && isTopDiseaseQuery(question)) {
     const year = requestedYear(question, new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear());
     const { data: clinical, error: clinicalError } = await db.rpc("aureka_nara_clinical_summary", {
       p_year: year, p_room: roomId, p_limit: 10,
@@ -1225,11 +1230,14 @@ async function handle(req: Request): Promise<Response> {
     ...MENU_AUREKA.map((m) => "- " + m),
     data ? "DATA AUREKA (sesuai JWT/RLS dan domain skill terpilih, JSON):" : skillPlan && !skillPlan.requiresAggregateData ? "DATA AUREKA: snapshot agregat tidak dimuat karena skill aktif (misalnya Engineering, Knowledge, Statistical, Research, Audit, atau Visual) tidak memerlukan data rumah sakit. Jangan menyimpulkan angka operasional." : "DATA AUREKA: tidak dimuat karena ini obrolan ringan. Kalau pengguna ternyata menanyakan angka, minta dia mengulang pertanyaannya dengan menyebut data yang dimaksud.",
     data ? JSON.stringify(data) : "",
+    attachment ? "Ringkasan lampiran berasal dari tabel pengguna, terpisah dari data operasional AUREKA. Gunakan hanya statistik yang tercantum, jelaskan keterbatasannya, dan jangan menyimpulkan nilai per baris, diagnosis, identitas, atau hasil uji yang tidak tersedia." : "",
   ].join("\n");
 
   const contents = [
     ...history.filter((h) => h && typeof h.text === "string" && h.text.trim()).map((h) => ({ role: h.role === "model" ? "model" : "user", parts: [{ text: String(h.text).slice(0, 2000) }] })),
-    { role: "user", parts: [{ text: question }] },
+    { role: "user", parts: [{ text: attachment
+      ? question + "\n\nRINGKASAN LAMPIRAN: " + JSON.stringify(attachment)
+      : question }] },
   ];
 
   let last: AiResult = { status: 502, error: BUSY };

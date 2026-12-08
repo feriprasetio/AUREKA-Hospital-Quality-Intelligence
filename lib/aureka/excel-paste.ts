@@ -23,7 +23,7 @@ export function normalizeExactHeader(value: unknown): string {
     .toLocaleLowerCase('id-ID')
 }
 
-function parseDelimited(text: string, delimiter: string): string[][] {
+export function parseDelimited(text: string, delimiter: string): string[][] {
   const rows: string[][] = []
   let row: string[] = []
   let field = ''

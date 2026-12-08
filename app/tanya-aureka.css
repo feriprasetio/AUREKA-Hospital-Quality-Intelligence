@@ -312,3 +312,12 @@ button.naraMascot { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .naraWorkspace *, .naraWorkspace *::before, .naraWorkspace *::after { scroll-behavior: auto; animation: none; transition: none; }
 }
+
+.naraAttachmentControls { align-items: center; }
+.naraAttachmentControls label { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 44px; color: var(--text-primary); font-size: 12px; }
+.naraAttachmentControls input { min-width: 0; max-width: 100%; font: inherit; color: var(--text-secondary); }
+.naraAttachmentControls input::file-selector-button { min-height: 44px; border: 1px solid var(--nara-control); border-radius: 10px; background: var(--nara-elevated); color: var(--text-primary); font: inherit; cursor: pointer; }
+.naraAttachmentControls small { color: var(--text-secondary); overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .naraAttachmentControls label, .naraAttachmentControls input::file-selector-button { min-height: 48px; }
+}
