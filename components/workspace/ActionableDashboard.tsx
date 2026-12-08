@@ -1,5 +1,4 @@
 'use client'
-import CorakInsang from '@/components/ui/CorakInsang'
 import MobileKpiCarousel from '@/components/workspace/MobileKpiCarousel'
 import {ReadDeadlineError,readWithDeadline} from '@/lib/ui/read-deadline'
 import {useEffect,useMemo,useState,type ReactNode} from 'react'
@@ -97,7 +96,7 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
  const actions=actionItems.filter(a=>allowed(a.target.module,a.target.section)&&(a.target.section!=='pic-performance'||picActive))
  const actionView=dashboardActionView(actions,actionFilter)
  const activity=people?.people.filter(x=>x.last).sort((a,b)=>Date.parse(b.last!)-Date.parse(a.last!)).slice(0,5)||[]
- const card=(label:string,value:ReactNode,note:ReactNode,target:DashboardTarget,link:string,extra?:ReactNode,status?:{tone:"active"|"volume"|"attention"|"neutral";badge?:string})=><article className="adCard" data-kpi-tone={status?.tone||"neutral"}><CorakInsang className="corakInsangKpi"/><button className="adCardAction" type="button" onClick={()=>onOpen(target)}><span className="adKpiTitle"><span className="adLabel">{label}</span>{status?.badge&&<span className="adKpiBadge">{status.badge}</span>}</span><strong className="adValue">{value}</strong><span className="adNote">{note}</span>{extra}<span className="adLink">{link}<span aria-hidden="true">→</span></span></button></article>
+ const card=(label:string,value:ReactNode,note:ReactNode,target:DashboardTarget,link:string,extra?:ReactNode,status?:{tone:"active"|"volume"|"attention"|"neutral";badge?:string})=><article className="adCard" data-kpi-tone={status?.tone||"neutral"}><button className="adCardAction" type="button" onClick={()=>onOpen(target)}><span className="adKpiTitle"><span className="adLabel">{label}</span>{status?.badge&&<span className="adKpiBadge">{status.badge}</span>}</span><strong className="adValue">{value}</strong><span className="adNote">{note}</span>{extra}<span className="adLink">{link}<span aria-hidden="true">→</span></span></button></article>
  const rate=people&&people.total&&pic.data?.scope_complete?100*people.reported/people.total:null
  const namedSources=[{label:'Pelaporan PIC',source:pic},{label:'Capaian indikator',source:quality},{label:'Keselamatan pasien',source:safety},{label:'Antrean operasional',source:signals}].filter(x=>x.source.state!=='hidden')
  const sourceStates=namedSources.map(x=>x.source),complete=sourceStates.filter(s=>s.state==='ready').length

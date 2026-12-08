@@ -17,6 +17,8 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 2
 - Token kanonik di `app/design-tokens.css`, bridge alias di `app/aureka-canvas-preferences.css`. Header Modern navy; Alkadrie dan Minimalis mengikuti permukaan. Status klinis dan risk matrix dipertahankan.
 - Structured Shell, Cardless Content: header solid, rail terpisah, kanvas tenang, panel/KPI transparan, kontrol bersarang lembut. Palet keluarga asli tetap tersedia; NARA dikecualikan dari perubahan ini. Form, dialog dan tabel tetap memiliki batas. Plus Jakarta Sans dan angka tabular pada KPI/tabel.
 
+- Corak Insang hanya di belakang profil pengguna pada header; motif vektor tipis dengan warna tema, tanpa mengubah geometri, fokus, atau teks. Sembunyikan bila profil tidak tampil dan dalam forced colors. Tidak ada motif pada KPI atau kanvas.
+
 ## Aturan pakai
 
 - **Ukuran huruf:** minimal 11px untuk teks apa pun. Isi tabel dan formulir 13 sampai 15px. Input di HP 16px supaya iOS tidak zoom.
