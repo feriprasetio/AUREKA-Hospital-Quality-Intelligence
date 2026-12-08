@@ -1,4 +1,6 @@
-# Unattended public data synchronization
+# Historical: unattended public data synchronization
+
+Superseded by [live public dashboard](PUBLIC_LIVE_DASHBOARD.md). The scheduled workflow is removed; do not configure or activate it. Retained for historical traceability only.
 
 The scheduled GitHub Actions job runs every six hours (and via workflow dispatch) on main, independently of the browser. It uses the same aggregate reader, period-selection algorithm, and authenticated write RPC as the control center. It never uses a service-role key, does not retrieve raw clinical rows, emits only domain/period/status, and does not grant publication consent. Existing independent source attestation and Director policy remain mandatory. Each domain is isolated; rejected writes never fall back to an older period. No new package dependency.
 
