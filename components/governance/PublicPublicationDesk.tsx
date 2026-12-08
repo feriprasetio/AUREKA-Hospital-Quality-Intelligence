@@ -11,7 +11,7 @@ type Domain = 'inm' | 'safety' | 'risk'
 type Snapshot = {
   id:string; domain:Domain;period:string;status:string;created_at:string
   created_by:string;approved_by:string|null;published_at:string|null
-  payload:Record<string,unknown>
+  payload:Record<string,unknown>;publication_mode?:string
 }
 
 async function readCurrentPayload(domain:Domain,period:string):Promise<Record<string,unknown>>{
@@ -44,6 +44,11 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
   const [period,setPeriod]=useState(currentPeriod)
   const [preview,setPreview]=useState<{domain:Domain;period:string;payload:Record<string,unknown>}|null>(null)
   const currentPreview=preview?.domain===domain&&preview.period===period?preview:null
+  const [syncResults,setSyncResults]=useState<Partial<Record<Domain,string>>>({})
+  const [policyEnabled,setPolicyEnabled]=useState<boolean|null>(null)
+  const [policyError,setPolicyError]=useState(false)
+  const [lastSync,setLastSync]=useState<string|null>(null)
+  const lifecycle=useRef<AbortController|null>(null)
   const [snapshots,setSnapshots]=useState<Snapshot[]>([])
   const [registerError,setRegisterError]=useState(false)
   const [search,setSearch]=useState('')
@@ -57,6 +62,7 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
   const [error,setError]=useState('')
   const canApprove=['ADMIN','PMKP','DIREKTUR'].includes(role||'')
   const canStage=['ADMIN','PMKP','DIREKTUR','MANAGEMENT'].includes(role||'')
+  const canSetPolicy=role==='DIREKTUR'
   const refresh=useCallback(async()=>{
     const seq=++request.current
     setLoading(true);setRegisterError(false);setExpanded(null)
@@ -76,24 +82,90 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
     void refresh().catch(()=>{})
     return()=>{request.current++}
   },[refresh])
+  const readPolicy=useCallback(async()=>{
+    setPolicyError(false)
+    try{
+      const {data,error}=await aurekaSupabase.rpc('aureka_public_auto_policy')
+      if(error||typeof data?.enabled!=='boolean')throw new Error('Kebijakan belum tersedia.')
+      setPolicyEnabled(data.enabled)
+    }catch{setPolicyEnabled(null);setPolicyError(true)}
+  },[])
+  const sync=useCallback(async(signal:AbortSignal)=>{
+    if(!canStage||signal.aborted||mutation.current)return
+    mutation.current=true;setBusy(true);setError('');setNotice('')
+    const results:Partial<Record<Domain,string>>={}
+    const labels:Record<string,string>={unchanged:'Sudah sesuai sumber',staged:'Draf otomatis menunggu persetujuan',published:'Tayang otomatis',older:'Periode tayang lebih baru',withdrawn:'Publikasi ditarik; perlu tinjauan',review:'Draf tersedia; perlu persetujuan'}
+    try{
+      const {data,error}=await aurekaSupabase.rpc('aureka_public_sync_periods').abortSignal(signal)
+      if(error||!Array.isArray(data)||!data.every(p=>typeof p==='string'&&/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(p)))throw new Error('Periode sumber tidak tersedia.')
+      const year=Number(currentPeriod().slice(0,4))
+      const candidates:Record<Domain,string[]>={inm:data.slice(0,3),safety:[String(year),String(year-1)],risk:[String(year),String(year-1)]}
+      for(const domain of ['inm','safety','risk'] as const){
+        if(signal.aborted)return
+        results[domain]='Belum ada data sumber yang memenuhi syarat atau sumber tidak dapat dibaca'
+        for(const period of candidates[domain]){
+          if(signal.aborted)return
+          let payload:Record<string,unknown>
+          try{
+            payload=domain==='inm'?await loadPublicInm(Number(period.slice(0,4)),Number(period.slice(5)),signal):await loadPublicAggregate(domain,Number(period))
+          }catch{continue}
+          if(signal.aborted)return
+          const {data:status,error:syncError}=await aurekaSupabase.rpc('aureka_auto_sync_public_snapshot',{p_domain:domain,p_period_label:period,p_payload:payload}).abortSignal(signal)
+          if(signal.aborted)return
+          if(syncError||typeof status!=='string'||!(status in labels)){
+            results[domain]='Sinkronisasi belum dikonfirmasi; data tayang sebelumnya dipertahankan'
+          }else results[domain]=period+' · '+labels[status]
+          break
+        }
+        if(!signal.aborted)setSyncResults({...results})
+      }
+      if(!signal.aborted){setLastSync(new Date().toISOString());await refresh().catch(()=>{})}
+    }catch{
+      if(!signal.aborted)setError('Sinkronisasi otomatis belum tersedia. Data tayang sebelumnya tidak diubah. Periksa instalasi backend atau akses.')
+    }finally{
+      mutation.current=false
+      if(!signal.aborted)setBusy(false)
+    }
+  },[canStage,refresh])
+  useEffect(()=>{
+    if(!canStage)return
+    const controller=new AbortController()
+    lifecycle.current=controller
+    const first=window.setTimeout(()=>{void readPolicy();void sync(controller.signal)},0)
+    const timer=window.setInterval(()=>{void readPolicy();void sync(controller.signal)},15*60*1000)
+    return()=>{controller.abort();window.clearTimeout(first);window.clearInterval(timer);lifecycle.current=null}
+  },[canStage,readPolicy,sync,userId])
+  const changePolicy=async()=>{
+    if(!canSetPolicy||policyEnabled===null||mutation.current)return
+    mutation.current=true
+    try{
+      const enable=!policyEnabled
+      if(!(await aurekaConfirm(enable?'INM lengkap pada bulan yang telah berakhir dapat tayang otomatis ketika disinkronkan oleh petugas lain. Koreksi periode yang sama dan agregat sensitif tetap ditinjau.':'Publikasi otomatis berikutnya dihentikan. Data yang sudah tayang tetap tersedia sampai ditarik.',{title:enable?'Otorisasi kebijakan publikasi INM?':'Nonaktifkan publikasi otomatis?',confirmLabel:enable?'Otorisasi':'Nonaktifkan',danger:!enable})))return
+      setBusy(true);setError('')
+      const {data,error}=await aurekaSupabase.rpc('aureka_set_public_auto_policy',{p_enabled:enable})
+      if(error||data!==true)throw new Error('Perubahan kebijakan belum dikonfirmasi.')
+      await readPolicy()
+    }catch{setError('Kebijakan publikasi belum berhasil diperbarui.')}
+    finally{mutation.current=false;setBusy(false)}
+  }
   const generate=async()=>{
-    if(!canStage||busy)return
+    if(!canStage||busy||mutation.current)return
     setPreview(null);setError('');setNotice('')
     const match=domain==='inm'?/^(20\d{2})-(0[1-9]|1[0-2])$/.exec(period):/^(20\d{2})$/.exec(period)
     if(!match){setError(domain==='inm'?'Pilih periode YYYY-MM.':'Pilih tahun YYYY.');return}
-    setBusy(true)
+    mutation.current=true;setBusy(true)
     try{
       const payload=await readCurrentPayload(domain,period)
       setPreview({domain,period,payload})
     }catch(e){setError(e instanceof Error?e.message:'Sumber belum dapat dibaca.')}
-    finally{setBusy(false)}
+    finally{mutation.current=false;setBusy(false)}
   }
 
   const stage=async()=>{
-    if(!canStage||busy||!currentPreview)return
+    if(!canStage||busy||mutation.current||!currentPreview)return
     setNotice('');setError('')
     const payload=currentPreview.payload
-    setBusy(true)
+    mutation.current=true;setBusy(true)
     try{
       const fresh=await readCurrentPayload(domain,period)
       if(!publicationPayloadMatches(payload,fresh)){setPreview({domain,period,payload:fresh});throw new Error('Data sumber berubah. Tinjau ulang pratinjau sebelum mengajukan.')}
@@ -106,7 +178,7 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
       await refresh()
       setNotice('Draf berhasil diajukan. Data belum tayang dan membutuhkan persetujuan pejabat berbeda.')
     }catch(e){setError(e instanceof Error?e.message:'Gagal menyimpan draf publikasi.')}
-    finally{setBusy(false)}
+    finally{mutation.current=false;setBusy(false)}
   }
   const decide=async(item:Snapshot,action:'approve'|'withdraw')=>{
     if(!canApprove||busy||loading||registerError||mutation.current)return
@@ -139,7 +211,16 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
   const filtered=snapshots.filter(item=>(statusFilter==='all'||item.status===statusFilter)&&[TYPES[item.domain],item.period,item.status].join(' ').toLocaleLowerCase('id-ID').includes(search.trim().toLocaleLowerCase('id-ID')))
   if(!canStage)return null
   const draftPanel=<div className="aurekaPublishPanel">
-        <h3>Buat draf terverifikasi</h3>
+        <div className="aurekaPublishReviewTitle"><h3>Sinkronisasi sumber otomatis</h3><button type="button" className="aurekaPublishGhost" disabled={busy} onClick={()=>{if(lifecycle.current)void sync(lifecycle.current.signal)}}>Sinkronkan ulang</button></div>
+        <p className="aurekaPublishNote">Periode dipilih dari sumber. Pemeriksaan otomatis berjalan ketika panel dibuka dan setiap 15 menit selama panel aktif.</p>
+        {busy&&<p role="status">Memeriksa sumber atau memproses tindakan…</p>}
+        <div className="aurekaPublishHistory">{(['inm','safety','risk'] as const).map(key=><article key={key}><strong>{TYPES[key]}</strong><p>{syncResults[key]||'Menunggu pemeriksaan sumber'}</p></article>)}</div>
+        {lastSync&&<p className="aurekaPublishNote">Pemeriksaan terakhir: {new Date(lastSync).toLocaleString('id-ID',{timeZone:'Asia/Pontianak'})}</p>}
+        <h3>Kebijakan publikasi INM</h3>
+        <p role="status">{policyError?'Kebijakan belum dapat dibaca':policyEnabled===null?'Memeriksa kebijakan':policyEnabled?'Otorisasi otomatis aktif; pengecualian tetap ditinjau':'Otorisasi otomatis belum aktif; draf menunggu persetujuan'}</p>
+        {canSetPolicy&&<button type="button" className="aurekaPublishGhost" disabled={busy||policyEnabled===null} onClick={()=>void changePolicy()}>{policyEnabled?'Nonaktifkan otorisasi otomatis':'Otorisasi otomatis INM'}</button>}
+        <p className="aurekaPublishNote">Hanya INM lengkap yang melewati validasi server dan kebijakan Direktur dapat terbit otomatis. Keselamatan pasien, manajemen risiko, koreksi periode yang sudah tayang, dan pencabutan tetap dilindungi. Sinkronisasi tidak pernah mengirim data mentah ke portal publik.</p>
+        <details>        <summary>Tinjau periode lain atau pulihkan publikasi (opsional)</summary>
         <div className="aurekaPublishFields">
           <label>Domain publikasi
             <select value={domain} disabled={busy} onChange={e=>{const next=e.target.value as Domain;setDomain(next);setPeriod(next==='inm'?currentPeriod():currentPeriod().slice(0,4));setPreview(null)}}>
@@ -150,19 +231,20 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
             <input type="text" value={period} maxLength={7} disabled={busy} onChange={e=>{setPeriod(e.target.value);setPreview(null)}} placeholder={domain==='inm'?'2026-11':'2026'}/>
           </label>
         </div>
-        <button type="button" className="aurekaPublishPrimary" disabled={busy} onClick={()=>void generate()}>{busy?'Memproses…':'Ambil data dari modul sumber'}</button>
+        <button type="button" className="aurekaPublishPrimary" disabled={busy} onClick={()=>void generate()}>{busy?'Memproses…':'Periksa periode pengecualian'}</button>
         {currentPreview&&<div className="aurekaPublishHistory"><article><strong>Pratinjau · {currentPreview.period}</strong><p>Angka tidak dapat diedit. Data yang tidak memenuhi kelengkapan dan privasi tidak ditampilkan.</p><PayloadReview payload={currentPreview.payload}/></article></div>}
         <p className="aurekaPublishNote">Informasi tidak boleh memuat nama pasien, petugas, lokasi sensitif, kronologi kasus, atau sumber identifikasi personal. Pembuat draf tidak dapat menyetujui drafnya sendiri.</p>
-        <button type="button" className="aurekaPublishPrimary" disabled={busy||!currentPreview} onClick={()=>void stage()}>{busy?'Memproses…':'Ajukan draf untuk persetujuan'}</button>
+        <button type="button" className="aurekaPublishPrimary" disabled={busy||!currentPreview} onClick={()=>void stage()}>{busy?'Memproses…':'Ajukan pengecualian untuk tinjauan'}</button>
+</details>
       </div>
   const registerPanel=<div className="aurekaPublishPanel">
         <div className="aurekaPublishReviewTitle"><h3>Register publikasi</h3><button type="button" className="aurekaPublishGhost" disabled={busy||loading} onClick={()=>void refresh().catch(()=>{})}>Muat ulang</button></div>
         {dataFirst&&<div className="aurekaPublishFields"><label>Cari domain atau periode<input value={search} onChange={e=>{setSearch(e.target.value);setExpanded(null)}} placeholder="Contoh: 2026-11"/></label><label>Status<select value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setExpanded(null)}}><option value="all">Semua status</option><option value="draft">Menunggu tinjauan</option><option value="published">Tayang</option><option value="superseded">Digantikan</option><option value="withdrawn">Ditarik</option></select></label></div>}
-        {loading?<p role="status">Memuat register publikasi…</p>:registerError?<p role="alert">Register publikasi belum dapat dibaca. Gunakan Muat ulang; status tayang tidak dapat dipastikan.</p>:snapshots.length===0?<p className="aurekaPublishNote">Belum ada snapshot terdaftar. Data publik tetap kosong sampai ada persetujuan.</p>:
-          dataFirst?<WorkspaceTableViewport label="Register snapshot publikasi" dataFirst><table className="aurekaPublicationTable"><thead><tr><th scope="col">Domain / periode</th><th scope="col">Status</th><th scope="col">Dibuat / tayang</th><th scope="col">Tindakan</th></tr></thead><tbody>{filtered.map(item=><Fragment key={item.id}><tr><td><strong>{TYPES[item.domain]}</strong><small>{item.period}</small></td><td><PublicationState status={item.status}/></td><td>{dateLabel(item.created_at)}<small>Tayang: {dateLabel(item.published_at)}</small></td><td><div className="aurekaPublishHistoryActions"><button type="button" className="aurekaPublishGhost" aria-expanded={expanded===item.id} onClick={()=>setExpanded(v=>v===item.id?null:item.id)}>Tinjau data</button>{item.status==='draft'&&canApprove&&item.created_by!==userId&&<button className="aurekaPublishPrimary" type="button" disabled={busy} onClick={()=>void decide(item,'approve')}>Setujui dan terbitkan</button>}{item.status==='draft'&&item.created_by===userId&&<span className="aurekaPublishNote">Menunggu penyetuju berbeda</span>}{item.status==='published'&&canApprove&&<button className="aurekaPublishGhost" type="button" disabled={busy} onClick={()=>void decide(item,'withdraw')}>Tarik publikasi</button>}</div></td></tr>{expanded===item.id&&<tr><td colSpan={4}><PayloadReview payload={item.payload}/></td></tr>}</Fragment>)}{!filtered.length&&<tr><td colSpan={4}>Tidak ada snapshot sesuai filter.</td></tr>}</tbody></table></WorkspaceTableViewport>:<div className="aurekaPublishHistory">
+        {loading?<p role="status">Memuat register publikasi…</p>:registerError?<p role="alert">Register publikasi belum dapat dibaca. Gunakan Muat ulang; status tayang tidak dapat dipastikan.</p>:snapshots.length===0?<p className="aurekaPublishNote">Belum ada snapshot terdaftar. Sistem akan menyiapkan sumber yang memenuhi syarat; data tayang memerlukan otorisasi.</p>:
+          dataFirst?<WorkspaceTableViewport label="Register snapshot publikasi" dataFirst><table className="aurekaPublicationTable"><thead><tr><th scope="col">Domain / periode</th><th scope="col">Status</th><th scope="col">Dibuat / tayang</th><th scope="col">Tindakan</th></tr></thead><tbody>{filtered.map(item=><Fragment key={item.id}><tr><td><strong>{TYPES[item.domain]}</strong><small>{item.period}</small></td><td><PublicationState status={item.status}/></td><td>{dateLabel(item.created_at)}<small>Tayang: {dateLabel(item.published_at)}{item.publication_mode==='automatic'?' · Otomatis':''}</small></td><td><div className="aurekaPublishHistoryActions"><button type="button" className="aurekaPublishGhost" aria-expanded={expanded===item.id} onClick={()=>setExpanded(v=>v===item.id?null:item.id)}>Tinjau data</button>{item.status==='draft'&&canApprove&&item.created_by!==userId&&<button className="aurekaPublishPrimary" type="button" disabled={busy} onClick={()=>void decide(item,'approve')}>Setujui dan terbitkan</button>}{item.status==='draft'&&item.created_by===userId&&<span className="aurekaPublishNote">Menunggu penyetuju berbeda</span>}{item.status==='published'&&canApprove&&<button className="aurekaPublishGhost" type="button" disabled={busy} onClick={()=>void decide(item,'withdraw')}>Tarik publikasi</button>}</div></td></tr>{expanded===item.id&&<tr><td colSpan={4}><PayloadReview payload={item.payload}/></td></tr>}</Fragment>)}{!filtered.length&&<tr><td colSpan={4}>Tidak ada snapshot sesuai filter.</td></tr>}</tbody></table></WorkspaceTableViewport>:<div className="aurekaPublishHistory">
             {snapshots.map(item=><article key={item.id}>
               <div className="aurekaPublishHistoryHeader"><strong>{TYPES[item.domain]} · {item.period}</strong><PublicationState status={item.status}/></div>
-              <p>{item.status==='draft'?'Diajukan':'Dibuat'} {dateLabel(item.created_at)} · {Object.values(item.payload).reduce<number>((n,v)=>n+(Array.isArray(v)?v.length:0),0)} kelompok data</p>
+              <p>{item.status==='draft'?'Diajukan':'Dibuat'} {dateLabel(item.created_at)}{item.publication_mode==='automatic'?' · Otomatis':''} · {Object.values(item.payload).reduce<number>((n,v)=>n+(Array.isArray(v)?v.length:0),0)} kelompok data</p>
               <details><summary>Tinjau data dan sumber</summary><PayloadReview payload={item.payload}/></details>
               <div className="aurekaPublishHistoryActions">
                 {item.status==='draft'&&canApprove&&item.created_by!==userId&&<button className="aurekaPublishPrimary" type="button" disabled={busy} onClick={()=>void decide(item,'approve')}>Setujui dan terbitkan</button>}
@@ -175,8 +257,8 @@ export default function PublicPublicationDesk({role,userId,dataFirst=false}:{rol
   return <section className="aurekaPublishDesk" data-continuum-publication={dataFirst||undefined} aria-label="Konsol publikasi publik">
     <div className="aurekaPublishIntro">
 
-      <h2>Public Publication Desk</h2>
-      <p>Susun dan setujui data yang layak tayang untuk masyarakat. Pratinjau otomatis dari modul sumber. Draf tidak otomatis menjadi publik.</p>
+      <h2>Public Data Control Center</h2>
+      <p>Pantau sinkronisasi otomatis data publik yang tervalidasi. Tinjau pengecualian, kebijakan, dan riwayat publikasi.</p>
     </div>
     {!!error&&<p className="aurekaPublishAlert aurekaPublishError" role="alert">{error}</p>}
     {!!notice&&<p className="aurekaPublishAlert" role="status">{notice}</p>}
