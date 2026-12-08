@@ -7,17 +7,19 @@ export type ProjectedIndicatorRecord = ResultRecord & { id:string; created_at:st
 export type OperationalIndicatorRecords =
   | { rows:ProjectedIndicatorRecord[]; includesReviews:true }
   | { rows:ResultRecord[]; includesReviews:false }
+export type PublicInmSourceRecord=ProjectedIndicatorRecord & {form_fields?:unknown;form_data?:unknown}
+export type PublicInmSource={profiles:IndicatorProfileForResults[];rows:PublicInmSourceRecord[]}
 export type IndicatorResultDataset={profiles:IndicatorProfileForResults[];rows:ResultRecord[]}
 export const indicatorRecordSelect = 'id,room_id,profile_year,record_date,status,created_at,updated_at,measurement_grain,indicator_values:core_data->indicator_values,source_import:core_data->source_import,core_record_date:core_data->>record_date,admission_at:core_data->>admission_at,admit:core_data->>admit'
 
 /** One read path for Hasil Capaian and public INM: same profile versions, record fields and review hydration. */
-export async function readIndicatorResultDataset(client:SupabaseClient,year:number,selectedRoom:number|null,signal:AbortSignal,inmOnly=false,statusMode:'all'|'validated'|'ready-and-validated'='all',readOperational?:()=>Promise<OperationalIndicatorRecords>):Promise<IndicatorResultDataset>{
-  const q=()=>client.schema('aureka_quality')
+export async function readIndicatorResultDataset(client:SupabaseClient|null,year:number,selectedRoom:number|null,signal:AbortSignal,inmOnly=false,statusMode:'all'|'validated'|'ready-and-validated'='all',readOperational?:()=>Promise<OperationalIndicatorRecords>,readPublicInm?:()=>Promise<PublicInmSource>):Promise<IndicatorResultDataset>{
+  const q=()=>{if(!client)throw new Error('Direct source client unavailable.');return client.schema('aureka_quality')}
         // Isi formulir (form_fields/form_data) bisa besar per catatan. Baca dulu kolom ringkas dan tanggal
         // layanan; isi formulir hanya diambil untuk catatan yang benar-benar membutuhkannya (tanpa tanggal
         // layanan yang terbaca, atau indikator waktu tunggu Rawat Jalan yang dihitung dari isian form).
         const formSourceSelect = 'id,form_fields:core_data->form_fields,form_data:core_data->form_data'
-        const profileQuery = readAllPages<IndicatorProfileForResults>((from, to) => {
+        const profileQuery = () => readAllPages<IndicatorProfileForResults>((from, to) => {
           let request = q().from('indicator_profiles')
             .select('id,room_id,code,title,indicator_type,category,unit_of_measure,target_text,target_operator,target_value,numerator_definition,denominator_definition,measurement_grain,schema_json,options_json,version,profile_year')
             .eq('profile_year', year).eq('status', 'published').eq('is_active', true)
@@ -37,22 +39,28 @@ export async function readIndicatorResultDataset(client:SupabaseClient,year:numb
           else if (statusMode==='ready-and-validated') request=request.in('status',['ready','validated'])
           return request.order('created_at', { ascending: false }).order('id').range(from, to).abortSignal(signal)
         })
-        const [activeProfiles, loadedRecords, projected] = inmOnly ? await (async()=>{
-          const profiles=await profileQuery
+        if(readPublicInm&&!inmOnly)throw new Error('Public source is INM only.')
+        const publicSource=readPublicInm?await readPublicInm():null
+        const [activeProfiles, loadedRecords, projected] = publicSource ?
+          [publicSource.profiles,publicSource.rows.map(({form_fields:_formFields,form_data:_formData,...row})=>row),publicSource.rows] as const : inmOnly ? await (async()=>{
+          const profiles=await profileQuery()
           const roomIds=[...new Set(profiles.map(p=>Number(p.room_id)))].filter(n=>Number.isSafeInteger(n)&&n>0)
           if (!roomIds.length) throw new Error('Profil INM aktif belum tersedia.')
           return [profiles,await recordQuery(roomIds),null] as const
         })() : readOperational && statusMode==='all' ? await (async()=>{
-          const [profiles,batch]=await Promise.all([profileQuery,readOperational()])
+          const [profiles,batch]=await Promise.all([profileQuery(),readOperational()])
           return [profiles,batch.rows,batch.includesReviews?batch.rows:null] as const
-        })() : [...await Promise.all([profileQuery,recordQuery()]),null] as const
+        })() : [...await Promise.all([profileQuery(),recordQuery()]),null] as const
         if (signal.aborted) throw new Error('Permintaan dibatalkan.')
         const formRooms = new Set(activeProfiles.filter(p => isOutpatientWaitingIndicator(p.room_id, p.code)).map(p => Number(p.room_id)))
         const readableDate = (value: unknown) => typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Date.parse(value.trim().slice(0, 10)))
         const formIds = (loadedRecords as any[]).filter(row => formRooms.has(Number(row.room_id)) ||
           !(readableDate(row.record_date) || readableDate(row.core_record_date) || readableDate(row.admission_at))).map(row => String(row.id))
         const formById = new Map<string, any>()
-        for (let from = 0; from < formIds.length; from += 320) {
+        if(publicSource){
+          const needed=new Set(formIds)
+          for(const row of publicSource.rows)if(needed.has(row.id))formById.set(row.id,{id:row.id,form_fields:row.form_fields,form_data:row.form_data})
+        }else for (let from = 0; from < formIds.length; from += 320) {
           if (signal.aborted) throw new Error('Permintaan dibatalkan.')
           const slice = formIds.slice(from, from + 320)
           const parts = await Promise.all([0, 80, 160, 240].map(offset => slice.slice(offset, offset + 80)).filter(ids => ids.length).map(ids =>

@@ -1,5 +1,5 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0'
-import {readIndicatorResultDataset} from '../aureka-inm-calculate/quality-result-dataset.ts'
+import {readIndicatorResultDataset,type PublicInmSourceRecord} from '../aureka-inm-calculate/quality-result-dataset.ts'
 import {calculateIndicatorResultsForProfiles} from '../aureka-inm-calculate/quality-results-engine.ts'
 import {publicAggregate,publicInm,closedCandidatePeriods} from './public-feed.ts'
 
@@ -36,11 +36,25 @@ async function readFeed():Promise<Feed>{
     if(!resultsByYear.has(year)){
      const scope=async()=>{
       const {data,error}=await service.rpc('aureka_live_dashboard_inm_scope',{p_year:year}).abortSignal(signal)
-      if(error||typeof data?.fingerprint!=='string'||data.profiles!==13||!Number.isSafeInteger(data.records)||data.records<0||data.records>100000)throw Error('scope')
+      if(error||typeof data?.fingerprint!=='string'||data.profiles!==13||!Array.isArray(data.profile_rows)||data.profile_rows.length!==13||!Number.isSafeInteger(data.records)||data.records<0||data.records>100000)throw Error('scope')
       return data
      }
      const before=await scope()
-     const dataset=await readIndicatorResultDataset(service,year,null,signal,true)
+     const dataset=await readIndicatorResultDataset(null,year,null,signal,true,'validated',undefined,async()=>{
+      const rows:PublicInmSourceRecord[]=[]
+      const seen=new Set<string>()
+      for(let offset=0;offset<before.records;offset+=400){
+       if(signal.aborted)throw Error('deadline')
+       const limit=Math.min(400,before.records-offset)
+       const {data,error}=await service.rpc('aureka_live_dashboard_inm_page',{p_year:year,p_offset:offset,p_limit:limit}).abortSignal(signal)
+       if(error||!Array.isArray(data)||data.length!==limit)throw Error('page')
+       for(const row of data){
+        if(!row||typeof row.id!=='string'||seen.has(row.id)||row.status!=='validated'||!Array.isArray(row.review_rows))throw Error('invalid source page')
+        seen.add(row.id);rows.push(row)
+       }
+      }
+      return {profiles:before.profile_rows,rows}
+     })
      if(dataset.profiles.length!==before.profiles||dataset.rows.length!==before.records)throw Error('coverage')
      const results=calculateIndicatorResultsForProfiles(dataset.profiles,dataset.rows,year,false)
      const after=await scope()

@@ -6,7 +6,7 @@ test('public INM and internal results share one dataset and one calculation engi
  for(const p of ['components/QualityResultsWorkspace.tsx','supabase/functions/aureka-inm-calculate/index.ts']){
   const source=read(p);assert.match(source,/read(?:Cached)?IndicatorResultDataset/);assert.match(source,/calculateIndicatorResultsForProfiles|computeQualityInWorker/);assert.doesNotMatch(source,/normalizedResponseByKey/)
  }
- assert.match(read('supabase/functions/aureka-public-dashboard/index.ts'),/readIndicatorResultDataset\(service,year,null,signal,true\)/)
+ assert.match(read('supabase/functions/aureka-public-dashboard/index.ts'),/readIndicatorResultDataset\(null,year,null,signal,true,'validated',undefined,async/)
  const loader=read('lib/aureka/quality-result-dataset.ts')
  assert.match(loader,/quality_record_responses/)
  assert.match(loader,/reviewByRecordProfile/)

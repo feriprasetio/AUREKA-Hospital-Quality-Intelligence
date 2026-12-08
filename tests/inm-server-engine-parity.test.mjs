@@ -12,7 +12,7 @@ test('Edge INM calculator mirrors the canonical indicator and publication engine
 test('both private calculator and public read endpoint reuse canonical server engine',()=>{
  const edge=read('supabase/functions/aureka-public-dashboard/index.ts')
  const browser=read('lib/aureka/public-live-feed.ts')
- assert.match(edge,/readIndicatorResultDataset\(service,year,null,signal,true\)/)
+ assert.match(edge,/readIndicatorResultDataset\(null,year,null,signal,true,'validated',undefined,async/)
  assert.match(edge,/calculateIndicatorResultsForProfiles/)
  assert.match(browser,/functions\/v1\/aureka-public-dashboard/)
  assert.doesNotMatch(browser,/calculateIndicatorResultsForProfiles|readIndicatorResultDataset|SUPABASE_SERVICE_ROLE_KEY/)

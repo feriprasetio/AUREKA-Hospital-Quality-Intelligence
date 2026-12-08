@@ -112,7 +112,7 @@ test('quality results always read every service-date source so single-unit views
   assert.match(dataset, /record_date: row\.core_record_date/)
   assert.match(dataset, /admission_at: row\.admission_at/)
   const publication = read('supabase/functions/aureka-public-dashboard/index.ts')
-  assert.match(publication, /readIndicatorResultDataset\(service,year,null,signal,true\)/)
+  assert.match(publication, /readIndicatorResultDataset\(null,year,null,signal,true,'validated',undefined,async/)
   assert.match(read('supabase/functions/aureka-inm-calculate/index.ts'), /readIndicatorResultDataset\(userClient,year,null,req\.signal,true\)/)
   assert.match(dataset, /if \(inmOnly\) request = request\.ilike\('indicator_type', 'INM%'\)/)
   assert.match(dataset, /if \(inmOnly\) request = request\.eq\('status','validated'\)\.in\('room_id', roomIds \?\? \[\]\)/)

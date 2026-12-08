@@ -24,10 +24,56 @@ begin
  and extract(year from now() at time zone 'Asia/Pontianak')::integer then
   raise exception 'Invalid source period' using errcode='22023';
  end if;
- return aureka_system.inm_source_fingerprint(p_year);
+ return aureka_system.inm_source_fingerprint(p_year)||jsonb_build_object('profile_rows',coalesce((
+  select jsonb_agg(jsonb_build_object(
+   'id',p.id,'room_id',p.room_id,'code',p.code,'title',p.title,'indicator_type',p.indicator_type,'category',p.category,
+   'unit_of_measure',p.unit_of_measure,'target_text',p.target_text,'target_operator',p.target_operator,'target_value',p.target_value,
+   'numerator_definition',p.numerator_definition,'denominator_definition',p.denominator_definition,'measurement_grain',p.measurement_grain,
+   'schema_json',p.schema_json,'options_json',p.options_json,'version',p.version,'profile_year',p.profile_year
+  ) order by p.room_id,p.code,p.id)
+  from aureka_quality.indicator_profiles p where p.profile_year=p_year and p.status='published' and p.is_active and p.indicator_type ilike 'INM%'
+ ),'[]'::jsonb));
 end;$$;
 revoke all on function public.aureka_live_dashboard_inm_scope(integer) from public,anon,authenticated;
 grant execute on function public.aureka_live_dashboard_inm_scope(integer) to service_role;
+
+-- No broad service_role grants on operational schemas. This server-only read is bounded
+-- to the canonical validated INM cohort and projected calculation fields.
+create or replace function public.aureka_live_dashboard_inm_page(p_year integer,p_offset integer,p_limit integer)
+returns jsonb language plpgsql stable security definer set search_path='' as $
+begin
+ if p_year is null or p_year not between extract(year from now() at time zone 'Asia/Pontianak')::integer-2
+ and extract(year from now() at time zone 'Asia/Pontianak')::integer
+ or p_offset is null or p_offset<0 or p_offset>=100000 or p_limit is null or p_limit not between 1 and 400 then
+  raise exception 'Invalid source page' using errcode='22023';
+ end if;
+ return coalesce((
+  with profiles as materialized (
+   select p.id,p.room_id from aureka_quality.indicator_profiles p
+   where p.profile_year=p_year and p.status='published' and p.is_active and p.indicator_type ilike 'INM%'
+  ), page as materialized (
+   select r.id,r.room_id,r.profile_year,r.record_date,r.status,r.created_at,r.updated_at,r.measurement_grain,r.core_data
+   from aureka_quality.quality_records r where r.profile_year=p_year and r.status='validated' and r.archived_at is null
+   and r.room_id in (select room_id from profiles)
+   order by r.created_at desc,r.id offset p_offset limit p_limit
+  ), reviews as (
+   select rr.record_id,jsonb_agg(jsonb_build_object('record_id',rr.record_id,'indicator_id',rr.indicator_id,
+    'review_status',rr.review_status,'response_code',rr.response_code,'response_label',rr.response_label,'raw_value',rr.raw_value)
+    order by rr.indicator_id,rr.id) as rows
+   from aureka_quality.quality_record_responses rr join page r on r.id=rr.record_id join profiles p on p.id=rr.indicator_id
+   group by rr.record_id
+  )
+  select jsonb_agg(jsonb_build_object('id',r.id,'room_id',r.room_id,'profile_year',r.profile_year,
+   'record_date',r.record_date,'status',r.status,'created_at',r.created_at,'updated_at',r.updated_at,'measurement_grain',r.measurement_grain,
+   'indicator_values',r.core_data->'indicator_values','source_import',r.core_data->'source_import',
+   'core_record_date',r.core_data->>'record_date','admission_at',r.core_data->>'admission_at','admit',r.core_data->'admit',
+   'form_fields',r.core_data->'form_fields','form_data',r.core_data->'form_data','review_rows',coalesce(v.rows,'[]'::jsonb))
+   order by r.created_at desc,r.id)
+  from page r left join reviews v on v.record_id=r.id
+ ),'[]'::jsonb);
+end;$;
+revoke all on function public.aureka_live_dashboard_inm_page(integer,integer,integer) from public,anon,authenticated;
+grant execute on function public.aureka_live_dashboard_inm_page(integer,integer,integer) to service_role;
 
 create or replace function public.aureka_live_dashboard_aggregates()
 returns jsonb language plpgsql stable security definer set search_path='' as $$
@@ -94,6 +140,8 @@ do $$begin
  or has_function_privilege('authenticated','public.aureka_live_dashboard_aggregates()','EXECUTE')
  or has_function_privilege('anon','public.aureka_live_dashboard_inm_scope(integer)','EXECUTE')
  or has_function_privilege('authenticated','public.aureka_live_dashboard_inm_scope(integer)','EXECUTE')
+ or has_function_privilege('anon','public.aureka_live_dashboard_inm_page(integer,integer,integer)','EXECUTE')
+ or has_function_privilege('authenticated','public.aureka_live_dashboard_inm_page(integer,integer,integer)','EXECUTE')
  or has_function_privilege('anon','public.aureka_live_dashboard_periods()','EXECUTE')
  or has_function_privilege('authenticated','public.aureka_live_dashboard_periods()','EXECUTE')
  then raise exception 'Private live source RPC exposed';end if;
