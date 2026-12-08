@@ -136,7 +136,7 @@ async function qualityCounts(db: SupabaseClient, year: number): Promise<{ rows: 
   return { rows: [...m.values()], error: false };
 }
 
-async function snapshot(db: SupabaseClient, domains: readonly string[]) {
+async function snapshot(db: SupabaseClient, domains: readonly string[], roomId: number | null = null, roomName: string | null = null) {
   const selectedDomains = new Set(domains);
   const needs = (...names: string[]) => names.some((name) => selectedDomains.has(name));
   const emptyRows = <T,>() => ({ rows: [] as T[], error: false });
@@ -150,12 +150,12 @@ async function snapshot(db: SupabaseClient, domains: readonly string[]) {
     needs("risk") ? fetchAll<Risk>((f, t) => db.schema("aureka_risk").from("risk_register").select("risk_code,unit_name,risk_event,risk_level,risk_score,likelihood,impact,status,due_date").order("risk_score", { ascending: false }).order("id", { ascending: true }).range(f, t)) : emptyRows<Risk>(),
     needs("risk", "governance") ? fetchAll<Plan>((f, t) => db.schema("aureka_risk").from("mitigation_plans").select("status,target_date").order("id", { ascending: true }).range(f, t)) : emptyRows<Plan>(),
     needs("patient_safety") ? fetchAll<Incident>((f, t) => db.schema("aureka_patient_safety").from("incidents").select("incident_type,status,created_at").order("created_at", { ascending: false }).range(f, t), 3000) : emptyRows<Incident>(),
-    needs("quality") ? qualityCounts(db, year) : emptyRows<QCount>(),
+    needs("quality") ? qualityCounts(db, year).then(result => roomId == null ? result : { ...result, rows: result.rows.filter(row => row.room_id === roomId) }) : emptyRows<QCount>(),
     domains.length
       ? db.from("master_rooms").select("id,name,is_active").order("sort_order", { ascending: true })
       : Promise.resolve({ data: [] as Room[], error: null }),
     needs("governance")
-      ? db.rpc("aureka_gov_infographics_summary_secure", { p_year: year, p_room: null })
+      ? db.rpc("aureka_gov_infographics_summary_secure", { p_year: year, p_room: roomId })
       : Promise.resolve(noRpc),
     needs("risk") ? fetchAll<FmeaRow>((f, t) => db.schema("aureka_risk").from("fmea_analyses").select("unit_name,priority,status,rpn").order("rpn", { ascending: false }).range(f, t)) : emptyRows<FmeaRow>(),
     needs("workforce") ? fetchAll<StaffRow>((f, t) => db.schema("aureka_quality").from("staff_directory").select("profession_group,directory_status,source_unit").order("id", { ascending: true }).range(f, t)) : emptyRows<StaffRow>(),
@@ -163,7 +163,7 @@ async function snapshot(db: SupabaseClient, domains: readonly string[]) {
     needs("clinical", "quality") ? fetchAll<ClinicalStatusRow>((f, t) => db.schema("aureka_quality").from("clinical_death_audits").select("status,audit_type,overall_care_score,avoidability_score").order("created_at", { ascending: false }).range(f, t)) : emptyRows<ClinicalStatusRow>(),
     needs("clinical", "quality") ? fetchAll<IgdMetricRow>((f, t) => db.schema("aureka_quality").from("igd_consultation_audits").select("source_performance_label,calculated_elapsed_minutes,profile_year").eq("profile_year", year).order("created_at", { ascending: false }).range(f, t)) : emptyRows<IgdMetricRow>(),
     needs("clinical")
-      ? db.rpc("aureka_nara_clinical_summary", { p_year: year, p_room: null, p_limit: 10 })
+      ? db.rpc("aureka_nara_clinical_summary", { p_year: year, p_room: roomId, p_limit: 10 })
       : Promise.resolve(noRpc),
     needs("quality") ? fetchAll<IndicatorProfileRow>((f, t) => db.schema("aureka_quality").from("indicator_profiles").select("profile_year,code,unit_name,title,category,target_text,measurement_grain,status,is_active").eq("profile_year", year).order("code", { ascending: true }).range(f, t)) : emptyRows<IndicatorProfileRow>(),
     needs("patient_safety") ? fetchAll<InvestigationRow>((f, t) => db.schema("aureka_patient_safety").from("investigations").select("status,created_at").order("created_at", { ascending: false }).range(f, t)) : emptyRows<InvestigationRow>(),
@@ -173,7 +173,13 @@ async function snapshot(db: SupabaseClient, domains: readonly string[]) {
     needs("governance") ? fetchAll<ActionRow>((f, t) => db.schema("aureka_governance").from("actions").select("responsible_level,assigned_room_id,due_date,status,improvement_method").order("id", { ascending: true }).range(f, t)) : emptyRows<ActionRow>(),
     needs("governance") ? fetchAll<PriorityRow>((f, t) => db.schema("aureka_governance").from("annual_priority_areas").select("program_year,priority,status,owner_room_id,due_date").eq("program_year", year).order("id", { ascending: true }).range(f, t)) : emptyRows<PriorityRow>(),
   ]);
-  const rooms = ((roomsRes.data || []) as Room[]).filter((r) => r.is_active !== false);
+  const rooms = ((roomsRes.data || []) as Room[]).filter((r) => r.is_active !== false && (roomId == null || Number(r.id) === roomId));
+  if (roomName) {
+    risks.rows = risks.rows.filter(row => row.unit_name === roomName);
+    fmea.rows = fmea.rows.filter(row => row.unit_name === roomName);
+    indicatorProfiles.rows = indicatorProfiles.rows.filter(row => row.unit_name === roomName);
+    culture.rows = culture.rows.filter(row => row.unit_name === roomName);
+  }
   const open = (r: Risk) => r.status !== "Controlled" && r.status !== "Accepted";
 
   // --- Manajemen risiko: jumlah per unit per level (semua unit, bukan sampel)
@@ -770,7 +776,7 @@ async function handle(req: Request): Promise<Response> {
   const PROVIDER_NAMES = ["groq", "nvidia", "gemini", "deepseek", "llm7"];
   const requestedOrder = (Deno.env.get("AI_PROVIDER_ORDER") || "groq,nvidia,gemini,deepseek,llm7").split(/[\s,]+/).map((x) => x.toLowerCase().replace(/\.io$/, ""));
   // AI_PROVIDER_ORDER mengatur prioritas; provider lain tetap dicoba sebagai fallback bila memenuhi gate.
-  const order = [...new Set([...requestedOrder, ...PROVIDER_NAMES])].filter((x) => {
+  const configuredOrder = [...new Set([...requestedOrder, ...PROVIDER_NAMES])].filter((x) => {
     if (!available[x]?.length) return false;
     if (x === "deepseek" && Deno.env.get("AI_ENABLE_DEEPSEEK") === "false") return false;
     if (x === "llm7" && Deno.env.get("AI_ENABLE_LLM7") === "false") return false;
@@ -778,7 +784,7 @@ async function handle(req: Request): Promise<Response> {
   });
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!order.length || !supabaseUrl || !anonKey) return reply(500, { error: "NARA AI belum dikonfigurasi di server (isi secret GEMINI_API_KEY, GROQ_API_KEY, atau NVIDIA_API_KEY dengan kode kunci saja)." });
+  if (!supabaseUrl || !anonKey) return reply(500, { error: "NARA AI belum dikonfigurasi di server (isi secret GEMINI_API_KEY, GROQ_API_KEY, atau NVIDIA_API_KEY dengan kode kunci saja)." });
 
   const authHeader = req.headers.get("Authorization") || "";
   if (!/^Bearer\s+\S+/i.test(authHeader)) return reply(401, { error: "Sesi tidak ditemukan. Silakan masuk kembali." });
@@ -802,7 +808,7 @@ async function handle(req: Request): Promise<Response> {
   if (contentLength > 32768) return reply(413, { error: "Permintaan terlalu besar." });
   const parsed = await readBoundedJsonObject(req, 32768);
   if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." });
-  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
+  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
   // Atomic per-user quota is shared by every Edge Function instance; fail closed if unavailable.
   const { data: overLimit, error: limitError } = await db.rpc("aureka_consume_user_rate_limit", { p_bucket: "tanya" });
   if (limitError || typeof overLimit !== "boolean") {
@@ -810,6 +816,12 @@ async function handle(req: Request): Promise<Response> {
     return reply(503, { error: "Pembatas permintaan sementara tidak tersedia. Silakan coba kembali." });
   }
   if (overLimit) return reply(429, { error: "Batas permintaan tercapai (20 per 10 menit). Coba lagi sebentar lagi." });
+  if (body.warmup && body.routing_status === true) return reply(200, { providers: configuredOrder });
+  if (!configuredOrder.length) return reply(500, { error: "NARA AI belum dikonfigurasi di server (isi secret GEMINI_API_KEY, GROQ_API_KEY, atau NVIDIA_API_KEY dengan kode kunci saja)." });
+  const preferred = typeof body.preferred_provider === "string" ? body.preferred_provider : "";
+  const order = configuredOrder.includes(preferred) ? [preferred, ...configuredOrder.filter((id) => id !== preferred)] : configuredOrder;
+  const attempted = new Set<string>();
+  const route = () => ({ attempted: [...attempted], fallback: attempted.size > 1 || (Boolean(preferred) && !configuredOrder.includes(preferred) && attempted.size > 0) });
   // Pemanasan saat panel dibuka: siapkan ringkasan data di cache, tanpa memanggil AI.
   if (body.warmup) {
     // Domain is not known until the user asks a question; never prefetch every hospital domain.
@@ -983,11 +995,19 @@ async function handle(req: Request): Promise<Response> {
     });
   }
 
+  const roomId = body.clinical_workspace === true && Number.isSafeInteger(body.room_id) && Number(body.room_id) > 0 ? Number(body.room_id) : null;
+  let roomName: string | null = null;
+  if (roomId != null) {
+    const { data: room } = await db.from("master_rooms").select("name").eq("id", roomId).eq("is_active", true).maybeSingle();
+    if (!room?.name) return reply(400, { error: "Konteks ruangan tidak tersedia. Pilih cakupan akses akun atau ganti unit." });
+    roomName = String(room.name);
+  }
+
   // AI-assisted ICD-10: hanya istilah diagnosis agregat (ambang >=5 pasien) yang dikirim.
   // No. RM dipakai internal oleh RPC untuk deduplikasi; No. RM/nama/NIK tidak pernah masuk ke payload provider.
   if (task === "icd10_suggest") {
     const year = new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear();
-    const { data: queued, error: queueError } = await db.rpc("aureka_nara_icd10_review_queue", { p_year: year, p_room: null, p_limit: 200 });
+    const { data: queued, error: queueError } = await db.rpc("aureka_nara_icd10_review_queue", { p_year: year, p_room: roomId, p_limit: 200 });
     if (queueError) {
       console.error("NARA ICD-10 queue unavailable", queueError.code || "unknown");
       return reply(403, { error: "Antrian koding hanya tersedia untuk Super Admin/Komite PMKP atau belum dapat dibaca." });
@@ -1042,6 +1062,7 @@ async function handle(req: Request): Promise<Response> {
       if (Date.now() >= deadline || selected) break;
       for (const key of available[provider] || []) {
         if (Date.now() >= deadline || selected) break;
+        attempted.add(provider);
         const result = provider === "gemini"
           ? await askGemini(key, system, contents, deadline, true)
           : await askOpenAi(OPENAI_PROVIDERS[provider], key, system, contents, deadline, true);
@@ -1068,6 +1089,7 @@ async function handle(req: Request): Promise<Response> {
       });
     }
     let saved = 0;
+    const table = ["| Diagnosis | Kode usulan | Keyakinan model | Status |", "| --- | --- | --- | --- |"];
     const reports: string[] = [];
     for (const item of selected.suggestions) {
       const note = ("Usulan AI NARA (" + selected.provider + "/" + selected.model + "; confidence " + Math.round(item.confidence * 100) + "%). " + item.rationale + " Wajib diverifikasi dengan WHO ICD-10 2019 oleh reviewer PMIK/DPJP sebelum digunakan.").slice(0, 1000);
@@ -1077,6 +1099,8 @@ async function handle(req: Request): Promise<Response> {
       });
       if (saveError) { reports.push(item.diagnosis + ": gagal disimpan"); continue; }
       saved++;
+      const diagnosis = item.diagnosis.replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
+      table.push("| " + diagnosis + " | " + item.code + " | " + Math.round(item.confidence * 100) + "% | Belum tervalidasi |");
       reports.push("- " + item.diagnosis + " → " + item.code + " (" + Math.round(item.confidence * 100) + "%; belum tervalidasi)");
     }
     if (saved === 0) {
@@ -1094,11 +1118,12 @@ async function handle(req: Request): Promise<Response> {
       ? "\n\nMasih ada " + pending + " istilah baru dalam antrean. Jalankan kembali usulan AI untuk memproses kelompok berikutnya."
       : "";
     return reply(200, {
-      answer: "NARA membuat " + saved + " usulan pemetaan ICD-10 dari " + safeRows.length + " istilah diagnosis agregat. Semua disimpan sebagai usulan, bukan kode tervalidasi.\n\n" + reports.join("\n") + continuation +
+      answer: "NARA membuat " + saved + " usulan pemetaan ICD-10 dari " + safeRows.length + " istilah diagnosis agregat. Semua disimpan sebagai usulan, bukan kode tervalidasi.\n\n" + (body.clinical_workspace === true ? table.join("\n") : reports.join("\n")) + continuation +
         (awaitingReview ? "\n\n" + awaitingReview + " usulan sebelumnya juga masih menunggu validasi reviewer." : ""),
       model: selected.provider + ":" + selected.model, proposed: saved, pending, awaiting_review: awaitingReview + saved,
       intelligence: {
         model: selected.provider + ":" + selected.model,
+        route: route(),
         skills: ["Clinical Intelligence"],
         domains: ["clinical"],
         snapshot_status: "available",
@@ -1114,7 +1139,7 @@ async function handle(req: Request): Promise<Response> {
   if (isTopDiseaseQuery(question)) {
     const year = requestedYear(question, new Date(Date.now() + 7 * 3600 * 1000).getUTCFullYear());
     const { data: clinical, error: clinicalError } = await db.rpc("aureka_nara_clinical_summary", {
-      p_year: year, p_room: null, p_limit: 10,
+      p_year: year, p_room: roomId, p_limit: 10,
     });
     if (clinicalError || !clinical || typeof clinical !== "object") {
       console.error("NARA clinical summary unavailable", clinicalError?.code || "unknown");
@@ -1136,14 +1161,14 @@ async function handle(req: Request): Promise<Response> {
   // Cache partition includes the latest role, room and profile revision. Role/room changes
   // immediately bypass snapshots produced under an earlier authorization scope.
   const authorizationScope = [who.user.id, profile.role_id || "none", profile.primary_room_id ?? "none", profile.updated_at || "unknown"].join("::");
-  const snapshotCacheKey = authorizationScope + "::" + snapshotDomains.join(",");
+  const snapshotCacheKey = authorizationScope + "::" + snapshotDomains.join(",") + (roomId == null ? "" : "::room:" + roomId);
   const cached = snapshotCache.get(snapshotCacheKey);
   const fresh = cached && Date.now() - cached.at < SNAPSHOT_TTL;
   // Queries are selected by skill domain, and the server-side cache is partitioned by domain set.
   // The provider receives a second, fail-closed projection of only approved snapshot keys.
   const needsAggregateData = !smallTalk && Boolean(skillPlan?.requiresAggregateData);
   const rawSnapshot = needsAggregateData
-    ? (fresh ? cached!.data : await snapshot(db, snapshotDomains))
+    ? (fresh ? cached!.data : await snapshot(db, snapshotDomains, roomId, roomName))
     : null;
   if (!fresh && rawSnapshot) snapshotCache.set(snapshotCacheKey, { at: Date.now(), data: rawSnapshot });
   const data = rawSnapshot ? scopeSnapshotForSkills(rawSnapshot, snapshotDomains) : null;
@@ -1155,6 +1180,7 @@ async function handle(req: Request): Promise<Response> {
     ...(skillPlan?.instructions.map((instruction) => "ATURAN SKILL: " + instruction) || []),
     "VISUAL INTELLIGENCE: Jika pengguna meminta visualisasi, buat blok [[NARA_VISUAL]]JSON[[/NARA_VISUAL]] dengan tipe yang didukung dan hanya memakai angka DATA AUREKA. Untuk matriks risiko 5×5, gunakan likelihood dan impact per risiko; jangan menurunkannya dari level atau skor agregat. Jika kedua variabel tidak tersedia, jangan mengarang matriks. Backend menyediakan matriks 5×5 agregat dari kolom likelihood dan impact register; setiap sel kecil dapat disembunyikan. Jelaskan bahwa nilai 3 merupakan default skema dan kualitas asal nilai perlu diverifikasi sebelum keputusan. Pie chart harus memakai kategori saling lepas, denominator yang jelas, sumber, periode, unit, dan interpretasi yang menyebut keterbatasan. Untuk visual lain, gunakan bar untuk perbandingan, line untuk tren, pie untuk komposisi, heatmap untuk dua dimensi kategorik. Maksimal 24 baris dan 4 seri. Jangan mengarang, mengisi nilai kosong, atau mengestimasi. Peta geografis tidak didukung tanpa koordinat terverifikasi. Blok visual diletakkan paling akhir setelah narasi interpretasi.",
     "Jangan mengklaim menjalankan skill/tool yang tidak tercantum dalam konteks. Jika pertanyaan memerlukan domain yang tidak tersedia pada DATA AUREKA, jelaskan keterbatasannya dan jangan mengarang hasil.",
+    roomName ? "Unit fokus (label data): " + JSON.stringify(roomName) + ". Gunakan hanya data yang jelas berlabel atau terfilter untuk unit ini dalam kesimpulan unit. Jika agregat tidak memiliki rincian unit, jelaskan keterbatasannya dan jangan atribusikan ke unit." : "",
     "GOVERNED DATA CONTEXT: Backend hanya memuat snapshot untuk skill yang memerlukan data agregat dan menyaring snapshot ke domain skill yang dipilih. Keluaran _nara_context mencatat domain yang disertakan/dikecualikan. Penyaringan ini adalah minimisasi konteks, bukan otorisasi; JWT dan RLS Supabase tetap menjadi batas akses utama. Jangan mencoba meminta atau merekonstruksi domain yang tidak disertakan.",
     "ENGINEERING INTELLIGENCE: Untuk pertanyaan teknis, berikan analisis dan panduan implementasi yang dapat diverifikasi. Gateway ini tidak memiliki akses GitHub, shell, secret, SQL langsung, atau deployment; jangan mengaku telah membaca/mengubah repository, menjalankan tes, atau menerapkan migrasi. Jangan meminta kredensial dan selalu rekomendasikan perubahan database melalui migrasi versioned, least privilege, dan RLS.",
     "GOVERNANCE INTELLIGENCE: Untuk pertanyaan tata kelola, gunakan agregat yang tersedia dan bedakan fakta, interpretasi, risiko pelaksanaan, serta rekomendasi. NARA tidak menggantikan kewenangan Direksi/Dewan Pengawas/pejabat, tidak mengesahkan kebijakan, dan tidak mengubah status rekomendasi atau tindak lanjut.",
@@ -1199,6 +1225,7 @@ async function handle(req: Request): Promise<Response> {
     if (Date.now() >= providerDeadline) break;
     for (const key of available[provider]) {
       if (Date.now() >= providerDeadline) break;
+      attempted.add(provider);
       const result = provider === "gemini" ? await askGemini(key, system, contents, providerDeadline) : await askOpenAi(OPENAI_PROVIDERS[provider], key, system, contents, providerDeadline);
       if (!("status" in result)) {
         const answer = appendRiskDistributionFallback(question, result.answer, data);
@@ -1207,6 +1234,7 @@ async function handle(req: Request): Promise<Response> {
           model: provider + ":" + result.model,
           intelligence: {
             model: provider + ":" + result.model,
+            route: route(),
             skills: skillPlan?.labels ?? [],
             domains: snapshotDomains,
             snapshot_status: data ? "available" : needsAggregateData ? "unavailable" : "not_required",

@@ -38,9 +38,9 @@ test('destructive confirmation initially focuses Cancel and modal controls are t
 test('NARA mobile history remains scrollable and actions remain accessible', () => {
   const nara = read('components/NaraAIWorkspace.tsx')
   const chat = read('app/tanya-aureka.css')
-  assert.match(nara, /\.naraItemDel\{width:44px;height:44px;min-width:44px/)
-  assert.match(nara, /\.naraItemOpen\{[^}]*min-height:44px/)
-  assert.match(nara, /\.naraWorkspace\.listOpen \.naraHistory\{display:flex;max-height:min\(52dvh,420px\);overflow:hidden\}/)
-  assert.match(nara, /\.naraMobileBar button\{min-height:44px;/)
+  assert.match(nara, /<dialog className="naraMobileDrawer"[^>]*onClose/)
+  assert.match(nara, /dialog.current\?\.showModal\(\)/)
+  assert.match(chat, /\.naraMobileDrawer\[open\][^}]*overflow: auto/)
+  assert.match(chat, /\.naraWorkspace button:not\(\.naraMascot\)[^}]*min-height: 48px/)
   assert.match(chat, /\.tanyaComposer textarea\s*\{\s*font-size:\s*16px;/)
 })
