@@ -22,3 +22,12 @@ export async function readWithDeadline<T>(read:(signal:AbortSignal)=>PromiseLike
     controller.abort()
   }
 }
+
+/** Keep the deadline active until the response body has been consumed. */
+export function readJsonWithDeadline<T>(read:(signal:AbortSignal)=>Promise<Response>,parent?:AbortSignal,ms=45_000):Promise<T>{
+  return readWithDeadline(async signal=>{
+    const response=await read(signal)
+    if(!response.ok)throw new Error('Layanan data belum tersedia.')
+    return await response.json() as T
+  },parent,ms)
+}

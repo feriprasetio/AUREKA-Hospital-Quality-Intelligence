@@ -136,7 +136,7 @@ const fulfill = (requestId, data, code = 200, extra = []) => send('Fetch.fulfill
   body: Buffer.from(JSON.stringify(data)).toString('base64'),
 })
 
-const isBackendRequest = url => url.origin !== new URL(appUrl).origin && /^\/(auth|rest|storage)\/v1(?:\/|$)/.test(url.pathname)
+const isBackendRequest = url => url.origin !== new URL(appUrl).origin && /^\/(auth|rest|storage|functions)\/v1(?:\/|$)/.test(url.pathname)
 
 const handlePausedRequest = async ({ request, requestId }) => {
   const url = new URL(request.url)
@@ -168,9 +168,11 @@ const handlePausedRequest = async ({ request, requestId }) => {
       if(qrSubmitUncertain)return await fulfill(requestId,{ok:true}) // Missing reference: not a confirmed receipt.
       return await fulfill(requestId,{ok:true,reference:'UI123456'})
     }
-    if (resource === 'aureka_public_intelligence') {
+    if (resource === 'aureka-public-dashboard') {
+      assert.equal(request.method,'GET')
+      assert.equal(url.search,'')
       if (++publicReadAttempts === 1) return await fulfill(requestId, { message: 'Synthetic temporary failure' }, 503)
-      return await fulfill(requestId, {})
+      return await fulfill(requestId, {inm:null,safety:null,risk:null,read_at:'2026-12-08T00:00:00Z',unavailable:[]})
     }
     if (resource === 'aureka_verify_artifact_signature') {
       if (++documentReadAttempts === 1) return await fulfill(requestId, { message: 'Synthetic temporary failure' }, 503)
@@ -565,9 +567,9 @@ try {
   await check('public feed shows recovery and only reports empty on success', async () => {
     await send('Page.navigate', { url: appUrl })
     await wait("document.querySelector('.aurekaPublicPreview[role=alert]')")
-    assert.equal(await evaluate("document.body.textContent.includes('Belum ada data terpublikasi')"), false)
+    assert.equal(await evaluate("document.body.textContent.includes('Belum ada data yang memenuhi syarat tampilan')"), false)
     await clickText('.aurekaPublicPreview button', 'Coba lagi')
-    await wait("document.body.textContent.includes('Belum ada data terpublikasi')")
+    await wait("document.body.textContent.includes('Belum ada data yang memenuhi syarat tampilan')")
   })
   await check('public INM catalog provides searchable and expandable accessible rows', async () => {
     await wait("document.querySelectorAll('.aurekaPublicCatalog li').length===13")
@@ -602,7 +604,7 @@ try {
     await evaluate("localStorage.setItem('aureka-latihan', '1'); window.legacyTrainingReload = true")
     const before = publicReadAttempts
     await send('Page.reload')
-    await wait("!window.legacyTrainingReload && document.body?.textContent.includes('Belum ada data terpublikasi')")
+    await wait("!window.legacyTrainingReload && document.body?.textContent.includes('Belum ada data yang memenuhi syarat tampilan')")
     assert.ok(publicReadAttempts > before, 'Reload did not reach the backend mock')
     assert.equal(await evaluate("Boolean(document.querySelector('[role=alertdialog]'))"), false)
   })

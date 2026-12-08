@@ -3,24 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
 import {readWithDeadline} from '@/lib/ui/read-deadline'
-import { createExpiringRequestCache } from '@/lib/aureka/expiring-request-cache'
+import { publicFeedRequest, type LivePublicFeed as PortalFeed, type PublicIndicator as Indicator, type PublicAggregate as Aggregate } from '@/lib/aureka/public-live-feed'
 import { setAurekaMode, useAurekaMode } from '@/lib/ui/aureka-mode'
+import { safePublicPartition } from '@/lib/aureka/public-publication-engine'
 import { NATIONAL_INDICATORS } from '@/lib/aureka/national-indicators'
 import { NATIONAL_INDICATOR_CLUSTERS } from '@/lib/aureka/public-indicator-clusters'
 
-type Indicator = {
-  code?: string; title?: string; actual?: number | null; target?: number | null
-  unit?: string; operator?: string; period?: string; numerator?: number | null
-  denominator?: number | null; status?: string; definition?: string; source?: string
-  trend?: Array<{period: string; actual: number | null; target?: number | null}>
-}
-type Aggregate = { label?: string; category?: string; period?: string; count?: number; total?: number; closed?: number }
-type Publication = {
-  period: string
-  published_at: string
-  payload: { indicators?: Indicator[]; classifications?: Aggregate[]; monthly?: Aggregate[]; actions?: Aggregate[]; levels?: Aggregate[]; controls?: Aggregate[] }
-}
-type PortalFeed = { inm?: Publication | null; safety?: Publication | null; risk?: Publication | null }
 type CertificateResult = {
   status: 'valid' | 'revoked' | 'not_ready' | 'not_found'
   valid?: boolean; certificate_number?: string; recipient_name?: string
@@ -40,19 +28,11 @@ const dateText = (value?: string) => {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Pontianak'})
 }
-const safeAggregates = (rows?: Aggregate[]) => Array.isArray(rows) ? rows.filter(row => row && typeof row==='object').slice(0,60) : []
+const safeAggregates = (rows?: Aggregate[]):Aggregate[] => Array.isArray(rows)&&rows.length<=12&&rows.every(row=>row&&typeof row.label==='string'&&typeof row.count==='number') ? safePublicPartition(rows.map(row=>({label:row.label!,count:row.count!}))) : []
 const publishedItems = (feed:PortalFeed|null) => Array.isArray(feed?.inm?.payload?.indicators) ? feed.inm.payload.indicators : []
 
-// Data in this RPC is an approved public snapshot, never user-specific.
-// Avoid duplicate requests when visitors switch between the portal and login.
-const publicFeedRequest = createExpiringRequestCache(async (): Promise<PortalFeed|null> => {
-  const { data, error } = await readWithDeadline(signal=>aurekaSupabase.rpc('aureka_public_intelligence').abortSignal(signal),undefined,30_000)
-  if (error) throw error
-  return (data || null) as PortalFeed|null
-}, 60_000)
-
 function EmptyData() {
-  return <div className="aurekaPublicEmpty" role="status"><strong>Belum ada data terpublikasi</strong></div>
+  return <div className="aurekaPublicEmpty" role="status"><strong>Belum ada data yang memenuhi syarat tampilan</strong></div>
 }
 function DomainHeader({title,id,titleId}:{title:string;id:string;titleId:string}){
   return <div className="aurekaPublicSectionHead" id={id}><h2 id={titleId}>{title}</h2></div>
@@ -205,7 +185,8 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
     })
     return ()=>{active=false}
   },[verificationCode,feedAttempt])
-  const feedUnavailable=loading?'Memuat data publik…':loadError?'Data publik belum dapat diperiksa.':'Belum ada periode terpublikasi'
+  const sourceUnavailable=(domain:string)=>feed?.unavailable.includes(domain)?'Sumber data belum dapat diperiksa.':null
+  const feedUnavailable=loading?'Memuat data publik…':loadError?'Data publik belum dapat diperiksa.':'Belum ada periode yang memenuhi syarat'
   const indicators=useMemo(()=>publishedItems(feed),[feed])
   const indicatorTerms=indicatorQuery.trim().toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean)
   const clusterCodes: readonly string[] | undefined = NATIONAL_INDICATOR_CLUSTERS.find(cluster=>cluster.label===indicatorCluster)?.codes
@@ -238,8 +219,8 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
       </section>
       <section className="aurekaPublicSection aurekaPublicContainer" aria-labelledby="inm-title">
         <DomainHeader id="inm" titleId="inm-title" title="Indikator Nasional Mutu"/>
-        <div className="aurekaPublicSectionMeta"><span>{feed?.inm?'Periode: '+feed.inm.period:feedUnavailable}</span>{feed?.inm&&<span>Terbit: {dateText(feed.inm.published_at)}</span>}</div>
-        {loadError&&<div className="aurekaPublicPreview" role="alert"><p>{feed?'Pembaruan data belum tersedia.':'Layanan data publik belum dapat dijangkau.'}</p><button type="button" className="aurekaPublicSecondary" onClick={()=>{setLoadError(false);setLoading(true);setFeedAttempt(attempt=>attempt+1)}}>Coba lagi</button></div>}
+        <div className="aurekaPublicSectionMeta"><span>{feed?.inm?'Periode: '+feed.inm.period:sourceUnavailable('inm')||feedUnavailable}</span>{feed?.inm&&<span>Dibaca: {dateText(feed.read_at)}</span>}</div>
+        {(loadError||!!feed?.unavailable.length)&&<div className="aurekaPublicPreview" role="alert"><p>{feed?'Pembaruan data belum tersedia.':'Layanan data publik belum dapat dijangkau.'}</p><button type="button" className="aurekaPublicSecondary" onClick={()=>{setLoadError(false);setLoading(true);setFeedAttempt(attempt=>attempt+1)}}>Coba lagi</button></div>}
         <div className="aurekaPublicCatalogToolbar">
           <label htmlFor="public-inm-search">Cari indikator</label>
           <input id="public-inm-search" type="search" value={indicatorQuery} onChange={event=>{setIndicatorQuery(event.target.value);setExpandedIndicator(null)}} placeholder="Nama atau kode indikator" autoComplete="off"/>
@@ -269,8 +250,8 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
 
       <div className="aurekaPublicContainer aurekaPublicDomainGrid"><section className="aurekaPublicSection" aria-labelledby="safety-title">
         <DomainHeader id="safety" titleId="safety-title" title="Keselamatan Pasien"/>
-        <div className="aurekaPublicSectionMeta"><span>{feed?.safety?'Periode: '+feed.safety.period:feedUnavailable}</span></div>
-        {!feed?.safety?loading||loadError?<p role="status">{feedUnavailable}</p>:<EmptyData/>:
+        <div className="aurekaPublicSectionMeta"><span>{feed?.safety?'Periode: '+feed.safety.period:sourceUnavailable('safety')||feedUnavailable}</span></div>
+        {!feed?.safety?loading||loadError||sourceUnavailable('safety')?<p role="status">{sourceUnavailable('safety')||feedUnavailable}</p>:<EmptyData/>:
           <div className="aurekaPublicTwoColumns">
             <AggregatePanel title="Komposisi klasifikasi insiden" rows={feed.safety.payload.classifications} privacy/>
             <AggregatePanel title="Tren pelaporan" rows={feed.safety.payload.monthly} privacy/>
@@ -281,11 +262,11 @@ export default function PublicLandingPage({logoSrc,onLogin,verificationCode}:{lo
 
       <section className="aurekaPublicSection" aria-labelledby="risk-title">
         <DomainHeader id="risk" titleId="risk-title" title="Manajemen Risiko"/>
-        <div className="aurekaPublicSectionMeta"><span>{feed?.risk?'Periode: '+feed.risk.period:feedUnavailable}</span></div>
-        {!feed?.risk?loading||loadError?<p role="status">{feedUnavailable}</p>:<EmptyData/>:
+        <div className="aurekaPublicSectionMeta"><span>{feed?.risk?'Periode: '+feed.risk.period:sourceUnavailable('risk')||feedUnavailable}</span></div>
+        {!feed?.risk?loading||loadError||sourceUnavailable('risk')?<p role="status">{sourceUnavailable('risk')||feedUnavailable}</p>:<EmptyData/>:
           <div className="aurekaPublicTwoColumns">
             <AggregatePanel title="Distribusi tingkat risiko" rows={feed.risk.payload.levels}/>
-            <AggregatePanel title="Efektivitas pengendalian" rows={feed.risk.payload.controls}/>
+            <AggregatePanel title="Status pengendalian risiko" rows={feed.risk.payload.controls}/>
             <AggregatePanel title="Perkembangan berkala" rows={feed.risk.payload.monthly}/>
           </div>}
         <p className="aurekaPublicPrivacy">Rincian kerentanan operasional dan identitas penanggung jawab dirahasiakan.</p>

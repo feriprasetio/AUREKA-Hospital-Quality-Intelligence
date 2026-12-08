@@ -48,3 +48,7 @@ verify_jwt = true
 
 [functions.aureka-spm-source]
 verify_jwt = true
+
+[functions.aureka-public-dashboard]
+# Public fixed-scope aggregate GET only; no caller parameters or credentials forwarded.
+verify_jwt = false

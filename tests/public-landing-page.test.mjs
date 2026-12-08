@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const landing = read('components/PublicLandingPage.tsx')
+const feed = read('lib/aureka/public-live-feed.ts')
 const css = read('app/aureka-landing.css')
 const homeClient = read('components/HomeClient.tsx')
 const catalog = read('lib/aureka/national-indicators.ts')
@@ -22,8 +23,9 @@ test('public portal identifies the hospital and never displays fabricated patien
   assert.match(landing, /RSUD Sultan Syarif Mohamad Alkadrie/)
   assert.match(landing, /NATIONAL_INDICATORS\.filter/)
   assert.match(catalog, /Kepatuhan Kebersihan Tangan/)
-  assert.match(landing, /Belum ada data terpublikasi/)
-  assert.match(landing, /aureka_public_intelligence/)
+  assert.match(landing, /Belum ada data yang memenuhi syarat tampilan/)
+  assert.match(feed, /functions\/v1\/aureka-public-dashboard/)
+  assert.doesNotMatch(landing, /aureka_public_intelligence/)
   assert.doesNotMatch(landing, /demo-data|mockMetrics|publicMetrics|LandingProductPreview/)
   assert.doesNotMatch(landing, /Tur produk|Continuous improvement/)
 })
@@ -74,7 +76,9 @@ test('public INM catalog is data-first and uses explicit accessible expansion', 
 
 
 test('public feed and certificate verification have bounded read-only recovery',()=>{
- assert.match(landing,/readWithDeadline\(signal=>aurekaSupabase.rpc\('aureka_public_intelligence'\).abortSignal\(signal\),undefined,30_000\)/)
+ assert.match(feed,/readJsonWithDeadline<any>\(signal=>fetch\(/)
+ assert.match(feed,/undefined,30_000\)/)
+ assert.match(feed,/credentials:'omit'/)
  assert.match(landing,/readWithDeadline\(signal=>aurekaSupabase.rpc\('aureka_verify_education_certificate'/)
  assert.match(landing,/onClick=\{\(\)=>setAttempt\(v=>v\+1\)\}>Coba lagi/)
 })
