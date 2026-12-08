@@ -27,17 +27,18 @@ const css = [
 '.ifHero{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:8px 0;border-block-end:1px solid var(--aureka-canvas-divider);background:transparent;}',
 '.ifHero h2{margin:0;color:var(--arktik-ink,#21374f);font-size:20px;font-weight:850;letter-spacing:-.03em}',
 '.ifHero p{max-width:720px;margin:6px 0 0;color:var(--ak-muted,#73849a);font-size:12px;line-height:1.6}',
-'.ifFilters{display:flex;align-items:end;gap:9px;flex-wrap:wrap}',
-'.ifReportBtn{min-height:36px;padding:0 14px;border:0;border-radius:9px;background:#1f2430;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer}',
-'.ifReportBtn:disabled{opacity:.5;cursor:default}',
+'.ifFilters{display:flex;align-items:end;gap:10px;flex-wrap:wrap;flex:1 1 100%;min-width:0}',
+'.ifReportBtn{min-height:44px;padding:0 14px;border:1px solid var(--clinical-edge);border-radius:9px;background:var(--clinical-surface);color:var(--theme-text-primary);font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
+'.ifReportBtn:disabled{color:var(--theme-text-muted);cursor:not-allowed}',
 '.ifFilters label{display:grid;gap:5px;color:var(--ak-muted,#73849a);font-size:12px;font-weight:750}',
-'.ifFilters select,.ifChartToolbar select{min-width:132px;min-height:36px;padding:7px 30px 7px 10px;border:1px solid var(--arktik-edge,#dbe4ed);border-radius:9px;background:#fff;color:var(--arktik-ink,#21374f);font-size:12px}',
+'.ifFilters select,.ifChartToolbar select{min-width:132px;min-height:44px;padding:7px 30px 7px 10px;border:1px solid var(--clinical-edge);border-radius:9px;background:var(--clinical-field);color:var(--theme-text-primary);font-size:13px}',
 '.ifScope{padding:9px 11px;border:1px solid var(--arktik-edge,#dbe4ed);border-radius:9px;background:var(--arktik-glass,#f6f9fc);color:var(--ak-muted,#73849a);font-size:12px;font-weight:750}',
 '.ifKpiGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}',
 '.ifKpi{min-width:0;padding:13px 14px;border:1px solid var(--arktik-edge,#dbe4ed);border-radius:13px;background:var(--surface,#fff);box-shadow:0 5px 18px rgba(29,55,81,.035)}',
 '.ifKpi span,.ifKpi small{display:block;color:var(--ak-muted,#73849a);font-size:12px;line-height:1.45}',
 '.ifKpi strong{display:block;margin:6px 0 3px;color:var(--arktik-ink,#21374f);font-size:25px;font-weight:850;line-height:1.1;font-variant-numeric:tabular-nums}',
 '.ifKpi small{font-size:12px}',
+'.ifKpiHead{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}.ifKpi .ifKpiBadge{display:inline-block;max-width:100%;padding:3px 7px;border-radius:999px;color:var(--clinical-badge-ink);background:var(--clinical-badge-bg);font-size:11px;font-weight:700;overflow-wrap:anywhere}.ifKpi[data-kpi-tone=attention] .ifKpiBadge{color:var(--theme-status-warn);background:var(--clinical-track)}.ifKpi[data-kpi-tone=neutral] .ifKpiBadge{color:var(--theme-text-muted);background:var(--clinical-track)}',
 '.ifSectionHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}',
 '.ifSectionHead h3{margin:0;color:var(--arktik-ink,#21374f);font-size:14px;font-weight:850}',
 '.ifSectionHead p{margin:4px 0 0;color:var(--ak-muted,#73849a);font-size:12px;line-height:1.5}',
@@ -46,9 +47,9 @@ const css = [
 '.ifChartToolbar label{display:grid;gap:5px;color:var(--ak-muted,#73849a);font-size:12px;font-weight:750}',
 '.ifChartToolbar .ifChartChoice{flex:1;min-width:220px}',
 '.ifChartToolbar .ifChartChoice select{width:100%}',
-'.ifTypeSwitch{display:flex;gap:4px;padding:3px;border:1px solid var(--arktik-edge,#dbe4ed);border-radius:10px;background:#f5f8fa}',
+'.ifTypeSwitch{display:flex;gap:4px;padding:3px;border:1px solid var(--clinical-edge);border-radius:10px;background:var(--clinical-track)}',
 '.ifTypeSwitch button{min-height:29px;padding:5px 9px;border:0;border-radius:7px;background:transparent;color:var(--ak-muted,#73849a);font-size:12px;font-weight:800;cursor:pointer}',
-'.ifTypeSwitch button[aria-pressed=true]{background:#fff;color:#16507A;box-shadow:0 1px 4px rgba(20,50,35,.1)}',
+'.ifTypeSwitch button[aria-pressed=true]{background:var(--clinical-surface);color:var(--theme-text-primary);box-shadow:0 1px 2px rgba(20,50,35,.08)}',
 '.ifChartSvg{display:block;width:100%;height:auto;min-height:190px;overflow:visible}',
 '.ifChartLegend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;color:var(--ak-muted,#73849a);font-size:12px}',
 '.ifChartLegend span{display:inline-flex;align-items:center;gap:5px}',
@@ -82,8 +83,10 @@ export function niceAxisMax(raw: number): number {
   return step * 4
 }
 
-function Kpi({ label, value, note }: { label: string; value: unknown; note?: string }) {
-  return <article className="ifKpi"><span>{label}</span><strong>{fmt(value)}</strong>{note && <small>{note}</small>}</article>
+function Kpi({ label, value, note, tone='neutral', badge }: { label: string; value: unknown; note?: string; tone?: 'active'|'volume'|'attention'|'neutral'; badge?: string }) {
+  const known=value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))
+  const resolvedTone=!known||Number(value)===0?'neutral':tone
+  return <article className="ifKpi" data-kpi-tone={resolvedTone}><div className="ifKpiHead"><span>{label}</span>{known&&badge&&<span className="ifKpiBadge">{badge}</span>}</div><strong>{known?fmt(value):'Belum tersedia'}</strong>{note && <small>{note}</small>}</article>
 }
 function Distribution({ items }: { items: CountItem[] }) {
   const max = Math.max(1, ...items.map((item) => n(item.count)))
@@ -327,15 +330,15 @@ export default function InfographicsDashboard({ rooms, role, mode = 'full', init
     {loading && <div className="ifLoading" role="status">Memuat ringkasan…</div>}
     {!loading && summary && <>
       <div className="ifKpiGrid">
-        <Kpi label="Indikator aktif" value={summary.quality.active_indicators} note="Master indikator pada periode terpilih"/>
-        <Kpi label="Catatan indikator" value={summary.quality.records} note="Di luar catatan per pasien"/>
-        <Kpi label="Catatan tervalidasi" value={summary.quality.validated} note={'Tingkat validasi ' + pct(validationRate)}/>
-        <Kpi label="Episode klinis" value={summary.clinical.episodes} note={pct(summary.clinical.validation_rate) + ' tervalidasi'}/>
+        <Kpi label="Indikator aktif" value={summary.quality.active_indicators} tone="active" badge={summary.quality.active_indicators>0?'Aktif':'Nihil'} note="Master indikator pada periode terpilih"/>
+        <Kpi label="Catatan indikator" value={summary.quality.records} tone="volume" note="Di luar catatan per pasien"/>
+        <Kpi label="Catatan tervalidasi" value={summary.quality.validated} tone="active" badge={summary.quality.records>0?pct(validationRate)+' tervalidasi':undefined} note={'Tingkat validasi ' + pct(validationRate)}/>
+        <Kpi label="Episode klinis" value={summary.clinical.episodes} tone="volume" badge={summary.clinical.validation_rate==null?undefined:pct(summary.clinical.validation_rate)+' tervalidasi'} note={pct(summary.clinical.validation_rate) + ' tervalidasi'}/>
         <Kpi label="Audit Clinical Pathway" value={summary.clinical.clinical_pathway_audits} note={fmt(summary.clinical.clinical_pathway_validated) + ' tervalidasi'}/>
         <Kpi label="Audit Kematian Klinis" value={summary.clinical.clinical_death_audits} note={fmt(summary.clinical.clinical_death_validated) + ' tervalidasi'}/>
-        {!qualityOnly && <Kpi label="Laporan insiden" value={summary.incidents.total} note={fmt(summary.incidents.open) + ' masih terbuka'}/>}
-        {!qualityOnly && <Kpi label="Risiko sangat tinggi" value={summary.risk.very_high} note={fmt(summary.risk.open) + ' berstatus Open'}/>}
-        {!qualityOnly && <Kpi label="RTL belum selesai" value={summary.program.open_actions} note={fmt(summary.program.overdue_actions) + ' melewati tenggat'}/>}
+        {!qualityOnly && <Kpi label="Laporan insiden" value={summary.incidents.total} tone={summary.incidents.open>0?'attention':'neutral'} badge={summary.incidents.open==null?undefined:summary.incidents.open>0?fmt(summary.incidents.open)+' masih terbuka':'Nihil'} note={fmt(summary.incidents.open) + ' masih terbuka'}/>}
+        {!qualityOnly && <Kpi label="Risiko sangat tinggi" value={summary.risk.very_high} tone="attention" note={fmt(summary.risk.open) + ' berstatus Open'}/>}
+        {!qualityOnly && <Kpi label="RTL belum selesai" value={summary.program.open_actions} tone="attention" note={fmt(summary.program.overdue_actions) + ' melewati tenggat'}/>}
       </div>
       {activeChart && <section className="ifChartCard" aria-label="Eksplorasi grafik ikhtisar">
         <div className="ifSectionHead"><h3>Eksplorasi Ikhtisar</h3></div>
@@ -360,7 +363,7 @@ export default function InfographicsDashboard({ rooms, role, mode = 'full', init
           <div className="ifProgramStats">
             <Kpi label="Rekomendasi" value={summary.program.recommendations}/>
             <Kpi label="Total RTL" value={summary.program.actions}/>
-            <Kpi label="RTL selesai" value={summary.program.completed_actions}/>
+            <Kpi label="RTL selesai" value={summary.program.completed_actions} tone="active" badge={summary.program.completed_actions>0?'Selesai':'Nihil'}/>
           </div>
         </section>}
       </div>

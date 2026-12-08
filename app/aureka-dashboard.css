@@ -23,12 +23,12 @@
   --dash-blue: var(--aureka-color-primary, #16507a);
   --dash-ink: var(--aureka-color-foreground, #0b1f33);
   --dash-muted: var(--aureka-canvas-muted, #496178);
-  --dash-edge: var(--aureka-canvas-divider, rgba(38, 75, 106, .23));
-  --dash-surface: var(--aureka-color-surface, #fff);
+  --dash-edge: var(--clinical-card-edge, var(--aureka-canvas-divider));
+  --dash-surface: var(--clinical-surface, var(--aureka-color-surface));
   --dash-inset: rgba(11, 31, 51, .035);
   --dash-chip: rgba(11, 31, 51, .05);
   --dash-track: rgba(11, 31, 51, .09);
-  --dash-shadow: var(--aureka-shadow-xs, 0 1px 2px rgba(15, 23, 42, .04));
+  --dash-shadow: var(--clinical-shadow, var(--aureka-shadow-xs));
   --dash-radius: 14px;
   color: var(--dash-ink);
   min-width: 0;
@@ -38,7 +38,7 @@ html[data-mode="gelap"] .adPicMonitor {
   --dash-inset: rgba(175, 207, 230, .06);
   --dash-chip: rgba(175, 207, 230, .10);
   --dash-track: rgba(175, 207, 230, .14);
-  --dash-shadow: none;
+  --dash-shadow: var(--clinical-shadow, none);
 }
 
 /* ===== 1. Ritme halaman ===== */
@@ -157,7 +157,7 @@ html[data-mode="gelap"] .adPicMonitor {
   box-shadow: var(--dash-shadow);
   overflow: hidden;
 }
-.adCard:first-child { border-top: 3px solid var(--dash-blue); }
+.adCard { border-top: 2.5px solid var(--clinical-kpi-accent,var(--clinical-edge)); }
 .adCardAction {
   display: flex;
   flex-direction: column;
@@ -666,70 +666,28 @@ html body .adTaskHome { display: none; }
    [data-workspace-container] menambah kekhususan sehingga aturan di bawah ini
    mengalahkan semua aturan legacy untuk kelas ad* pada semua lebar layar. ===== */
 
-/* (a) Kanvas "cardless" dan daftar penghapus kartu di aureka-canvas-preferences.css,
-       serta catuan akrilik di aureka-global.css: kartu dashboard memakai token desain. */
-@media (min-width: 721px) {
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard :is(.adCard,.adPanel) {
-    background: transparent !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    min-width: 0;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel {
-    padding: 14px 0 !important;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel > .adPanelHead {
-    border-top: 2px solid var(--aureka-canvas-divider-strong) !important;
-    padding-top: 12px !important;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis > .adCard {
-    padding: 0 !important;
-    overflow: hidden;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis .adCardAction {
-    border-inline-start: 2px solid var(--aureka-canvas-divider-strong) !important;
-    padding: 12px clamp(12px,1.7vw,24px) !important;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis > .adCard:first-child .adCardAction {
-    border-inline-start-color: var(--aureka-color-primary) !important;
-  }
+/* Surface ownership for the dashboard: same elevation on desktop and phone. */
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard :is(.adCard,.adPanel,.adTools) {
+  background:var(--clinical-surface)!important;
+  border:1px solid var(--clinical-card-edge)!important;
+  border-radius:12px!important;
+  box-shadow:var(--clinical-shadow)!important;
+  min-width:0;
 }
-@media (max-width: 720px) {
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard :is(.adCard,.adPanel,.adTools) {
-    background: var(--dash-surface) !important;
-    border: 1px solid var(--dash-edge) !important;
-    border-radius: var(--dash-radius) !important;
-    box-shadow: var(--dash-shadow) !important;
-    min-width: 0;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel {
-    padding: 14px 16px !important;
-    background: var(--dash-surface) !important;
-    border: 1px solid var(--dash-edge) !important;
-    box-shadow: var(--dash-shadow) !important;
-    border-radius: var(--dash-radius) !important;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel > .adPanelHead {
-    border-top: 0 !important;
-    padding-top: 0 !important;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis > .adCard {
-    background: var(--dash-surface) !important;
-    border: 1px solid var(--dash-edge) !important;
-    border-top: 0 solid transparent !important;
-    box-shadow: var(--dash-shadow) !important;
-    border-radius: var(--dash-radius) !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis > .adCard:first-child {
-    border-top: 3px solid var(--dash-blue) !important;
-  }
-  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis .adCardAction {
-    border-inline-start: 0 !important;
-    padding: 14px 16px 12px !important;
-  }
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel { padding:14px 16px!important; }
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adDeck > .adPanel > .adPanelHead { border-top:0!important;padding-top:0!important; }
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis > .adCard { padding:0!important;overflow:hidden!important;border-top:2.5px solid var(--clinical-kpi-accent,var(--clinical-edge))!important; }
+html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard .adKpis .adCardAction { border-inline-start:0!important;padding:14px clamp(12px,1.7vw,20px)!important; }
+.adCard[data-kpi-tone="active"]{--clinical-kpi-accent:var(--clinical-focus);}
+.adCard[data-kpi-tone="volume"]{--clinical-kpi-accent:var(--clinical-volume);}
+.adCard[data-kpi-tone="attention"]{--clinical-kpi-accent:var(--clinical-attention);}
+.adCard[data-kpi-tone="neutral"]{--clinical-kpi-accent:var(--clinical-edge);}
+.adKpiTitle{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex-wrap:wrap;width:100%;min-width:0;}
+.adKpiBadge{display:inline-block;max-width:100%;overflow-wrap:anywhere;border-radius:999px;padding:3px 7px;background:var(--clinical-badge-bg);color:var(--clinical-badge-ink);font-size:11px;font-weight:700;line-height:1.4;}
+.adCard[data-kpi-tone="attention"] .adKpiBadge{color:var(--theme-status-warn);background:var(--clinical-track);}
+.adCard[data-kpi-tone="neutral"] .adKpiBadge{color:var(--theme-text-muted);background:var(--clinical-track);}
+@media(forced-colors:active){
+  html[data-skin="arktik"] body:not(#_):not(#__) .workspaceRoot.workspaceDesk[data-aureka-theme][data-spatial-position] .moduleEnter[data-workspace-container] .adDashboard :is(.adCard,.adPanel,.adTools){border-color:CanvasText!important;box-shadow:none!important;}
 }
 
 /* (b) Pemisah meta ganda dari blok dasar lama (garis + titik sekaligus). */

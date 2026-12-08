@@ -741,10 +741,10 @@ try {
   await check('single dashboard prioritizes performance and decisions without embedded administration',async()=>{
     await viewport(1366)
     await wait("document.querySelector('.adOverview .adCardAction') && document.querySelector('.adActionPanel')")
-    const hierarchy=await evaluate(`(()=>{const q=s=>document.querySelector(s),top=s=>q(s).getBoundingClientRect().top;const card=q('.adCardAction'),style=getComputedStyle(card),panel=getComputedStyle(q('.adActionPanel .adPanelHead'));return {order:top('.adOverview')<top('.adDeck'),heading:parseFloat(getComputedStyle(q('.adHead h1')).fontSize),metric:parseFloat(getComputedStyle(q('.adValue')).fontSize),edge:parseFloat(style.borderInlineStartWidth),panelRule:parseFloat(panel.borderTopWidth),overviewLabel:q('.adOverview h2').textContent,duplicate:!!q('[data-actionable-dashboard] .commandCentre,[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adTools')}})()`)
+    const hierarchy=await evaluate(`(()=>{const q=s=>document.querySelector(s),top=s=>q(s).getBoundingClientRect().top;const card=q('.adCardAction'),style=getComputedStyle(card.closest('.adCard')),panel=getComputedStyle(q('.adActionPanel'));return {order:top('.adOverview')<top('.adDeck'),heading:parseFloat(getComputedStyle(q('.adHead h1')).fontSize),metric:parseFloat(getComputedStyle(q('.adValue')).fontSize),edge:parseFloat(style.borderTopWidth),panelRule:parseFloat(panel.borderTopWidth),shadow:style.boxShadow,panelShadow:panel.boxShadow,overviewLabel:q('.adOverview h2').textContent,duplicate:!!q('[data-actionable-dashboard] .commandCentre,[data-actionable-dashboard] .adAdministration,[data-actionable-dashboard] .adTools')}})()`)
     assert.ok(hierarchy.order,JSON.stringify(hierarchy))
     assert.ok(await evaluate("Array.from(document.querySelectorAll('.phoneHeaderOnly')).every(el=>getComputedStyle(el).display==='none')"),'phone-only controls leaked into desktop header')
-    assert.ok(hierarchy.heading>=28&&hierarchy.metric>=25&&hierarchy.edge>=2&&hierarchy.panelRule>=2,JSON.stringify(hierarchy))
+    assert.ok(hierarchy.heading>=28&&hierarchy.metric>=25&&hierarchy.edge>=2&&hierarchy.panelRule>=1&&hierarchy.shadow!=='none'&&hierarchy.panelShadow!=='none',JSON.stringify(hierarchy))
     assert.equal(hierarchy.overviewLabel,'Ringkasan kinerja')
     assert.equal(hierarchy.duplicate,false)
     await screenshot('reconstructed-dashboard-desktop-1366')
@@ -856,9 +856,9 @@ try {
   if (currentSmoke) {
     await check('three adaptive themes in both appearances change canvas and header and survive reload',async()=>{
       const cases=[
-        ['alkadrie','rgb(247, 250, 248)','rgb(255, 255, 255)','terang'],
+        ['alkadrie','rgb(246, 248, 247)','rgb(255, 255, 255)','terang'],
         ['alkadrie','rgb(11, 20, 16)','rgb(20, 32, 26)','gelap'],
-        ['minimalis','rgb(255, 255, 255)','rgb(255, 255, 255)','terang'],
+        ['minimalis','rgb(248, 250, 252)','rgb(255, 255, 255)','terang'],
         ['minimalis','rgb(9, 9, 11)','rgb(20, 20, 22)','gelap'],
         ['modern','rgb(243, 246, 251)','rgb(16, 34, 61)','terang'],
         ['modern','rgb(10, 17, 32)','rgb(13, 24, 43)','gelap']
@@ -1001,7 +1001,7 @@ try {
               const state=await evaluate("({theme:document.documentElement.dataset.theme,mode:document.documentElement.dataset.mode,canvas:getComputedStyle(document.querySelector('.workspaceRoot')).backgroundColor,header:getComputedStyle(document.querySelector('.workspaceHeaderBar')).backgroundColor})")
               assert.equal(state.theme,theme)
               assert.equal(state.mode,mode)
-              const palette=await evaluate("(()=>{const s=getComputedStyle(document.documentElement),rgb=v=>{const e=document.createElement('span');e.style.color=v;document.body.append(e);const color=getComputedStyle(e).color;e.remove();return color};return {canvas:rgb(s.getPropertyValue('--theme-canvas-bg').trim()),header:rgb(s.getPropertyValue('--theme-topbar-bg').trim())}})()")
+              const palette=await evaluate("(()=>{const s=getComputedStyle(document.documentElement),rgb=v=>{const e=document.createElement('span');e.style.color=v;document.body.append(e);const color=getComputedStyle(e).color;e.remove();return color};return {canvas:rgb(s.getPropertyValue(document.querySelector('.moduleEnter')?.dataset.workspaceContainer==='nara'?'--theme-canvas-bg':'--clinical-canvas').trim()),header:rgb(s.getPropertyValue('--theme-topbar-bg').trim())}})()")
               assert.equal(state.canvas,palette.canvas,'Canvas token mismatch '+module)
               assert.equal(state.header,palette.header,'Header token mismatch '+module)
               themeMatrix.push({theme,mode,width,module,readyMs,...state})
