@@ -820,7 +820,7 @@ async function handle(req: Request): Promise<Response> {
   if (contentLength > 32768) return reply(413, { error: "Permintaan terlalu besar." });
   const parsed = await readBoundedJsonObject(req, 32768);
   if (!parsed.ok) return reply(parsed.status, { error: parsed.status === 413 ? "Permintaan terlalu besar." : "Format permintaan tidak valid." });
-  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; attachment_summary?: unknown; session_id?: unknown; turn_id?: unknown; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
+  const body = parsed.value as { question?: string; history?: { role?: string; text?: string }[]; page?: string; warmup?: boolean; routing_status?: boolean; preferred_provider?: string; clinical_workspace?: boolean; module_slug?: unknown; attachment_summary?: unknown; attachment_file_hash?: unknown; session_id?: unknown; turn_id?: unknown; task?: string; room_id?: number; profile_year?: number; importer_key?: string; headers?: string[] };
   // Atomic per-user quota is shared by every Edge Function instance; fail closed if unavailable.
   const { data: overLimit, error: limitError } = await db.rpc("aureka_consume_user_rate_limit", { p_bucket: "tanya" });
   if (limitError || typeof overLimit !== "boolean") {
@@ -1265,7 +1265,9 @@ async function handle(req: Request): Promise<Response> {
   // Cache only standalone, read-only answers that do not rely on an operational snapshot.
   const cacheKey = sessionId && turnId && !task && !history.length && !needsAggregateData
     ? await buildCacheKey({
-      moduleSlug: module?.slug, unitScope, periodScope, fileHashes: [], prompt: question,
+      moduleSlug: module?.slug, unitScope, periodScope, prompt: question,
+      fileHashes: attachment && typeof body.attachment_file_hash === "string" && /^[a-f0-9]{64}$/.test(body.attachment_file_hash)
+        ? [body.attachment_file_hash] : [],
       context: JSON.stringify([authorizationScope, order, system, attachment]),
     })
     : null;

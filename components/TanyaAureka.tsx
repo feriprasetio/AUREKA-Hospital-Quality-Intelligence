@@ -8,6 +8,7 @@ import NaraAvatar from '@/components/nara/NaraAvatar'
 import { responseMascotState, type MascotCue } from '@/components/nara/nara-mascot-state'
 import type { NaraModuleSpec } from '@/supabase/functions/aureka-tanya/modules'
 import { NARA_PROVIDERS, type NaraProvider } from '@/lib/nara-providers'
+import { archiveNaraOriginal, deleteNaraSession, fetchNaraOriginal } from '@/lib/nara-originals'
 import { distillFileForAgent, type DistilledAttachment } from '@/lib/nara-attachments'
 import { readNaraTables } from '@/lib/nara-artifacts'
 import NaraVisualRenderer from '@/components/NaraVisualRenderer'
@@ -113,6 +114,11 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   const [historyError, setHistoryError] = useState('')
   const sessionId = stage && storageScope?.startsWith('nara:') ? storageScope.slice(5) : undefined
   const [attachment, setAttachment] = useState<DistilledAttachment>()
+  const [original, setOriginal] = useState<File>()
+  const [keepOriginal, setKeepOriginal] = useState(false)
+  const [archiveRetry, setArchiveRetry] = useState<{ turnId: string; file: File; summary: DistilledAttachment }>()
+  const [archiveVersion, setArchiveVersion] = useState(0)
+  const [savedOriginals, setSavedOriginals] = useState<{ file_name: string; storage_path: string }[]>([])
   const [attachmentError, setAttachmentError] = useState('')
   const [distilling, setDistilling] = useState(false)
   const [draft, setDraft] = useState('')
@@ -191,14 +197,51 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
   onMessagesRef.current = onMessages
   useEffect(() => { if (hydrated.current) onMessagesRef.current?.(msgs) }, [msgs])
 
+  useEffect(() => {
+    if (!sessionId) return
+    let current = true
+    void sb.rpc('nara_list_originals', { p_session_id: sessionId }).then(({ data }) => {
+      if (current) setSavedOriginals(Array.isArray(data) ? data : [])
+    })
+    return () => { current = false }
+  }, [sb, sessionId, archiveVersion])
+
+  const saveOriginal = async (turnId: string, file: File, summary: DistilledAttachment) => {
+    if (!sessionId) return
+    try {
+      if (await archiveNaraOriginal(sb, sessionId, turnId, file, summary)) {
+        setArchiveRetry(undefined)
+        setArchiveVersion(version => version + 1)
+        setHistoryError('Berkas asli tersimpan di akun.')
+        return
+      }
+    } catch { /* Berkas dapat dicoba kembali pada giliran yang sama. */ }
+    setArchiveRetry({ turnId, file, summary })
+    setHistoryError('Berkas asli belum tersimpan. Anda dapat mencoba unggah lagi.')
+  }
+
+  const downloadOriginal = async (file: typeof savedOriginals[number]) => {
+    const data = await fetchNaraOriginal(sb, file.storage_path)
+    if (!data) { setHistoryError('Berkas asli tidak dapat diunduh.'); return }
+    const url = URL.createObjectURL(data)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = file.file_name
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   const clearChat = async () => {
     if (!msgs.length) return
     if (!(await aurekaConfirm(sessionId ? 'Hapus percakapan ini dari akun dan perangkat?' : 'Hapus riwayat percakapan di perangkat ini?', { danger: true }))) return
     if (sessionId) {
-      const { error } = await sb.rpc('nara_delete_session', { p_session_id: sessionId })
-      if (error && error.code !== 'PGRST202') { setHistoryError('Percakapan belum dapat dihapus dari akun.'); return }
+      if (!(await deleteNaraSession(sb, sessionId))) { setHistoryError('Percakapan belum dapat dihapus dari akun.'); return }
     }
     setHistoryError('')
+    setArchiveRetry(undefined)
+    setSavedOriginals([])
     setMsgs([])
   }
   const saveChat = () => {
@@ -283,6 +326,8 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
     const question = q.trim()
     if (!question || busy || distilling) return
     const attachmentSummary = stage && moduleSlug !== null ? attachment?.summary : undefined
+    const turnId = sessionId ? crypto.randomUUID() : undefined
+    const shouldArchive = Boolean(attachmentSummary && keepOriginal && original && turnId)
     const history = msgs.filter(m => !m.error).slice(-10).map(m => ({ role: m.role, text: m.text + (m.reminder ? '\n(Draf pengingat untuk: ' + (m.reminder.selected ?? m.reminder.units).join(', ') + ', status: ' + (m.reminder.status === 'sent' ? 'sudah dikirim' : m.reminder.status === 'cancelled' ? 'dibatalkan' : 'belum dikirim') + ')' : '') }))
     const requestsIcd10Proposal = /\b(icd[\s-]?10|kodefikasi|koding)\b/i.test(question)
       && /\b(usulkan|buat|generate|saran|pemetaan|mapping|kodekan|analisis|proses)\b/i.test(question)
@@ -290,7 +335,8 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       ...(provider ? { preferred_provider: provider } : {}),
       ...(stage && useRoom && stage.roomId != null ? { room_id: stage.roomId } : {}),
       ...(stage ? { clinical_workspace: true, module_slug: moduleSlug } : {}),
-      ...(sessionId ? { session_id: sessionId, turn_id: crypto.randomUUID() } : {}), ...(attachmentSummary ? { attachment_summary: attachmentSummary } : requestsIcd10Proposal ? { task: 'icd10_suggest' } : {}) }
+      ...(sessionId ? { session_id: sessionId, turn_id: turnId } : {}),
+      ...(shouldArchive ? { attachment_file_hash: attachment?.fileHash } : {}), ...(attachmentSummary ? { attachment_summary: attachmentSummary } : requestsIcd10Proposal ? { task: 'icd10_suggest' } : {}) }
     setMsgs(m => [...m, { role: 'user', text: question }])
     setDraft('')
     setShowRooms(false)
@@ -305,16 +351,26 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
       await new Promise((r) => setTimeout(r, attempt * 2500))
       ;({ data, error } = await sb.functions.invoke('aureka-tanya', { body: requestBody }))
     }
-    setBusy(false)
-    stage?.onBusyChange(false)
     if (error || !data?.answer) {
+      setBusy(false)
+      stage?.onBusyChange(false)
       const text = error ? await errorText(error) : 'AI tidak memberikan jawaban.'
       setMascotCue(c => ({ state: 'alert', id: (c?.id ?? 0) + 1 }))
       setMsgs(m => [...m, { role: 'model', text, error: true }])
       return
     }
-    if (attachmentSummary) setAttachment(undefined)
+    if (attachmentSummary) {
+      setAttachment(undefined)
+      setOriginal(undefined)
+      setKeepOriginal(false)
+    }
     setHistoryError(data.persisted === false ? 'Jawaban tersimpan di perangkat ini.' : '')
+    if (shouldArchive && turnId && original && attachment) {
+      if (data.persisted === true) await saveOriginal(turnId, original, attachment)
+      else setHistoryError('Berkas asli belum tersimpan karena giliran belum tercatat di akun.')
+    }
+    setBusy(false)
+    stage?.onBusyChange(false)
     const parsedVisual = parseNaraVisual(String(data.answer))
     const { text, reminder } = extractReminder(parsedVisual.text)
     if (reminder) void loadRooms()
@@ -433,9 +489,12 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
               event.currentTarget.value = ''
               if (!file) return
               setAttachmentError('')
+              setKeepOriginal(false)
+              setOriginal(undefined)
               setDistilling(true)
               try {
                 setAttachment(await distillFileForAgent(file))
+                setOriginal(file)
               } catch (error) {
                 setAttachment(undefined)
                 setAttachmentError(error instanceof Error ? error.message : 'Ringkasan lampiran gagal dibuat.')
@@ -448,8 +507,21 @@ export default function TanyaAureka({ sb, page, embedded = false, assistantName 
         {attachmentError && <small role="alert">{attachmentError}</small>}
         {attachment && <>
           <small role="status">{attachment.fileName} · {attachment.rowCount.toLocaleString('id-ID')} baris · sekitar {attachment.distilledTokens} token ringkasan{attachment.summary.metrics.length === 0 ? ' · hanya ukuran tabel' : ' · rerata persentase'}</small>
-          <button type="button" disabled={busy || distilling} onClick={() => setAttachment(undefined)}>Lepas lampiran</button>
+          {sessionId && <label className="naraKeepOriginal">
+            <input type="checkbox" checked={keepOriginal} disabled={busy || distilling || Boolean(archiveRetry)} onChange={event => setKeepOriginal(event.target.checked)}/>
+            Simpan berkas asli di penyimpanan privat akun
+          </label>}
+          <button type="button" disabled={busy || distilling} onClick={() => { setAttachment(undefined); setOriginal(undefined); setKeepOriginal(false) }}>Lepas lampiran</button>
         </>}
+      </div>}
+      {sessionId && (savedOriginals.length > 0 || archiveRetry) && <div className="naraComposerOptions" role="group" aria-label="Berkas asli sesi">
+        {savedOriginals.map(file => <button key={file.storage_path} type="button" onClick={() => void downloadOriginal(file)}>Unduh {file.file_name}</button>)}
+        {archiveRetry && <button type="button" disabled={busy} onClick={async () => {
+          setBusy(true)
+          stage?.onBusyChange(true)
+          try { await saveOriginal(archiveRetry.turnId, archiveRetry.file, archiveRetry.summary) }
+          finally { setBusy(false); stage?.onBusyChange(false) }
+        }}>Coba unggah berkas lagi</button>}
       </div>}
       {specialist && <div className="naraComposerOptions" role="group" aria-label={'Prompt agen ' + specialist.label}>
         <button type="button" aria-label={'Lepas agen ' + specialist.label} onClick={() => { setSpecialist(undefined); inputRef.current?.focus() }}>{specialist.shortTag} ×</button>

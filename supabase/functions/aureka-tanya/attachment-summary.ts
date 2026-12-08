@@ -1,5 +1,5 @@
 export const MIN_ATTACHMENT_ROWS = 5
-export const MAX_ATTACHMENT_BYTES = 1024 * 1024
+export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
 export const MAX_ATTACHMENT_ROWS = 50_000
 export const MAX_ATTACHMENT_COLUMNS = 256
 export const ATTACHMENT_METRICS = ['target', 'capaian', 'persentase', 'kepatuhan'] as const

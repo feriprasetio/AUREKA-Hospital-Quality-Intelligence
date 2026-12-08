@@ -22,7 +22,7 @@ test('rejects small, malformed and unsupported uploads', async () => {
   await assert.rejects(distillFileForAgent(new File(['target\n90%'], 'small.csv')), /minimal lima/)
   await assert.rejects(distillFileForAgent(new File(['nama,capaian\nA'], 'bad.csv')), /susunan header/)
   await assert.rejects(distillFileForAgent(new File(['raw'], 'record.json')), /CSV, TSV, atau TXT/)
-  await assert.rejects(distillFileForAgent(new File([new Uint8Array(1024 * 1024 + 1)], 'large.csv')), /1 MiB/)
+  await assert.rejects(distillFileForAgent(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.csv')), /5 MiB/)
 })
 
 test('gateway reconstructs only allowed aggregate fields and rejects invalid metrics', () => {

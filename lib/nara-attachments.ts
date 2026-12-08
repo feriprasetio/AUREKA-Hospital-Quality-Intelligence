@@ -34,7 +34,7 @@ export async function distillFileForAgent(file: File): Promise<DistilledAttachme
   if (extension !== 'csv' && extension !== 'tsv' && extension !== 'txt') {
     throw new Error('Pilih berkas CSV, TSV, atau TXT yang berisi tabel.')
   }
-  if (!file.size || file.size > MAX_ATTACHMENT_BYTES) throw new Error('Ukuran berkas harus antara 1 byte dan 1 MiB.')
+  if (!file.size || file.size > MAX_ATTACHMENT_BYTES) throw new Error('Ukuran berkas harus antara 1 byte dan 5 MiB.')
   const buffer = await file.arrayBuffer()
   const rawText = new TextDecoder('utf-8', { fatal: true }).decode(buffer)
   if (rawText.includes('\0')) throw new Error('Berkas harus berupa teks UTF-8.')
@@ -73,7 +73,7 @@ export async function distillFileForAgent(file: File): Promise<DistilledAttachme
   return {
     fileName: file.name,
     fileHash: Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join(''),
-    mimeType: file.type || (extension === 'tsv' ? 'text/tab-separated-values' : extension === 'csv' ? 'text/csv' : 'text/plain'),
+    mimeType: (extension === 'tsv' ? 'text/tab-separated-values' : extension === 'csv' ? 'text/csv' : 'text/plain'),
     originalBytes: file.size,
     rowCount: rows.length,
     columns,

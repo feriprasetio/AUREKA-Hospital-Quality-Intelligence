@@ -21,13 +21,16 @@ function sourceFiles(dir) {
   return result
 }
 
-test('every active browser/server codepath avoids Supabase Storage client calls', () => {
+test('only the private NARA originals helper can use the Storage SDK', () => {
   const paths = ['app', 'components', 'lib', 'supabase/functions'].flatMap(sourceFiles)
   assert.ok(paths.length > 100, 'all application source directories must be scanned')
   const violations = []
   for (const path of paths) {
     const contents = read(path)
-    if (/\.storage\s*\.\s*from\s*\(/.test(contents)) violations.push(path + ': Storage SDK access')
+    const storageCalls = [...contents.matchAll(/\.storage\s*\.\s*from\s*\(([^)]*)\)/g)]
+    if (storageCalls.length && (path !== 'lib/nara-originals.ts'
+      || !contents.includes("const NARA_UPLOADS = 'nara-uploads'")
+      || storageCalls.some(call => call[1].trim() !== 'NARA_UPLOADS'))) violations.push(path + ': Storage SDK access')
     if (/storage\/v1\/object(?:\/|$)/.test(contents)) violations.push(path + ': direct Storage API')
     if (path.startsWith('components/') || path.startsWith('app/') || path.startsWith('lib/')) {
       if (/\.functions\s*\.\s*invoke\s*\(\s*['"]aureka-(?:spo-analyze|secretariat-parse)['"]/.test(contents)) {
@@ -85,4 +88,10 @@ test('storage policy still blocks authenticated client uploads regardless of old
     assert.ok(migration.includes('AS RESTRICTIVE FOR ' + verb + ' TO anon, authenticated'))
   }
   assert.match(migration, /WITH CHECK \(false\)/)
+  const nara = read('supabase/migrations/20261208040112_nara_private_originals.sql')
+  assert.match(nara, /'nara-uploads', 'nara-uploads', false, 5242880/)
+  for (const verb of ['insert', 'update']) {
+    const policy = nara.split('alter policy aureka_zero_file_' + verb + '_block on storage.objects')[1]?.split(';')[0]
+    assert.ok(policy?.includes("with check (bucket_id = 'nara-uploads' and public.nara_can_write_original(name))"))
+  }
 })

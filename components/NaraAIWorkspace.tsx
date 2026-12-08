@@ -1,5 +1,6 @@
 'use client'
 
+import { deleteNaraSession } from '@/lib/nara-originals'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -106,8 +107,7 @@ export default function NaraAIWorkspace({ sb, page, userName = '', initialPrompt
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     }
     if (!(await aurekaConfirm('Percakapan "' + c.title + '" akan dihapus dari akun dan perangkat ini.', { title: 'Hapus percakapan?', confirmLabel: 'Hapus', danger: true }))) return
-    const { error } = await sb.rpc('nara_delete_session', { p_session_id: c.id })
-    if (error && error.code !== 'PGRST202') { setHistoryError('Sesi belum dapat dihapus dari akun.'); return }
+    if (!(await deleteNaraSession(sb, c.id))) { setHistoryError('Sesi belum dapat dihapus dari akun.'); return }
     setHistoryError('')
     try { if (uid) localStorage.removeItem('nara-ai-history:' + uid + ':nara:' + c.id) } catch { /* abaikan */ }
     persist(convos.filter((x) => x.id !== c.id))
