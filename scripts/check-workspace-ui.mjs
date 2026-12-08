@@ -959,6 +959,14 @@ try {
               await call(function(hash){location.hash=hash;window.scrollTo({top:0,behavior:'instant'})},hash)
               await wait(()=>call(function(module){return document.querySelector('.moduleEnter')?.dataset.workspaceContainer===module},module),module)
               await wait("!document.querySelector('.moduleEnter > .aurekaAsyncState.loading')")
+              if (module === 'nara') {
+                await wait("document.querySelector('.moduleEnter .naraLiveFace svg') && document.querySelector('.moduleEnter .naraLiveStatus')")
+                assert.ok(await evaluate("(()=>{const face=document.querySelector('.moduleEnter .naraLiveFace'),r=face.getBoundingClientRect(),svg=face.querySelector('svg');return r.width>=96&&r.height>=96&&r.left>=-1&&r.right<=innerWidth+1&&getComputedStyle(face).visibility==='visible'&&svg.getBoundingClientRect().height>0})()"),'NARA mascot must be visible and within viewport')
+                if(theme==='alkadrie'&&mode==='terang'&&width===1440){
+                  await click('.moduleEnter .naraLiveFace')
+                  await wait("document.querySelector('.moduleEnter .naraLiveMascot')?.dataset.expression==='greet'")
+                }
+              }
               await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
               const readyMs=Math.round(performance.now()-start)
               await layout(`${module} ${theme}/${mode} ${width}px`)
