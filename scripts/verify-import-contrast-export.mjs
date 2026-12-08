@@ -5,6 +5,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { gzipSync, brotliCompressSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 
 const root = 'out'
@@ -45,3 +46,8 @@ for (const theme of ['alkadrie','minimalis','modern']) {
 assert.ok(js.includes('aureka-mode-preference'), 'Missing independent appearance preference in shipped JavaScript')
 assert.ok(css.includes('tabular-nums'), 'Missing numeric alignment')
 console.log('Contrast export verified:', cssFiles.length, 'CSS assets and', jsFiles.length, 'JS assets')
+
+// Measure actual static export assets, not source file sizes or network transfer estimates.
+const cssBytes=cssFiles.map(path=>readFileSync(path))
+const totals=cssBytes.reduce((sum,asset)=>({rawBytes:sum.rawBytes+asset.length,gzipBytes:sum.gzipBytes+gzipSync(asset).length,brotliBytes:sum.brotliBytes+brotliCompressSync(asset).length}),{rawBytes:0,gzipBytes:0,brotliBytes:0})
+console.log('Production CSS asset sizes:', JSON.stringify({files:cssFiles.length,...totals}))

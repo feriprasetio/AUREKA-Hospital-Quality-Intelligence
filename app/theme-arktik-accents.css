@@ -2,9 +2,7 @@
 /* Brand green -> arctic blue for html[data-skin="arktik"]; semantic greens untouched. */
 
 /* from aureka-landing.css */
-:where(html[data-skin="arktik"]) .a2-landing { --a2-green: #0b467a; --a2-green-dark: #052e52; --a2-ink: #162029; --a2-line: #dfe4e8; --a2-canvas: #f6f8f9; --a2-soft: #edf1f5; background-image: linear-gradient(180deg, rgba(232, 237, 242,.55) 0, rgba(246, 248, 249,.22) 560px, transparent 780px),
-    linear-gradient(rgba(22, 53, 80,.026) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(22, 53, 80,.026) 1px, transparent 1px); }
+
 :where(html[data-skin="arktik"]) .a2-header { box-shadow: 0 3px 14px rgba(19, 35, 49,.035); }
 :where(html[data-skin="arktik"]) .a2-brand-mark { background: #f1f4f6; border: 1px solid #e4e8ec; }
 :where(html[data-skin="arktik"]) .a2-desktop-nav a { color: #525d67; }
@@ -35,7 +33,7 @@
 :where(html[data-skin="arktik"]) .a2-footer-brand strong { color: #27333d; }
 :where(html[data-skin="arktik"]) .a2-footer-main > a { color: #3a5872; }
 :where(html[data-skin="arktik"]) .a2-footer-bottom { border-top: 1px solid #e8ebee; }
-:where(html[data-skin="arktik"]) .a2-landing :is(button,a,summary):focus-visible { outline: 3px solid rgba(11, 70, 122,.35); }
+
 @media (max-width: 780px) {
   :where(html[data-skin="arktik"]) .a2-mobile-toggle { color: #334554; border: 1px solid #dce1e6; }
   :where(html[data-skin="arktik"]) .a2-mobile-nav { border-top: 1px solid #edeff1; }
@@ -51,7 +49,7 @@
 
 /* from aureka-refined.css */
 :root:where([data-skin="arktik"]) { --ref-ink: #1f2f3d; --ref-brand: #0d416e; --ref-brand-dark: #0e314f; --ref-line: #e0e4e7; --ref-canvas: #f5f7f8; }
-:where(html[data-skin="arktik"]) .a2-landing { background: #f8fafb; }
+
 :where(html[data-skin="arktik"]) .a2-header { background: #f8fafb; }
 :where(html[data-skin="arktik"]) .a2-hero-links a { color: #455665; }
 :where(html[data-skin="arktik"]) .a2-hero-showcase { background: #e9eef2; border: 1px solid #dce4eb; }
@@ -64,15 +62,15 @@
 :where(html[data-skin="arktik"]) .a2-capa-section { background: #143450; }
 :where(html[data-skin="arktik"]) .a2-transparency-head { border: 1px solid #d9dee3; background: #ecf1f5; }
 :where(html[data-skin="arktik"]) .a2-footer { background: #e9eef2; border-top: 1px solid #dae0e6; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned { background: #f3f6f8 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authShell { border: 1px solid #dbe0e5 !important; box-shadow: 0 18px 60px #26344010 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authAside { background: #153551 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authAsideEyebrow { color: #bfcdd9 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authAside > p { color: #d4dde4 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authAside li small { color: #c2ced9 !important; }
+
+
+
+
+
+
 :where(html[data-skin="arktik"]) .authArchitecture::after { background: linear-gradient(180deg, #15355110, #153551c9); }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .field :is(input, select) { border-color: #d8dde1 !important; background: #fbfcfd !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .pwToggle { color: #546472 !important; }
+
+
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] { --aureka-ui-brand-soft: #e6ebf0; --aureka-ink-2: #455563; --aureka-line-strong: #cfd5da; --aureka-shadow-card: 0 2px 5px #22364703; --accent-rgb: 13, 65, 110; }
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] .sidebar { background: #fbfcfd !important; border-right-color: #dbe1e6 !important; }
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] .sidebar .sideHeader { background: #fbfcfd !important; }
@@ -95,7 +93,7 @@ html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] :
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] :is(.psModalBackdrop,.rmModalBackdrop,.oppeModalBackdrop) { background: #15273666 !important; }
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] :is(button,a,input,select,textarea):focus-visible,
 :where(html[data-skin="arktik"]) .authPage.authRedesigned :is(button,a,input,select,textarea):focus-visible { outline: 3px solid #839db4 !important; }
-:where(html[data-skin="arktik"]) .a2-landing .a2-product-showcase::before { border: 1px solid #d8e1e9; background: #e6ecf1; }
+
 :where(html[data-skin="arktik"]) .a2-product-note { border: 1px solid #dae2e9; box-shadow: 0 6px 20px #182a3a0a; }
 :where(html[data-skin="arktik"]) .a2-product-note > span { background: #e4edf4; color: #214667; }
 :where(html[data-skin="arktik"]) .a2-product-note strong { color: #243a4e; }
@@ -110,11 +108,11 @@ html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] :
 :where(html[data-skin="arktik"]) .ap-context { color: #808b94; }
 :where(html[data-skin="arktik"]) .ap-context-lock { color: #728391; }
 :where(html[data-skin="arktik"]) .ap-tabs { background: #edf1f5; border: 1px solid #dfe5eb; }
-:where(html[data-skin="arktik"]) .a2-landing .ap-tabs button { color: #6b7985; }
-:where(html[data-skin="arktik"]) .a2-landing .ap-tabs button[aria-selected="true"] { border-color: #1c4263; background: #1c4263; }
-:where(html[data-skin="arktik"]) .a2-landing .ap-tabs button:hover:not([aria-selected="true"]) { background: #dee7ee; color: #2f465a; }
+
+
+
 :where(html[data-skin="arktik"]) .ap-heading > span { color: #84909b; }
-:where(html[data-skin="arktik"]) .a2-landing .ap-heading h2 { color: #223546; }
+
 :where(html[data-skin="arktik"]) .ap-heading p { color: #7b8791; }
 :where(html[data-skin="arktik"]) .ap-process > div { border: 1px solid #d6e0e9; background: #f2f6f9; }
 :where(html[data-skin="arktik"]) .ap-process > div > span { color: #8997a4; }
@@ -167,11 +165,11 @@ html:where([data-skin="arktik"])[data-theme] .workspaceRoot[data-aureka-theme] .
 :where(html[data-skin="arktik"]) .workspaceRoot .moduleEnter :is(table td, table tbody td) { color: #34404b !important; border-color: #e9ecef !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot .moduleEnter table tbody tr:hover td { background: #f8fafb !important; }
 :where(html[data-skin="arktik"]) .workspaceRoot :is(.psModalBackdrop, .rmModalBackdrop) { background: rgba(16, 26, 34, .42) !important; }
-:where(html[data-skin="arktik"]) .authPage { background: #f4f6f7 !important; }
-:where(html[data-skin="arktik"]) .authPage .authBack { color: #515d67 !important; }
-:where(html[data-skin="arktik"]) .authPage .authShell { box-shadow: 0 10px 34px rgba(15, 28, 40, .07) !important; }
-:where(html[data-skin="arktik"]) .authPage .authAside { background: #0a3963 !important; }
-:where(html[data-skin="arktik"]) .authPage .authCard .field label { color: #424e59 !important; }
+
+
+
+
+
 :where(html[data-skin="arktik"]) .publicRoot .landingModule:hover { border-color: #9cafc0 !important; box-shadow: 0 7px 20px rgba(15, 28, 40,.08) !important; }
 :where(html[data-skin="arktik"]) .publicRoot .publicChartTrack { background: #edf0f3 !important; border: 1px solid #e4e8ec !important; }
 :where(html[data-skin="arktik"]) .publicRoot .publicCategoryTrack { background: #edf0f3 !important; }
@@ -462,18 +460,14 @@ html:where([data-skin="arktik"])[data-theme] .workspaceRoot .sidebar .sideProfil
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot .sidebar .sidebarChild.active { color: #083760 !important; }
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot .workspaceGlobalSearch:focus-within { border-color: #bed2e4 !important; box-shadow: 0 0 0 3px rgba(11, 70, 122,.1) !important; }
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot .workspaceHeaderAvatar { background: linear-gradient(135deg,#0e5695,#083760) !important; }
-html:where([data-skin="arktik"]) .authPage { background: #f3f5f6 !important; }
-html:where([data-skin="arktik"]) .authPage .authAside { background: radial-gradient(circle at 85% 12%,rgba(255,255,255,.16) 0 70px,transparent 71px),
-    radial-gradient(circle at 10% 92%,rgba(255,255,255,.10) 0 120px,transparent 121px),
-    repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 2px,transparent 2px 14px),
-    linear-gradient(150deg,#072f52 0%,#0b467a 55%,#115d9f 100%) !important; }
-html:where([data-skin="arktik"]) .authPage .authCard .authEyebrow { color: #0b467a !important; }
-html:where([data-skin="arktik"]) .authPage .authCard .field :is(input,select):focus { border-color: #8cb2d3 !important; box-shadow: 0 0 0 3px rgba(11, 70, 122,.12) !important; }
-html:where([data-skin="arktik"]) .authPage .authCard .authWide { background: linear-gradient(90deg,#0b467a,#083760) !important; box-shadow: 0 8px 20px rgba(11, 70, 122,.25) !important; }
-html:where([data-skin="arktik"]) .authPage .authCard .authSwitch button,
-html:where([data-skin="arktik"]) .authPage .authCard .authForgot { color: #0b467a !important; }
-html:where([data-skin="arktik"]) .authPage .pwToggle { background: #e7eff6 !important; color: #083760 !important; }
-html:where([data-skin="arktik"]) .authPage .authBack { color: #083760 !important; }
+
+
+
+
+
+
+
+
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot .moduleEnter .rmIconButton { border: 1px solid #d5dfe8 !important; color: #083760 !important; }
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot .moduleEnter .rmIconButton:hover:not(:disabled) { background: #e7eff6 !important; }
 html:where([data-skin="arktik"])[data-theme] .workspaceRoot .sidebar { background: radial-gradient(120% 40% at 0% 18%,rgba(11, 70, 122,.13),transparent 60%),
@@ -564,107 +558,92 @@ html:where([data-skin="arktik"])[data-theme] .workspaceRoot.workspaceDesk .modul
 :where(html[data-skin="arktik"]) .workspaceRoot .workspaceSupportComposer button { background: linear-gradient(130deg,#0b467a,#1062a9) !important; }
 
 /* from public-landing-auth-redesign.css */
-:where(html[data-skin="arktik"]) .publicRoot.landing.publicLandingRedesign { --aureka-green: #0b467a; --aureka-green-dark: #073359; --aureka-ink: #162029; --aureka-line: #e1e5e9; background: #f5f7f8 !important; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .landingTopbar { box-shadow: 0 5px 20px rgba(17, 34, 48, .035) !important; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroCopy h1 { color: #162029 !important; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroCopy h1 em { color: #0b467a !important; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualTop { border-bottom: 1px solid #e8ebee; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualKicker { color: #0b467a; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualTop strong { color: #162029; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualMark { color: #0b467a; background: #eaeff4; border: 1px solid #d8e2eb; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualItem { background: #fbfcfc; border: 1px solid #edeff1; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualIcon { color: #0b467a; background: #edf1f5; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualItem b { color: #253039; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualArrow { color: #919ba4; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualFoot { border-top: 1px solid #e8ebee; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .heroVisualDot { background: #0b467a; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicSectionEyebrow { color: #0b467a; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicSectionCopy h2 { color: #162029; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicDashboardToggle { background: #0b467a; border: 1px solid #0b467a; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicDashboardToggle:hover { background: #073863; border-color: #073863; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicDashboardPanel { border: 1px solid #e0e5e9; box-shadow: 0 10px 32px rgba(20, 41, 59, .055); }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicDashboardHeader { border-bottom: 1px solid #e8ebee; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicDashboardKicker { color: #0b467a; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicDashboardHeader h3 { color: #162029; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicReadOnly { color: #093e6c; background: #eaeff4; border: 1px solid #d8e2eb; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicReadOnly > span { background: #0b467a; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicMetricCard { border: 1px solid #e4e8eb; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicMetricNumber { color: #0b467a; background: #eaeff4; border: 1px solid #d8e2eb; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicMetricTitle > span { color: #0b467a; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicMetricTitle h4 { color: #1f2a34; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicMetricMetaRow span { background: #f6f7f8; border: 1px solid #edeff1; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicMetricEmpty { background: #f8f9fa; border: 1px dashed #dce2e7; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicEmptyIcon { background: #edf0f2; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicMetricEmpty strong { color: #414d57; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicDashboardFoot { border-top: 1px solid #e8ebee; }
-:where(html[data-skin="arktik"]) .publicLandingRedesign .publicSource { color: #525e69; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned { background: #f4f6f7 !important; color: #162029; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authTopbar { border: 1px solid #e1e5e9; box-shadow: 0 4px 16px rgba(17, 34, 48, .035); }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authTopbar .brandLogoWrap { background: #f1f4f6; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authTopbar .brand b { color: #162029 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authBack { color: #525e68 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authShell { border: 1px solid #e0e5e9 !important; box-shadow: 0 16px 48px rgba(21, 38, 52, .09) !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authAside { background: #0a3963 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard { color: #162029 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authEyebrow { color: #0b467a !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard h1 { color: #162029 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard .field label { color: #3f4b56 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard .field input,
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard .field select { color: #162029 !important; border: 1px solid #dce1e6 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard .field input:focus,
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard .field select:focus { border-color: #81a0bb !important; box-shadow: 0 0 0 3px rgba(11, 70, 122,.12) !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .pwToggle { color: #0b467a !important; background: #f1f4f6 !important; border: 1px solid #e5eaee !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authForgot,
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authResend { color: #0b467a !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard .landingCta.authWide { background: #0b467a !important; border: 1px solid #0b467a !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authCard .landingCta.authWide:hover { background: #073863 !important; border-color: #073863 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authSwitch button { color: #0b467a !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authShellSingle { border: 1px solid #e0e5e9 !important; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authSteps li { color: #4b5761; }
-:where(html[data-skin="arktik"]) .authPage.authRedesigned .authBack:focus-visible,
-:where(html[data-skin="arktik"]) .publicLandingRedesign :is(button,a):focus-visible { outline: 3px solid rgba(11, 70, 122,.35) !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional { background-color: #f3f5f7 !important; background-image: radial-gradient(ellipse at 13% 18%, rgba(31, 85, 133, .075), transparent 34%),
-    radial-gradient(ellipse at 92% 82%, rgba(40, 75, 106, .055), transparent 35%),
-    linear-gradient(rgba(24, 54, 80, .025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(24, 54, 80, .025) 1px, transparent 1px) !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authTopbar { box-shadow: 0 6px 22px rgba(16, 36, 53, .045); }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authTopbarMeta { color: #465664; background: #f5f7f8; border: 1px solid #e5e9ec; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authSecureDot { background: #0b467a; box-shadow: 0 0 0 3px rgba(11, 70, 122,.1); }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authBack { color: #596671 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authShell { border: 1px solid #dfe4e8 !important; box-shadow: 0 22px 64px rgba(18, 38, 55, .105) !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authAside { background: radial-gradient(circle at 96% 12%, rgba(255,255,255,.12), transparent 31%),
-    linear-gradient(155deg, #083d6c 0%, #063156 58%, #052440 100%) !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authAsideEyebrow { color: #bed3e5; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authAsideBottomMark { color: #d8e6f2; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authFormEyebrow { color: #0b467a; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authFormEyebrow::before { background: #0b467a; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authFormIntro h1 { color: #162029 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field label,
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authFieldLabelRow label { color: #33414e !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field input,
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field select { color: #1c2934 !important; background: #fbfcfd !important; border: 1px solid #dbe1e6 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field input:hover,
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field select:hover { border-color: #b8c5d0 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field input:focus,
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field select:focus { border-color: #6289ac !important; box-shadow: 0 0 0 3px rgba(11, 70, 122,.11) !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authFieldLabelRow .authForgot { color: #0b467a !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .pwToggle { color: #365168 !important; background: #f0f3f6 !important; border: 1px solid #e1e6eb !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authResend { color: #0b467a !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .landingCta.authWide { background: #0b467a !important; border: 1px solid #0b467a !important; box-shadow: 0 7px 17px rgba(11, 70, 122,.14) !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .landingCta.authWide:hover { background: #073a67 !important; border-color: #073a67 !important; box-shadow: 0 9px 20px rgba(11, 70, 122,.19) !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authSwitch { border-top: 1px solid #edeff1; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authSwitch button { color: #0b467a !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authFormFootnote { background: #f7f9fa; border: 1px solid #e8ebee; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authFormFootnote > span { color: #0b467a; background: #eaeff4; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional :is(button,a):focus-visible { outline: 3px solid rgba(11, 70, 122,.35) !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authBack:hover { color: #0b467a !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .landingCta.authWide:disabled { background: #6986a0 !important; border-color: #6986a0 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authBack { color: #52606c !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field input:-webkit-autofill,
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field input:-webkit-autofill:hover,
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field input:-webkit-autofill:focus,
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field input:-webkit-autofill:active { caret-color: #1c2934; box-shadow: 0 0 0 1000px #fbfcfd inset !important; border: 1px solid #dbe1e6 !important; }
-:where(html[data-skin="arktik"]) .authPage.authProfessional .authCard .field input:-moz-autofill { color: #1c2934 !important; box-shadow: 0 0 0 1000px #fbfcfd inset !important; }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* from settings-modern.css */
 :where(html[data-skin="arktik"]) .workspaceRoot .settingsWorkspace .stNav { border: 1px solid var(--arktik-edge, #e2e5e8); }
