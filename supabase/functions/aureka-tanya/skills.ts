@@ -52,12 +52,13 @@ const SPECIALISTS_TO_RETAIN: readonly NaraSkillId[] = [
   "engineering", "governance", "data_quality", "research", "audit", "visual",
 ];
 
-export function planNaraSkills(question: string): { primary: NaraSkillId; selected: NaraSkillId[]; labels: string[]; domains: string[]; instructions: string[]; requiresAggregateData: boolean; mode: "single-domain" | "cross-domain" } {
+export function planNaraSkills(question: string, preferredSkill?: NaraSkillId): { primary: NaraSkillId; selected: NaraSkillId[]; labels: string[]; domains: string[]; instructions: string[]; requiresAggregateData: boolean; mode: "single-domain" | "cross-domain" } {
   const q = question.trim();
   const matched = NARA_SKILL_REGISTRY.filter((skill) => skill.intents.some((pattern) => pattern.test(q)));
   let selected = matched.map((skill) => skill.id);
   const cross = CROSS_DOMAIN.find((rule) => rule.pattern.test(q));
   if (cross) selected = [...new Set([...selected, ...cross.ids])];
+  if (preferredSkill) selected = [preferredSkill, ...selected.filter(id => id !== preferredSkill)];
   if (!selected.length) selected = ["knowledge"];
   // Keep the five-skill budget without silently dropping explicit Engineering/Governance intent.
   if (selected.length > 5) {

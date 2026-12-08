@@ -178,3 +178,137 @@ html body .tanyaPanel .tanyaMsg.model .tanyaReminder :is(b, label, small) { -web
   .naraLiveMascot svg * { animation:none!important; transition:none!important; }
   .naraLiveMascot .naraMascotTrack { transform:none!important; }
 }
+
+/* NARA Agentic Clinical Workspace */
+.naraWorkspace {
+  --nara-surface: var(--bg-surface, var(--surface-card));
+  --nara-elevated: var(--bg-elevated, var(--surface-elevated));
+  --nara-line: var(--border-subtle, var(--aureka-canvas-divider));
+  --nara-control: color-mix(in srgb, var(--text-secondary) 68%, var(--nara-elevated));
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.naraWorkspaceHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-block: 6px 14px; border-bottom: 1px solid var(--nara-line); }
+.naraWorkspaceHeader strong { font-size: 15px; }
+.naraZones { display: grid; grid-template-columns: 256px minmax(0, 1fr); align-items: start; gap: clamp(14px, 2vw, 28px); padding-top: 20px; min-width: 0; }
+.naraZones.naraHistoryCollapsed { grid-template-columns: minmax(0, 1fr); }
+.naraZones:has(.naraArtifactPanel) { grid-template-columns: 256px minmax(0, 1fr) 340px; }
+.naraZones.naraHistoryCollapsed:has(.naraArtifactPanel) { grid-template-columns: minmax(0, 1fr) 340px; }
+.naraDesktopSidebar { min-width: 0; position: sticky; top: calc(var(--aur-header-h, 72px) + 12px); }
+.naraHistory { display: grid; align-content: start; gap: 14px; min-width: 0; padding-inline-end: 16px; border-inline-end: 1px solid var(--nara-line); }
+.naraWorkspace :is(button, input[type=search], select) { font: inherit; }
+.naraWorkspace button:not(.naraMascot, .tanyaClose, [type=submit], .tanyaReminderActions button),
+.naraWorkspace :is(input[type=search], select) { min-height: 44px; }
+.naraWorkspace :is(.naraDesktopHistory, .naraMobileHistory, .naraMobileDrawer > button, .naraNew, .naraArtifactPanel button, .naraArtifactReopen, .naraIcdReviewLink, .naraComposerBar button:not([type=submit]), .naraComposerOptions button) {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--nara-control);
+  background: var(--nara-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.naraWorkspace :is(input[type=search], select) { min-width: 0; width: 100%; padding: 0 10px; border: 1px solid var(--nara-control); border-radius: 10px; color: var(--text-primary); background: var(--nara-elevated); }
+.naraWorkspace :is(button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.naraWorkspace :is(input, textarea)::placeholder { color: var(--text-secondary); opacity: 1; }
+.naraWorkspace .naraNew, .naraWorkspace .naraComposerBar [type=submit] { background: var(--aureka-color-primary); color: var(--aureka-color-on-primary); border-color: var(--aureka-color-primary); font-weight: 750; }
+.naraWorkspace .naraMobileHistory { display: none; }
+.naraContext { padding-block: 12px; border-block: 1px solid var(--nara-line); }
+.naraContext h3, .naraHistoryList h3, .naraArtifactPanel h3, .naraSpecialistTitle { font-size: 14px; margin: 0 0 7px; }
+.naraContext dl { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 10px 0 0; }
+.naraContext dt, .naraCount, .naraHistoryList p, .naraGroup h4 { font-size: 12px; color: var(--text-secondary); }
+.naraContext dd { margin: 2px 0 0; font-weight: 750; font-variant-numeric: tabular-nums; }
+.naraHistoryList { max-height: min(50dvh, 440px); overflow: auto; padding: 3px; }
+.naraGroup h4 { margin: 12px 0 2px; }
+.naraItem { display: flex; min-width: 0; border-bottom: 1px solid var(--nara-line); }
+.naraItem button { color: var(--text-primary); background: transparent; border: 0; cursor: pointer; }
+.naraItemOpen { flex: 1; min-width: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.naraItemOpen[aria-current=true] { font-weight: 750; box-shadow: inset 3px 0 var(--accent); padding-inline-start: 9px; }
+.naraItemDel { flex: 0 0 44px; font-size: 18px !important; }
+.naraAgentStage, .naraReviewWrap { min-width: 0; }
+.naraAgentStage .tanyaPanelEmbedded {
+  --tn-ink: var(--text-primary);
+  --tn-muted: var(--text-secondary);
+  --tn-line: var(--nara-line);
+  --tn-navy: var(--accent);
+  --tn-user: var(--aureka-color-primary);
+  --tn-bot: var(--nara-surface);
+  --tn-chip: var(--nara-elevated);
+  overflow: visible;
+  background: transparent;
+}
+.naraAgentStage .tanyaList { max-height: min(58dvh, 700px); padding-inline: 4px; }
+.naraAgentStage .tanyaHead { padding-inline: 0; }
+.naraAgentStage .tanyaGhost { color: var(--text-primary); }
+.naraAgentStage .tanyaMsg.model { max-width: 100%; }
+.naraAgentStage .tanyaMsg.user { background: var(--nara-surface); border: 1px solid var(--nara-line); }
+html body .naraAgentStage .tanyaPanel .tanyaMsg.user,
+html body .naraAgentStage .tanyaPanel .tanyaMsg.user :is(p, span, b, li) { color: var(--text-primary) !important; -webkit-text-fill-color: var(--text-primary) !important; }
+.naraAgentStage .tanyaStage { display: flex; align-items: center; gap: clamp(12px, 2.5vw, 24px); margin-block: clamp(12px, 3vw, 44px) 22px; }
+.naraAgentStage .tanyaStage h2 { margin: 4px 0; color: var(--text-primary); font-size: clamp(23px, 3vw, 38px); line-height: 1.15; }
+.naraAgentStage .tanyaStage p { margin: 0; color: var(--text-secondary); }
+.naraEngineBadge { display: inline-block; padding: 4px 8px; border: 1px solid var(--nara-control); border-radius: 8px; font-size: 11px; font-weight: 750; background: var(--nara-surface); }
+.naraMascot { padding: 0; line-height: 0; display: inline-flex; flex: none; background: transparent; border: 0; border-radius: 18px; }
+button.naraMascot { cursor: pointer; }
+.naraAgentStage .tanyaComposer { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--nara-control); border-radius: 12px; background: var(--nara-surface); }
+.naraAgentStage .tanyaComposer textarea { min-width: 0; box-sizing: border-box; width: 100%; resize: none; min-height: 54px; max-height: 176px; padding: 9px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); field-sizing: fixed; }
+.naraComposerBar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--nara-line); }
+.naraWorkspace :is(.naraComposerBar, .naraComposerOptions) button:not([type=submit]) { display: inline-flex; align-items: center; width: auto; height: auto; flex: 0 1 auto; max-width: 100%; text-align: start; font-size: 12px; }
+.naraWorkspace .naraComposerBar [type=submit] { margin-inline-start: auto; border-radius: 10px; width: 44px; height: 44px; flex: 0 0 44px; }
+.naraRouting { position: relative; }
+.naraRoutingPopover { position: absolute; z-index: 9; inset: calc(100% + 5px) auto auto 0; display: grid; gap: 4px; min-width: 205px; padding: 8px; border: 1px solid var(--nara-control); border-radius: 12px; background: var(--nara-elevated); box-shadow: 0 8px 20px #0003; }
+.naraWorkspace .naraRoutingPopover button { flex-wrap: wrap; justify-content: space-between; gap: 5px; }
+.naraRoutingPopover small, .naraFailover { color: var(--text-secondary); font-size: 11px; }
+.naraWorkspace button[aria-pressed=true] { box-shadow: inset 3px 0 var(--accent); font-weight: 750; }
+.naraComposerOptions { display: flex; flex-wrap: wrap; gap: 6px; }
+.naraSpecialistTitle { margin-block: 26px 10px; }
+.naraSpecialistGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.naraSpecialistGrid button { display: flex; align-items: flex-start; gap: 9px; min-width: 0; min-height: 88px; padding: 11px; border: 1px solid var(--nara-control); border-radius: 10px; color: var(--text-primary); text-align: start; background: transparent; cursor: pointer; }
+.naraSpecialistGrid button:hover, .naraItem button:hover { background: var(--nara-elevated); }
+.naraSpecialistGrid svg { width: 19px; height: 19px; flex: 0 0 19px; color: var(--text-primary); }
+.naraSpecialistGrid strong, .naraSpecialistGrid small { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.naraSpecialistGrid small { margin-top: 4px; color: var(--text-secondary); }
+.naraWorkspace .naraIcdReviewLink { width: fit-content; max-width: 100%; margin-top: 14px; }
+.naraTrace { padding: 8px 10px; border-inline-start: 2px solid var(--accent); color: var(--text-secondary); }
+.naraTrace ol { margin-block: 3px 0; padding-inline-start: 22px; }
+.naraTrace li[aria-current] { color: var(--text-primary); font-weight: 700; }
+.naraArtifactPanel { min-width: 0; display: grid; align-content: start; gap: 10px; border-inline-start: 1px solid var(--nara-line); padding-inline-start: 14px; }
+.naraArtifactPanel header, .naraArtifactPanel footer, .naraArtifactTabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.naraArtifactPanel header { justify-content: space-between; }
+.naraArtifactPanel header button { min-width: 44px; }
+.naraArtifactScroll { overflow: auto; max-height: 49dvh; border: 1px solid var(--nara-line); }
+.naraArtifactScroll table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: start; }
+.naraArtifactScroll :is(th, td) { padding: 7px 9px; border-bottom: 1px solid var(--nara-line); text-align: start; }
+.naraArtifactScroll th { background: var(--nara-elevated); }
+.naraArtifactSummary { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-secondary); }
+.naraArtifactReopen { justify-self: start; }
+.naraMobileDrawer { display: none; }
+
+@media (max-width: 1320px) {
+  .naraZones:has(.naraArtifactPanel) { grid-template-columns: 256px minmax(0, 1fr); }
+  .naraZones.naraHistoryCollapsed:has(.naraArtifactPanel) { grid-template-columns: minmax(0, 1fr); }
+  .naraArtifactPanel { position: fixed; z-index: 80; inset: auto 18px 18px auto; width: min(340px, calc(100% - 36px)); max-height: 68dvh; overflow: auto; padding: 14px; border: 1px solid var(--nara-control); border-radius: 16px; background: var(--nara-elevated); box-shadow: 0 10px 30px #0003; }
+  .naraArtifactScroll { max-height: 30dvh; }
+}
+@media (min-width: 769px) and (max-width: 1050px) {
+  .naraZones, .naraZones:has(.naraArtifactPanel) { grid-template-columns: minmax(160px, 28%) minmax(0, 1fr); }
+  .naraSpecialistGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .naraWorkspace .naraDesktopHistory, .naraDesktopSidebar { display: none; }
+  .naraWorkspace .naraMobileHistory { display: inline-flex; align-items: center; }
+  .naraZones, .naraZones:has(.naraArtifactPanel), .naraZones.naraHistoryCollapsed:has(.naraArtifactPanel) { grid-template-columns: minmax(0, 1fr); padding-top: 12px; }
+  .naraHistory { padding: 0; border: 0; }
+  .naraMobileDrawer[open] { display: grid; align-content: start; gap: 12px; inset: 0 auto 0 0; margin: 0; width: min(320px, 90vw); max-height: 100dvh; height: 100dvh; padding: max(14px, env(safe-area-inset-top)) 14px; overflow: auto; color: var(--text-primary); background: var(--nara-elevated); border: 0; border-inline-end: 1px solid var(--nara-line); }
+  .naraMobileDrawer::backdrop { background: #0007; }
+  .naraHistoryList { max-height: none; overflow: visible; }
+  .naraWorkspace button:not(.naraMascot), .naraWorkspace :is(input[type=search], select) { min-height: 48px; }
+  .naraWorkspace :is(.naraItemDel, .naraComposerBar [type=submit]) { min-width: 48px; }
+  .naraWorkspace :is(input[type=search], select), .naraAgentStage .tanyaComposer textarea { font-size: 16px; }
+  .naraSpecialistGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .naraArtifactPanel { inset: auto 0 0; width: 100%; max-height: 68dvh; overscroll-behavior: contain; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
+  .naraRoutingPopover { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .naraWorkspace *, .naraWorkspace *::before, .naraWorkspace *::after { scroll-behavior: auto; animation: none; transition: none; }
+}

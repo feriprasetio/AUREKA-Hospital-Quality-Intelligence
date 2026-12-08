@@ -23,13 +23,14 @@ test('NARA scopes cached aggregate snapshots to the deterministic skill domains 
   assert.match(gateway, /GOVERNANCE INTELLIGENCE/);
 });
 
-test('the gateway queries only selected domains and partitions snapshot cache by domain set', () => {
-  assert.match(gateway, /async function snapshot\(db: SupabaseClient, domains: readonly string\[\]\)/);
+test('the gateway queries only selected domains and partitions snapshot cache by domain set and selected room', () => {
+  assert.match(gateway, /async function snapshot\(db: SupabaseClient, domains: readonly string\[\], roomId: number \| null/);
   assert.match(gateway, /needs\("risk"\) \? fetchAll<Risk>/);
   assert.match(gateway, /needs\("patient_safety"\) \? fetchAll<Incident>/);
   assert.match(gateway, /needs\("quality"\) \? qualityCounts/);
   assert.match(gateway, /needs\("governance"\)[\s\S]*?aureka_gov_infographics_summary_secure/);
   assert.match(gateway, /snapshotCacheKey = authorizationScope \+ "::" \+ snapshotDomains\.join\(","\)/);
+  assert.match(gateway, /roomId == null \? "" : "::room:" \+ roomId/);
   assert.match(gateway, /loaded-on-demand-by-skill/);
 });
 
@@ -73,7 +74,7 @@ test('NARA identity and the single-entry UI are consistent', () => {
   const nara = read('components/NaraAIWorkspace.tsx')
   assert.match(nara, /NaraIcd10ReviewWorkspace/)
   assert.match(nara, /Validasi ICD-10/)
-  assert.match(nara, /Analisis diagnosis & ICD-10/)
+  assert.match(read('supabase/functions/aureka-tanya/modules.ts'), /Validasi ICD-10 & Koding/)
 })
 
 test('top disease ranking is calculated by a protected database function, not an external model', () => {
@@ -135,7 +136,7 @@ test('ICD-10 suggestions remain proposed-only and the NARA reviewer UI enforces 
   const review = read('components/NaraIcd10ReviewWorkspace.tsx')
   assert.match(nara, /NaraIcd10ReviewWorkspace/)
   assert.match(nara, /Validasi ICD-10/)
-  assert.match(nara, /Analisis diagnosis & ICD-10/)
+  assert.match(read('supabase/functions/aureka-tanya/modules.ts'), /Validasi ICD-10 & Koding/)
   assert.match(review, /Validasi pemetaan/)
   assert.match(review, /status === 'validated'/)
   assert.match(review, /validation_reference/)
