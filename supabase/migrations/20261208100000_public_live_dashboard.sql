@@ -40,7 +40,7 @@ grant execute on function public.aureka_live_dashboard_inm_scope(integer) to ser
 -- No broad service_role grants on operational schemas. This server-only read is bounded
 -- to the canonical validated INM cohort and projected calculation fields.
 create or replace function public.aureka_live_dashboard_inm_page(p_year integer,p_offset integer,p_limit integer)
-returns jsonb language plpgsql stable security definer set search_path='' as $
+returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if p_year is null or p_year not between extract(year from now() at time zone 'Asia/Pontianak')::integer-2
  and extract(year from now() at time zone 'Asia/Pontianak')::integer
@@ -71,7 +71,7 @@ begin
    order by r.created_at desc,r.id)
   from page r left join reviews v on v.record_id=r.id
  ),'[]'::jsonb);
-end;$;
+end;$$;
 revoke all on function public.aureka_live_dashboard_inm_page(integer,integer,integer) from public,anon,authenticated;
 grant execute on function public.aureka_live_dashboard_inm_page(integer,integer,integer) to service_role;
 
