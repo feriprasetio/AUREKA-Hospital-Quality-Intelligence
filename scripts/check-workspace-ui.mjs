@@ -452,8 +452,36 @@ const layout = async label => {
   assert.ok(sizes.document <= sizes.viewport + 1, label + ' horizontal overflow: ' + JSON.stringify(sizes))
   if (sizes.viewport <= 768) assert.ok(sizes.content >= sizes.available - 2, label + ' leaves an unused page column: ' + JSON.stringify(sizes))
   assert.ok(sizes.content > 300 || sizes.viewport < 340, label + ' content is unusably narrow')
-  const clippedControls = await evaluate(`Array.from(document.querySelectorAll('.moduleEnter button,.moduleEnter input,.moduleEnter select,.moduleEnter textarea,.workspaceHeaderProfile')).filter(e=>e.getClientRects().length&&!e.closest('.workspaceTableViewport,[role="dialog"],.oppePrintOnly,.adActionFilterScroll,.adKpis,.workspacePillStrip,.rmLevelChips,.cpLibFilter')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left<0)}).map(e=>({label:e.getAttribute('aria-label')||e.title||e.textContent.slice(0,70)||e.tagName,className:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))`)
+  const clippedControls = await evaluate(`Array.from(document.querySelectorAll('.moduleEnter button,.moduleEnter input,.moduleEnter select,.moduleEnter textarea,.workspaceHeaderProfile')).filter(e=>e.getClientRects().length&&!e.closest('.workspaceTableViewport,[role="dialog"],.oppePrintOnly,.adActionFilterScroll,.adKpis,.workspacePillStrip,.rmLevelChips,.cpLibFilter,.naraLiveActions')).filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+1||r.left<0)}).map(e=>({label:e.getAttribute('aria-label')||e.title||e.textContent.slice(0,70)||e.tagName,className:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))`)
   assert.deepEqual(clippedControls, [], label + ' has clipped controls')
+  // The existing NARA action track is intentionally scrollable on phones.
+  // Do not exempt overflow unless the track fits and every control can be
+  // brought entirely into view; restore its original scroll afterwards.
+  const actionTrackIssues = await call(function(){
+    const issues=[]
+    for(const track of document.querySelectorAll('.moduleEnter .naraLiveActions')){
+      if(!track.getClientRects().length)continue
+      const initial=track.scrollLeft, rect=track.getBoundingClientRect(),style=getComputedStyle(track)
+      if(rect.left < -1 || rect.right > innerWidth+1 || track.clientWidth<=0){issues.push('Action track outside viewport');continue}
+      try{
+        for(const button of track.querySelectorAll('button')){
+          if(!button.getClientRects().length)continue
+          const before=button.getBoundingClientRect()
+          const left=rect.left+track.clientLeft,right=left+track.clientWidth
+          const name=button.getAttribute('aria-label')||button.textContent.trim()
+          if(before.width>track.clientWidth+1){issues.push(name+' wider than track');continue}
+          if(before.left<left-1||before.right>right+1){
+            if(!/^(auto|scroll)$/.test(style.overflowX)||track.scrollWidth<=track.clientWidth){issues.push(name+' not scrollable');continue}
+            track.scrollTo({left:track.scrollLeft+before.left-left,behavior:'instant'})
+          }
+          const after=button.getBoundingClientRect()
+          if(after.left<left-1||after.right>right+1||after.left< -1||after.right>innerWidth+1)issues.push(name+' not fully reachable')
+        }
+      }finally{track.scrollTo({left:initial,behavior:'instant'})}
+    }
+    return issues
+  })
+  assert.deepEqual(actionTrackIssues,[],label+' horizontally scrollable actions must be fully reachable')
   const headerCollisions = await evaluate(`(()=>{const header=document.querySelector('.workspaceHeaderBar'),search=header.querySelector('.workspaceGlobalSearch'),context=document.querySelector('.spatialWorkspaceContext');if(!header||!search||!context)return ['missing header/search/context'];const box=e=>e.getBoundingClientRect(),h=box(header),s=box(search),c=box(context),issues=[];const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;const children=Array.from(header.children).filter(e=>!e.matches('.corakInsangTopbar')&&e.getClientRects().length&&getComputedStyle(e).display!=='none'&&box(e).width>0&&box(e).height>0);const phone=innerWidth<=768;if(getComputedStyle(header).display!==(phone?'flex':'grid'))issues.push('unexpected header display');if(phone&&h.height>64)issues.push('phone header too tall');if(getComputedStyle(search).position!=='relative')issues.push('search out of flow');if(s.top<h.top-1||s.bottom>h.bottom+1||s.left<h.left-1||s.right>h.right+1)issues.push('search outside header');if(overlap(s,c))issues.push('search overlaps breadcrumb/scope');for(let i=0;i<children.length;i++){const a=box(children[i]);if(a.left<h.left-1||a.right>h.right+1||a.top<h.top-1||a.bottom>h.bottom+1)issues.push('header child outside: '+children[i].className);for(let j=i+1;j<children.length;j++)if(overlap(a,box(children[j])))issues.push('header overlap: '+children[i].className+' / '+children[j].className)}return issues})()`)
   assert.deepEqual(headerCollisions, [], label + ' header geometry conflict')
 }
