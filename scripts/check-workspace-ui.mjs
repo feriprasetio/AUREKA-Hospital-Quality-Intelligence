@@ -928,7 +928,7 @@ try {
   })
   await check('ICD-10 route maps episodes, keeps the same table for aggregate access, and retries a missing RPC', async () => {
     const start = requests.length
-    await evaluate("location.hash='#pasien/register-pasien/pola-perawatan/icd-10'")
+    await evaluate("location.hash='#pasien/register-pasien/pola-perawatan'")
     await wait("document.querySelector('.dpjpIcdTable tbody')?.textContent.includes('P07.1')")
     assert.equal(await evaluate('location.hash'), '#pasien/register-pasien/pola-perawatan/icd')
     assert.equal(requests.slice(start).filter(r=>r.method==='POST'&&r.resource==='aureka_dpjp_icd10_workspace').length, 1)

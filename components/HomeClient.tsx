@@ -322,7 +322,7 @@ export default function HomeClient(){
    hash='#peningkatan-kinerja-klinis/'+audit+section
   }else if(active==='patients'){
    const section=patientsRegistryTab==='directory'?'direktori-pasien':'pola-perawatan'
-   hash='#pasien/register-pasien/'+section+(patientsRegistryTab==='analysis'?'/'+patientPatternTab:'')
+   hash='#pasien/register-pasien/'+section+(patientsRegistryTab==='analysis'?'/'+patientPatternTab:patientsRegistryTab==='patterns'?'/ringkasan':'')
   }else if(active==='analytics'){
    hash=programTab==='recommendations'?'#program/recommendations':'#sekretariat/program-kerja'+(programTab==='priorities'?'/area-prioritas':programTab==='proposals'?'/usulan-indikator':programTab==='timeline'?'/timeline':'')
   }else{

@@ -22,3 +22,10 @@ test('DPJP threshold applies independently in each active analysis',()=>{
   assert.throws(()=>parseCarePattern({...named,doctors:[{...row,clock_n:6}]},scope),/konsisten/)
   assert.throws(()=>parseCarePattern({...named,doctors:[row,row]},scope),/konsisten/)
 })
+
+test('Pola Perawatan opens ICD-10 and retains an explicit summary route', () => {
+  const base = '#pasien/register-pasien/pola-perawatan'
+  assert.deepEqual(readWorkspaceHash(base), { module: 'patients', section: 'icd' })
+  assert.deepEqual(readWorkspaceHash(base + '/icd-10'), { module: 'patients', section: 'icd' })
+  assert.deepEqual(readWorkspaceHash(base + '/ringkasan'), { module: 'patients', section: 'patterns' })
+})

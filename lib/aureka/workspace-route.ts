@@ -28,7 +28,7 @@ export function readWorkspaceHash(hash: string): WorkspaceDestination {
         const tab = part === 'register-pasien' ? extra : detail
         if (tab === 'icd-10') return destination('icd')
         if (['icd', 'los', 'readmisi', 'visite', 'pemulangan', 'case-mix'].includes(tab)) return destination(tab)
-        return destination(['statistik', 'stats', 'analisis-rekam-medis'].includes(target) ? 'icd' : 'patterns')
+        return destination(tab === 'ringkasan' ? 'patterns' : 'icd')
       }
       return destination('directory')
     }
