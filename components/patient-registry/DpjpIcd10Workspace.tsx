@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
@@ -11,9 +11,16 @@ import {
 } from '@/lib/aureka/icd10-normalizer'
 import { readWithDeadline, ReadDeadlineError } from '@/lib/ui/read-deadline'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
-import HistoricalClinicalIntelligence from './HistoricalClinicalIntelligence'
+import { parseClinicalCaseMix, type CaseMix } from '@/lib/aureka/historical-clinical-intelligence'
 
 const pageSize = 25
+const compactQuery = '(max-width: 768px)'
+function subscribeToCompactLayout(update: () => void) {
+  const query = window.matchMedia(compactQuery)
+  query.addEventListener('change', update)
+  return () => query.removeEventListener('change', update)
+}
+const isCompactLayout = () => window.matchMedia(compactQuery).matches
 const statusLabels: Record<Status | 'all', string> = {
   all: 'Semua status', recorded: 'Kode tercatat', mapped: 'Pemetaan otomatis',
   suggested: 'Usulan / DD', unmapped: 'Belum terpetakan', override: 'Koreksi manual',
@@ -26,7 +33,7 @@ const variantKey = (roomId: number, raw: string) => JSON.stringify([roomId, diag
 
 type Payload = { actor: string; can_override: boolean; truncated: boolean; episodes: Episode[] }
 type Ready = { payload: Payload; key: string; parsed: ParsedEpisode[]; digests: Map<string, string> }
-type Result = { ready: Ready } | { denied: true } | { error: string }
+type Result = { ready: Ready } | { summary: CaseMix | null } | { error: string }
 
 function readOverrides(key: string) {
   const mappings = new Map<string, Mapping>()
@@ -40,6 +47,15 @@ function readOverrides(key: string) {
     }
   } catch { /* Storage may be unavailable. */ }
   return mappings
+}
+
+async function parseEpisodes(episodes: Episode[], signal: AbortSignal) {
+  const parsed: ParsedEpisode[] = []
+  for (let start = 0; start < episodes.length && !signal.aborted; start += 250) {
+    parsed.push(...episodes.slice(start, start + 250).map(episode => parseEpisode(episode)))
+    if (start + 250 < episodes.length) await new Promise<void>(resolve => window.setTimeout(resolve, 0))
+  }
+  return parsed
 }
 
 async function indexVariants(parsed: ParsedEpisode[], actor: string, signal: AbortSignal) {
@@ -67,6 +83,7 @@ async function indexVariants(parsed: ParsedEpisode[], actor: string, signal: Abo
 export default function DpjpIcd10Workspace({ roomId, year, searchQuery }: {
   roomId: number | null; year: number | null; searchQuery: string
 }) {
+  const compactLayout = useSyncExternalStore(subscribeToCompactLayout, isCompactLayout, () => false)
   const [result, setResult] = useState<Result | null>(null)
   const [revision, setRevision] = useState(0)
   const [scope, setScope] = useState<'all' | 'primary'>('all')
@@ -90,15 +107,28 @@ export default function DpjpIcd10Workspace({ roomId, year, searchQuery }: {
           p_room: roomId, p_year: year,
         }).abortSignal(signal), controller.signal)
         if (controller.signal.aborted) return
-        if (error?.code === '42501' || error?.code === 'PGRST202') {
-          setResult({ denied: true })
+        if (error?.code === '42501') {
+          if (year === null) {
+            setResult({ summary: null })
+            return
+          }
+          const summary = await readWithDeadline(signal => aurekaSupabase.rpc('aureka_multidiagnosis_case_mix', {
+            p_room: roomId, p_year: year,
+          }).abortSignal(signal), controller.signal)
+          if (summary.error) throw summary.error
+          if (!controller.signal.aborted) setResult({ summary: parseClinicalCaseMix(summary.data, year, roomId) })
+          return
+        }
+        if (error?.code === 'PGRST202') {
+          setResult({ error: 'Layanan pemetaan ICD-10 belum tersedia. Muat ulang untuk mencoba kembali.' })
           return
         }
         if (error) throw error
         if (!data || !Array.isArray(data.episodes) || typeof data.actor !== 'string') throw new Error('Respons ICD-10 tidak valid.')
         const payload = data as Payload
         const key = `aureka_icd10_manual_overrides_v2:${payload.actor}`
-        const parsed = payload.episodes.map(episode => parseEpisode(episode))
+        const parsed = await parseEpisodes(payload.episodes, controller.signal)
+        if (controller.signal.aborted) return
         const digests = payload.can_override ? await indexVariants(parsed, payload.actor, controller.signal) : new Map<string, string>()
         if (!controller.signal.aborted) {
           setOverrides(payload.can_override ? readOverrides(key) : new Map())
@@ -128,12 +158,23 @@ export default function DpjpIcd10Workspace({ roomId, year, searchQuery }: {
   }, [ready, overrides])
 
   const groups = useMemo(() => aggregateEpisodesToIcd10(parsed, scope, status), [parsed, scope, status])
+  const summaryMode = result !== null && 'summary' in result
+  const summary = summaryMode ? result.summary : null
   const rows = useMemo(() => {
     const terms = diagnosisKey(query).split(' ').filter(Boolean)
-    if (!terms.length) return groups
-    return groups.filter(row => terms.every(term => diagnosisKey(row.code + ' ' + row.name).includes(term)
+    const source = summaryMode ? (summary?.top_codes ?? []).map(row => ({
+      key: row.code, code: row.code, name: row.title || codeName(row.code), count: row.n,
+      percent: null, avgLos: row.mean_los, variants: [], statuses: [],
+      dominantUnit: summary?.unit_groups.filter(unit => unit.code === row.code)
+        .sort((a, b) => b.n - a.n)[0]?.unit ?? '-',
+      note: `${format(row.validated_n)} tervalidasi · ${format(row.proposed_n)} usulan`,
+    })) : groups.map(row => ({
+      ...row, note: `${format(row.variants.length)} variasi tulisan DPJP`,
+      statuses: row.statuses.map(status => statusLabels[status]),
+    }))
+    return source.filter(row => terms.every(term => diagnosisKey(row.code + ' ' + row.name).includes(term)
       || row.variants.some(variant => diagnosisKey(variant.raw).includes(term))))
-  }, [groups, query])
+  }, [groups, query, summary, summaryMode])
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
   const currentPage = Math.min(page, pageCount - 1)
   const start = currentPage * pageSize
@@ -156,34 +197,47 @@ export default function DpjpIcd10Workspace({ roomId, year, searchQuery }: {
     if (mapping && (status === 'all' || status === 'override')) setSelected(mapping.code)
   }
 
-  if (result && 'denied' in result) return year === null
-    ? <p className="prEmpty" role="status">Pilih satu tahun untuk melihat ringkasan ICD-10 sesuai hak akses.</p>
-    : <HistoricalClinicalIntelligence roomId={roomId} year={year} mode="icd" compact searchQuery={query} />
+  const maxCount = Math.max(1, rows[0]?.count ?? 0)
   return <section className="dpjpIcdWorkspace" aria-label="Pemetaan ICD-10">
-    <div className="prFilters dpjpIcdFilters">
-      <label>Cakupan diagnosis<select value={scope} onChange={event => { setScope(event.target.value as typeof scope); setPage(0) }}>
-        <option value="all">Semua diagnosis</option><option value="primary">Diagnosis utama tercatat</option>
-      </select></label>
-      <label>Status pemetaan<select value={status} onChange={event => { setStatus(event.target.value as typeof status); setPage(0) }}>
-        {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
-      <button type="button" className="prButton" onClick={reload} disabled={!result}>Muat ulang</button>
-      <details className="workspaceUserHelp"><summary>Ketentuan data</summary>
-        <p>Pemetaan otomatis membantu tinjauan koder. Diagnosis utama mengikuti penanda yang tercatat di logbook. Jumlah kasus dihitung sekali per kode per catatan. Persentase menggunakan seluruh penetapan kode dalam cakupan dan status terpilih.</p>
-        <p>Rata-rata LOS memakai lama rawat yang dapat dihitung dari logbook. Koreksi manual berlaku untuk frasa dan unit yang sama pada peramban serta akun ini.</p>
-      </details>
+    <div className="dpjpIcdToolbar">
+      {ready && <div className="dpjpIcdScope" role="group" aria-label="Cakupan diagnosis">
+        <button type="button" className="prButton" aria-pressed={scope === 'all'} onClick={() => { setScope('all'); setPage(0) }}>Semua diagnosis</button>
+        <button type="button" className="prButton" aria-pressed={scope === 'primary'} onClick={() => { setScope('primary'); setPage(0) }}>Diagnosis utama</button>
+      </div>}
+      <div className="dpjpIcdActions">
+        <button type="button" className="prButton" onClick={reload} disabled={!result}>Muat ulang</button>
+        <details className="workspaceUserHelp"><summary>Ketentuan data</summary>
+          {summaryMode ? <p>Ringkasan menampilkan kelompok dengan sedikitnya lima catatan. Rincian tulisan DPJP dan daftar pasien memerlukan izin klinis.</p>
+            : <p>Setiap kode dihitung sekali per episode. Diagnosis utama mengikuti penanda di logbook. Hasil pemetaan otomatis tersedia untuk tinjauan koder, dan koreksi manual berlaku pada akun dan peramban ini.</p>}
+        </details>
+      </div>
     </div>
+    {ready && (compactLayout ? <label className="dpjpIcdStatusSelect">Status pemetaan
+      <select value={status} onChange={event => { setStatus(event.target.value as Status | 'all'); setPage(0) }}>
+        {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </label> :
+      <div className="dpjpIcdStatuses" role="group" aria-label="Status pemetaan">
+        {(Object.keys(statusLabels) as (Status | 'all')[]).map(key => <button key={key} type="button" className="prButton"
+          aria-pressed={key === status} onClick={() => { setStatus(key); setPage(0) }}>{statusLabels[key]}</button>)}
+      </div>
+    )}
     {!result && <p className="prEmpty" role="status">Memuat dan memetakan diagnosis ICD-10…</p>}
     {result && 'error' in result && <p className="prAlert" role="alert">{result.error}</p>}
-    {ready && <>
-      {ready.payload.truncated && <p className="pmaNote" role="status">Menampilkan pemetaan dari 15.000 catatan terbaru. Pilih satu tahun atau unit untuk mempersempit cakupan.</p>}
-      <WorkspaceTableViewport className="prTableWrap" label="Distribusi diagnosis ICD-10">
+    {summaryMode && <p className="pmaNote" role="status">{summary
+      ? 'Ringkasan ICD-10 · Rincian DPJP dan daftar pasien memerlukan izin klinis.'
+      : 'Pilih satu tahun untuk melihat ringkasan ICD-10 sesuai hak akses.'}</p>}
+    {ready?.payload.truncated && <p className="pmaNote" role="status">Menampilkan pemetaan dari 15.000 catatan terbaru. Pilih satu tahun atau unit untuk mempersempit cakupan.</p>}
+    {(ready || summary) && <>
+      <WorkspaceTableViewport className="prTableWrap dpjpIcdTable" label="Distribusi diagnosis ICD-10">
         <table className="prTable" data-ak-cards="off">
           <thead><tr><th>Kode ICD-10</th><th>Diagnosis standar</th><th>Jumlah kasus</th><th>Rata-rata LOS</th><th>Unit dominan</th></tr></thead>
-          <tbody>{rows.slice(start, start + pageSize).map(row => <tr key={row.key} onClick={() => setSelected(row.key)}>
-            <td><button type="button" className="prButton" aria-label={`Buka rincian ${row.code} ${row.name}`} onClick={() => setSelected(row.key)}>{row.code === 'UNMAPPED' ? 'Belum terpetakan' : row.code}</button></td>
-            <td>{row.name}<br/><small>{format(row.variants.length)} variasi tulisan DPJP</small></td>
-            <td>{format(row.count)} <small>({format(row.percent)}%)</small></td>
+          <tbody>{rows.slice(start, start + pageSize).map(row => <tr key={row.key}>
+            <td>{ready ? <button type="button" className="prButton dpjpIcdCode" aria-label={`Buka rincian ${row.code} ${row.name}`} onClick={() => setSelected(row.key)}>{row.code === 'UNMAPPED' ? 'Belum terpetakan' : row.code}</button>
+              : <strong className="dpjpIcdCode">{row.code}</strong>}</td>
+            <td><strong>{row.name}</strong><small className="dpjpIcdRowNote">{row.note}{row.statuses.length ? ' · ' + row.statuses.join(' / ') : ''}</small></td>
+            <td><strong>{format(row.count)}</strong>{row.percent !== null && <small> ({format(row.percent)}%)</small>}
+              <progress max={maxCount} value={row.count} aria-label={`Kasus ${row.code} dibandingkan kelompok terbesar`} /></td>
             <td>{row.avgLos === null ? '-' : `${format(row.avgLos)} hari`}</td><td>{row.dominantUnit}</td>
           </tr>)}</tbody>
         </table>

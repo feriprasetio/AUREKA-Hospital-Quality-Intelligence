@@ -52,3 +52,15 @@ test('applies exact overrides and counts each assignment and variant correctly',
   assert.equal(aggregateEpisodesToIcd10(records, 'primary', 'all')[0].code, 'P05.9')
   assert.equal(aggregateEpisodesToIcd10(records, 'all', 'override')[0].code, 'A01.0')
 })
+
+test('maps free-text beside a short acronym chain and retains specified diabetes type', () => {
+  assert.deepEqual(parse('CHF pneumonia CKD; DM tipe 2 CHF').map(({ code }) => code),
+    ['I50.9', 'J18.9', 'N18.9', 'E11.9'])
+  assert.equal(parse('tidak ada pneumonia CHF')[0].status, 'unmapped')
+})
+
+test('keeps slash-separated differential diagnoses and documented fuzzy primary distinct', () => {
+  assert.deepEqual(parse('DD/DBD/DF; Diagnosis utama: pneumoniaa').map(({ code, status, role }) => [code, status, role]), [
+    ['A91', 'suggested', 'suggested'], ['A90', 'suggested', 'suggested'], ['J18.9', 'suggested', 'primary'],
+  ])
+})

@@ -322,7 +322,7 @@ export default function HomeClient(){
    hash='#peningkatan-kinerja-klinis/'+audit+section
   }else if(active==='patients'){
    const section=patientsRegistryTab==='directory'?'direktori-pasien':'pola-perawatan'
-   hash='#pasien/register-pasien/'+section+(patientsRegistryTab==='analysis'?'/'+patientPatternTab:'')
+   hash='#pasien/register-pasien/'+section+(patientsRegistryTab==='analysis'?'/'+patientPatternTab:patientsRegistryTab==='patterns'?'/ringkasan':'')
   }else if(active==='analytics'){
    hash=programTab==='recommendations'?'#program/recommendations':'#sekretariat/program-kerja'+(programTab==='priorities'?'/area-prioritas':programTab==='proposals'?'/usulan-indikator':programTab==='timeline'?'/timeline':'')
   }else{
@@ -642,7 +642,7 @@ export default function HomeClient(){
   }
   if(moduleId==='patients'){
    if(section==='add')return navigateWorkspace('quality','audit-indicators')
-   if(section==='analysis')section='patterns'
+   if(section==='analysis')section='icd'
    if(section==='icd'||section==='los'||section==='readmisi'||section==='visite'||section==='pemulangan'||section==='case-mix'){
     setPatientPatternTab(section)
     setPatientsRegistryTab('analysis')

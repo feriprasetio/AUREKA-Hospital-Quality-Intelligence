@@ -120,7 +120,7 @@ export default function PatientMedicalRecordsAnalytics({
         <p>{view === 'overview' ? 'Ringkasan diagnosis, lama rawat, kunjungan ulang, dan pelayanan pasien.' : view === 'icd' ? 'Pemetaan tulisan DPJP dan distribusi kode ICD-10.' : view === 'los' ? 'Lihat lama rawat pasien menurut unit pelayanan.' : view === 'readmisi' ? 'Lihat pasien yang kembali menjalani rawat inap dalam 30 hari.' : view === 'visite' ? 'Lihat pola waktu kunjungan dokter.' : view === 'pemulangan' ? 'Lihat pola hari dan jam pemulangan pasien.' : 'Lihat kelompok diagnosis dan lama rawat pasien.'}</p>
       </header>
 
-      <div className="prPanel prFilters">
+      <div className={view === 'icd' ? 'prFilters dpjpIcdPageFilters' : 'prPanel prFilters'}>
         {canViewAllRooms && !lockRoomScope
           ? <label>Unit pelayanan
               <select value={room} onChange={e => setRoom(e.target.value)}>

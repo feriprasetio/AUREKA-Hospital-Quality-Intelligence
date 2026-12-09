@@ -46,6 +46,7 @@ let qrSubmitUncertain = false
 let failQualityReads = false
 let failDashboardPic = false
 let failPatientReads=false
+let icdMode = 'episodes'
 let failInvalidRm=false
 let failQualitySave = false
 let summaryJobs=[]
@@ -272,6 +273,25 @@ const handlePausedRequest = async ({ request, requestId }) => {
         monthly: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, count: i === 9 ? episodes : 0 })),
         top_icd10: [], los_bands: observed ? [{ label: '1–3 hari', count: 2 }] : [],
         units: observed ? [{ unit: 'Unit sintetis', episodes, inpatient: episodes, active: 1, average_los: 2, los_count: 2 }] : [],
+      })
+    }
+    if (resource === 'aureka_dpjp_icd10_workspace') {
+      if (icdMode === 'missing') return await fulfill(requestId, { code: 'PGRST202', message: 'Synthetic missing RPC' }, 404)
+      if (icdMode === 'summary') return await fulfill(requestId, { code: '42501', message: 'Synthetic clinical access denial' }, 403)
+      return await fulfill(requestId, { actor: uid, can_override: true, truncated: false, episodes: [
+        { id: 'icd1', room_id: 1, unit: 'Perina', diagnosis: 'Diagnosis utama: BBLR; KMK IUGR; DD/DBD/DF', no_rm: 'ICD-FIXTURE-1', los_days: 4, explicit_icd10: null, primary_diagnosis: 'BBLR' },
+        { id: 'icd2', room_id: 2, unit: 'Dewasa', diagnosis: 'Thallasemia mayor CHF CKD pro trasnfusi; frasa sintetis', no_rm: 'ICD-FIXTURE-2', los_days: 2, explicit_icd10: null, primary_diagnosis: null },
+      ] })
+    }
+    if (resource === 'aureka_multidiagnosis_case_mix') {
+      return await fulfill(requestId, {
+        year: body.p_year, room_id: body.p_room, records: 5, records_with_terms: 5, terms: 5,
+        records_multi_diagnosis: 0, coded_records: 5, coded_terms: 5, validated_terms: 5,
+        proposed_terms: 0, context_review_terms: 0, unmapped_terms: 0, closed_source_verified: 0,
+        multi_code_records: 0, age_known_closed: 0, age_groups: [], unit_groups: [],
+        minimum_group: 5, basis: 'all_nonarchived_records_including_unvalidated', method: 'multi_label_descriptive_v1',
+        top_codes: [{ code:'P07.1', title:'Low birth weight', n:5, validated_n:5, proposed_n:0, closed_n:0,
+          mean_los:null, median_los:null, p25_los:null, p75_los:null }],
       })
     }
     if (resource === 'aureka_patient_directory_page') {
@@ -903,6 +923,59 @@ try {
     await viewport(1366)
     await wait("innerWidth === 1366 && !document.querySelector('.materialMobileDock')")
     await click('.workspaceThemeButton')
+    await evaluate("location.hash='#beranda'")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
+  })
+  await check('ICD-10 route maps episodes, keeps the same table for aggregate access, and retries a missing RPC', async () => {
+    const start = requests.length
+    await evaluate("location.hash='#pasien/register-pasien/pola-perawatan'")
+    await wait("document.querySelector('.dpjpIcdTable tbody')?.textContent.includes('P07.1')")
+    assert.equal(await evaluate('location.hash'), '#pasien/register-pasien/pola-perawatan/icd')
+    assert.equal(requests.slice(start).filter(r=>r.method==='POST'&&r.resource==='aureka_dpjp_icd10_workspace').length, 1)
+    for (const code of ['P05.9', 'D56.1', 'I50.9', 'N18.9']) {
+      assert.ok(await evaluate(`document.querySelector('.dpjpIcdTable tbody').textContent.includes('${code}')`), code)
+    }
+    await clickText('.dpjpIcdScope button', 'Diagnosis utama')
+    await wait("document.querySelectorAll('.dpjpIcdTable tbody tr').length === 1")
+    await clickText('.dpjpIcdScope button', 'Semua diagnosis')
+    await clickText('.dpjpIcdTable button', 'P05.9')
+    await wait("document.querySelector('.dpjpIcdDrawer')?.textContent.includes('KMK / IUGR')")
+    await clickText('.dpjpIcdDrawerNav button', 'Daftar pasien')
+    await wait("document.querySelector('.dpjpIcdDrawer')?.textContent.includes('ICD-FIXTURE-1')")
+    await key('Escape')
+    await click('.arcticQuickTrigger')
+    await wait("document.querySelector('#workspaceGlobalSearchInput')")
+    await fill('#workspaceGlobalSearchInput', 'thallasemia')
+    await wait("document.querySelectorAll('.dpjpIcdTable tbody tr').length === 1")
+    await fill('#workspaceGlobalSearchInput', '')
+    await clickText('.commandApplyFilter', 'Terapkan filter')
+    await wait("document.querySelectorAll('.dpjpIcdTable tbody tr').length > 1")
+    await clickText('.dpjpIcdTable button', 'Belum terpetakan')
+    await wait("document.querySelector('.dpjpIcdOverride input[name=code]')")
+    await fill('.dpjpIcdOverride input[name=code]', 'A01.0')
+    await clickText('.dpjpIcdOverride button', 'Simpan koreksi')
+    await wait("document.querySelector('.dpjpIcdDrawer h2')?.textContent.includes('Typhoid fever')")
+    await clickText('.dpjpIcdOverride button', 'Reset')
+    await key('Escape')
+    await wait("!document.querySelector('.dpjpIcdDrawer')")
+    icdMode = 'summary'
+    await clickText('.dpjpIcdActions button', 'Muat ulang')
+    await wait("document.querySelector('.dpjpIcdWorkspace [role=status]')?.textContent.includes('memerlukan izin klinis')")
+    assert.equal(await evaluate("document.querySelector('.dpjpIcdTable tbody').textContent.includes('P07.1')"), true)
+    assert.equal(await evaluate("document.querySelector('.dpjpIcdTable tbody button')"), null)
+    icdMode = 'missing'
+    await clickText('.dpjpIcdActions button', 'Muat ulang')
+    await wait("document.querySelector('.dpjpIcdWorkspace [role=alert]')?.textContent.includes('belum tersedia')")
+    assert.equal(requests.slice(start).filter(r=>r.method==='POST'&&r.resource==='aureka_multidiagnosis_case_mix').length, 1)
+    icdMode = 'episodes'
+    await clickText('.dpjpIcdActions button', 'Muat ulang')
+    await wait("document.querySelector('.dpjpIcdTable tbody')?.textContent.includes('D56.1')")
+    await screenshot('icd10-dpjp-workspace')
+    await viewport(390, 844)
+    await wait("innerWidth === 390 && !!document.querySelector('.materialMobileDock')")
+    await layout('ICD-10 mobile')
+    await screenshot('icd10-dpjp-mobile')
+    await viewport(1366)
     await evaluate("location.hash='#beranda'")
     await wait("document.querySelector('[data-actionable-dashboard]')")
   })
