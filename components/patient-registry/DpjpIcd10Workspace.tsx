@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
@@ -14,6 +14,13 @@ import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { parseClinicalCaseMix, type CaseMix } from '@/lib/aureka/historical-clinical-intelligence'
 
 const pageSize = 25
+const compactQuery = '(max-width: 768px)'
+function subscribeToCompactLayout(update: () => void) {
+  const query = window.matchMedia(compactQuery)
+  query.addEventListener('change', update)
+  return () => query.removeEventListener('change', update)
+}
+const isCompactLayout = () => window.matchMedia(compactQuery).matches
 const statusLabels: Record<Status | 'all', string> = {
   all: 'Semua status', recorded: 'Kode tercatat', mapped: 'Pemetaan otomatis',
   suggested: 'Usulan / DD', unmapped: 'Belum terpetakan', override: 'Koreksi manual',
@@ -76,6 +83,7 @@ async function indexVariants(parsed: ParsedEpisode[], actor: string, signal: Abo
 export default function DpjpIcd10Workspace({ roomId, year, searchQuery }: {
   roomId: number | null; year: number | null; searchQuery: string
 }) {
+  const compactLayout = useSyncExternalStore(subscribeToCompactLayout, isCompactLayout, () => false)
   const [result, setResult] = useState<Result | null>(null)
   const [revision, setRevision] = useState(0)
   const [scope, setScope] = useState<'all' | 'primary'>('all')
@@ -204,17 +212,16 @@ export default function DpjpIcd10Workspace({ roomId, year, searchQuery }: {
         </details>
       </div>
     </div>
-    {ready && <>
+    {ready && (compactLayout ? <label className="dpjpIcdStatusSelect">Status pemetaan
+      <select value={status} onChange={event => { setStatus(event.target.value as Status | 'all'); setPage(0) }}>
+        {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </label> :
       <div className="dpjpIcdStatuses" role="group" aria-label="Status pemetaan">
         {(Object.keys(statusLabels) as (Status | 'all')[]).map(key => <button key={key} type="button" className="prButton"
           aria-pressed={key === status} onClick={() => { setStatus(key); setPage(0) }}>{statusLabels[key]}</button>)}
       </div>
-      <label className="dpjpIcdStatusSelect">Status pemetaan
-        <select value={status} onChange={event => { setStatus(event.target.value as Status | 'all'); setPage(0) }}>
-          {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
-      </label>
-    </>}
+    )}
     {!result && <p className="prEmpty" role="status">Memuat dan memetakan diagnosis ICD-10…</p>}
     {result && 'error' in result && <p className="prAlert" role="alert">{result.error}</p>}
     {summaryMode && <p className="pmaNote" role="status">{summary
