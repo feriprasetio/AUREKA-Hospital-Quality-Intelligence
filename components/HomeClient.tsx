@@ -642,7 +642,7 @@ export default function HomeClient(){
   }
   if(moduleId==='patients'){
    if(section==='add')return navigateWorkspace('quality','audit-indicators')
-   if(section==='analysis')section='patterns'
+   if(section==='analysis')section='icd'
    if(section==='icd'||section==='los'||section==='readmisi'||section==='visite'||section==='pemulangan'||section==='case-mix'){
     setPatientPatternTab(section)
     setPatientsRegistryTab('analysis')

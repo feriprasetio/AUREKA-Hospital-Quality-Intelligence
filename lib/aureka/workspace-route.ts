@@ -26,6 +26,7 @@ export function readWorkspaceHash(hash: string): WorkspaceDestination {
       if (['direktori-pasien', 'rekapan-pasien'].includes(target) || ['metadata-pasien', 'database-pasien'].includes(part)) return destination('directory')
       if (['pola-perawatan', 'analisis-rekam-medis', 'statistik', 'stats'].includes(target)) {
         const tab = part === 'register-pasien' ? extra : detail
+        if (tab === 'icd-10') return destination('icd')
         if (['icd', 'los', 'readmisi', 'visite', 'pemulangan', 'case-mix'].includes(tab)) return destination(tab)
         return destination(['statistik', 'stats', 'analisis-rekam-medis'].includes(target) ? 'icd' : 'patterns')
       }

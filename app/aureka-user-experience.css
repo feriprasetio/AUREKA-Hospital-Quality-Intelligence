@@ -265,7 +265,14 @@
 .dpjpIcdWorkspace{display:grid;gap:12px;min-width:0}
 .dpjpIcdFilters{align-items:center}
 .dpjpIcdFilters .workspaceUserHelp{max-width:32rem}
-.dpjpIcdWorkspace tbody tr{cursor:pointer}
+.dpjpIcdToolbar,.dpjpIcdScope,.dpjpIcdActions,.dpjpIcdStatuses{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dpjpIcdToolbar{justify-content:space-between}
+.dpjpIcdScope button[aria-pressed=true],.dpjpIcdStatuses button[aria-pressed=true]{background:var(--accent-soft)!important;color:var(--text-primary)!important;border-color:var(--accent)!important}
+.dpjpIcdTable table{min-width:660px}
+.dpjpIcdTable .dpjpIcdCode{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+.dpjpIcdRowNote{display:block;margin-top:3px;color:var(--text-muted)}
+.dpjpIcdTable progress{display:block;width:72px;height:6px;margin-top:4px;accent-color:var(--accent)}
+.dpjpIcdWorkspace .pmaPager{flex-wrap:wrap}
 .dpjpIcdBackdrop{position:fixed;inset:0;z-index:var(--aureka-z-dialog,2147483500);display:flex;justify-content:flex-end;background:rgba(15,18,24,.32)}
 .dpjpIcdDrawer{display:flex;flex-direction:column;width:min(38rem,100%);height:100%;min-width:0;background:var(--surface);color:var(--text-primary)}
 .dpjpIcdDrawer header,.dpjpIcdDrawerNav,.dpjpIcdDrawerBody{padding:12px 16px}

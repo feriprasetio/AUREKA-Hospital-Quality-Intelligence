@@ -122,8 +122,13 @@ const diagnosisLabel = /^(?:diagnos[ai]s?(?: kerja)?|dx)\s*:\s*/i
 const negated = /\b(?:tidak\s+ada|tanpa\s+bukti|negatif|disangkal|bukan|tanpa|no\s+evidence\s+of|riwayat)\b/i
 
 function splitSegments(sentence: string) {
-  return sentence.split(/(?:\s+[-–—]\s+|(?:^|\n)\s*[-–—•]\s*|[;,\n+&]+|(?<!\bdd[ \t]*)(?<!\d)(?<!\ba)\/(?!\d)|[ \t]+dan[ \t]+|[ \t]+(?=dd(?:[ \t/:.]|$))|(?:^|\s)\d+[.)]\s+)/gi)
-    .map(text => text.trim()).filter(Boolean)
+  return sentence.split(/(?:\s+[-–—]\s+|(?:^|\n)\s*[-–—•]\s*|[;\n+&]+|(?<!\d),|,(?!\d)|[ \t]+dan[ \t]+|[ \t]+(?=dd(?:[ \t/:.]|$))|(?:^|\s)\d+[.)]\s+)/gi)
+    .flatMap(group => {
+      const first = group.trim()
+      const alternatives = differential.test(first)
+      return first.split(/(?<!\bdd[ \t]*)(?<!\d)(?<!\ba)\/(?!\d)/gi)
+        .map(text => ({ text: text.trim(), alternatives })).filter(segment => segment.text)
+    })
 }
 
 function boundedDistance(a: string, b: string, max: number) {
@@ -146,8 +151,26 @@ function normalize(text: string) {
     .replace(/[()[\]:.]/g, ' ').trim().split(/\s+/).map(word => typo.get(word) ?? word).join(' ')
 }
 
-function findMapping(text: string, scoped: Entry[]) {
-  const exact = scoped.filter(row => row.aliases.includes(text))
+function indexDictionary(scope: string) {
+  const exact = new Map<string, Entry[]>()
+  const phrases = new Map<number, { row: Entry; parts: string[] }[]>()
+  for (const row of dictionary.filter(row => row.scope === 'all' || row.scope === scope)) {
+    for (const alias of row.aliases) {
+      const entries = exact.get(alias) ?? []
+      entries.push(row)
+      exact.set(alias, entries)
+      const parts = alias.split(' ')
+      if (!parts.some(part => part.length >= 6)) continue
+      const sameLength = phrases.get(parts.length) ?? []
+      sameLength.push({ row, parts })
+      phrases.set(parts.length, sameLength)
+    }
+  }
+  return { exact, phrases }
+}
+
+function findMapping(text: string, scoped: ReturnType<typeof indexDictionary>) {
+  const exact = scoped.exact.get(text) ?? []
   if (exact.length) return { entry: exact.length === 1 ? exact[0] : undefined, suggested: false }
   if (negated.test(text)) return { suggested: false }
 
@@ -156,31 +179,27 @@ function findMapping(text: string, scoped: Entry[]) {
   if (words.length > 8 || words.some(word => word.length > 40)) return { suggested: false }
   let distance = Infinity
   const closest = new Map<string, Entry>()
-  for (const row of scoped) {
-    for (const alias of row.aliases) {
-      const parts = alias.split(' ')
-      if (parts.length !== words.length) continue
-      let score = 0
-      for (const [index, word] of words.entries()) {
-        const part = parts[index]
-        if (word === part) continue
-        if (Math.min(word.length, part.length) < 6) { score = Infinity; break }
-        const max = Math.min(word.length, part.length) >= 9 ? 2 : 1
-        const cost = boundedDistance(word, part, max)
-        if (cost > max) { score = Infinity; break }
-        score += cost
-      }
-      if (score > 2 || score > distance) continue
-      if (score < distance) { closest.clear(); distance = score }
-      closest.set(row.code, row)
+  for (const { row, parts } of scoped.phrases.get(words.length) ?? []) {
+    let score = 0
+    for (const [index, word] of words.entries()) {
+      const part = parts[index]
+      if (word === part) continue
+      if (Math.min(word.length, part.length) < 6) { score = Infinity; break }
+      const max = Math.min(word.length, part.length) >= 9 ? 2 : 1
+      const cost = boundedDistance(word, part, max)
+      if (cost > max) { score = Infinity; break }
+      score += cost
     }
+    if (score > 2 || score > distance) continue
+    if (score < distance) { closest.clear(); distance = score }
+    closest.set(row.code, row)
   }
   return { entry: closest.size === 1 ? closest.values().next().value : undefined, suggested: closest.size === 1 }
 }
 
 const scopedDictionaries = {
-  newborn: dictionary.filter(row => row.scope === 'all' || row.scope === 'newborn'),
-  general: dictionary.filter(row => row.scope === 'all' || row.scope === 'general'),
+  newborn: indexDictionary('newborn'),
+  general: indexDictionary('general'),
 }
 
 export function parseStackedDpjpDiagnosis(sentence: string | null, options: {
@@ -189,6 +208,8 @@ export function parseStackedDpjpDiagnosis(sentence: string | null, options: {
   const newborn = /perina|neonat|\bnicu\b|\bbayi\b/i.test(options.unit ?? '')
   const scope = newborn ? 'newborn' : 'general'
   const scoped = scopedDictionaries[scope]
+  const primary = diagnosisKey(options.primaryDiagnosis ?? '')
+  const roleFor = (raw: string): Role => primary && diagnosisKey(raw) === primary ? 'primary' : 'unspecified'
   const items = new Map<string, Diagnosis>()
   const ranking: Record<Status, number> = { unmapped: 0, suggested: 1, mapped: 2, override: 3, recorded: 4 }
   function add(item: Diagnosis) {
@@ -211,13 +232,31 @@ export function parseStackedDpjpDiagnosis(sentence: string | null, options: {
     if (!/[\p{L}\p{N}]/u.test(cleaned)) return
     const tokens = cleaned.split(/\s+/)
     const override = options.overrides?.get(diagnosisKey(raw))
-    if (!override && tokens.length > 1 && tokens.every(token => shortAliases.has(token.toLowerCase()))) {
-      for (const token of tokens) {
-        const tokenRole = options.primaryDiagnosis && diagnosisKey(options.primaryDiagnosis) === diagnosisKey(token)
-          ? 'primary' : 'unspecified'
-        parseSegment(prefix + token, tokenRole, suggested)
+    const normalized = normalize(cleaned)
+    const isShort = (token: string) => shortAliases.has(token.toLowerCase())
+    if (!override && tokens.length > 1 && !scoped.exact.has(normalized) && !negated.test(normalized)) {
+      const firstText = tokens.findIndex(token => !isShort(token))
+      let lastText = tokens.length - 1
+      while (lastText >= 0 && isShort(tokens[lastText])) lastText--
+      let parts: string[] | undefined
+      if (firstText === -1) {
+        parts = tokens
+      } else {
+        // A mixed stack must contain a complete known phrase beside the acronym chain.
+        const withoutSuffix = tokens.slice(0, lastText + 1).join(' ')
+        const withoutPrefix = tokens.slice(firstText).join(' ')
+        const middle = tokens.slice(firstText, lastText + 1).join(' ')
+        const known = (text: string) => scoped.exact.get(normalize(text))?.length === 1
+        if (lastText < tokens.length - 1 && known(withoutSuffix)) parts = [withoutSuffix, ...tokens.slice(lastText + 1)]
+        else if (firstText > 0 && known(withoutPrefix)) parts = [...tokens.slice(0, firstText), withoutPrefix]
+        else if ((firstText > 0 || lastText < tokens.length - 1) && known(middle)) {
+          parts = [...tokens.slice(0, firstText), middle, ...tokens.slice(lastText + 1)]
+        }
       }
-      return
+      if (parts) {
+        parts.forEach((part, index) => parseSegment(index === 0 ? prefix + part : part, roleFor(part), suggested))
+        return
+      }
     }
     const code = cleaned.toUpperCase()
     if (!override && ICD10_CODE.test(code)) {
@@ -225,23 +264,23 @@ export function parseStackedDpjpDiagnosis(sentence: string | null, options: {
         role: suggested ? 'suggested' : role, segments: [raw] })
       return
     }
-    const match = override ? undefined : findMapping(normalize(cleaned), scoped)
+    const match = override ? undefined : findMapping(normalized, scoped)
     const mapping = override ?? match?.entry
     const review = suggested || match?.suggested
     add({
       code: mapping?.code ?? 'UNMAPPED', name: mapping?.name ?? cleaned,
-      role: review ? 'suggested' : role,
+      role: suggested || (match?.suggested && role === 'unspecified') ? 'suggested' : role,
       status: !mapping ? 'unmapped' : review ? 'suggested' : override ? 'override' : 'mapped',
       segments: [raw],
     })
   }
 
-  for (const text of splitSegments(sentence ?? '')) {
+  for (const { text, alternatives } of splitSegments(sentence ?? '')) {
     const marker = text.match(documentedRole)
     const raw = text.replace(documentedRole, '')
     const role = marker ? (/sekunder/i.test(marker[1]) ? 'secondary' : 'primary')
-      : options.primaryDiagnosis && diagnosisKey(options.primaryDiagnosis) === diagnosisKey(raw) ? 'primary' : 'unspecified'
-    parseSegment(raw, role)
+      : roleFor(raw)
+    parseSegment(raw, role, alternatives)
   }
   return [...items.values()].map(item => item.segments.length ? item : { ...item, segments: [item.code] })
 }
@@ -269,7 +308,7 @@ export function parseEpisode(episode: Episode, overrides?: ReadonlyMap<string, M
 type Variant = { raw: string; roomId: number; unit: string; count: number; sample: ParsedEpisode }
 export type Group = {
   key: string; code: string; name: string; count: number; percent: number; avgLos: number | null; dominantUnit: string
-  variants: Variant[]; episodes: { episode: Episode; role: Role; status: Status }[]
+  statuses: Status[]; variants: Variant[]; episodes: { episode: Episode; role: Role; status: Status }[]
 }
 
 export function aggregateEpisodesToIcd10(parsed: ParsedEpisode[], scope: 'all' | 'primary', status: Status | 'all') {
@@ -284,10 +323,11 @@ export function aggregateEpisodesToIcd10(parsed: ParsedEpisode[], scope: 'all' |
       const key = item.code === 'UNMAPPED' ? `UNMAPPED:${normalize(item.name)}` : item.code
       let data = groups.get(key)
       if (!data) {
-        data = { group: { key, code: item.code, name: item.name, count: 0, percent: 0, avgLos: null, dominantUnit: '-', variants: [], episodes: [] }, units: new Map(), variants: new Map(), los: 0, losN: 0 }
+        data = { group: { key, code: item.code, name: item.name, count: 0, percent: 0, avgLos: null, dominantUnit: '-', statuses: [], variants: [], episodes: [] }, units: new Map(), variants: new Map(), los: 0, losN: 0 }
         groups.set(key, data)
       }
       data.group.count++
+      if (!data.group.statuses.includes(item.status)) data.group.statuses.push(item.status)
       const unit = episode.unit || 'Tidak tercatat'
       data.units.set(unit, (data.units.get(unit) ?? 0) + 1)
       if (episode.los_days !== null && Number.isFinite(episode.los_days) && episode.los_days >= 0) {
