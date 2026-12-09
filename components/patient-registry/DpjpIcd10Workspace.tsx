@@ -204,10 +204,17 @@ export default function DpjpIcd10Workspace({ roomId, year, searchQuery }: {
         </details>
       </div>
     </div>
-    {ready && <div className="dpjpIcdStatuses" role="group" aria-label="Status pemetaan">
-      {(Object.keys(statusLabels) as (Status | 'all')[]).map(key => <button key={key} type="button" className="prButton"
-        aria-pressed={key === status} onClick={() => { setStatus(key); setPage(0) }}>{statusLabels[key]}</button>)}
-    </div>}
+    {ready && <>
+      <div className="dpjpIcdStatuses" role="group" aria-label="Status pemetaan">
+        {(Object.keys(statusLabels) as (Status | 'all')[]).map(key => <button key={key} type="button" className="prButton"
+          aria-pressed={key === status} onClick={() => { setStatus(key); setPage(0) }}>{statusLabels[key]}</button>)}
+      </div>
+      <label className="dpjpIcdStatusSelect">Status pemetaan
+        <select value={status} onChange={event => { setStatus(event.target.value as Status | 'all'); setPage(0) }}>
+          {Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+    </>}
     {!result && <p className="prEmpty" role="status">Memuat dan memetakan diagnosis ICD-10…</p>}
     {result && 'error' in result && <p className="prAlert" role="alert">{result.error}</p>}
     {summaryMode && <p className="pmaNote" role="status">{summary

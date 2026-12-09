@@ -263,8 +263,7 @@
 
 /* Pola Perawatan: ICD-10 audit */
 .dpjpIcdWorkspace{display:grid;gap:12px;min-width:0}
-.dpjpIcdFilters{align-items:center}
-.dpjpIcdFilters .workspaceUserHelp{max-width:32rem}
+.dpjpIcdStatusSelect{display:none}
 .dpjpIcdToolbar,.dpjpIcdScope,.dpjpIcdActions,.dpjpIcdStatuses{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .dpjpIcdToolbar{justify-content:space-between}
 .dpjpIcdScope button[aria-pressed=true],.dpjpIcdStatuses button[aria-pressed=true]{background:var(--accent-soft)!important;color:var(--text-primary)!important;border-color:var(--accent)!important}
@@ -293,5 +292,12 @@
 @media(max-width:768px){
   .dpjpIcdWorkspace .prButton,.dpjpIcdDrawer .prButton,.dpjpIcdOverride input{min-height:48px}
   .dpjpIcdOverride input{font-size:16px}
-  .dpjpIcdWorkspace .pmaPager{flex-wrap:wrap}
+  .dpjpIcdWorkspace .dpjpIcdStatuses{display:none}
+  .dpjpIcdStatusSelect{display:grid;gap:4px;font-size:13px;font-weight:600}
+  .dpjpIcdStatusSelect select{min-height:48px;width:100%;border:1px solid var(--border);border-radius:10px;padding:0 10px;background:var(--surface);color:var(--text-primary);font-size:16px}
+}
+@media(max-width:640px){
+  .workspaceRoot .patientRegistry .dpjpIcdPageFilters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+  .workspaceRoot .patientRegistry .dpjpIcdPageFilters .prFilterActions{grid-column:1 / -1;width:auto}
+  .workspaceRoot .patientRegistry .dpjpIcdPageFilters .prFilterActions > button{flex:none}
 }
