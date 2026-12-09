@@ -83,7 +83,7 @@ begin
   return jsonb_build_object('year',p_year,'room_id',p_room,'as_of',v_today,'scope','authorized_records_only',
     'quality',v_quality_data,'episode_integrity',v_episode,'safety',v_safety_data,'risk',v_risk_data,'program',v_program);
 end;
-$function$
+$function$;
 
 revoke all on function public.aureka_operational_signals_scoped(integer,bigint,boolean) from public,anon;
 grant execute on function public.aureka_operational_signals_scoped(integer,bigint,boolean) to authenticated;
