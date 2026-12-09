@@ -176,7 +176,6 @@ export default function PatientIndexTab({ isAdmin, rooms, initialRoomId, lockRoo
   return <section className="piWrap" aria-labelledby="pi-title">
     <header className="piHead">
       <div>
-        <nav className="piBreadcrumb" aria-label="Lokasi halaman">Register Pasien <span aria-hidden="true">/</span> <span aria-current="page">Direktori Pasien</span></nav>
         <div className="piTitle">
           <h1 id="pi-title">Direktori Pasien</h1>
           {current && !error && <span className="piPill" aria-label={`${numberFormat.format(count)} hasil`}>{numberFormat.format(count)}</span>}
@@ -246,12 +245,12 @@ export default function PatientIndexTab({ isAdmin, rooms, initialRoomId, lockRoo
       .piHead,.piTitle,.piActions,.piDateRange,.piFilters,.piFooter{display:flex;align-items:center;gap:8px}
       .piHead,.piFooter{justify-content:space-between;flex-wrap:wrap}
       .piHead h1{margin:0;font-size:clamp(20px,2vw,26px);line-height:1.2}
-      .piBreadcrumb,.piMuted,.piFooter{font-size:12px;color:var(--aureka-color-foreground-secondary)}
-      .piBreadcrumb{margin-bottom:4px}
-      .piBreadcrumb span{margin-inline-start:3px}
-      .piFilters{overflow-x:auto;padding:2px 2px 5px;white-space:nowrap}
-      .piFilters>*{flex:none}
+      .piMuted,.piFooter{font-size:12px;color:var(--aureka-color-foreground-secondary)}
+      .piFilters,.piDateRange{flex-wrap:wrap;min-width:0}
+      .piFilters{padding:2px 2px 5px}
       .piDateRange{font-size:12px;color:var(--aureka-color-foreground-secondary)}
+      .piDateRange input{width:145px}
+      .piFilters>*{max-width:100%}
       .piFilters select,.piFilters input{min-height:38px;max-width:190px;padding:0 8px;border:1px solid var(--aureka-color-border-strong);border-radius:10px;background:var(--aureka-color-surface);color:var(--aureka-color-foreground);font:inherit;font-size:13px}
       .piChip{border-radius:999px!important}
       .piChip[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-3px}
@@ -278,6 +277,8 @@ export default function PatientIndexTab({ isAdmin, rooms, initialRoomId, lockRoo
         .piFooter .prButton{padding-inline:8px}
         .piActions .prButton,.piFilters .prButton,.piFilters select,.piFilters input,.piReset{min-height:48px}
         .piFilters select{width:140px}
+        .piDateRange span{flex-basis:100%}
+        .piDateRange input{width:min(145px,calc((100% - 8px) / 2));min-width:0;box-sizing:border-box}
         .piFilters select,.piFilters input{font-size:16px}
         .piViewport{max-height:clamp(180px,calc(100dvh - 435px),600px)}
         .piFooter{bottom:var(--spatial-nav-height,76px)}
