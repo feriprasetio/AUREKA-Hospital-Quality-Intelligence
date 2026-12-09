@@ -76,7 +76,16 @@ export default function ActionableDashboard({client,userId,roomId,roomName,canOp
   }
  },roomId==null?180_000:90_000)
  const safety=useSource<SafetySnapshot>(safetyAllowed,key+':'+fmeaAllowed,async signal=>{const r=await client.rpc('aureka_actionable_safety',{p_year:year,p_room:roomId,p_include_fmea:fmeaAllowed}).abortSignal(signal);if(r.error)throw r.error;return parseSafetySnapshot(r.data,year)})
- const signals=useSource<OperationalSignals>(ready&&panels.includes('actions'),key,async signal=>{const r=await client.rpc('aureka_operational_signals',{p_year:year,p_room:roomId}).abortSignal(signal);if(r.error)throw r.error;return parseOperationalSignals(r.data,year,roomId)})
+ const signals=useSource<OperationalSignals>(ready&&panels.includes('actions'),key,async signal=>{
+  const args={p_year:year,p_room:roomId}
+  let r=await client.rpc('aureka_operational_signals_scoped',{...args,p_include_episode:false}).abortSignal(signal)
+  if(r.error&&(r.error.code==='PGRST202'||r.error.code==='42883')){
+   signal.throwIfAborted()
+   r=await client.rpc('aureka_operational_signals',args).abortSignal(signal)
+  }
+  if(r.error)throw r.error
+  return parseOperationalSignals(r.data,year,roomId)
+ })
  const people=useMemo(()=>pic.data?summarizePic(pic.data.rows):null,[pic.data])
  const scores=useMemo(()=>quality.data?summarizeTargets(quality.data.map(r=>r.targetMet)):null,[quality.data])
  const monthly=useMemo(()=>monthNames.map((label,i)=>({label,value:i+1>monthIndex||!quality.data?null:summarizeTargets(quality.data.map(r=>monthlyStatus(r,i+1))).percentage})),[quality.data,monthIndex])

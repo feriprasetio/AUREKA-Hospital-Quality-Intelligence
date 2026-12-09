@@ -35,3 +35,39 @@ test('session switch while reading rejects the old dataset',async()=>{
  await assert.rejects(cache.read(client,async()=>token,'scope',signal(),async()=>{token='b';return 1}),/Sesi berubah/)
  assert.equal(await cache.read(client,async()=>token,'scope',signal(),async()=>2),2)
 })
+
+
+test('concurrent identical reads issue exactly one request; cancellation is subscriber scoped',async()=>{
+ const cache=new SessionDatasetCache(),client={},scope=async()=>'same-session'
+ let complete,underlying,calls=0
+ const load=signal=>{calls++;underlying=signal;return new Promise(resolve=>{complete=resolve})}
+ const a=new AbortController(),b=new AbortController()
+ const first=cache.read(client,scope,'same',a.signal,load)
+ const second=cache.read(client,scope,'same',b.signal,load)
+ await Promise.resolve()
+ assert.equal(calls,1)
+ a.abort()
+ await assert.rejects(first,/dibatalkan/)
+ assert.equal(underlying.aborted,false)
+ complete({value:7})
+ assert.deepEqual(await second,{value:7})
+ assert.deepEqual(await cache.read(client,scope,'same',signal(),load),{value:7})
+ assert.equal(calls,1)
+})
+test('last subscriber aborts transport and subsequent request does not join cancelled flight',async()=>{
+ const cache=new SessionDatasetCache(),client={},scope=async()=>'session'
+ const a=new AbortController();let underlying,calls=0
+ const first=cache.read(client,scope,'same',a.signal,s=>{underlying=s;calls++;return new Promise((_,reject)=>s.addEventListener('abort',()=>reject(Error('transport abort')),{once:true}))})
+ await Promise.resolve();a.abort()
+ await assert.rejects(first,/dibatalkan/)
+ assert.equal(underlying.aborted,true)
+ assert.equal(await cache.read(client,scope,'same',signal(),async()=>++calls),2)
+})
+test('simultaneous distinct sessions and scopes never share a pending read',async()=>{
+ const cache=new SessionDatasetCache(),client={};let token='a',release
+ const first=cache.read(client,async()=>token,'same',signal(),()=>new Promise(r=>{release=r}))
+ await Promise.resolve();token='b'
+ assert.equal(await cache.read(client,async()=>token,'same',signal(),async()=>2),2)
+ release(1)
+ await assert.rejects(first,/Sesi berubah/)
+})
