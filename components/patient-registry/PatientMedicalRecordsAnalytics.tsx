@@ -11,6 +11,8 @@ import PatientCarePatternPanel from '@/components/patient-registry/PatientCarePa
 import OperationalSignalsPanel from '@/components/governance/OperationalSignalsPanel'
 import HistoricalClinicalIntelligence from '@/components/patient-registry/HistoricalClinicalIntelligence'
 
+import DpjpIcd10Workspace from './DpjpIcd10Workspace'
+
 type Room = { id: number; name: string }
 type AnalyticsRead =
   | { request: string; data: PatientRecordAnalytics; error?: never }
@@ -20,11 +22,12 @@ const fmt = (value: number, digits = 0) => value.toLocaleString('id-ID', { maxim
 const fmtCoverage = (value: number | null) => value === null ? 'Belum dapat dihitung' : fmt(value, 1) + '%'
 
 export default function PatientMedicalRecordsAnalytics({
-  rooms, initialRoomId, canViewAllRooms, lockRoomScope = false, view, onOpenPatterns, onBack, onAskNara,
+  rooms, initialRoomId, canViewAllRooms, lockRoomScope = false, view, onOpenPatterns, onBack, onAskNara, searchQuery = '',
 }: {
   rooms: Room[]; initialRoomId: number | null; canViewAllRooms: boolean; lockRoomScope?: boolean
   view: 'overview' | 'icd' | 'los' | 'readmisi' | 'visite' | 'pemulangan' | 'case-mix'
   onOpenPatterns: () => void
+  searchQuery?: string
   onBack: () => void
   onAskNara?: (prompt:string,pageContext:string)=>void
 }) {
@@ -32,7 +35,11 @@ export default function PatientMedicalRecordsAnalytics({
   const [selectedRoom, setRoom] = useState('')
   const room = fixedRoom ? String(initialRoomId ?? rooms[0]?.id ?? '') : selectedRoom
   const scopeAvailable = !fixedRoom || room !== ''
-  const [year, setYear] = useState('2026')
+  const currentYear = new Date().getFullYear()
+  const [selectedYear, setYear] = useState('')
+  const defaultYear = view === 'icd' ? String(currentYear) : '2026'
+  const year = view !== 'icd' && selectedYear === 'all' ? defaultYear : selectedYear || defaultYear
+  const years = [...new Set([2025, 2026, 2027, 2028, 2029, currentYear - 1, currentYear])].sort((a, b) => b - a)
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState<AnalyticsRead | null>(null)
   const request = JSON.stringify([room, year, revision])
@@ -110,7 +117,7 @@ export default function PatientMedicalRecordsAnalytics({
       <header>
 
         <h2>{view === 'case-mix' ? 'Case Mix Klinis' : view === 'visite' ? 'Pola Visite Dokter' : view === 'pemulangan' ? 'Pola Pemulangan' : view === 'readmisi' ? 'Readmisi' : view === 'los' ? 'Lama Rawat (LOS)' : view === 'icd' ? 'Diagnosis ICD-10' : 'Pola Perawatan'}</h2>
-        <p>{view === 'overview' ? 'Ringkasan diagnosis, lama rawat, kunjungan ulang, dan pelayanan pasien.' : view === 'icd' ? 'Lihat diagnosis dan kode ICD-10 yang tercatat.' : view === 'los' ? 'Lihat lama rawat pasien menurut unit pelayanan.' : view === 'readmisi' ? 'Lihat pasien yang kembali menjalani rawat inap dalam 30 hari.' : view === 'visite' ? 'Lihat pola waktu kunjungan dokter.' : view === 'pemulangan' ? 'Lihat pola hari dan jam pemulangan pasien.' : 'Lihat kelompok diagnosis dan lama rawat pasien.'}</p>
+        <p>{view === 'overview' ? 'Ringkasan diagnosis, lama rawat, kunjungan ulang, dan pelayanan pasien.' : view === 'icd' ? 'Pemetaan tulisan DPJP dan distribusi kode ICD-10.' : view === 'los' ? 'Lihat lama rawat pasien menurut unit pelayanan.' : view === 'readmisi' ? 'Lihat pasien yang kembali menjalani rawat inap dalam 30 hari.' : view === 'visite' ? 'Lihat pola waktu kunjungan dokter.' : view === 'pemulangan' ? 'Lihat pola hari dan jam pemulangan pasien.' : 'Lihat kelompok diagnosis dan lama rawat pasien.'}</p>
       </header>
 
       <div className="prPanel prFilters">
@@ -129,7 +136,8 @@ export default function PatientMedicalRecordsAnalytics({
             </label>}
         <label>Tahun
           <select value={year} onChange={e => setYear(e.target.value)}>
-            {[2025,2026,2027,2028,2029].map(y => <option key={y} value={String(y)}>{y}</option>)}
+            {years.map(y => <option key={y} value={String(y)}>{y}</option>)}
+            {view === 'icd' && <option value="all">Semua tahun</option>}
           </select>
         </label>
         <div className="prFilterActions">
@@ -143,7 +151,8 @@ export default function PatientMedicalRecordsAnalytics({
       {!scopeAvailable && <p className="prEmpty" role="status">Cakupan unit belum tersedia.</p>}
       {(view === 'visite' || view === 'pemulangan') && scopeAvailable && <PatientCarePatternPanel key={JSON.stringify([room,year,view])} room={room} year={year} mode={view}/>}
       {view === 'readmisi' && scopeAvailable && <PatientReadmissionPanel key={JSON.stringify([room, year])} room={room} year={year} />}
-      {(view === 'icd' || view === 'case-mix' || view === 'overview') && scopeAvailable && <HistoricalClinicalIntelligence key={JSON.stringify([room,year,view])} roomId={room?Number(room):null} year={Number(year)} mode={view==='overview'?'reconciliation':view==='icd'?'icd':'case-mix'}/>}
+      {view === 'icd' && scopeAvailable && <DpjpIcd10Workspace key={JSON.stringify([room,year])} roomId={room?Number(room):null} year={year==='all'?null:Number(year)} searchQuery={searchQuery} />}
+      {(view === 'case-mix' || view === 'overview') && scopeAvailable && <HistoricalClinicalIntelligence key={JSON.stringify([room,year,view])} roomId={room?Number(room):null} year={Number(year)} mode={view==='overview'?'reconciliation':'case-mix'}/>}
       {view === 'overview' && scopeAvailable && <ClinicalJourneyPanel key={JSON.stringify([room,year])} year={Number(year)} roomId={room?Number(room):null}/>}
       {view === 'overview' && scopeAvailable && <OperationalSignalsPanel key={JSON.stringify([room,year,revision])} client={aurekaSupabase} roomId={room?Number(room):null} year={Number(year)} mode="episode" onAskNara={onAskNara}/>}
       {showSummary && error && <div className="prAlert" role="alert">{error}</div>}

@@ -11,8 +11,8 @@ test('global header search keeps a single integrated focus treatment', () => {
   assert.match(css, /border:\s*2px solid var\(--aureka-color-information/)
   assert.match(css, /@media \(forced-colors: active\)/)
   assert.match(home, /id="workspaceGlobalSearchInput"/)
-  assert.match(home, /role=\{patientDirectoryActive\?undefined:"combobox"\}/)
-  assert.match(home, /aria-controls=\{!patientDirectoryActive&&globalSearch\.trim\(\)/)
+  assert.match(home, /role="combobox"/)
+  assert.match(home, /aria-controls=\{globalSearch\.trim\(\)/)
   assert.match(home, /onChange=\{e=>dispatchWorkspaceSearch\(e\.target\.value\)\}/)
 })
 

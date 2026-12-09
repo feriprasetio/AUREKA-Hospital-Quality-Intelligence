@@ -40,6 +40,7 @@ export default function PatientRegistryWorkspace({
       ) : (
         <PatientMedicalRecordsAnalytics
           rooms={rooms}
+          searchQuery={registryTab === 'analysis' && patternTab === 'icd' ? search : ''}
           view={registryTab === 'patterns' ? 'overview' : patternTab}
           onOpenPatterns={() => onRegistryTabChange?.('analysis')}
           onBack={() => onRegistryTabChange?.('patterns')}

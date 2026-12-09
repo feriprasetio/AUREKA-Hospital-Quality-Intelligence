@@ -58,6 +58,6 @@ test('header and search do not reserve a smartphone menu slot on tablet or deskt
   assert.match(css,/background: var\(--aureka-header-surface\) !important/)
   assert.match(css,/\.workspaceGlobalSearch\s*\{[\s\S]*?overflow: visible !important/)
   assert.match(home,/id="workspaceGlobalSearchInput"/)
-  assert.match(home,/role=\{patientDirectoryActive\?undefined:"combobox"\}/)
+  assert.match(home,/role="combobox"/)
   assert.match(home, /workspaceSidebarToggle/)
 })
