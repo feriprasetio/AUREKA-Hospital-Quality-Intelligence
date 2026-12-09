@@ -15,6 +15,7 @@ type Props = {
   canViewAllRooms: boolean
   lockRoomScope?: boolean
   registryTab?: PatientRegistryTab
+  searchQuery?: string
   dataFirst?: boolean
   patternTab?: 'icd' | 'los' | 'readmisi' | 'visite' | 'pemulangan' | 'case-mix'
   onRegistryTabChange?: (tab: PatientRegistryTab) => void
@@ -35,6 +36,7 @@ export default function PatientRegistryWorkspace({
   lockRoomScope = false,
   registryTab = 'overview',
   dataFirst = false,
+  searchQuery = '',
   onRegistryTabChange,
   patternTab = 'icd',
   onAskNara,
@@ -53,6 +55,7 @@ export default function PatientRegistryWorkspace({
       ) : registryTab === 'patterns' || registryTab === 'analysis' ? (
         <PatientMedicalRecordsAnalytics
           rooms={rooms}
+          searchQuery={searchQuery}
           view={registryTab === 'patterns' ? 'overview' : patternTab}
           onOpenPatterns={() => onRegistryTabChange?.('analysis')}
           onBack={() => onRegistryTabChange?.('patterns')}
