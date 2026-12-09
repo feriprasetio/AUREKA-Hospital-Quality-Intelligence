@@ -779,6 +779,11 @@ export default function HomeClient(){
   if(activeNavModuleId==='safety'&&id==='grp-incident'){navigateWorkspace('safety','overview');return}
   navigateWorkspace(activeNavModuleId,group?.children?.[0]?.id||id)
  }
+ const isDpjpIcd10Search=active==='patients'&&patientsRegistryTab==='analysis'&&patientPatternTab==='icd'
+ const workspaceSearchInputProps={
+  type:'search',name:'aureka-workspace-search',autoComplete:'off',autoCorrect:'off',spellCheck:false,
+  'data-lpignore':'true','data-1p-ignore':'true','data-form-type':'other','data-dialog-autofocus':true,
+ } as const
  const dispatchWorkspaceSearch=(query:string)=>{
   setGlobalSearch(query)
  }
@@ -809,7 +814,7 @@ export default function HomeClient(){
  },[notificationHistoryOpen,supportOpen])
 
  useEffect(()=>{
-  if(typeof window==='undefined'||view!=='workspace'||!globalSearch.trim()){
+  if(typeof window==='undefined'||view!=='workspace'||!globalSearch.trim()||isDpjpIcd10Search){
    setSearchResults([])
    setSearchResultsQuery('')
    return
@@ -843,7 +848,7 @@ export default function HomeClient(){
    setSearchResultsQuery(query)
   },120)
   return ()=>window.clearTimeout(delay)
- },[globalSearch,view,active,currentContainer,qualityOpen,clinicalPathwayOpen,safetyTab,riskTab,programTab,staffTab])
+ },[globalSearch,view,active,currentContainer,qualityOpen,clinicalPathwayOpen,safetyTab,riskTab,programTab,staffTab,isDpjpIcd10Search])
  const jumpToSearchResult=(result:WorkspaceSearchResult)=>{
   result.node.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'})
   dispatchWorkspaceSearch('')
@@ -1211,9 +1216,11 @@ export default function HomeClient(){
    }}>
 
     <label htmlFor="workspaceGlobalSearchInput">Data dalam {currentContainer}</label>
-    <input id="workspaceGlobalSearchInput" type="search" name="aureka-workspace-search" autoComplete="off" autoCorrect="off" spellCheck={false} data-lpignore="true" data-1p-ignore="true" data-form-type="other" data-dialog-autofocus role="combobox" aria-autocomplete="list" aria-expanded={Boolean(globalSearch.trim())} aria-controls={globalSearch.trim()?'workspace-search-results':undefined} value={globalSearch} onChange={e=>dispatchWorkspaceSearch(e.target.value)} placeholder="Cari data dalam modul ini…" aria-label="Cari catatan atau data yang sudah diinput"/>
+    {isDpjpIcd10Search
+      ? <input id="workspaceGlobalSearchInput" {...workspaceSearchInputProps} value={globalSearch} onChange={e=>dispatchWorkspaceSearch(e.target.value)} placeholder="Cari kode, diagnosis, atau tulisan DPJP…" aria-label="Cari dalam tabel ICD-10"/>
+      : <input id="workspaceGlobalSearchInput" {...workspaceSearchInputProps} role="combobox" aria-autocomplete="list" aria-expanded={Boolean(globalSearch.trim())} aria-controls={globalSearch.trim()?'workspace-search-results':undefined} value={globalSearch} onChange={e=>dispatchWorkspaceSearch(e.target.value)} placeholder="Cari data dalam modul ini…" aria-label="Cari catatan atau data yang sudah diinput"/>}
     {globalSearch&&<button type="button" className="workspaceSearchClear" onClick={()=>{dispatchWorkspaceSearch('');document.getElementById('workspaceGlobalSearchInput')?.focus()}} aria-label="Hapus pencarian">×</button>}
-    {globalSearch.trim()&&<div id="workspace-search-results" className="workspaceSearchResults" role="listbox" aria-label="Hasil pencarian">
+    {!isDpjpIcd10Search&&globalSearch.trim()&&<div id="workspace-search-results" className="workspaceSearchResults" role="listbox" aria-label="Hasil pencarian">
      <div className="workspaceSearchResultsHead"><b>Hasil dalam {currentContainer}</b><span>{searchResultsQuery===globalSearch.trim()?searchResults.length+' hasil':'Mencari…'}</span></div>
      {searchResults.length?searchResults.map((result,index)=><button type="button" role="option" aria-selected="false" key={index+'-'+result.text} onClick={()=>{close();requestAnimationFrame(()=>jumpToSearchResult(result))}}>
       <span className="workspaceSearchResultTag">{result.tag}</span><span>{result.text}</span>
@@ -1314,7 +1321,7 @@ export default function HomeClient(){
    </>
    :active==='insights'?<><InfographicsDashboard mode="full" role={role} rooms={roomsList} initialRoomId={admin?(allRoomsScope?null:activeWorkspaceRoomId):(manager||role==='DEWAN_PENGAWAS'?null:activeWorkspaceRoomId)} unitLocked={!['ADMIN','PMKP','MANAGEMENT','DIREKTUR','DEWAN_PENGAWAS'].includes(role||'')} onNavigate={(id)=>openMainModule(id)} onRoomChange={admin?updateWorkspaceRoom:undefined} onAskNara={({period,scope})=>openNaraWithContext('Analisis data agregat AUREKA untuk periode '+period+' dan cakupan '+scope+'. Jelaskan pola penting, temuan, keterbatasan data, dan prioritas tindak lanjut tanpa mengubah data.','Analitik & Infografis · '+period+' · '+scope)}/>{['ADMIN','PMKP','DIREKTUR','MANAGEMENT'].includes(role||'')&&<DashboardTools title="Kelola publikasi landing page AUREKA"><PublicPublicationDesk key={JSON.stringify([user?.id,role])} dataFirst={arcticPreview} role={role} userId={user?.id||''}/></DashboardTools>}</>
    :active==='nara'?<NaraAIWorkspace sb={sb} page={naraContextPage||currentContainer} userName={profile?.full_name||user?.email||'Pengguna'} initialPrompt={naraPendingPrompt||undefined} onInitialPromptConsumed={consumeNaraPrompt} rooms={roomsList} showSafety={admin||manager||role==='DEWAN_PENGAWAS'} roomId={naraRoomId}/>
-   :active==='patients'?<PatientRegistryWorkspace key={'patient-registry-'+String(activeWorkspaceRoomId??'profile')} registryTab={patientsRegistryTab} onRegistryTabChange={setPatientsRegistryTab} dataFirst={arcticPreview} patternTab={patientPatternTab} rooms={roomsList} initialRoomId={activeWorkspaceRoomId??null} isAdmin={admin} canViewAllRooms={admin||role==='PMKP'} lockRoomScope={admin&&!allRoomsScope} onAskNara={openNaraWithContext}/>
+   :active==='patients'?<PatientRegistryWorkspace key={'patient-registry-'+String(activeWorkspaceRoomId??'profile')} registryTab={patientsRegistryTab} onRegistryTabChange={setPatientsRegistryTab} dataFirst={arcticPreview} patternTab={patientPatternTab} searchQuery={isDpjpIcd10Search?globalSearch:undefined} rooms={roomsList} initialRoomId={activeWorkspaceRoomId??null} isAdmin={admin} canViewAllRooms={admin||role==='PMKP'} lockRoomScope={admin&&!allRoomsScope} onAskNara={openNaraWithContext}/>
    :active==='clinical'&&realcostAuditOpen?<RealcostAuditWorkspace sb={sb} dataFirst={arcticPreview}/>
    :active==='clinical'&&qualityResultsView?<QualityResultsWorkspace key={'clinical-results-'+qualityResultsView+'-'+String(activeWorkspaceRoomId??'profile')} mode={qualityResultsView} initialRoomId={qualityResultsRoomId} rooms={roomsList} canViewAllRooms={admin||role==='PMKP'} lockRoomScope={admin&&!allRoomsScope} onRoomChange={updateSelectedQualityRoom}/>
    :active==='clinical'&&clinicalPathwayOpen?<ClinicalPathwayWorkspace dataFirst={arcticPreview} key={'clinical-pathway-'+String(activeWorkspaceRoomId??'profile')} initialRoomId={effectiveQualityRoomId} rooms={roomsList} isAdmin={admin} userName={profile?.full_name||user?.email||'Pengguna AUREKA'} lockRoomScope={admin&&!allRoomsScope} inputMode={pathwayInput}/>
