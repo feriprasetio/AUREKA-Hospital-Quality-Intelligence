@@ -240,7 +240,7 @@ export default function HomeClient(){
  useEffect(()=>{if(typeof ResizeObserver==='undefined')return;let ro:ResizeObserver|null=null;const attach=()=>{const el=document.querySelector('.workspaceHeaderBar');if(!el)return false;const set=()=>document.documentElement.style.setProperty('--aur-header-h',Math.round(el.getBoundingClientRect().height)+'px');set();ro=new ResizeObserver(set);ro.observe(el);return true};if(!attach()){const t=window.setInterval(()=>{if(attach())window.clearInterval(t)},800);return()=>{window.clearInterval(t);ro?.disconnect()}}return()=>ro?.disconnect()},[view])
  useEffect(()=>{if(typeof document==='undefined')return;document.documentElement.setAttribute('data-skin','arktik');document.documentElement.removeAttribute('data-dark');try{localStorage.removeItem('aureka-dark')}catch{}},[])
  const [settingsTab,setSettingsTab]=useState<'security'|null>(null)
- const [patientsRegistryTab,setPatientsRegistryTab]=useState<'overview'|'directory'|'patterns'|'analysis'>('overview')
+ const [patientsRegistryTab,setPatientsRegistryTab]=useState<'directory'|'patterns'|'analysis'>('directory')
  const [patientPatternTab,setPatientPatternTab]=useState<'icd'|'los'|'readmisi'|'visite'|'pemulangan'|'case-mix'>('icd')
  const [pathwayInput,setPathwayInput]=useState<'soap'|'manual'>('soap')
  const [qualityResultsGroup,setQualityResultsGroup]=useState<'unit'|'category'>('unit')
@@ -321,7 +321,7 @@ export default function HomeClient(){
    const section=qualityResultsView&&!realcostAuditOpen?'/hasil-capaian':clinicalPathwayOpen&&pathwayInput==='manual'?'/manual':''
    hash='#peningkatan-kinerja-klinis/'+audit+section
   }else if(active==='patients'){
-   const section=patientsRegistryTab==='directory'?'direktori-pasien':patientsRegistryTab==='overview'?'ikhtisar':'pola-perawatan'
+   const section=patientsRegistryTab==='directory'?'direktori-pasien':'pola-perawatan'
    hash='#pasien/register-pasien/'+section+(patientsRegistryTab==='analysis'?'/'+patientPatternTab:'')
   }else if(active==='analytics'){
    hash=programTab==='recommendations'?'#program/recommendations':'#sekretariat/program-kerja'+(programTab==='priorities'?'/area-prioritas':programTab==='proposals'?'/usulan-indikator':programTab==='timeline'?'/timeline':'')
@@ -442,7 +442,7 @@ export default function HomeClient(){
   const child=item.childId||''
   if(item.moduleId==='home')return active==='home'
   if(item.moduleId==='nara')return active==='nara'
-  if(item.moduleId==='patients')return child==='overview'?['overview','directory'].includes(patientsRegistryTab):['patterns','analysis'].includes(patientsRegistryTab)
+  if(item.moduleId==='patients')return child==='overview'?patientsRegistryTab==='directory':['patterns','analysis'].includes(patientsRegistryTab)
   if(item.moduleId==='clinical'){
    if(child==='realcost')return active==='clinical'&&realcostAuditOpen
    if(child==='audit-pathway')return active==='clinical'&&(clinicalPathwayOpen||qualityResultsView==='pathway')
@@ -483,7 +483,7 @@ export default function HomeClient(){
   if(item.status==='planned')return
   if(item.id==='secretariat'&&!canAccessAdministration)navigateWorkspace('analytics','programs')
   else if(item.id==='system_preferences')navigateWorkspace('settings',admin?'system':'appearance')
-  else navigateWorkspace(item.moduleId,item.id==='human_resources'?'':arcticPreview&&item.id==='patient_directory'?'directory':item.childId)
+  else navigateWorkspace(item.moduleId,item.id==='human_resources'?'':item.childId)
  }
  const sidebarChildGroups=useMemo<Record<string,SidebarChild[]>>(()=>{
   const groups:Record<string,SidebarChild[]> = {
@@ -577,7 +577,7 @@ export default function HomeClient(){
  const accountSettings=['profile','security','users','units','permissions','mydata']
  const currentContainer=(()=>{
   if(active==='home')return 'Dashboard'
-  if(active==='patients')return patientsRegistryTab==='directory'?'Daftar Pasien':patientsRegistryTab==='overview'?'Direktori Pasien':'Pola Perawatan'
+  if(active==='patients')return patientsRegistryTab==='directory'?'Direktori Pasien':'Pola Perawatan'
   if(active==='secretariat')return secretariatSection==='register'?'Administrasi Kegiatan · Register Kegiatan':'Administrasi Kegiatan · Kirim Undangan'
   if(active==='quality')return qualityProfileOpen?'Profil Indikator':spoOpen?'Standar Prosedur Operasional':spmOpen?'Standar Pelayanan Minimal (SPM)':qualityReconciliationOpen?'Validasi dan Rekonsiliasi':qualityMonitorOpen?(qualityMonitorTab==='pic'?'Kinerja PIC':'Monitoring Pelaporan'):qualityResultsView?'Hasil Capaian dan Analitik · '+(qualityResultsGroup==='category'?'Per Kategori':'Per Unit'):'Form Logbook'
   if(active==='clinical')return realcostAuditOpen?'Audit Realcost':qualityResultsView==='pathway'?'Analisis Clinical Pathway':clinicalPathwayOpen?'Audit Clinical Pathway':clinicalAuditType==='death'?'Form Audit Kematian':'Form Audit Klinis'
@@ -647,7 +647,7 @@ export default function HomeClient(){
     setPatientPatternTab(section)
     setPatientsRegistryTab('analysis')
    }else{
-    setPatientsRegistryTab(section==='directory'||section==='patterns'?section:'overview')
+    setPatientsRegistryTab(section==='patterns'?'patterns':'directory')
    }
   }
   if(moduleId==='clinical'){
@@ -721,7 +721,7 @@ export default function HomeClient(){
  let activeNavDefaultGroup=''
  switch(activeNavModuleId){
   case 'patients':
-   activeRailTitle=patientsRegistryTab==='overview'||patientsRegistryTab==='directory'?'Direktori Pasien':'Pola Perawatan'
+   activeRailTitle=patientsRegistryTab==='directory'?'Direktori Pasien':'Pola Perawatan'
    activeNavSelectedId=patientPatternTab
    break
   case 'clinical':
@@ -779,6 +779,7 @@ export default function HomeClient(){
   if(activeNavModuleId==='safety'&&id==='grp-incident'){navigateWorkspace('safety','overview');return}
   navigateWorkspace(activeNavModuleId,group?.children?.[0]?.id||id)
  }
+ const patientDirectoryActive=active==='patients'&&patientsRegistryTab==='directory'
  const dispatchWorkspaceSearch=(query:string)=>{
   setGlobalSearch(query)
  }
@@ -809,7 +810,7 @@ export default function HomeClient(){
  },[notificationHistoryOpen,supportOpen])
 
  useEffect(()=>{
-  if(typeof window==='undefined'||view!=='workspace'||!globalSearch.trim()){
+  if(typeof window==='undefined'||view!=='workspace'||patientDirectoryActive||!globalSearch.trim()){
    setSearchResults([])
    setSearchResultsQuery('')
    return
@@ -843,7 +844,7 @@ export default function HomeClient(){
    setSearchResultsQuery(query)
   },120)
   return ()=>window.clearTimeout(delay)
- },[globalSearch,view,active,currentContainer,qualityOpen,clinicalPathwayOpen,safetyTab,riskTab,programTab,staffTab])
+ },[globalSearch,view,active,currentContainer,patientDirectoryActive,qualityOpen,clinicalPathwayOpen,safetyTab,riskTab,programTab,staffTab])
  const jumpToSearchResult=(result:WorkspaceSearchResult)=>{
   result.node.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'})
   dispatchWorkspaceSearch('')
@@ -1198,7 +1199,7 @@ export default function HomeClient(){
    <div className="spatialBrandGroup">{spatialPhone&&active!=='home'&&<button type="button" className="materialMobileBack" aria-label="Kembali" onClick={()=>{const previous=window.history.state?.aurekaMobilePrevious;if(typeof previous==='string'&&previous.startsWith('#')&&previous!==window.location.hash)window.history.back();else openMainModule('home')}}>←</button>}<button type="button" id="spatial-navigation-toggle" className="spatialHeaderToggle" title={spatialMode==='hidden'?'Tampilkan navigasi':spatialMode==='expanded'?'Ringkas navigasi':'Sembunyikan navigasi'} aria-label={spatialMode==='hidden'?'Tampilkan navigasi':spatialMode==='expanded'?'Ringkas navigasi':'Sembunyikan navigasi'} aria-expanded={spatialMode!=='hidden'} aria-controls="arctic-spatial-navigation" onClick={()=>updateSpatial({...spatial,mode:spatial.mode!==spatialMode?'hidden':cycleSpatialMode(spatial.mode)})}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d={spatial.position==='right'?'M15 4v16':spatial.position==='top'?'M3 10h18':spatial.position==='bottom'?'M3 14h18':'M9 4v16'}/></svg></button><button type="button" className="arcticHome workspaceSidebarToggle" aria-label="AUREKA — Dashboard" title="Dashboard" onClick={()=>openMainModule('home')}>{logo('workspaceLogo')}<span className="arcticWordmark" aria-hidden="true"><b>{spatialPhone&&active!=='home'?currentContainer:'AUREKA'}</b><small>Hospital Quality Intelligence</small></span></button></div>
    {spatialPhone&&<button type="button" className="materialMobileUnit" aria-label="Cakupan unit" aria-haspopup="dialog" onClick={()=>setMobileUnitOpen(true)}>{admin?(allRoomsScope?'Semua unit':activeWorkspaceRoom?.name||'Unit'):manager?'Seluruh RS':room?.name||'Unit'}</button>}
    <div className="workspaceGlobalSearch" data-open="true">
-    <ArcticQuickNavigation groups={visibleSidebarDomains} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer} onSelect={selectDomainDestination} dataQuery={globalSearch} renderData={close=><div className="commandDataPanel" onKeyDown={event=>{
+    <ArcticQuickNavigation groups={visibleSidebarDomains} contextKey={String(role)+'|'+String(activeWorkspaceRoomId)+'|'+activeDomainId+'|'+currentContainer} onSelect={selectDomainDestination} dataQuery={globalSearch} preferData={patientDirectoryActive} renderData={close=><div className="commandDataPanel" onKeyDown={event=>{
     // Data navigation stays within this panel; Escape is handled by the shared modal.
     if(!event.currentTarget.contains(event.target as Node))return
     if(!['ArrowDown','ArrowUp'].includes(event.key))return
@@ -1211,9 +1212,9 @@ export default function HomeClient(){
    }}>
 
     <label htmlFor="workspaceGlobalSearchInput">Data dalam {currentContainer}</label>
-    <input id="workspaceGlobalSearchInput" type="search" name="aureka-workspace-search" autoComplete="off" autoCorrect="off" spellCheck={false} data-lpignore="true" data-1p-ignore="true" data-form-type="other" data-dialog-autofocus role="combobox" aria-autocomplete="list" aria-expanded={Boolean(globalSearch.trim())} aria-controls={globalSearch.trim()?'workspace-search-results':undefined} value={globalSearch} onChange={e=>dispatchWorkspaceSearch(e.target.value)} placeholder="Cari data dalam modul ini…" aria-label="Cari catatan atau data yang sudah diinput"/>
+    <input id="workspaceGlobalSearchInput" type="search" name="aureka-workspace-search" autoComplete="off" autoCorrect="off" spellCheck={false} data-lpignore="true" data-1p-ignore="true" data-form-type="other" data-dialog-autofocus role={patientDirectoryActive?undefined:"combobox"} aria-autocomplete={patientDirectoryActive?undefined:"list"} aria-expanded={patientDirectoryActive?undefined:Boolean(globalSearch.trim())} aria-controls={!patientDirectoryActive&&globalSearch.trim()?'workspace-search-results':undefined} onKeyDown={event=>{if(patientDirectoryActive&&event.key==='Enter'&&!event.nativeEvent.isComposing){event.preventDefault();close()}}} value={globalSearch} onChange={e=>dispatchWorkspaceSearch(e.target.value)} placeholder="Cari data dalam modul ini…" aria-label="Cari catatan atau data yang sudah diinput"/>
     {globalSearch&&<button type="button" className="workspaceSearchClear" onClick={()=>{dispatchWorkspaceSearch('');document.getElementById('workspaceGlobalSearchInput')?.focus()}} aria-label="Hapus pencarian">×</button>}
-    {globalSearch.trim()&&<div id="workspace-search-results" className="workspaceSearchResults" role="listbox" aria-label="Hasil pencarian">
+    {!patientDirectoryActive&&globalSearch.trim()&&<div id="workspace-search-results" className="workspaceSearchResults" role="listbox" aria-label="Hasil pencarian">
      <div className="workspaceSearchResultsHead"><b>Hasil dalam {currentContainer}</b><span>{searchResultsQuery===globalSearch.trim()?searchResults.length+' hasil':'Mencari…'}</span></div>
      {searchResults.length?searchResults.map((result,index)=><button type="button" role="option" aria-selected="false" key={index+'-'+result.text} onClick={()=>{close();requestAnimationFrame(()=>jumpToSearchResult(result))}}>
       <span className="workspaceSearchResultTag">{result.tag}</span><span>{result.text}</span>
@@ -1296,7 +1297,7 @@ export default function HomeClient(){
    </>}
    {supportTab==='broadcast'&&admin&&<div className="workspaceBroadcastPanel"><div className="workspaceBroadcastIntro"><strong>Pengumuman ke seluruh ruangan</strong><span>Pesan akan dikirim ke {roomsList.length} ruangan aktif melalui kanal komunikasi unit.</span></div><textarea value={broadcastDraft} onChange={event=>setBroadcastDraft(event.target.value)} rows={7} maxLength={4000} placeholder="Tulis pengumuman resmi untuk seluruh ruangan…" aria-label="Isi pengumuman massal"/><div className="workspaceBroadcastFooter"><span>{broadcastDraft.length}/4000 karakter</span><button type="button" disabled={broadcastSending||!broadcastDraft.trim()||!roomsList.length} onClick={()=>void sendMassAnnouncement()}>{broadcastSending?'Mengirim…':'Kirim ke seluruh ruangan'}</button></div></div>}
   </section>,document.body)}
-  <div className="spatialWorkspaceContext"><nav className="spatialBreadcrumb" aria-label="Lokasi halaman">{breadcrumbParentLabel!==currentContainer&&<><span>{breadcrumbParentLabel}</span><span aria-hidden="true">/</span></>}<strong aria-current="page">{currentContainer}</strong></nav>{!spatialPhone&&workspaceScopeControl}</div>
+  {!patientDirectoryActive&&<div className="spatialWorkspaceContext"><nav className="spatialBreadcrumb" aria-label="Lokasi halaman">{breadcrumbParentLabel!==currentContainer&&<><span>{breadcrumbParentLabel}</span><span aria-hidden="true">/</span></>}<strong aria-current="page">{currentContainer}</strong></nav>{!spatialPhone&&workspaceScopeControl}</div>}
   {activeNavGroups.length>0&&<UnifiedModuleNavigation
    ariaLabel={'Navigasi '+activeRailTitle}
    title={activeRailTitle}
@@ -1314,7 +1315,7 @@ export default function HomeClient(){
    </>
    :active==='insights'?<><InfographicsDashboard mode="full" role={role} rooms={roomsList} initialRoomId={admin?(allRoomsScope?null:activeWorkspaceRoomId):(manager||role==='DEWAN_PENGAWAS'?null:activeWorkspaceRoomId)} unitLocked={!['ADMIN','PMKP','MANAGEMENT','DIREKTUR','DEWAN_PENGAWAS'].includes(role||'')} onNavigate={(id)=>openMainModule(id)} onRoomChange={admin?updateWorkspaceRoom:undefined} onAskNara={({period,scope})=>openNaraWithContext('Analisis data agregat AUREKA untuk periode '+period+' dan cakupan '+scope+'. Jelaskan pola penting, temuan, keterbatasan data, dan prioritas tindak lanjut tanpa mengubah data.','Analitik & Infografis · '+period+' · '+scope)}/>{['ADMIN','PMKP','DIREKTUR','MANAGEMENT'].includes(role||'')&&<DashboardTools title="Kelola publikasi landing page AUREKA"><PublicPublicationDesk key={JSON.stringify([user?.id,role])} dataFirst={arcticPreview} role={role} userId={user?.id||''}/></DashboardTools>}</>
    :active==='nara'?<NaraAIWorkspace sb={sb} page={naraContextPage||currentContainer} userName={profile?.full_name||user?.email||'Pengguna'} initialPrompt={naraPendingPrompt||undefined} onInitialPromptConsumed={consumeNaraPrompt} rooms={roomsList} showSafety={admin||manager||role==='DEWAN_PENGAWAS'} roomId={naraRoomId}/>
-   :active==='patients'?<PatientRegistryWorkspace key={'patient-registry-'+String(activeWorkspaceRoomId??'profile')} registryTab={patientsRegistryTab} onRegistryTabChange={setPatientsRegistryTab} dataFirst={arcticPreview} patternTab={patientPatternTab} rooms={roomsList} initialRoomId={activeWorkspaceRoomId??null} isAdmin={admin} canViewAllRooms={admin||role==='PMKP'} lockRoomScope={admin&&!allRoomsScope} onAskNara={openNaraWithContext}/>
+   :active==='patients'?<PatientRegistryWorkspace key={'patient-registry-'+String(activeWorkspaceRoomId??'profile')+'-'+allRoomsScope} registryTab={patientsRegistryTab} onRegistryTabChange={setPatientsRegistryTab} search={globalSearch} onClearSearch={()=>dispatchWorkspaceSearch('')} patternTab={patientPatternTab} rooms={roomsList} initialRoomId={activeWorkspaceRoomId??null} isAdmin={admin} canViewAllRooms={admin||role==='PMKP'} lockRoomScope={admin&&!allRoomsScope} onAskNara={openNaraWithContext}/>
    :active==='clinical'&&realcostAuditOpen?<RealcostAuditWorkspace sb={sb} dataFirst={arcticPreview}/>
    :active==='clinical'&&qualityResultsView?<QualityResultsWorkspace key={'clinical-results-'+qualityResultsView+'-'+String(activeWorkspaceRoomId??'profile')} mode={qualityResultsView} initialRoomId={qualityResultsRoomId} rooms={roomsList} canViewAllRooms={admin||role==='PMKP'} lockRoomScope={admin&&!allRoomsScope} onRoomChange={updateSelectedQualityRoom}/>
    :active==='clinical'&&clinicalPathwayOpen?<ClinicalPathwayWorkspace dataFirst={arcticPreview} key={'clinical-pathway-'+String(activeWorkspaceRoomId??'profile')} initialRoomId={effectiveQualityRoomId} rooms={roomsList} isAdmin={admin} userName={profile?.full_name||user?.email||'Pengguna AUREKA'} lockRoomScope={admin&&!allRoomsScope} inputMode={pathwayInput}/>

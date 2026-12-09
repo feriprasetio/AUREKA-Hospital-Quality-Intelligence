@@ -1,30 +1,18 @@
 'use client'
-import { WorkspaceIntelligenceMetrics } from '@/components/workspace/WorkspaceIntelligence'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import WorkspaceTableViewport from '@/components/workspace/WorkspaceTableViewport'
-import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
+
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useAccessibleDialog } from '@/components/layout/useAccessibleDialog'
 import { aurekaSupabase } from '@/lib/aureka/supabase'
-import AsyncStatePanel from '@/components/AsyncStatePanel'
 import { toUserFacingError } from '@/lib/ui/error-feedback'
 import { requestSensitiveAccess } from '@/lib/aureka/sensitive-access'
 import CanonicalEncounterPanel from '@/components/patient-registry/CanonicalEncounterPanel'
-import { parsePatientCrossModuleHistory,type PatientCrossModuleHistory } from '@/lib/aureka/patient-cross-module-history'
+import { parsePatientCrossModuleHistory, type PatientCrossModuleHistory } from '@/lib/aureka/patient-cross-module-history'
 
-/**
- * Direktori Pasien (Master Patient Index).
- * Satu baris per pasien dengan No. Rekam Medis sebagai kunci utama (format XX-XX-XX),
- * diisi otomatis dari Logbook episode pasien dan disiapkan untuk bridging SIMRS / SATUSEHAT.
- * Spesifikasi interoperabilitas: docs/SPEC-BRIDGING-SIMRS.md
- *
- * Penelusuran pasien bersifat operasional; statistik populasi dipusatkan pada Visual Intelligence.
- */
 type PatientRow = {
-  no_rm: string
+  id: string
+  no_rm: string | null
   nama_pasien: string | null
-  nik: string | null
-  no_ihs: string | null
-  simrs_patient_id: string | null
   tanggal_lahir: string | null
   jenis_kelamin: string | null
   first_seen: string | null
@@ -32,264 +20,288 @@ type PatientRow = {
   total_episode: number
   unit_terakhir: string | null
   diagnosis_terakhir: string | null
-  bridging_status: string
-  bridging_at: string | null
-  total_count: number
+  invalid_rm: boolean
 }
-type Summary = {
-  total: number; dengan_nik: number; terhubung_simrs: number
+type Episode = {
+  id: string
+  unit: string | null
+  record_date: string | null
+  masuk: string | null
+  keluar: string | null
+  diagnosis: string | null
+  dpjp: string | null
+  los: string | null
+  rawat_inap: boolean | null
 }
-type InvalidRm = { record_id: string; room_name: string; record_date: string | null; no_rm_asli: string | null }
-type Episode = { id: string; unit: string | null; record_date: string | null; masuk: string | null; keluar: string | null; diagnosis: string | null; dpjp: string | null; los: string | null; rawat_inap: boolean | null; no_rm_norm: string | null }
+type PatientDetail = { diagnosis_terakhir: string | null; episodes: Episode[] }
 type Room = { id: number; name: string }
-
-const PAGE = 50
-const BRIDGING = [
-  { key: 'belum_terhubung', label: 'Belum terhubung' },
-  { key: 'menunggu', label: 'Menunggu' },
-  { key: 'terhubung', label: 'Terhubung' },
-  { key: 'gagal', label: 'Gagal' },
-  { key: 'konflik', label: 'Konflik data' },
-]
-const BRIDGING_LABEL: Record<string, string> = Object.fromEntries(BRIDGING.map((b) => [b.key, b.label]))
-const toDate = (d: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T00:00:00' : d)
-const fmt = (d: string | null) => {
-  if (!d) return '-'
-  const date = toDate(d)
-  return Number.isNaN(date.getTime()) ? d : new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
+type Props = {
+  isAdmin: boolean
+  rooms: Room[]
+  initialRoomId: number | null
+  lockRoomScope: boolean
+  search: string
+  onClearSearch: () => void
 }
-const fmtShort = (d: string | null) => d ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(toDate(d)) : '-'
-const maskName = (v: string | null) => (v || '').split(/\s+/).filter(Boolean).map((p) => p[0] + '•••').join(' ') || '-'
-const maskNik = (v: string | null) => v ? v.slice(0, 4) + '••••••••' + v.slice(-4) : '-'
-const isMissingFn = (e: { code?: string; message?: string } | null) => Boolean(e && (e.code === 'PGRST202' || /Could not find the function|schema cache/i.test(e.message || '')))
 
-export default function PatientIndexTab({ isAdmin, rooms = [], dataFirst = false, initialRoomId = null, lockRoomScope = false }: { isAdmin: boolean; rooms?: Room[]; dataFirst?: boolean; initialRoomId?: number|null; lockRoomScope?: boolean }) {
-  const [search, setSearch] = useState('')
-  useEffect(() => { const receive = (event: Event) => { const detail = (event as CustomEvent<{ query?: string }>).detail; setSearch(String(detail?.query ?? '')); setPage(0) }; window.addEventListener('aureka:workspace-search', receive); return () => window.removeEventListener('aureka:workspace-search', receive) }, [])
-  const [query, setQuery] = useState('')
+const PAGE = 25
+const columns = 'id,no_rm,nama_pasien,jenis_kelamin,tanggal_lahir,first_seen,last_seen,total_episode,unit_terakhir,diagnosis_terakhir,invalid_rm'
+const toDate = (d: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T00:00:00' : d)
+const dateFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+const shortDateFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' })
+const numberFormat = new Intl.NumberFormat('id-ID')
+const fmt = (value: string | null) => {
+  if (!value) return '-'
+  const date = toDate(value)
+  return Number.isNaN(date.getTime()) ? value : dateFormat.format(date)
+}
+const maskName = (value: string | null) => (value || '').split(/\s+/).filter(Boolean).map(part => part[0] + '•••').join(' ') || '-'
+
+function visitDates(first: string | null, last: string | null) {
+  if (!first || !last || first === last) return fmt(last ?? first)
+  const start = toDate(first)
+  return (start.getFullYear() === toDate(last).getFullYear() ? shortDateFormat.format(start) : fmt(first)) + ' – ' + fmt(last)
+}
+
+export default function PatientIndexTab({ isAdmin, rooms, initialRoomId, lockRoomScope, search, onClearSearch }: Props) {
+  const searchTerm = search.trim()
+  const [query, setQuery] = useState(searchTerm)
   const [page, setPage] = useState(0)
   const [selectedRoomId, setRoomId] = useState<number | null>(null)
   const roomId = lockRoomScope ? initialRoomId : selectedRoomId
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  const [rows, setRows] = useState<PatientRow[]>([])
-  const [summary, setSummary] = useState<Summary | null>(null)
-  const [v2, setV2] = useState<boolean | null>(null)
-  const [reading, setLoading] = useState(true)
-  const [finishedScope,setFinishedScope]=useState('')
-  const scope=JSON.stringify([page,query,roomId,from,to,v2,lockRoomScope])
-  const loading=reading||finishedScope!==scope||search.trim()!==query
-  const pendingRead=useRef<AbortController|null>(null)
-  const [error, setError] = useState('')
-  const [notReady, setNotReady] = useState(false)
+  const [invalid, setInvalid] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [result, setResult] = useState<{ key: string; rows: PatientRow[]; count: number; error: string }>()
   const [showIdentity, setShowIdentity] = useState(false)
+  const identityRequest = useRef(0)
   const [syncing, setSyncing] = useState(false)
   const [note, setNote] = useState('')
-  const [invalid, setInvalid] = useState<InvalidRm[] | null>(null)
-  const [invalidError,setInvalidError]=useState('')
-  const [invalidLoading,setInvalidLoading]=useState(false)
-  const invalidRead=useRef<AbortController|null>(null)
   const [detail, setDetail] = useState<PatientRow | null>(null)
+  const viewport = useRef<HTMLDivElement>(null)
 
-  useEffect(() => { const t = window.setTimeout(() => { setQuery(search.trim()); setPage(0) }, 400); return () => window.clearTimeout(t) }, [search])
+  useEffect(() => {
+    if (searchTerm === query) return
+    const timer = window.setTimeout(() => {
+      setPage(0)
+      setQuery(searchTerm)
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [searchTerm, query])
 
-  const load = useCallback(async () => {
-    pendingRead.current?.abort()
-    const controller=new AbortController()
-    pendingRead.current=controller
-    setLoading(true);setError('');setNotReady(false);setRows([]);setSummary(null)
-    try {
-      // A legacy unfiltered RPC must never silently replace a requested scoped search.
-      if(lockRoomScope&&roomId==null)throw new Error('Unit kerja belum dapat ditentukan. Pilih unit yang diizinkan.')
-      if(v2===false&&(roomId!=null||from||to))throw new Error('Versi direktori lama tidak mendukung filter unit atau periode. Reset filter atau hubungi administrator jika cakupan unit dikunci.')
-      const useV2 = v2 !== false
-      const [list, sum] = await Promise.all([
-        (useV2
-          ? aurekaSupabase.rpc('aureka_patient_index_search_v2', { p_query: query || null, p_filter: 'semua', p_room: roomId, p_from: from || null, p_to: to || null, p_limit: PAGE, p_offset: page * PAGE })
-          : aurekaSupabase.rpc('aureka_patient_index_search', { p_query: query || null, p_limit: PAGE, p_offset: page * PAGE })).abortSignal(controller.signal),
-        (useV2 ? aurekaSupabase.rpc('aureka_patient_index_overview') : aurekaSupabase.rpc('aureka_patient_index_summary')).abortSignal(controller.signal),
-      ])
-      if(controller.signal.aborted)return
-      if (useV2 && (isMissingFn(list.error) || isMissingFn(sum.error))) { setV2(false); return }
-      if (useV2 && v2 === null) setV2(true)
-      if (isMissingFn(list.error) || isMissingFn(sum.error)) { setNotReady(true); return }
-      if (list.error) throw list.error
-      const next=(list.data??[]) as PatientRow[]
-      if(!Array.isArray(next))throw new Error('Respons direktori tidak lengkap.')
-      if(!next.length&&page>0){setPage(0);return}
-      setRows(next)
-      if (!sum.error) setSummary(sum.data as Summary)
-    } catch(e) {
-      if(!controller.signal.aborted)setError(toUserFacingError(e,{fallback:'Database pasien belum dapat dimuat.'}))
-    } finally {
-      if(!controller.signal.aborted){setFinishedScope(scope);setLoading(false)}
-    }
-  }, [page, query, roomId, from, to, v2, lockRoomScope, scope])
-  useEffect(() => { void load(); return()=>pendingRead.current?.abort() }, [load])
-  const latestLoad=useRef(load)
-  useEffect(()=>{latestLoad.current=load},[load])
-  useEffect(()=>()=>invalidRead.current?.abort(),[])
-  useEffect(()=>{setDetail(null);setShowIdentity(false);setPage(0);invalidRead.current?.abort();setInvalid(null);setInvalidError('');setInvalidLoading(false)},[roomId,lockRoomScope])
+  const key = JSON.stringify([page, query, roomId, from, to, invalid, revision, lockRoomScope])
+  const current = result?.key === key && searchTerm === query ? result : undefined
+  const loading = !current
+  const rows = current?.rows ?? []
+  const count = current?.count ?? 0
+  const error = current?.error ?? ''
+  const offset = page * PAGE
+  const filtersActive = selectedRoomId !== null || from || to || invalid || searchTerm
 
-  const total = loading||error ? 0 : rows[0]?.total_count ?? 0
+  useEffect(() => {
+    if (searchTerm !== query) return
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        if (lockRoomScope && roomId === null) throw new Error('Unit kerja belum dapat ditentukan.')
+        const { data, count, error } = await aurekaSupabase
+          .rpc('aureka_patient_directory_page', {
+            p_room: roomId, p_from: from || null, p_to: to || null, p_invalid: invalid, p_query: query || null,
+          }, { count: 'exact' })
+          .select(columns)
+          .order('last_seen', { ascending: false, nullsFirst: false })
+          .order('no_rm', { nullsFirst: false })
+          .order('id')
+          .range(offset, offset + 24)
+          .abortSignal(controller.signal)
+        if (controller.signal.aborted) return
+        if (error) throw error
+        if (!Array.isArray(data) || count === null) throw new Error('Respons direktori tidak lengkap.')
+        setResult({ key, rows: data as PatientRow[], count, error: '' })
+        viewport.current?.scrollTo({ top: 0 })
+      } catch (cause) {
+        if (!controller.signal.aborted) setResult({
+          key, rows: [], count: 0, error: toUserFacingError(cause, { fallback: 'Direktori pasien belum dapat dimuat.' }),
+        })
+      }
+    })()
+    return () => controller.abort()
+  }, [from, invalid, key, lockRoomScope, offset, query, roomId, searchTerm, to])
+
+  const changeRoom = (id: number | null) => {
+    identityRequest.current += 1
+    setShowIdentity(false)
+    setDetail(null)
+    setRoomId(id)
+    setPage(0)
+  }
+
+  const reset = () => {
+    if (selectedRoomId !== null) changeRoom(null)
+    setFrom('')
+    setTo('')
+    setInvalid(false)
+    setPage(0)
+    setQuery('')
+    onClearSearch()
+  }
+
   const sync = async () => {
-    setSyncing(true); setNote('')
-    const { data, error: e } = await aurekaSupabase.rpc('aureka_patient_index_sync')
-    setSyncing(false)
-    setNote(e ? toUserFacingError(e, { fallback: 'Sinkronisasi gagal.' }) : `Sinkron selesai: ${Number(data ?? 0).toLocaleString('id-ID')} pasien diperbarui dari Logbook.`)
-    if (!e) void latestLoad.current()
-  }
-  const closeInvalid=()=>{invalidRead.current?.abort();setInvalid(null);setInvalidError('');setInvalidLoading(false)}
-  const loadInvalid = async () => {
-    invalidRead.current?.abort()
-    const controller=new AbortController()
-    invalidRead.current=controller
-    setInvalid(null);setInvalidLoading(true);setInvalidError('')
+    setSyncing(true)
+    setNote('')
     try {
-      const { data, error: e } = await aurekaSupabase.rpc('aureka_patient_index_invalid_rm', { p_limit: 100 }).abortSignal(controller.signal)
-      if(controller.signal.aborted)return
-      if(e)throw e
-      if(!Array.isArray(data))throw new Error('Respons pemeriksaan No. RM tidak lengkap.')
-      setInvalid(data as InvalidRm[])
-    }catch(e){if(!controller.signal.aborted)setInvalidError(toUserFacingError(e,{fallback:'Pemeriksaan No. RM belum dapat dimuat.'}))}
-    finally{if(!controller.signal.aborted)setInvalidLoading(false)}
+      const { data, error } = await aurekaSupabase.rpc('aureka_patient_index_sync')
+      if (error) throw error
+      setNote(`Sinkron selesai. ${numberFormat.format(Number(data ?? 0))} pasien diperbarui dari Logbook.`)
+      setPage(0)
+      setRevision(value => value + 1)
+    } catch (cause) {
+      setNote(toUserFacingError(cause, { fallback: 'Sinkronisasi gagal.' }))
+    } finally {
+      setSyncing(false)
+    }
   }
+
   const toggleIdentity = async () => {
-    if (showIdentity) { setShowIdentity(false); return }
-    if (await requestSensitiveAccess('patient_identity', 'direktori-pasien', 'Tampilkan identitas pasien')) setShowIdentity(true)
+    const request = ++identityRequest.current
+    if (showIdentity) {
+      setShowIdentity(false)
+      return
+    }
+    const granted = await requestSensitiveAccess('patient_identity', 'direktori-pasien', 'Tampilkan identitas pasien')
+    if (granted && request === identityRequest.current) setShowIdentity(true)
   }
 
-  // Kolom yang seluruh isinya kosong (SIMRS belum tersambung) disembunyikan; muncul lagi otomatis saat datanya ada.
-  const showNik = Boolean((summary?.dengan_nik ?? 0) > 0 || rows.some((r) => r.nik))
-  const showBridge = Boolean((summary?.terhubung_simrs ?? 0) > 0 || rows.some((r) => r.bridging_status && r.bridging_status !== 'belum_terhubung'))
-  const colCount = 5 + (showNik ? 1 : 0) + (showBridge ? 1 : 0)
-
-  if (notReady) return <AsyncStatePanel state="error" title="Direktori pasien belum tersedia" description="Jika kendala berlanjut, hubungi administrator." retrying={loading} onRetry={() => void load()} compact />
-
-  return <section className="piWrap">
-    {!dataFirst&&<WorkspaceIntelligenceMetrics loading={loading} unavailable={!!error} metrics={[{ label: 'Hasil pencarian pasien', value: total }]} />}
+  return <section className="piWrap" aria-labelledby="pi-title">
     <header className="piHead">
+      <div>
+        <nav className="piBreadcrumb" aria-label="Lokasi halaman">Register Pasien <span aria-hidden="true">/</span> <span aria-current="page">Direktori Pasien</span></nav>
+        <div className="piTitle">
+          <h1 id="pi-title">Direktori Pasien</h1>
+          {current && !error && <span className="piPill" aria-label={`${numberFormat.format(count)} hasil`}>{numberFormat.format(count)}</span>}
+        </div>
+      </div>
       <div className="piActions">
-        <button type="button" className="prButton" onClick={() => void toggleIdentity()}>{showIdentity ? 'Samarkan identitas' : 'Tampilkan identitas'}</button>
+        <button type="button" className="prButton" aria-pressed={showIdentity} onClick={() => void toggleIdentity()}>{showIdentity ? 'Samarkan identitas' : 'Tampilkan identitas'}</button>
         {isAdmin && <button type="button" className="prButton primary" disabled={syncing} onClick={() => void sync()}>{syncing ? 'Menyinkronkan…' : 'Sinkron ulang dari Logbook'}</button>}
       </div>
     </header>
-    {note && <div className="prAlert" role="status">{note}</div>}
 
-    <div className="piToolbar">
-      <div className="piActions">
-        <button type="button" className="prButton" aria-expanded={invalid !== null||invalidLoading||!!invalidError} aria-controls="pi-invalid-rm" onClick={() => { if (invalid !== null||invalidLoading||invalidError) closeInvalid(); else void loadInvalid() }}>{invalid !== null||invalidLoading||invalidError ? 'Tutup No. RM bermasalah' : 'Periksa No. RM bermasalah'}</button>
+    <div className="piFilters">
+      <select value={roomId ?? ''} disabled={lockRoomScope} aria-label="Filter unit" onChange={event => changeRoom(event.target.value ? Number(event.target.value) : null)}>
+        <option value="">Semua unit</option>
+        {rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}
+      </select>
+      <div className="piDateRange" role="group" aria-label="Kunjungan terakhir">
+        <span>Kunjungan terakhir</span>
+        <input type="date" value={from} max={to || undefined} onChange={event => { setFrom(event.target.value); setPage(0) }} aria-label="Kunjungan terakhir dari tanggal" />
+        <input type="date" value={to} min={from || undefined} onChange={event => { setTo(event.target.value); setPage(0) }} aria-label="Kunjungan terakhir sampai tanggal" />
       </div>
-      <div className="piFilters">
-        <label className="piSelect"><span className="piSr">Unit</span>
-          <select value={roomId ?? ''} disabled={v2 === false||lockRoomScope} onChange={(e) => { setRoomId(e.target.value ? Number(e.target.value) : null); setPage(0) }} aria-label="Filter unit">
-            <option value="">Semua unit</option>
-            {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
-        </label>
-        <div className="piDate" role="group" aria-label="Kunjungan terakhir"><span>Kunjungan terakhir</span>
-          <input type="date" value={from} max={to || undefined} disabled={v2 === false} onChange={(e) => { setFrom(e.target.value); setPage(0) }} aria-label="Kunjungan terakhir dari tanggal" />
-          <input type="date" value={to} min={from || undefined} disabled={v2 === false} onChange={(e) => { setTo(e.target.value); setPage(0) }} aria-label="Kunjungan terakhir sampai tanggal" />
-        </div>
-        {((!lockRoomScope&&roomId != null) || from || to) && <button type="button" className="piReset" onClick={() => { setRoomId(null); setFrom(''); setTo(''); setPage(0) }}>Reset filter</button>}
+      <button type="button" className="prButton piChip" aria-pressed={invalid} onClick={() => { setInvalid(!invalid); setPage(0) }}>No. RM bermasalah</button>
+      {filtersActive && <button type="button" className="piReset" onClick={reset}>Reset</button>}
+    </div>
+    {note && <p className="piMuted" role="status">{note}</p>}
+
+    <div ref={viewport} className="piViewport" role="region" aria-label="Tabel direktori pasien" tabIndex={0} aria-busy={loading}>
+      <table className="piTable" data-ak-sort="off" data-ak-cards="off">
+        <colgroup><col style={{ width: '15%' }} /><col style={{ width: '22%' }} /><col style={{ width: '18%' }} /><col style={{ width: '20%' }} /><col style={{ width: '25%' }} /></colgroup>
+        <thead><tr><th scope="col">No. RM</th><th scope="col">Identitas Pasien</th><th scope="col">Riwayat Kunjungan</th><th scope="col">Layanan Terakhir</th><th scope="col">Diagnosis Terakhir</th></tr></thead>
+        <tbody>
+          {rows.map(row => <tr key={row.id} className="piRow" onClick={() => setDetail(row)}>
+            <td>
+              <button type="button" className="piRm piLine" aria-haspopup="dialog" aria-label={`Lihat riwayat ${row.no_rm || 'No. RM kosong'}`}>{row.no_rm || '-'}</button>
+              {row.invalid_rm && <span className="piPill piWarning">Bermasalah</span>}
+            </td>
+            <td>
+              <strong className="piLine">{showIdentity ? row.nama_pasien || '-' : maskName(row.nama_pasien)}</strong>
+              {showIdentity && (row.jenis_kelamin || row.tanggal_lahir) && <span className="piLine piMuted">{[row.jenis_kelamin === 'L' ? 'Laki-laki' : row.jenis_kelamin === 'P' ? 'Perempuan' : null, row.tanggal_lahir && fmt(row.tanggal_lahir)].filter(Boolean).join(' · ')}</span>}
+            </td>
+            <td><span className="piPill">{row.total_episode}x</span><span className="piLine piMuted">{visitDates(row.first_seen, row.last_seen)}</span></td>
+            <td><span className="piLine">{row.unit_terakhir || '-'}</span></td>
+            <td><span className="piLine">{row.diagnosis_terakhir || '-'}</span></td>
+          </tr>)}
+          {!rows.length && <tr><td className="piEmpty" colSpan={5}>
+            {loading ? <span role="status">Memuat data pasien…</span>
+              : error ? <span role="alert">{error} <button type="button" className="prButton" onClick={() => { setPage(0); setRevision(value => value + 1) }}>Muat ulang</button></span>
+              : invalid ? 'Tidak ada episode dengan No. RM bermasalah untuk filter ini.'
+              : filtersActive ? 'Tidak ada pasien yang cocok dengan filter ini.' : 'Belum ada pasien di direktori.'}
+          </td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <footer className="piFooter">
+      <span role="status">{loading ? '25 per halaman' : `${rows.length ? numberFormat.format(offset + 1) + '–' + numberFormat.format(offset + rows.length) : '0'} dari ${numberFormat.format(count)} ${invalid ? 'episode' : 'pasien'}`}</span>
+      <div className="piActions" aria-label="Paginasi direktori">
+        <button className="prButton" type="button" disabled={page === 0 || loading} onClick={() => setPage(page - 1)}>Sebelumnya</button>
+        <span>Halaman {page + 1}{!loading && ` / ${Math.max(page + 1, Math.ceil(count / PAGE))}`}</span>
+        <button className="prButton" type="button" disabled={loading || offset + PAGE >= count} onClick={() => setPage(page + 1)}>Berikutnya</button>
       </div>
-    </div>
+    </footer>
 
-    {(invalidLoading||invalidError)&&<div className="piPanel" id="pi-invalid-rm" role={invalidError?'alert':'status'}>{invalidLoading?'Memeriksa No. RM…':<>{invalidError} <button type="button" className="prButton" onClick={()=>void loadInvalid()}>Coba lagi</button></>}</div>}
-    {invalid && <div className="piPanel" id="pi-invalid-rm">
-      <div className="piPanelHead"><h4>Episode dengan No. RM kosong / tidak valid ({invalid.length}{invalid.length >= 100 ? '+' : ''})</h4><button type="button" className="prButton" onClick={closeInvalid} aria-label="Tutup daftar No. RM bermasalah">Tutup</button></div>
-      {invalid.length ? <div className="prTableWrap"><table className="prTable"><thead><tr><th>Unit</th><th>Tanggal</th><th>Isi No. RM</th></tr></thead>
-        <tbody>{invalid.map((r) => <tr key={r.record_id}><td>{r.room_name}</td><td>{fmt(r.record_date)}</td><td><code>{r.no_rm_asli || '(kosong)'}</code></td></tr>)}</tbody></table></div>
-        : <p className="prMuted">Tidak ada. Semua episode punya No. RM yang valid.</p>}
-      <p className="prMuted">Perbaiki di Logbook unit terkait; indeks pasien ikut diperbarui otomatis.</p>
-    </div>}
-
-    {error && <div className="prAlert" role="alert">{error} <button type="button" className="prButton" onClick={()=>void load()}>Muat ulang</button></div>}
-    <div className="prPanel">
-      <WorkspaceTableViewport className="prTableWrap" label="Direktori pasien">
-        <table className="prTable piTable" data-ak-sort="off">
-          <thead><tr><th>No. RM</th><th>Nama Pasien</th>{showNik && <th>NIK</th>}<th>Kunjungan</th><th>Unit terakhir</th><th>Diagnosis terakhir</th>{showBridge && <th>Bridging SIMRS</th>}</tr></thead>
-          <tbody>
-            {loading ? <tr><td colSpan={colCount}><div className="prEmpty">Memuat data pasien…</div></td></tr>
-              : rows.length ? rows.map((r) => <tr key={r.no_rm} className="piRow" tabIndex={0} role="button" aria-label={'Lihat riwayat pasien ' + r.no_rm} onClick={() => setDetail(r)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetail(r) } }}>
-                <td><b className="piRm">{r.no_rm}</b></td>
-                <td>{showIdentity ? r.nama_pasien || '-' : maskName(r.nama_pasien)}</td>
-                {showNik && <td>{showIdentity ? r.nik || '-' : maskNik(r.nik)}</td>}
-                <td className="piVisits">
-                  {r.total_episode > 1
-                    ? <><b>{r.total_episode}×</b> <span>{fmtShort(r.first_seen)} – {fmt(r.last_seen)}</span></>
-                    : <span>{fmt(r.last_seen)}</span>}
-                </td>
-                <td>{r.unit_terakhir || '-'}</td>
-                <td><span className="piDiag" title={r.diagnosis_terakhir || undefined}>{r.diagnosis_terakhir || '-'}</span></td>
-                {showBridge && <td><span className={'piBridge ' + r.bridging_status}>{BRIDGING_LABEL[r.bridging_status] || r.bridging_status}</span></td>}
-              </tr>) : <tr><td colSpan={colCount}><div className="prEmpty">{error?'Hasil pencarian belum dapat dipastikan.':query || roomId || from || to ? 'Tidak ada pasien yang cocok dengan filter ini.' : 'Belum ada pasien di direktori.'}</div></td></tr>}
-          </tbody>
-        </table>
-      </WorkspaceTableViewport>
-      <footer className="prFoot">
-        <span className="prMuted">{total ? `Menampilkan ${page * PAGE + 1}–${page * PAGE + rows.length} dari ${total.toLocaleString('id-ID')} pasien · klik baris untuk melihat riwayat` : ''}</span>
-        <div className="prActions">
-          <button className="prButton" type="button" disabled={page <= 0 || loading} onClick={() => setPage((v) => Math.max(0, v - 1))}>Sebelumnya</button>
-          <span className="prMuted">Halaman {page + 1} / {Math.max(1, Math.ceil(total / PAGE))}</span>
-          <button className="prButton" type="button" disabled={(page + 1) * PAGE >= total || loading} onClick={() => setPage((v) => v + 1)}>Berikutnya</button>
-        </div>
-      </footer>
-    </div>
-
-    {detail && <PatientTimeline key={detail.no_rm} roomId={roomId} patient={detail} showIdentity={showIdentity} onToggleIdentity={() => void toggleIdentity()} onClose={() => setDetail(null)} />}
+    {detail && <PatientTimeline key={detail.id} roomId={roomId} patient={detail} showIdentity={showIdentity} onToggleIdentity={() => void toggleIdentity()} onClose={() => setDetail(null)} />}
 
     <style>{`
-      .piWrap{display:grid;gap:16px}.piHead{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
-      .piHead h3{margin:0;font-size:20px}.piHead p{margin:6px 0 0;font-size:13px;color:#5b6b7c;max-width:640px;line-height:1.55}
-      .piActions{display:flex;gap:8px;flex-wrap:wrap}
-      .piPanel{padding:16px 18px;border-radius:16px;border:1px solid rgba(11,70,122,.14);background:rgba(255,255,255,.7)}
-      .piPanel h3,.piPanel h4{margin:0 0 8px}.piPanelHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.piPanel p{margin:6px 0;font-size:13px;line-height:1.55}
-      .piSpec ul{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.6}
-      .piRm{font-variant-numeric:tabular-nums;letter-spacing:.02em}
-      .piBridge{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;background:#eef2f7;color:#4a5b6d;white-space:nowrap}
-      .piBridge.terhubung{background:#e3f4ea;color:#1f6b43}.piBridge.menunggu{background:#fff4e0;color:#8a5a12}
-      .piBridge.gagal,.piBridge.konflik{background:#fde8e8;color:#9b2c2c}
-      .piToolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 16px;border-radius:12px;border:1px solid var(--aureka-color-border-strong);background:var(--aureka-color-surface)}
-      .piFilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start}
-      .piSearch{flex:1 1 260px;min-width:0}.piSearch input,.piSelect select,.piDate input{width:100%;min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid #d9e4ef;background:#f5f8fc;font:inherit;font-size:13px;color:#1f2430}
-      .piSelect{flex:0 1 220px;min-width:160px}
-      .piDate{display:grid;grid-template-columns:auto repeat(2,minmax(0,144px));align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--aureka-color-foreground-secondary)}
-      .piDate input{box-sizing:border-box;min-width:0;width:100%}
-      @media(max-width:720px){.piSelect{flex:1 0 100%;min-width:0}.piDate{flex:1 0 100%;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}.piDate span{grid-column:1/-1}.piDate input{padding-inline:6px}}
-      .piReset{min-height:40px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:#0e7490;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.piReset:hover{background:rgba(14,116,144,.08)}
-      .piSr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-      .piRow{cursor:pointer;transition:background-color .12s ease}.piRow:hover td,.piRow:focus-visible td{background:rgba(94,196,207,.09)}.piRow:focus-visible{outline:2px solid rgba(34,211,238,.6);outline-offset:-2px}
-      .piVisits{white-space:nowrap}.piVisits b{font-variant-numeric:tabular-nums}.piVisits span{color:#4b5565}
-      .piDiag{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;max-width:420px}
-      html[data-mode="gelap"] :is(.piSearch input,.piSelect select,.piDate input){background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#eef2f7}
-      html[data-mode="gelap"] .piVisits span{color:#aab6c6}
-      html[data-mode="gelap"] .piPanel{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
-      html[data-mode="gelap"] .piHead p{color:#9fb3c8}
-      html[data-mode="gelap"] .piToolbar .prButton {
-        background:var(--aureka-color-surface-raised)!important;
-        color:var(--aureka-color-foreground)!important;
-        border-color:var(--aureka-color-border-strong)!important;
+      .piWrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+      .piHead,.piTitle,.piActions,.piDateRange,.piFilters,.piFooter{display:flex;align-items:center;gap:8px}
+      .piHead,.piFooter{justify-content:space-between;flex-wrap:wrap}
+      .piHead h1{margin:0;font-size:clamp(20px,2vw,26px);line-height:1.2}
+      .piBreadcrumb,.piMuted,.piFooter{font-size:12px;color:var(--aureka-color-foreground-secondary)}
+      .piBreadcrumb{margin-bottom:4px}
+      .piBreadcrumb span{margin-inline-start:3px}
+      .piFilters{overflow-x:auto;padding:2px 2px 5px;white-space:nowrap}
+      .piFilters>*{flex:none}
+      .piDateRange{font-size:12px;color:var(--aureka-color-foreground-secondary)}
+      .piFilters select,.piFilters input{min-height:38px;max-width:190px;padding:0 8px;border:1px solid var(--aureka-color-border-strong);border-radius:10px;background:var(--aureka-color-surface);color:var(--aureka-color-foreground);font:inherit;font-size:13px}
+      .piChip{border-radius:999px!important}
+      .piChip[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-3px}
+      .piReset,.piRm{border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer}
+      .piReset{font-size:12px;min-height:38px;text-decoration:underline;color:var(--aureka-color-foreground-secondary)}
+      .piViewport{overflow:auto;max-height:clamp(224px,calc(100dvh - 290px),1100px);border-block:1px solid var(--aureka-color-border-strong)}
+      .piTable{width:100%;min-width:735px;table-layout:fixed;border-collapse:separate;border-spacing:0;text-align:left;color:var(--aureka-color-foreground);font-size:13px}
+      .piTable thead{position:sticky;top:0;z-index:1;background:var(--aureka-color-surface)}
+      .piTable th,.piTable td{padding:6px 12px;border-bottom:1px solid var(--aureka-color-border-strong)}
+      .piTable th{height:44px;font-size:12px;font-weight:700}
+      .piRow td{height:56px;box-sizing:border-box}
+      .piRow{cursor:pointer}
+      .piRow:hover,.piRow:focus-within{background:var(--aureka-color-surface-raised)}
+      .piTable .piLine{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;line-height:19px}
+      .piTable .piRm{min-height:0!important;outline-offset:-1px!important;color:var(--aureka-color-foreground)!important;font-weight:700;text-align:left;font-variant-numeric:tabular-nums}
+      .piPill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--aureka-color-primary) 8%,var(--aureka-color-surface));color:var(--aureka-color-foreground-secondary);font-size:11px;font-weight:700;line-height:15px;font-variant-numeric:tabular-nums}
+      .piWarning{background:var(--aureka-color-warning-soft);color:var(--aureka-color-foreground);outline:1px solid currentColor;outline-offset:-1px}
+      .piEmpty{text-align:center;height:110px}
+      .piFooter{position:sticky;bottom:0;background:var(--aureka-color-surface);padding:4px 0;font-variant-numeric:tabular-nums}
+      @media(max-width:768px){
+        .piHead>.piActions{display:flex;width:100%}
+        .piHead .prButton{flex:1 1 0;min-width:0;white-space:normal;padding-inline:6px}
+        .piFooter .piActions{gap:6px}
+        .piFooter .prButton{padding-inline:8px}
+        .piActions .prButton,.piFilters .prButton,.piFilters select,.piFilters input,.piReset{min-height:48px}
+        .piFilters select{width:140px}
+        .piFilters select,.piFilters input{font-size:16px}
+        .piViewport{max-height:clamp(180px,calc(100dvh - 435px),600px)}
+        .piFooter{bottom:var(--spatial-nav-height,76px)}
       }
     `}</style>
   </section>
 }
 
-/** Panel samping: garis waktu seluruh episode pasien (dari Logbook semua unit yang boleh diakses). */
 function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onClose }: { patient: PatientRow; roomId:number|null; showIdentity: boolean; onToggleIdentity: () => void; onClose: () => void }) {
-  const [episodes, setEpisodes] = useState<Episode[] | null>(null)
+  const [detail, setDetail] = useState<PatientDetail | null>(null)
   const [error, setError] = useState('')
+  const [showLinkedHistory, setShowLinkedHistory] = useState(false)
   const [linkedHistory, setLinkedHistory] = useState<PatientCrossModuleHistory | null>(null)
   const [linkedHistoryError, setLinkedHistoryError] = useState('')
-  const [partialHistory,setPartialHistory]=useState(false)
+  const episodes = detail?.episodes ?? null
   const drawerRef = useAccessibleDialog<HTMLElement>({ open: true, onClose })
 
   useEffect(() => {
-    let cancelled = false
+    if (!showLinkedHistory || patient.invalid_rm || !patient.no_rm) return
+    const controller = new AbortController()
     setLinkedHistory(null)
     setLinkedHistoryError('')
-    void aurekaSupabase.rpc('aureka_patient_cross_module_history', { p_no_rm: patient.no_rm, p_room:roomId }).then(({ data, error: linkedError }) => {
-      if (cancelled) return
+    void aurekaSupabase.rpc('aureka_patient_cross_module_history', { p_no_rm: patient.no_rm, p_room:roomId }).abortSignal(controller.signal).then(({ data, error: linkedError }) => {
+      if (controller.signal.aborted) return
       if (linkedError) {
         setLinkedHistoryError(toUserFacingError(linkedError, { fallback: 'Keterkaitan indikator mutu dan keselamatan pasien belum dapat dimuat.' }))
         setLinkedHistory(null)
@@ -297,27 +309,26 @@ function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onCl
       }
       try{setLinkedHistory(parsePatientCrossModuleHistory(data,roomId))}catch(cause){setLinkedHistoryError(toUserFacingError(cause,{fallback:'Kontrak riwayat pasien tidak lengkap.'}));setLinkedHistory(null)}
     })
-    return () => { cancelled = true }
-  }, [patient.no_rm,roomId])
+    return () => controller.abort()
+  }, [patient.invalid_rm, patient.no_rm, roomId, showLinkedHistory])
 
   useEffect(() => {
-    let cancelled = false
-    const firstYear = patient.first_seen ? toDate(patient.first_seen).getFullYear() : new Date().getFullYear()
-    const lastYear = patient.last_seen ? toDate(patient.last_seen).getFullYear() : new Date().getFullYear()
-    const years: number[] = []
-    for (let y = Math.max(firstYear, lastYear - 5); y <= lastYear; y++) years.push(y)
+    const controller = new AbortController()
     void (async () => {
-      const results = await Promise.all(years.map((y) => aurekaSupabase.rpc('aureka_patient_episodes_page', { p_room: roomId, p_year: y, p_query: patient.no_rm, p_limit: 200, p_offset: 0 })))
-      if (cancelled) return
-      const failed = results.find((r) => r.error)
-      setPartialHistory(!!failed||results.some(r=>(r.data??[]).length>=200)||firstYear<lastYear-5)
-      if (failed && results.every((r) => r.error)) { setError(toUserFacingError(failed.error, { fallback: 'Riwayat kunjungan belum dapat dimuat.' })); setEpisodes([]); return }
-      const all = results.flatMap((r) => (r.data ?? []) as Episode[]).filter((e) => e.no_rm_norm === patient.no_rm)
-      all.sort((a, b) => String(b.record_date ?? '').localeCompare(String(a.record_date ?? '')))
-      setEpisodes(all)
+      try {
+        const { data, error } = await aurekaSupabase.rpc('aureka_patient_directory_detail', {
+          p_id: patient.id, p_room: roomId, p_invalid: patient.invalid_rm,
+        }).abortSignal(controller.signal)
+        if (controller.signal.aborted) return
+        if (error) throw error
+        if (!data || !Array.isArray(data.episodes)) throw new Error('Riwayat kunjungan tidak tersedia.')
+        setDetail(data as PatientDetail)
+      } catch (cause) {
+        if (!controller.signal.aborted) setError(toUserFacingError(cause, { fallback: 'Riwayat kunjungan belum dapat dimuat.' }))
+      }
     })()
-    return () => { cancelled = true }
-  }, [patient,roomId])
+    return () => controller.abort()
+  }, [patient.id, patient.invalid_rm, roomId])
 
   const units = useMemo(() => new Set((episodes ?? []).map((e) => e.unit).filter(Boolean)).size, [episodes])
 
@@ -327,7 +338,7 @@ function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onCl
       <header className="ptHead">
         <div>
           <span className="ptEyebrow">Riwayat pasien</span>
-          <h3 id="pt-title">{patient.no_rm}</h3>
+          <h3 id="pt-title">{patient.no_rm || "No. RM kosong"}</h3>
           <p>{showIdentity ? patient.nama_pasien || '-' : maskName(patient.nama_pasien)} · {patient.total_episode}× kunjungan{units ? ` · ${units} unit` : ''}</p>
         </div>
         <div className="ptHeadActions">
@@ -336,8 +347,32 @@ function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onCl
         </div>
       </header>
       <div className="ptBody">
-        <section className="ptLinkedPanel" aria-label="Keterkaitan lintas modul pasien">
-          <h4>Jejak layanan lintas modul</h4>
+        <section aria-label="Diagnosis terakhir">
+          <h4>Diagnosis terakhir</h4>
+          <p className="ptDiag">{detail?.diagnosis_terakhir || (detail ? '-' : error || 'Memuat diagnosis…')}</p>
+        </section>
+        <h4>Riwayat kunjungan</h4>
+        {error ? <p className="ptEmpty" role="alert">{error}</p>
+          : episodes === null ? <p className="ptEmpty" role="status">Memuat riwayat kunjungan…</p>
+          : episodes.length === 0 ? <p className="ptEmpty">Belum ada episode yang dapat ditampilkan untuk No. RM ini di unit yang boleh Anda akses.</p>
+          : <ol className="ptList">{episodes.map((e) => {
+              return <li key={e.id}>
+                <span className="ptDot" aria-hidden="true" />
+                <div className="ptCard">
+                  <div className="ptRow"><b>{fmt(e.record_date)}</b><span>{e.unit || '-'}</span>{e.rawat_inap && <em className="ptTag">Rawat inap</em>}</div>
+                  {e.diagnosis && <p className="ptDiag">{e.diagnosis}</p>}
+                  <div className="ptMeta">
+                    {e.masuk && <span>Masuk {fmt(e.masuk)}</span>}
+                    {e.keluar && <span>Keluar {fmt(e.keluar)}</span>}
+                    {e.los && <span>LOS {e.los}{/hari/i.test(e.los) ? '' : ' hari'}</span>}
+                    {e.dpjp && <span>DPJP / petugas pada sumber: {e.dpjp}</span>}
+                  </div>
+                </div>
+              </li>
+            })}</ol>}
+        {!patient.invalid_rm && (
+        <details className="ptLinkedPanel" onToggle={event => { if (event.currentTarget.open) setShowLinkedHistory(true) }}>
+          <summary>Jejak layanan lintas modul</summary>
           {linkedHistoryError ? <p className="ptEmpty">{linkedHistoryError}</p> : linkedHistory === null ? <p className="ptEmpty">Memuat keterkaitan indikator mutu dan keselamatan pasien…</p> : <>
             <div className="ptLinkedSection">
               <b>Pengukuran indikator mutu terkait episode pasien</b>
@@ -362,26 +397,8 @@ function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onCl
               {!linkedHistory.incidents_visible ? <p className="ptEmpty">Detail insiden hanya tersedia bagi role pengelola alur keselamatan pasien.</p> : linkedHistory.incidents.length === 0 ? <p className="ptEmpty">Belum ada insiden yang tertaut pada indeks pasien ini.</p> : linkedHistory.incidents.map((item) => <div className="ptLinkedRow" key={item.id}><strong>{item.incident_code} · {fmt(item.incident_date)}</strong><span>{item.unit_name} · {item.incident_type}</span><em>{item.status}</em>{item.summary && <small>{item.summary}</small>}</div>)}
             </div>
           </>}
-        </section>
-        {partialHistory&&!error&&<p className="ptEmpty" role="status">Riwayat kunjungan mungkin belum lengkap: sebagian periode gagal dimuat atau batas tampilan enam tahun/200 episode per tahun tercapai.</p>}
-        {episodes === null ? <div className="ptLoading" role="status"><i /><i /><i /></div>
-          : error ? <p className="ptEmpty">{error}</p>
-          : episodes.length === 0 ? <p className="ptEmpty">Belum ada episode yang dapat ditampilkan untuk No. RM ini di unit yang boleh Anda akses.</p>
-          : <ol className="ptList">{episodes.map((e) => {
-              return <li key={e.id}>
-                <span className="ptDot" aria-hidden="true" />
-                <div className="ptCard">
-                  <div className="ptRow"><b>{fmt(e.record_date)}</b><span>{e.unit || '-'}</span>{e.rawat_inap && <em className="ptTag">Rawat inap</em>}</div>
-                  {e.diagnosis && <p className="ptDiag">{e.diagnosis}</p>}
-                  <div className="ptMeta">
-                    {e.masuk && <span>Masuk {fmt(e.masuk)}</span>}
-                    {e.keluar && <span>Keluar {fmt(e.keluar)}</span>}
-                    {e.los && <span>LOS {e.los}{/hari/i.test(e.los) ? '' : ' hari'}</span>}
-                    {e.dpjp && <span>DPJP / petugas pada sumber: {e.dpjp}</span>}
-                  </div>
-                </div>
-              </li>
-            })}</ol>}
+        </details>
+        )}
       </div>
       <footer className="ptFoot">Sumber: Logbook episode pasien semua unit yang dapat Anda akses. Identitas mengikuti pengaturan samaran.</footer>
     </aside>
@@ -394,29 +411,24 @@ function PatientTimeline({ patient, roomId, showIdentity, onToggleIdentity, onCl
       .ptGhost{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #d9e4ef;background:#fff;font:inherit;font-size:12px;font-weight:700;color:#1f2430;cursor:pointer}
       .ptClose{width:44px;height:44px;border-radius:12px;border:1px solid #d9e4ef;background:#fff;font-size:20px;line-height:1;color:#1f2430;cursor:pointer}
       .ptBody{flex:1;overflow:auto;padding:16px 22px}
-      .ptLinkedPanel{display:grid;gap:12px;margin-bottom:16px;padding:13px 14px;border:1px solid #dce7ef;border-radius:14px;background:#f8fbfd}.ptLinkedPanel h4{margin:0;font-size:14px}.ptLinkedSection{display:grid;gap:7px}.ptLinkedSection>b{font-size:12px;color:#315e77}.ptLinkedRow{display:grid;gap:3px;padding:9px 10px;border-radius:10px;background:#fff;border:1px solid #e5edf3;font-size:12px}.ptLinkedRow strong{font-variant-numeric:tabular-nums}.ptLinkedRow span,.ptLinkedRow small{color:#64748b}.ptLinkedRow em{font-style:normal;font-size:11px;color:#0b6b50;font-weight:700}.ptLinkedIndicators{display:grid;gap:5px;margin-top:5px}.ptLinkedIndicator{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;padding:6px 8px;border-radius:8px;background:#f2f7fa;font-size:11px}.ptLinkedIndicator span{color:#475569}.ptLinkedIndicator b{color:#123f5b}.ptLinkedIndicator small{color:#a16207;font-weight:700}.ptList{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid #e3eaf1;display:grid;gap:12px}
+      .ptLinkedPanel{margin-top:20px;padding-block:12px;border-top:1px solid var(--aureka-color-border-strong)}.ptLinkedPanel summary{cursor:pointer;font-size:14px;font-weight:700}.ptLinkedSection{display:grid;gap:7px}.ptLinkedSection>b{font-size:12px;color:#315e77}.ptLinkedRow{display:grid;gap:3px;padding:9px 10px;border-radius:10px;background:#fff;border:1px solid #e5edf3;font-size:12px}.ptLinkedRow strong{font-variant-numeric:tabular-nums}.ptLinkedRow span,.ptLinkedRow small{color:#64748b}.ptLinkedRow em{font-style:normal;font-size:11px;color:#0b6b50;font-weight:700}.ptLinkedIndicators{display:grid;gap:5px;margin-top:5px}.ptLinkedIndicator{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;padding:6px 8px;border-radius:8px;background:#f2f7fa;font-size:11px}.ptLinkedIndicator span{color:#475569}.ptLinkedIndicator b{color:#123f5b}.ptLinkedIndicator small{color:#a16207;font-weight:700}.ptList{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid #e3eaf1;display:grid;gap:12px}
       .ptList li{position:relative}.ptDot{position:absolute;left:-25px;top:16px;width:12px;height:12px;border-radius:99px;background:#5ec4cf;border:2px solid #fff;box-shadow:0 0 0 2px #cdeef1}
-      .ptCard{padding:12px 14px;border-radius:14px;border:1px solid #e3eaf1;background:#fbfcfe}
+      .ptCard{padding:10px 0;border-bottom:1px solid var(--aureka-color-border-strong)}
       .ptRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}.ptRow b{font-variant-numeric:tabular-nums}.ptRow span{color:#334155;font-weight:600}
-      .ptDiag{margin:6px 0 0;font-size:13px;line-height:1.5;color:#1f2430}
+      .ptDiag{overflow-wrap:anywhere;white-space:pre-wrap;margin:6px 0 0;font-size:13px;line-height:1.5;color:#1f2430}
       .ptMeta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;color:#5b6878}
       .ptEmpty{margin:20px 0;color:#5b6878;font-size:13px;text-align:center}
-      .ptLoading{display:grid;gap:12px}.ptLoading i{display:block;height:74px;border-radius:14px;background:linear-gradient(90deg,#eef2f7 25%,#f7f9fc 37%,#eef2f7 63%);background-size:400% 100%;animation:ptShimmer 1.3s ease infinite}
-      @keyframes ptShimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
       .ptFoot{padding:12px 22px;border-top:1px solid #e6edf4;font-size:12px;color:#64748b}
       @media(prefers-reduced-motion:no-preference){@keyframes ptIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}.ptDrawer{animation:ptIn .3s cubic-bezier(.22,1,.36,1) both}}
-      @media(prefers-reduced-motion:reduce){.ptLoading i{animation:none}}
       html[data-mode="gelap"] .ptDrawer{background:#121821;color:#eef2f7}
       html[data-mode="gelap"] .ptHead{background:linear-gradient(180deg,rgba(94,196,207,.1),#121821);border-color:rgba(255,255,255,.08)}
       html[data-mode="gelap"] .ptHead p,html[data-mode="gelap"] .ptMeta,html[data-mode="gelap"] .ptFoot,html[data-mode="gelap"] .ptEmpty{color:#aab6c6}
       html[data-mode="gelap"] .ptEyebrow{color:#8ee3ea}
       html[data-mode="gelap"] :is(.ptGhost,.ptClose){background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#eef2f7}
-      html[data-mode="gelap"] .ptCard{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
-      html[data-mode="gelap"] .ptLinkedPanel{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}html[data-mode="gelap"] .ptLinkedRow{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}html[data-mode="gelap"] .ptLinkedSection>b{color:#8ee3ea}html[data-mode="gelap"] .ptLinkedRow span,html[data-mode="gelap"] .ptLinkedRow small{color:#aab6c6}html[data-mode="gelap"] .ptLinkedIndicator{background:rgba(255,255,255,.06)}html[data-mode="gelap"] .ptLinkedIndicator span{color:#aab6c6}html[data-mode="gelap"] .ptLinkedIndicator b{color:#bde5f1}
+      html[data-mode="gelap"] .ptLinkedRow{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}html[data-mode="gelap"] .ptLinkedSection>b{color:#8ee3ea}html[data-mode="gelap"] .ptLinkedRow span,html[data-mode="gelap"] .ptLinkedRow small{color:#aab6c6}html[data-mode="gelap"] .ptLinkedIndicator{background:rgba(255,255,255,.06)}html[data-mode="gelap"] .ptLinkedIndicator span{color:#aab6c6}html[data-mode="gelap"] .ptLinkedIndicator b{color:#bde5f1}
       html[data-mode="gelap"] .ptRow span,html[data-mode="gelap"] .ptDiag{color:#dbe3ee}
       html[data-mode="gelap"] .ptList{border-color:rgba(255,255,255,.12)}html[data-mode="gelap"] .ptDot{border-color:#121821}
       html[data-mode="gelap"] .ptFoot{border-color:rgba(255,255,255,.08)}
-      html[data-mode="gelap"] .ptLoading i{background:linear-gradient(90deg,rgba(255,255,255,.05) 25%,rgba(255,255,255,.1) 37%,rgba(255,255,255,.05) 63%);background-size:400% 100%}
     `}</style>
   </div>, document.body)
 }
