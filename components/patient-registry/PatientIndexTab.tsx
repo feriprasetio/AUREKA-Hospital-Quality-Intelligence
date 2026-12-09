@@ -273,7 +273,7 @@ export default function PatientIndexTab({ isAdmin, rooms, initialRoomId, lockRoo
       @media(max-width:768px){
         .piHead>.piActions{display:flex;width:100%}
         .piHead .prButton{flex:1 1 0;min-width:0;white-space:normal;padding-inline:6px}
-        .piFooter .piActions{gap:6px}
+        .piFooter .piActions{gap:6px;flex-wrap:wrap}
         .piFooter .prButton{padding-inline:8px}
         .piActions .prButton,.piFilters .prButton,.piFilters select,.piFilters input,.piReset{min-height:48px}
         .piFilters select{width:140px}
@@ -281,7 +281,7 @@ export default function PatientIndexTab({ isAdmin, rooms, initialRoomId, lockRoo
         .piDateRange input{width:min(145px,calc((100% - 8px) / 2));min-width:0;box-sizing:border-box}
         .piFilters select,.piFilters input{font-size:16px}
         .piViewport{max-height:clamp(180px,calc(100dvh - 435px),600px)}
-        .piFooter{bottom:var(--spatial-nav-height,76px)}
+        .piFooter{bottom:var(--spatial-nav-height,76px);padding-inline-end:calc(84px + env(safe-area-inset-right))}
       }
     `}</style>
   </section>
