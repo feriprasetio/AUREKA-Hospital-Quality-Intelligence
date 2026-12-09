@@ -29,7 +29,7 @@ export function readWorkspaceHash(hash: string): WorkspaceDestination {
         if (['icd', 'los', 'readmisi', 'visite', 'pemulangan', 'case-mix'].includes(tab)) return destination(tab)
         return destination(['statistik', 'stats', 'analisis-rekam-medis'].includes(target) ? 'icd' : 'patterns')
       }
-      return destination('overview')
+      return destination('directory')
     }
     case 'clinical':
       if (part === 'realcost') return destination('realcost')

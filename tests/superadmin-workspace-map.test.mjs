@@ -84,7 +84,8 @@ test('module-local search controls are hidden while header search dispatch remai
   for (const selector of ['.prSearch', '.rmSearch', '.sdSearch', '.acdLocalSearch', '.cpLocalSearch', '.psLocalSearch', '.oppeLocalSearch', '.fppeLocalSearch', '.adminLocalSearch', '.qualitySettingsLocalSearch']) {
     assert.ok(navCss.includes(selector), 'Missing hidden local-search selector: ' + selector)
   }
-  assert.ok(patientIndex.includes('aureka:workspace-search'))
+  assert.ok(home.includes('search={globalSearch}'))
+  assert.doesNotMatch(patientIndex, /<input[^>]+type="search"/)
 })
 
 test('Superadmin logbook opens a privacy-safe index of every active room', () => {
@@ -123,7 +124,7 @@ test('quality results always read every service-date source so single-unit views
 })
 
 test('patient records remain read-only and do not duplicate the indicator logbook input', () => {
-  assert.ok(patientRegistry.includes('PatientRegistryIntelligence'))
+  assert.ok(patientRegistry.includes('PatientIndexTab'))
   assert.ok(patientRegistry.includes('PatientMedicalRecordsAnalytics'))
   assert.doesNotMatch(patientRegistry, /registryTab.*records|Riwayat Episode.*section/)
   assert.ok(!patientRegistry.includes('QualityIndicatorWorkspace'))

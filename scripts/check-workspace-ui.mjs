@@ -274,13 +274,34 @@ const handlePausedRequest = async ({ request, requestId }) => {
         units: observed ? [{ unit: 'Unit sintetis', episodes, inpatient: episodes, active: 1, average_los: 2, los_count: 2 }] : [],
       })
     }
-    if (resource === 'aureka_patient_index_search_v2') {
-      if(failPatientReads)return await fulfill(requestId,{message:'Synthetic patient list failure'},503)
-      const all=Array.from({length:51},(_,i)=>({no_rm:'UI-RM-'+String(i+1).padStart(3,'0'),nama_pasien:'Pasien Sintetis '+(i+1),total_episode:1,last_seen:'2026-10-01',unit_terakhir:rooms[0].name,diagnosis_terakhir:'Diagnosis sintetis'})).filter(row=>!body.p_query||row.no_rm.toLowerCase().includes(String(body.p_query).toLowerCase()))
-      return await fulfill(requestId,all.slice(body.p_offset,body.p_offset+body.p_limit).map(row=>({...row,total_count:all.length,...(body.p_filter==='readmisi30'?{readmisi_30:1,readmisi_terakhir:'2026-10-01'}:{})})))
+    if (resource === 'aureka_patient_directory_page') {
+      if (body.p_invalid ? failInvalidRm : failPatientReads) return await fulfill(requestId, { message: 'Synthetic patient list failure' }, 503)
+      const patientRows = Array.from({ length: 51 }, (_, i) => ({
+        id: String(i + 1), no_rm: 'UI-RM-' + String(i + 1).padStart(3, '0'), nama_pasien: 'Pasien Sintetis ' + (i + 1),
+        total_episode: 1, last_seen: '2026-10-01', unit_terakhir: rooms[0].name, diagnosis_terakhir: 'Diagnosis sintetis',
+        invalid_rm: false,
+      }))
+      const invalidRow = { ...patientRows[0], id: 'invalid', no_rm: 'INVALID-RM', invalid_rm: true }
+      const all = (body.p_invalid ? [invalidRow] : patientRows).filter(row =>
+        !body.p_query || [row.no_rm, row.nama_pasien].some(value => value.toLowerCase().includes(String(body.p_query).toLowerCase())))
+      assert.match(request.headers.Prefer || request.headers.prefer, /count=exact/)
+      const offset = Number(url.searchParams.get('offset'))
+      assert.equal(url.searchParams.get('limit'), '25')
+      const pageRows = all.slice(offset, offset + 25)
+      const range = pageRows.length ? offset + '-' + (offset + pageRows.length - 1) : '*'
+      return await fulfill(requestId, pageRows, 200, [
+        { name: 'Content-Range', value: range + '/' + all.length },
+        { name: 'Access-Control-Expose-Headers', value: 'Content-Range' },
+      ])
+    }
+    if (resource === 'aureka_patient_directory_detail') {
+      assert.equal(body.p_id, 'invalid')
+      return await fulfill(requestId, {
+        diagnosis_terakhir: 'Diagnosis sintetis lengkap untuk episode bermasalah.',
+        episodes: [{ id: 'invalid', unit: rooms[0].name, record_date: '2026-10-01', dpjp: 'Dokter Sintetis' }],
+      })
     }
     if(resource==='aureka_patient_index_overview'||resource==='aureka_patient_index_summary')return await fulfill(requestId,{total:51,dengan_nik:0,terhubung_simrs:0})
-    if(resource==='aureka_patient_index_invalid_rm')return failInvalidRm?await fulfill(requestId,{message:'Synthetic invalid RM failure'},503):await fulfill(requestId,[])
     if(resource==='aureka_quality_room_reporting_status')return await fulfill(requestId,[{room_id:1,month:10,total:4,latest_report_at:'2026-10-15T00:00:00Z',latest_period:'2026-10-01'}])
     if(resource==='aureka_pic_performance_dashboard')return await fulfill(requestId,{role:testRole,window_days:body.p_days,generated_at:'2026-11-28T00:00:00Z',rows:[{user_id:uid,pic_name:'PIC Sintetis',email:user.email,room_id:1,room_name:rooms[0].name,records_total:12,records_window:4,records_draft:1,records_ready:2,records_validated:9,records_archived:0,last_created_at:'2026-11-27T00:00:00Z',last_record_date:'2026-11-27',last_status:'validated'}]})
     if(resource==='aureka_gov_program_activity_list')return await fulfill(requestId,{activities:[{id:'activity-fixture',program_year:body.p_year,title:'Kegiatan sintetis',description:'Uji UI',expected_output:'Output uji',owner_room_id:1,responsible_person:'PIC Uji',start_date:body.p_year+'-01-01',end_date:body.p_year+'-03-01',status:'in_progress',progress_percent:30}]})
@@ -826,6 +847,64 @@ try {
     await wait("!document.body.innerText.includes('Pratinjau pemeriksaan workbook')")
     await evaluate("location.hash='#beranda'")
     await wait("document.querySelector('[data-actionable-dashboard] .adHead')")
+  })
+  await check('Patient directory aliases, exact pagination, header search, invalid RM, and lazy drawer', async () => {
+    await viewport(1366)
+    await evaluate("location.hash='#beranda'")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
+    const start = requests.length
+    await evaluate("location.hash='#pasien/register-pasien/ikhtisar'")
+    await wait("document.querySelectorAll('.piTable .piRow').length === 25")
+    assert.equal(await evaluate('location.hash'), '#pasien/register-pasien/direktori-pasien')
+    assert.equal(requests.slice(start).filter(request => request.method === 'POST' && request.resource === 'aureka_patient_directory_page').length, 1)
+    assert.ok(!requests.slice(start).some(request => /aureka_patient_index_(summary|overview)|aureka_patient_directory_detail/.test(request.resource)))
+    assert.equal(await evaluate("document.querySelectorAll('.piTable thead th').length"), 5)
+    assert.equal(await evaluate("document.querySelector('.piTitle .piPill').textContent"), '51')
+    await clickText('.piFooter button', 'Berikutnya')
+    await wait("document.querySelector('.piTable tbody').textContent.includes('UI-RM-026')")
+    assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"), 25)
+    await click('.arcticQuickTrigger')
+    await wait("document.querySelector('#workspaceGlobalSearchInput')")
+    const searchStart = requests.length
+    await fill('#workspaceGlobalSearchInput', 'Pasien Sintetis 5')
+    await fill('#workspaceGlobalSearchInput', 'Pasien Sintetis 51')
+    await wait("document.querySelector('.piTable tbody').textContent.includes('UI-RM-051')")
+    assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"), 1)
+    assert.equal(requests.slice(searchStart).filter(request => request.method === 'POST' && request.resource === 'aureka_patient_directory_page').length, 1)
+    assert.match(await evaluate("document.querySelector('.piFooter').textContent"), /Halaman 1 \/ 1/)
+    await clickText('.commandApplyFilter', 'Terapkan filter')
+    await wait("!document.querySelector('.akModalRoot')")
+    await click('.piReset')
+    await wait("document.querySelectorAll('.piTable .piRow').length === 25")
+    failInvalidRm = true
+    try {
+      await click('.piChip')
+      await wait("document.querySelector('.piWrap [role=alert]')")
+      assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"), 0)
+    } finally { failInvalidRm = false }
+    await clickText('.piWrap [role=alert] button', 'Muat ulang')
+    await wait("document.querySelector('.piTable tbody').textContent.includes('INVALID-RM')")
+    await click('.piRow .piRm')
+    await wait("document.querySelector('.ptDiag')?.textContent.includes('Diagnosis sintetis lengkap')")
+    await wait("document.querySelector('.ptMeta')?.textContent.includes('Dokter Sintetis')")
+    assert.equal(requests.slice(start).filter(request => request.method === 'POST' && request.resource === 'aureka_patient_directory_detail').length, 1)
+    await key('Escape')
+    await click('.piReset')
+    await wait("document.querySelectorAll('.piTable .piRow').length === 25")
+    await evaluate("Promise.all(document.querySelector('.piWrap').getAnimations({subtree:true}).map(animation => animation.finished.catch(() => {})))")
+    await screenshot('arctic-patient-directory')
+    await click('.workspaceThemeButton')
+    await viewport(390, 844)
+    await wait("innerWidth === 390 && !!document.querySelector('.materialMobileDock')")
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.piTable thead')).position"), 'sticky')
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('.piTable .piRow')).display"), 'table-row')
+    assert.ok(await evaluate("document.querySelector('.piWrap').getBoundingClientRect().right <= innerWidth + 1"))
+    await screenshot('arctic-patient-directory-mobile')
+    await viewport(1366)
+    await wait("innerWidth === 1366 && !document.querySelector('.materialMobileDock')")
+    await click('.workspaceThemeButton')
+    await evaluate("location.hash='#beranda'")
+    await wait("document.querySelector('[data-actionable-dashboard]')")
   })
   if (currentSmoke) {
     await check('three adaptive themes in both appearances change canvas and header and survive reload',async()=>{
@@ -1854,48 +1933,6 @@ try {
     await wait("document.documentElement.dataset.mode==='terang'")
     await leaveArctic()
     await wait("document.querySelector('[data-arctic-shell=continuum]') && !document.querySelector('[data-arctic-preview=true]') && !document.querySelector('#risk-register-map')")
-    await evaluate("location.hash='#beranda'")
-    await wait("document.querySelector('[data-actionable-dashboard]')")
-  })
-  await check('Arctic patient directory direct entry, server paging and error recovery', async () => {
-    await enterArctic()
-    await wait("document.querySelector('[data-arctic-shell=continuum]')")
-    await click('[data-arctic-category=patient_registry]')
-    await wait("document.querySelector('[data-arctic-destination=patient_directory]')")
-    await click('[data-arctic-destination=patient_directory]')
-    await wait("document.querySelector('.piTable tbody .piRow')")
-    assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"),50)
-    await clickText('.prFoot button','Berikutnya')
-    await wait("document.querySelector('.piTable tbody').textContent.includes('UI-RM-051')")
-    assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"),1)
-    await click('.arcticQuickTrigger')
-    await clickText('.commandScope button','Data halaman')
-    await wait("document.querySelector('#workspaceGlobalSearchInput')")
-    await fill('#workspaceGlobalSearchInput','UI-RM-010')
-    await wait("document.querySelector('.piTable tbody').textContent.includes('UI-RM-010')")
-    assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"),1)
-    failPatientReads=true
-    try{
-      await fill('#workspaceGlobalSearchInput','UI-RM-011')
-      await wait("document.querySelector('.piWrap [role=alert]')")
-      assert.equal(await evaluate("document.querySelectorAll('.piTable .piRow').length"),0)
-      await wait("document.querySelector('.piTable tbody').textContent.includes('belum dapat dipastikan')")
-    }finally{failPatientReads=false}
-    await clickText('.commandApplyFilter','Terapkan filter')
-    await wait("!document.querySelector('.akModalRoot')")
-    await clickText('.piWrap [role=alert] button','Muat ulang')
-    await wait("document.querySelector('.piTable tbody').textContent.includes('UI-RM-011')")
-    failInvalidRm=true
-    try {
-      await clickText('.piToolbar button','Periksa No. RM bermasalah')
-      await wait("document.querySelector('#pi-invalid-rm[role=alert]')")
-      assert.equal(await evaluate("document.querySelector('#pi-invalid-rm').textContent.includes('Semua episode')"),false)
-    }finally{failInvalidRm=false}
-    await clickText('#pi-invalid-rm button','Coba lagi')
-    await wait("document.querySelector('#pi-invalid-rm').textContent.includes('Semua episode')")
-    await screenshot('arctic-patient-directory')
-    await leaveArctic()
-    await wait("document.querySelector('[data-arctic-shell=continuum]')&&!document.querySelector('[data-arctic-preview=true]')")
     await evaluate("location.hash='#beranda'")
     await wait("document.querySelector('[data-actionable-dashboard]')")
   })

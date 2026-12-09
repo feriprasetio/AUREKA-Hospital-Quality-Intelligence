@@ -39,7 +39,6 @@ test('Register Pasien exposes only Direktori and Pola Perawatan; Riwayat Episode
   const home = read('components/HomeClient.tsx')
   const navigationRegistry = read('lib/aureka/module-registry.ts')
   const registry = read('components/PatientRegistryWorkspace.tsx')
-  const intelligence = read('components/PatientRegistryIntelligence.tsx')
   const directory = read('components/patient-registry/PatientIndexTab.tsx')
   const analysis = read('components/patient-registry/PatientMedicalRecordsAnalytics.tsx')
   assert.match(home, /case 'patients':/)
@@ -50,8 +49,11 @@ test('Register Pasien exposes only Direktori and Pola Perawatan; Riwayat Episode
   assert.doesNotMatch(home, /id:'records',label:'Rekapan Episode'/)
   assert.ok(navigationRegistry.includes("{ id:'patient_directory', label:'Direktori Pasien', moduleId:'patients', childId:'overview' }"))
   assert.ok(navigationRegistry.includes("{ id:'patient_patterns', label:'Pola Perawatan', moduleId:'patients', childId:'analysis' }"))
-  assert.match(intelligence, /Lihat Direktori/)
-  assert.match(directory, /aureka:workspace-search/)
+  for (const hash of ['#pasien', '#pasien/register-pasien/ikhtisar', '#pasien/register-pasien/direktori-pasien']) {
+    assert.deepEqual(readWorkspaceHash(hash), {module:'patients',section:'directory'})
+  }
+  assert.match(registry, /<PatientIndexTab/)
+  assert.match(home, /search=\{globalSearch\}/)
   assert.doesNotMatch(directory, /search bar global pada header AUREKA|className="piHint"/)
   assert.doesNotMatch(directory, /<input[^>]+type="search"/)
   assert.match(analysis, /aureka_patient_record_analytics/)
