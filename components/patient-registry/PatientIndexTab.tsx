@@ -183,7 +183,7 @@ export default function PatientIndexTab({ isAdmin, rooms, initialRoomId, lockRoo
       </div>
       <div className="piActions">
         <button type="button" className="prButton" aria-pressed={showIdentity} onClick={() => void toggleIdentity()}>{showIdentity ? 'Samarkan identitas' : 'Tampilkan identitas'}</button>
-        {isAdmin && <button type="button" className="prButton primary" disabled={syncing} onClick={() => void sync()}>{syncing ? 'Menyinkronkan…' : 'Sinkron ulang dari Logbook'}</button>}
+        {isAdmin && <button type="button" className="prButton" disabled={syncing} onClick={() => void sync()}>{syncing ? 'Menyinkronkan…' : 'Sinkron ulang dari Logbook'}</button>}
       </div>
     </header>
 
