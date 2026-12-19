@@ -19,8 +19,8 @@
     "build:3d": "node scripts/build-nara-3d.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.120.0",
-    "next": "16.5.0",
+    "@supabase/supabase-js": "2.120.1",
+    "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "exceljs-hardened": "5.1.1",
